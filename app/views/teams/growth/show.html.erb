@@ -8,17 +8,18 @@
 <%# « 67 % » : espace insécable avant le signe, comme le veut la typographie française. %>
 <% percent = ->(value) { value.nil? ? dash : "#{(value * 100).round}\u00A0%" } %>
 <% tipped = %i[conversion viral_cycle students_per_teacher] %>
-<%= ui_page_header title: t(".title"), subtitle: t(".subtitle", count: @period), back: { label: t(".back"), href: team_home_path } %>
+<%= ui_page_header title: t(".title"), subtitle: (@custom_dates ? t(".date_range", from: l(@custom_dates.first), to: l(@custom_dates.last)) : t(".subtitle", count: @period)), back: { label: t(".back"), href: team_home_path } %>
 
 <nav id="growth_periods" aria-label="<%= t(".periods_label") %>" class="mb-6 flex flex-wrap gap-2">
   <% Teams::GrowthController::PERIODS.each do |days| %>
-    <% current = days == @period %>
-    <%= link_to t(".period", count: days), teams_growth_path(period: days), "aria-current": ("page" if current),
+    <% current = !@custom_dates && days == @period %>
+    <%= link_to t(".period", count: days), teams_growth_path(period: days, source: @source, campaign: @campaign.presence), "aria-current": ("page" if current),
                 class: class_names("inline-flex min-h-tap items-center rounded-full px-4 text-sm font-medium transition",
                                    current ? "bg-ink text-white" : "border border-line bg-white text-ink hover:bg-mist") %>
   <% end %>
 </nav>
 
+<%= render "activity" %>
 <%= render "funnel", funnel: @funnel %>
 <%= render "signup_k", k: @signup_k %>
 
