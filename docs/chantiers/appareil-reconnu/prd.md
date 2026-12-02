@@ -67,9 +67,16 @@ Scénario: le code faux compte pour le verrou du compte
   Alors le compte est verrouillé comme par l'écran numéro (ADR-0050)
 
 Scénario: second facteur conservé
-  Étant donné un membre de la direction retenu sur l'appareil
+  Étant donné un membre de l'équipe retenu sur l'appareil
   Quand il tape son bon code
   Alors le second facteur lui est demandé avant tout accès
+  (la direction n'a pas de second facteur dans le code actuel : comportement inchangé, figé par un test)
+
+Scénario: jeton renouvelé à la connexion
+  Étant donné un cookie d'appareil déposé avant la connexion
+  Quand l'utilisateur se connecte
+  Alors le cookie est remplacé par un nouveau jeton
+  Et l'ancien jeton ne retrouve aucun compte
 
 Scénario: un compte à second facteur n'est retenu qu'après le second facteur
   Étant donné un membre de l'équipe qui tape son bon code sans valider le second facteur

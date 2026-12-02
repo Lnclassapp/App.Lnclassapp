@@ -13,6 +13,25 @@ module Repositories
 
       def find(at: @now, digest: @digest) = @repository.find_by_token_digest(token_digest: digest, at:)
 
+      test "remembering with a previous digest renews the same device, keeps its accounts and kills the old digest" do
+        first = create_student
+        second = create_student
+        remember(first)
+        device_id = Orm::Identity::KnownDevice.sole.id
+
+        @repository.remember(token_digest: "b" * 64, previous_digest: @digest, user_id: second.id, at: @now)
+
+        assert_equal [ device_id ], Orm::Identity::KnownDevice.ids
+        assert_nil find
+        assert_equal 2, find(digest: "b" * 64).accounts.size
+      end
+
+      test "an unknown previous digest creates the device under the new digest" do
+        @repository.remember(token_digest: "c" * 64, previous_digest: "d" * 64, user_id: create_student.id, at: @now)
+
+        assert_equal 1, find(digest: "c" * 64).accounts.size
+      end
+
       test "an unknown digest finds nothing" do
         assert_nil find
       end

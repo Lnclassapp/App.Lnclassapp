@@ -263,4 +263,65 @@ class Identity::SessionsKnownDeviceTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to student_home_path
   end
+
+  # A signed `device_token` cookie value, as a browser would carry it.
+  def signed_cookie(token)
+    ActionDispatch::TestRequest.create.cookie_jar.tap { it.signed[:device_token] = token }[:device_token]
+  end
+
+  def digest_key = Rails.application.key_generator.generate_key("lnclass-secrets")
+
+  def accounts_for(token)
+    UseCases::Identity::ListDeviceAccounts.new(devices: Repositories::Identity::KnownDeviceRepository.new, digest_key:, clock: Time.zone)
+                                          .call(token:).value
+  end
+
+  test "a device token planted beforehand is renewed on sign-in and no longer finds any account" do
+    student = create_student
+    planted = "planted-by-an-attacker"
+    cookies[:device_token] = signed_cookie(planted)
+
+    post session_path, params: { session: { contact: student.contact, pin: "2468" } }
+
+    assert_not_equal signed_cookie(planted), cookies[:device_token]
+    assert_nil accounts_for(planted)
+    assert_equal 1, Orm::Identity::KnownDeviceAccount.where(user_id: student.id).count
+  end
+
+  test "renewing the token keeps the device row and its accounts, and the old token is dead" do
+    first = create_student(first_name: "Awa")
+    second = create_student(first_name: "Binta")
+    remember first
+    old_cookie = cookies[:device_token]
+    device_id = Orm::Identity::KnownDevice.sole.id
+
+    post session_path, params: { session: { contact: second.contact, pin: "2468" } }
+
+    assert_not_equal old_cookie, cookies[:device_token]
+    assert_equal [ device_id ], Orm::Identity::KnownDevice.ids
+    assert_equal 2, Orm::Identity::KnownDeviceAccount.where(known_device_id: device_id).count
+    delete session_path
+    get new_session_path
+    assert_select "h1#known-greeting", text: "Bonjour Binta"
+    cookies[:device_token] = old_cookie
+    get new_session_path
+    assert_select "#session-known-form", 0
+  end
+
+  test "a school director is signed in and remembered on the right code, with no second factor" do
+    admin = create_school_admin(first_name: "Mariam")
+
+    post session_path, params: { session: { contact: admin.contact, pin: "2468" } }
+    assert_redirected_to %r{/school}
+    assert_equal 1, Orm::Identity::KnownDeviceAccount.where(user_id: admin.id).count
+    delete session_path
+
+    get new_session_path
+    assert_select "h1#known-greeting", text: "Bonjour Mariam"
+    post session_path, params: { session: { device_account: public_id_of(admin), pin: "2468" } }
+
+    assert_response :redirect
+    assert_no_match(/second_factor/, response.location)
+    assert_equal 1, Orm::Session.where(user: admin).count
+  end
 end

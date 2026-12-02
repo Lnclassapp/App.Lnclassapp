@@ -17,10 +17,12 @@
 module Ports
   module Identity
     module KnownDeviceRepositoryPort
-      # Crée l'appareil au besoin, rattache le compte (ou renouvelle son last_used_at), supprime au-delà de
-      # Entities::Identity::KnownDevice::MAX_ACCOUNTS le compte au last_used_at le plus ancien.
+      # Rattache le compte (ou renouvelle son last_used_at), supprime au-delà de Entities::Identity::KnownDevice::MAX_ACCOUNTS
+      # le compte au last_used_at le plus ancien. previous_digest : le haché de l'ancien jeton ; s'il désigne un appareil, sa
+      # ligne et ses comptes sont conservés et seul son haché devient token_digest (renouvellement, ADR §4.1) ; sinon (nil ou
+      # inconnu) l'appareil est créé avec token_digest.
       # → true
-      def remember(token_digest:, user_id:, at:)
+      def remember(token_digest:, user_id:, at:, previous_digest: nil)
         raise NotImplementedError, "#{self.class} doit implémenter #remember"
       end
 

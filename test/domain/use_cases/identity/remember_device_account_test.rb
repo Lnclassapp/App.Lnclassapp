@@ -19,15 +19,17 @@ module UseCases
         assert result.success?
         token = result.value
         assert_operator token.length, :>=, 43
-        assert_equal [ [ Entities::Identity::SecretDigest.hmac(token, key: "key"), 7, NOW ] ], @devices.remembered
+        assert_equal [ [ Entities::Identity::SecretDigest.hmac(token, key: "key"), 7, NOW, nil ] ], @devices.remembered
         assert_not_includes @devices.remembered.flatten, token
       end
 
-      test "with a token it keeps it and attaches the account to the same device" do
-        result = remember(token: "kept-token")
+      test "with a token it draws a new one and hands the old digest over to renew the same device" do
+        result = remember(token: "old-token")
 
-        assert_equal "kept-token", result.value
-        assert_equal Entities::Identity::SecretDigest.hmac("kept-token", key: "key"), @devices.remembered.first.first
+        assert_not_equal "old-token", result.value
+        digest, _user, _at, previous = @devices.remembered.first
+        assert_equal Entities::Identity::SecretDigest.hmac(result.value, key: "key"), digest
+        assert_equal Entities::Identity::SecretDigest.hmac("old-token", key: "key"), previous
       end
 
       test "a blank token is replaced" do

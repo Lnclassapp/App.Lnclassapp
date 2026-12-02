@@ -6,9 +6,9 @@ module Repositories
     class KnownDeviceRepository
       include Ports::Identity::KnownDeviceRepositoryPort
 
-      def remember(token_digest:, user_id:, at:)
+      def remember(token_digest:, user_id:, at:, previous_digest: nil)
         Orm::Identity::KnownDevice.transaction do
-          device = Orm::Identity::KnownDevice.create_or_find_by!(token_digest:) { it.created_at = at }
+          device = renew_or_create(token_digest, previous_digest, at)
           account = device.accounts.find_or_initialize_by(user_id:)
           account.last_used_at = at
           account.created_at ||= at
@@ -60,6 +60,14 @@ module Repositories
       end
 
       private
+
+      def renew_or_create(token_digest, previous_digest, at)
+        device = Orm::Identity::KnownDevice.lock.find_by(token_digest: previous_digest) if previous_digest
+        return Orm::Identity::KnownDevice.create_or_find_by!(token_digest:) { it.created_at = at } if device.nil?
+
+        device.update!(token_digest:)
+        device
+      end
 
       def valid_accounts(device, at)
         device.accounts.joins(:user)
