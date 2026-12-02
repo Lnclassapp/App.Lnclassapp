@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_27_230000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -590,6 +590,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_230000) do
     t.check_constraint "hint IS NULL OR char_length(btrim(hint)) >= 1 AND char_length(btrim(hint)) <= 400", name: "exercises_hint_length"
     t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'published'::character varying, 'archived'::character varying]::text[])", name: "exercises_status_values"
     t.check_constraint "subject_id IS NULL OR essential_id IS NULL", name: "exercises_subject_without_essential"
+  end
+
+  create_table "growth_visits", force: :cascade do |t|
+    t.string "source", limit: 24, null: false
+    t.string "campaign", limit: 64
+    t.bigint "student_id"
+    t.datetime "created_at", null: false
+    t.index ["created_at"], name: "index_growth_visits_on_created_at"
+    t.index ["student_id"], name: "index_growth_visits_on_student_id", unique: true
   end
 
   create_table "import_reports", force: :cascade do |t|
@@ -1429,6 +1438,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_230000) do
   add_foreign_key "exercises", "essentials", on_delete: :restrict
   add_foreign_key "exercises", "subjects", on_delete: :restrict
   add_foreign_key "exercises", "users", column: "author_id", on_delete: :restrict
+  add_foreign_key "growth_visits", "users", column: "student_id", on_delete: :nullify
   add_foreign_key "import_reports", "users", column: "imported_by_id", on_delete: :restrict
   add_foreign_key "invitations", "schools", on_delete: :restrict
   add_foreign_key "invitations", "users", column: "accepted_user_id", on_delete: :restrict
