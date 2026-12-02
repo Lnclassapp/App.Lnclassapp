@@ -870,4 +870,14 @@ end
     assert_select "input[type=hidden][name='student_registration[arrival_source]'][value=qr]"
     assert_select "input[type=hidden][name='student_registration[invite_code]'][value=k7m4q2zx]"
   end
+  test "registration keeps the first campaign through the public entry and session rotation" do
+    assert_difference("Orm::GrowthVisit.count", 1) do
+      get root_path(utm_source: "whatsapp", utm_campaign: "bac_pilote")
+      get new_student_registration_path(utm_source: "facebook")
+    end
+    register
+    assert_response :redirect
+    visit = Orm::GrowthVisit.find_by!(student_id: new_student.id)
+    assert_equal [ "whatsapp", "bac_pilote" ], [ visit.source, visit.campaign ]
+  end
 end
