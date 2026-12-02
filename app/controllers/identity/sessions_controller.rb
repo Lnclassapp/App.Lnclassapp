@@ -146,7 +146,7 @@ module Identity
         digest_key: secret_digest_key, clock: Time.zone }
     end
 
-    def authenticate = UseCases::Identity::Authenticate.new(**dependencies)
+    def authenticate = UseCases::Identity::Authenticate.new(**dependencies, event_log: Repositories::Analytics::EventLogRepository.new)
     def enter = UseCases::Identity::EnterByNumber.new(**dependencies)
   end
 end
