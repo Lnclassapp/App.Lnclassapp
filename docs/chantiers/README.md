@@ -66,6 +66,7 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`annonces-v2`](annonces-v2/memo.md) | livré en PR | feature | 2026-10-05 | Annonces, deuxième version — saisie guidée, illustrations de l'équipe, trois annonces visibles, thèmes de couleur |
 | [`annuaire-equipe`](annuaire-equipe/memo.md) | décision | feature | 2026-09-28 | Annuaire de l'équipe (« Comptes ») |
 | [`app-android`](app-android/memo.md) | app élèves exécutée | feature | 2026-09-30 | App Android pour élèves et enseignants |
+| [`appareil-reconnu`](appareil-reconnu/memo.md) | planifié | feature | 2026-12-02 | Appareil reconnu : le code seul pour se reconnecter |
 | [`archivage-classes`](archivage-classes/memo.md) | livré | feature | 2026-10-09 | Archiver une classe |
 | [`assignation-catalogue-modale-jours`](assignation-catalogue-modale-jours/memo.md) | livré | bugfix | 2026-11-12 | Une modale chargée juste après la fermeture d'une autre n'arrive jamais |
 | [`audit-500-et-messages`](audit-500-et-messages/memo.md) | en cours | bugfix | 2026-11-08 | Audit : 500 évitables et messages trompeurs |

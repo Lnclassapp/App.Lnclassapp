@@ -1,0 +1,51 @@
+# Journal — Appareil reconnu : le code seul pour se reconnecter
+
+> Rempli **pendant** le chantier, pas reconstitué à la fin. C'est ici que se capitalise ce qui ne rentre ni dans un ADR ni dans un commit.
+
+## Décisions prises en cours de route
+
+| Date | Décision | Pourquoi | Promue en ADR ? |
+|---|---|---|---|
+| 2026-12-02 | Jeton d'appareil aléatoire, haché en base, comptes retenus côté serveur | Rien d'identifiant dans le navigateur ; révocation par suppression de ligne | ADR-XXXX-appareil-reconnu |
+
+## À trancher
+
+> Décisions laissées ouvertes ou tranchées par défaut par un agent, en attente du porteur. Relevées chaque jour à 12 h par la boîte de décisions (`docs/workflows/contrat-de-session.md`). Le porteur coche `[x]` et écrit sa réponse à la suite.
+> Format d'une entrée : `- [ ] AAAA-MM-JJ · <slug ou PR> · <question> — appliqué : <option> ; autres : <options> ; recommandé : <option>`.
+
+Les six décisions ouvertes sont dans `plan.md` § Décisions ouvertes, posées au porteur le 2026-12-02 ; aucun lot n'est lancé avant sa réponse.
+
+## Retouches
+
+> Les retouches de ce chantier après sa livraison ([`retouche.md`](../../workflows/retouche.md)) : `- AAAA-MM-JJ · #<PR> · <ce qui change>`
+
+- …
+
+## Ce qui a dérapé
+
+Les impasses, les hypothèses fausses, le temps perdu et sa cause. **Cette section est la plus utile du fichier** : c'est la seule trace de ce qu'il ne faut pas refaire.
+
+- …
+
+## Ce qu'on a appris sur la codebase
+
+- ADR-0141 ne pose pas de non-énumération : c'est ADR-0050 (message unique) ; ADR-0148 révèle déjà un numéro inscrit, tout rôle.
+- `ChangeOwnPin`, `ChangeOwnContact`, `ResetPinWithCode` renouvellent déjà les sessions : point d'accroche naturel de la révocation.
+- La déconnexion pose `Clear-Site-Data: "cache"` sur la page d'arrivée, pas `"cookies"` : le jeton d'appareil y survit.
+
+## Dette laissée derrière
+
+Ce qu'on a consciemment choisi de ne pas faire, et ce qu'il faudra reprendre.
+
+| Quoi | Pourquoi reporté | Chantier de suivi |
+|---|---|---|
+| | | |
+
+## Clôture
+
+| | |
+|---|---|
+| **Livré le** | AAAA-MM-JJ |
+| **PR** | |
+| **ADR produits** | |
+| **UDR produits** | |
