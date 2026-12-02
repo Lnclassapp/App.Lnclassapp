@@ -23,4 +23,4 @@ Sur `origin/Develop` = `a7df5c8` (après #737), `bin/ci-quiet` est rouge et bloq
 
 ## À trancher
 
-- `Teams::CrmJournalTest` (CA-11 et « follow-up dated in the past ») échoue à chaque suite système complète, passe seul. Non touché par ce chantier ; à vérifier sur Develop seul (instabilité sous charge ou défaut propre, frame turbo du journal CRM).
+- `Teams::CrmJournalTest` (CA-11 et « follow-up dated in the past ») : **déjà rouge sur Develop seul** (même graine 39030 : mêmes 2 échecs), donc hors de ce chantier ; `websocket-driver` mis hors de cause (échecs aussi en 0.8.2). Le journal CRM est un frame turbo `loading: :lazy` imbriqué dans `school_crm` ; en suite complète il reste vide quand le test le cherche (capture : page connectée, journal non chargé). Faire défiler jusqu'au frame n'a pas suffi (`scrollY` reste 0). Option prudente : ne pas corriger ici ; chantier de suivi `tests-instables-crm-journal` (graine 39030 reproduit).
