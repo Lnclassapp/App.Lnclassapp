@@ -47,7 +47,7 @@ module UseCases
       def vouch(public_id: "req-5", actor: @sponsor, referrals: (@referrals = FakeReferrals.new))
         VouchForTeacher.new(join_requests: @requests, schools: @schools, referrals:, audit_log: @audit,
                             policy: Policies::School::VouchPolicy.new, transaction: @transaction, clock: Clock.new(NOW),
-                            teacher_materials: @materials)
+                            teacher_materials: @materials, event_log: FakeEventLog.new)
                        .call(actor:, public_id:)
       end
 

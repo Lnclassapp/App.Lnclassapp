@@ -1,7 +1,7 @@
 # 🌐 DELIVERY · Classroom::AssignmentBatchesController
 # Rôle : l'enseignant envoie à une classe les exercices qu'il a choisis dans les feuilles (un devoir composé) ; Turbo Stream qui remplace
 #        le bandeau d'envoi et les bascules des exercices assignés ; un refus se rend en place (toast), la sélection reste au navigateur
-# ADR  : 0048, 0072, sujets-de-devoir (ajout du 2026-10-30) · UDR : feuilles-prepare-interros-et-devoirs §3 (Devoir composé par l'enseignant)
+# ADR  : 0048, 0072, sujets-de-devoir (ajout du 2026-10-30), XXXX (journal d'événements) · UDR : feuilles-prepare-interros-et-devoirs §3 (Devoir composé par l'enseignant)
 module Classroom
   class AssignmentBatchesController < AuthenticatedController
     allow_roles :teacher
@@ -61,7 +61,7 @@ module Classroom
         classrooms: Repositories::Classroom::ClassroomRepository.new, assignments: Repositories::Classroom::AssignmentRepository.new,
         session_days: Repositories::Classroom::SessionDaysRepository.new, policy: Policies::Classroom::AssignPolicy.new,
         session_days_policy: Policies::Classroom::SetSessionDaysPolicy.new, clock: Time.zone,
-        push_pass: Gateways::Communication::PushPass.new
+        push_pass: Gateways::Communication::PushPass.new, event_log: Repositories::Analytics::EventLogRepository.new
       )
     end
   end

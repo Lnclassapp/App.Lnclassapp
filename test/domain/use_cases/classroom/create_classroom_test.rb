@@ -56,7 +56,7 @@ module UseCases
         dto = Dtos::Classroom::ClassroomInput.new(school_public_id: "lycee", level_slug: "tle", series_slug: "d", name: "Tle D 7",
                                                   max_students: 60, **overrides)
         CreateClassroom.new(classrooms: @classrooms, schools: @schools, taxonomy: FakeTaxonomy.new,
-                            policy: Policies::Classroom::ManageClassroomPolicy.new, clock: Clock.new(now)).call(actor:, dto:)
+                            policy: Policies::Classroom::ManageClassroomPolicy.new, clock: Clock.new(now), event_log: FakeEventLog.new).call(actor:, dto:)
       end
 
       test "l'équipe crée une classe active pour l'année scolaire en cours, avec le code tiré par le repository" do
