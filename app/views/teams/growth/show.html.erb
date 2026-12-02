@@ -13,7 +13,7 @@
 <nav id="growth_periods" aria-label="<%= t(".periods_label") %>" class="mb-6 flex flex-wrap gap-2">
   <% Teams::GrowthController::PERIODS.each do |days| %>
     <% current = !@custom_dates && days == @period %>
-    <%= link_to t(".period", count: days), teams_growth_path(period: days, source: @source, campaign: @campaign.presence), "aria-current": ("page" if current),
+    <%= link_to t(".period", count: days), teams_growth_path(**{ period: days, source: (@source unless @source == "all"), campaign: @campaign.presence }.compact), "aria-current": ("page" if current),
                 class: class_names("inline-flex min-h-tap items-center rounded-full px-4 text-sm font-medium transition",
                                    current ? "bg-ink text-white" : "border border-line bg-white text-ink hover:bg-mist") %>
   <% end %>
