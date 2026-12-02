@@ -1,3 +1,6 @@
+<%# 🌐 UI · teams/growth/_activity — filtres et tableau d'activité des élèves de la page Croissance %>
+<%# Rôle : lecture seule (Queries::Identity::GrowthActivityQuery) ; filtres sans débordement à 390 px %>
+<%# ADR  : 0063 · UDR : 0175 %>
 <% filters = { period: @period, source: @source, campaign: @campaign.presence,
                from: @custom_dates&.first&.iso8601, to: @custom_dates&.last&.iso8601 }.compact %>
 <section class="mb-5 space-y-5" aria-label="<%= t(".title") %>">
@@ -5,15 +8,15 @@
     <%= form_with url: teams_growth_path, method: :get, class: "flex flex-wrap items-end gap-3" do |f| %>
       <%= f.hidden_field :period, value: @period %>
       <% %i[from to].each_with_index do |key, i| %>
-        <label class="grid gap-1 text-sm"><%= t(".filters.#{key}") %>
-          <%= f.date_field key, value: @custom_dates&.fetch(i), max: Date.current.iso8601, class: "min-h-tap rounded-ln border border-line-strong px-3" %>
+        <label class="grid min-w-0 max-w-full gap-1 text-sm"><%= t(".filters.#{key}") %>
+          <%= f.date_field key, value: @custom_dates&.fetch(i), max: Date.current.iso8601, class: "min-h-tap w-full min-w-0 rounded-ln border border-line-strong px-3" %>
         </label>
       <% end %>
-      <label class="grid gap-1 text-sm"><%= t(".filters.source") %>
-        <%= f.select :source, (%w[all] + Orm::GrowthVisit::SOURCES + %w[unknown]).map { |s| [ t(".sources.#{s}"), s ] }, { selected: @source }, class: "min-h-tap rounded-ln border border-line-strong px-3" %>
+      <label class="grid min-w-0 max-w-full gap-1 text-sm"><%= t(".filters.source") %>
+        <%= f.select :source, (%w[all] + Orm::GrowthVisit::SOURCES + %w[unknown]).map { |s| [ t(".sources.#{s}"), s ] }, { selected: @source }, class: "min-h-tap w-full min-w-0 rounded-ln border border-line-strong px-3" %>
       </label>
-      <label class="grid gap-1 text-sm"><%= t(".filters.campaign") %>
-        <%= f.text_field :campaign, value: @campaign, maxlength: 64, placeholder: "bac_tiassale", class: "min-h-tap rounded-ln border border-line-strong px-3" %>
+      <label class="grid min-w-0 max-w-full gap-1 text-sm"><%= t(".filters.campaign") %>
+        <%= f.text_field :campaign, value: @campaign, maxlength: 64, placeholder: "bac_tiassale", class: "min-h-tap w-full min-w-0 rounded-ln border border-line-strong px-3" %>
       </label>
       <%= f.submit t(".filters.apply"), class: "min-h-tap rounded-full bg-brand px-4 text-on-brand" %>
     <% end %>
