@@ -3,6 +3,7 @@
 # ADR  : 0026, 0031, 0050, 0051, 0074 (amendement du 2026-10-07), 0084, 0086, hors-connexion (OfflineKeepable)
 class ApplicationController < ActionController::Base
   include Authentication
+  include GrowthArrival
   include RendersResult
   include SecretResponse
   include OfflineKeepable
