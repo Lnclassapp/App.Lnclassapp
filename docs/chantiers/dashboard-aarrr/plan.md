@@ -159,7 +159,7 @@ Migrations en deux temps ([conventions §7](../../guide/conventions.md#7-ce-qui-
 | Écran, 90 j, tous établissements | ≤ 15 requêtes, ≤ 400 ms p95 | tuiles/entonnoir/tableau depuis les agrégats ; distincts via index `(user_id, name, occurred_on)` ; cache 10 min par filtre ; cohortes en cadre paresseux |
 | Reprise | ~312 000 séances + lectures + inscriptions aujourd'hui | lots de 5 000, hors heures de classe, reprenable |
 
-Le Lot F calcule « actif en semaine 2 » sur `active_day` (J8 à J14) ; le Lot E/F compte le revenu au mois d'`card_activated`.
+Le Lot F calcule « Actifs de J8 à J14 » sur `active_day` (J8 à J14) ; le Lot E/F compte le revenu au mois d'`card_activated`.
 
 Détail et justification : ADR-XXXX-journal-evenements-analytics §4.5.
 
@@ -167,7 +167,7 @@ Détail et justification : ADR-XXXX-journal-evenements-analytics §4.5.
 
 Toutes tranchées le 2026-12-02 (porteur : 3, 4, 5, 7 ; orchestrateur : 1, 2, 6). Aucune ouverte.
 
-- [x] « Actif en semaine 2 » (et non « revenu S2 ») : actif au moins un jour entre J8 et J14 après l'inscription.
+- [x] « Actifs de J8 à J14 » (et non « revenu S2 ») : actif au moins un jour entre J8 et J14 après l'inscription.
 - [x] Revenu compté au mois d'activation de la carte.
 - [x] Journal brut et agrégats conservés sans limite (index, pas de partitionnement : ADR journal §4.1 et §4.5).
 - [x] Cookie d'origine : une ligne dans la politique de confidentialité, pas de bandeau.
