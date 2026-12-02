@@ -1,3 +1,6 @@
+# 🔌 INFRA · Queries::Identity::GrowthActivityQuery
+# Rôle : lecture seule des événements d'activité élèves pour l'écran Croissance
+# ADR  : 0063
 module Queries
   module Identity
     class GrowthActivityQuery
