@@ -89,6 +89,7 @@ module UseCases
       end
 
       setup do
+        @devices = FakeKnownDevices.new
         @users = FakeUsers.new
         @sessions = FakeSessions.new
         @push = FakePush.new
@@ -101,7 +102,15 @@ module UseCases
       def reset(code: "12345678", contact: "0701020304", pin: "1357", pin_confirmation: pin)
         dto = Dtos::Identity::PinResetInput.new(contact:, code:, pin:, pin_confirmation:, ip: "1.2.3.4")
         ResetPinWithCode.new(users: @users, pin_recoveries: @recoveries, sessions: @sessions, push_subscriptions: @push, login_attempts: @attempts,
-                             audit_log: @audit, transaction: @transaction, digest_key: "key", clock: Clock.new(NOW)).call(dto:)
+                             audit_log: @audit, transaction: @transaction, digest_key: "key", clock: Clock.new(NOW), devices: @devices).call(dto:)
+      end
+
+      test "every remembered device row of the account is revoked, and nothing is revoked on a wrong code" do
+        assert reset(code: "00000000").failure?
+        assert_empty @devices.revoked
+
+        assert reset(code: "12345678").success?
+        assert_equal [ 1 ], @devices.revoked
       end
 
       test "a right code changes the PIN, consumes the code, ends every session and lifts the lockout, in a transaction" do

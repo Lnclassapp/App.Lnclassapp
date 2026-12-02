@@ -15,7 +15,7 @@ module Identity
       return locked_out(result.errors[:retry_after]) if result.code == :locked
 
       render_result result, form: :edit, success: lambda { |changed|
-        start_session(changed.token)
+        start_session(changed.token, remember: false)
         redirect_to main_app.profile_path, notice: tone_t(".changed"), status: :see_other
       }
     end
@@ -43,7 +43,8 @@ module Identity
         users:, sessions: Repositories::Identity::SessionRepository.new,
         push_subscriptions: Repositories::Communication::PushSubscriptionRepository.new, login_attempts: Repositories::Identity::LoginAttemptRepository.new,
         audit_log: Repositories::Identity::AuditLogRepository.new, transaction: Repositories::Shared::Transaction.new,
-        policy: Policies::Identity::UpdateSelfPolicy.new, digest_key: secret_digest_key, clock: Time.zone
+        policy: Policies::Identity::UpdateSelfPolicy.new, digest_key: secret_digest_key, clock: Time.zone,
+        devices: Repositories::Identity::KnownDeviceRepository.new
       )
     end
   end

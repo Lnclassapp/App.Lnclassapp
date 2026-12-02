@@ -1,8 +1,9 @@
 # 🌐 DELIVERY · Authentication — session serveur, cookie signé, garde du second facteur et des rôles
 # Rôle : résout la session à chaque requête ; un compte team non vérifié n'a pas d'acteur et ne voit que le second facteur
-# ADR  : 0028, 0031, 0050, 0065
+# ADR  : 0028, 0031, 0050, 0065, XXXX appareil reconnu (§4.3)
 module Authentication
   extend ActiveSupport::Concern
+  include KnownDeviceCookie
 
   COOKIE = :session_token
   # ADR-0049 : une nouvelle session tire un nouveau nonce CSP ; la page d'arrivée recharge donc le document entier.
@@ -67,11 +68,23 @@ module Authentication
   end
 
   # Nouvel identifiant de session Rails et nouveau cookie à chaque connexion (ADR-0050).
-  def start_session(token)
+  # remember: false pour un renouvellement après changement de code ou de numéro : les lignes de l'appareil viennent d'être révoquées.
+  def start_session(token, remember: true)
     reset_session
     flash[RELOAD_FLASH] = true
     cookies.signed.permanent[COOKIE] = { value: token, httponly: true, same_site: :lax, secure: !Rails.env.local? }
     @resolution = nil
+    remember_device_account if remember
+  end
+
+  # Session complète seulement (ADR appareil reconnu §4.3) : un compte team sans second facteur vérifié n'a pas d'acteur, il est
+  # retenu par SecondFactorsController une fois le code validé.
+  def remember_device_account
+    @resolution = nil
+    return unless authenticated? && current_actor
+
+    result = remember_device.call(token: known_device_token, user_id: current_session.user_id)
+    remember_known_device_token(result.value)
   end
 
   def terminate_session
@@ -98,7 +111,10 @@ module Authentication
     redirect_to main_app.public_send(HOME_ROUTES.fetch(destination)), **options
   end
 
-  def secret_digest_key = Rails.application.key_generator.generate_key("lnclass-secrets")
+  def remember_device
+    UseCases::Identity::RememberDeviceAccount.new(devices: Repositories::Identity::KnownDeviceRepository.new,
+                                                  digest_key: secret_digest_key, clock: Time.zone)
+  end
 
   def resolve_session
     UseCases::Identity::ResolveSession.new(

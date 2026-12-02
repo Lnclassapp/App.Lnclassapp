@@ -34,6 +34,8 @@ Les impasses, les hypothèses fausses, le temps perdu et sa cause. **Cette secti
 - ADR-0141 ne pose pas de non-énumération : c'est ADR-0050 (message unique) ; ADR-0148 révèle déjà un numéro inscrit, tout rôle.
 - `ChangeOwnPin`, `ChangeOwnContact`, `ResetPinWithCode` renouvellent déjà les sessions : point d'accroche naturel de la révocation.
 - La déconnexion pose `Clear-Site-Data: "cache"` sur la page d'arrivée, pas `"cookies"` : le jeton d'appareil y survit.
+- Lot A : `start_session(token, remember: true)` est le point unique de rétention (tous les rôles, sauf team non vérifié qui n'a pas d'acteur) ; les renouvellements après changement de PIN ou de numéro passent `remember: false`, sinon la ligne révoquée serait recréée aussitôt.
+- Lot A : l'enrôlement TOTP initial d'un compte team (`SecondFactorEnrollmentsController#create`) ouvre aussi une session vérifiée ; il n'est pas dans la fiche du lot et ne retient pas encore l'appareil (retenu à la connexion suivante, après le second facteur).
 
 ## Dette laissée derrière
 
