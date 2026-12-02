@@ -1,3 +1,6 @@
+# 🔌 INFRA · Queries::Identity::GrowthActivityQuery
+# Rôle : activité de croissance d'une période (inscriptions, lectures, séances) reconstruite depuis les tables métier ; lecture seule
+# ADR  : 0049, 0063
 module Queries
   module Identity
     class GrowthActivityQuery

@@ -28,6 +28,11 @@ production:
     class: Assessment::PurgeOrphanQuestionImagesJob
     queue: default
     schedule: every day at 3:50am
+  # ADR-XXXX (journal d'événements) §4.2 : yesterday's events are aggregated into analytics_daily_counts at 1:10am (Abidjan = UTC), replayable.
+  rollup_daily_counts:
+    class: Analytics::RollupDailyCountsJob
+    queue: default
+    schedule: every day at 1:10am
   # ADR-0077 §4.5 : school staff accounts archived for 30 days are anonymized, their attachment deleted.
   purge_archived_staff:
     class: School::PurgeArchivedStaffJob
