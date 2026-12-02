@@ -5,10 +5,11 @@ module UseCases
   module Billing
     class ActivateCard
       # schools : répond à #school_id_of_student(student_id:) → id de l'école de la classe principale active, ou nil.
-      def initialize(cards:, schools:, audit_log:, transaction:, policy:, clock:)
+      def initialize(cards:, schools:, audit_log:, event_log:, transaction:, policy:, clock:)
         @cards = cards
         @schools = schools
         @audit_log = audit_log
+        @event_log = event_log
         @transaction = transaction
         @policy = policy
         @clock = clock
@@ -46,7 +47,16 @@ module UseCases
 
         @audit_log.record(action: "billing.card_activated", actor_id: actor.user_id, at: @clock.now, subject_type: "ActivationCard",
                           subject_id: card.id, metadata: { serial: card.serial, relay_point_id: card.relay_point_id, school_id: })
+        record_event(actor, activated.value, school_id)
         activated
+      end
+
+      # Montant figé sur la carte (jamais le tarif courant). Un échec du journal ne fait pas échouer le geste.
+      def record_event(actor, card, school_id)
+        @event_log.record(event: Entities::Analytics::Event.new(
+          name: "card_activated", user_id: actor.user_id, role: "student", school_id:, occurred_at: @clock.now,
+          dedup_key: "card:#{card.public_id}:on", properties: { price_xof: card.price_xof }
+        ))
       end
 
       def unknown = Shared::Result.failure(:invalid, errors: { code: [ :unknown ] })
