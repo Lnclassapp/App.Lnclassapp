@@ -1,0 +1,54 @@
+# 🧠 DOMAINE · UseCases::Analytics::RecordBrowserEvent
+# Rôle : écrit les deux faits que seul le navigateur connaît (pwa_installed, push_opened) : nom fermé, envoi vérifié, jamais de corps libre
+# ADR  : XXXX (journal d'événements, §4.3) · sans policy : n'écrit que sur le compte de l'acteur, ou sans compte (exemption de test/architecture/use_case_policies_test.rb)
+module UseCases
+  module Analytics
+    class RecordBrowserEvent
+      NAMES = %w[pwa_installed push_opened].freeze
+      PLATFORMS = %w[android ios other].freeze
+      MAX_DELIVERY_REF = 120
+
+      # deliveries : Ports::Communication::PushDeliveryRepositoryPort (#find_delivered) ; event_log : Ports::Analytics::EventLogPort.
+      def initialize(event_log:, deliveries:, clock:)
+        @event_log = event_log
+        @deliveries = deliveries
+        @clock = clock
+      end
+
+      # actor : nil si personne n'est connecté. delivery : la clé d'envoi lue dans l'URL de la notification (texte, jamais crue :
+      # elle n'écrit que si l'envoi est celui de l'acteur). platform : android, ios ou other, déduit par la delivery.
+      # → Result(true : écrit ou déjà écrit | false : rien à écrire, sans le dire au navigateur) | :invalid (nom non autorisé)
+      def call(actor:, name:, delivery: nil, platform: nil)
+        case name
+        when "pwa_installed" then Shared::Result.success(installed(actor, platform))
+        when "push_opened" then Shared::Result.success(opened(actor, delivery))
+        else Shared::Result.failure(:invalid)
+        end
+      end
+
+      private
+
+      def installed(actor, platform)
+        platform = "other" unless PLATFORMS.include?(platform)
+        write("pwa_installed", actor, { "platform" => platform }, actor && "install:#{actor.user_id}")
+      end
+
+      def opened(actor, delivery)
+        return false if actor.nil? || !delivery.is_a?(String) || delivery.empty? || delivery.length > MAX_DELIVERY_REF
+
+        sent = @deliveries.find_delivered(user_id: actor.user_id, object_key: delivery)
+        return false unless sent
+
+        write("push_opened", actor, { "motive" => sent.fetch(:motive) }, "pushopen:#{sent.fetch(:id)}")
+      end
+
+      # Le résultat du journal n'est pas une erreur : un échec est déjà signalé par l'adaptateur, le geste continue.
+      def write(name, actor, properties, dedup_key)
+        @event_log.record(event: Entities::Analytics::Event.new(
+          name:, user_id: actor&.user_id, role: actor&.role&.to_s, school_id: actor&.school_id, occurred_at: @clock.now, properties:, dedup_key:
+        ))
+        true
+      end
+    end
+  end
+end
