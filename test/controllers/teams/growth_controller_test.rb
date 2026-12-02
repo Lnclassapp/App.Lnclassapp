@@ -207,4 +207,15 @@ class Teams::GrowthControllerTest < ActionDispatch::IntegrationTest
     get teams_growth_path(event: "signup")
     assert_select "a[href^='tel:']", count: 0
   end
+
+  test "an invalid or reversed custom period falls back to the default window with a visible alert" do
+    sign_in_as create_team_member
+
+    [ { from: "n'importe quoi", to: Date.current.iso8601 }, { from: Date.current.iso8601, to: 3.days.ago.to_date.iso8601 } ].each do |dates|
+      get teams_growth_path(**dates)
+
+      assert_response :success
+      assert_select "p[role=alert]", text: I18n.t("teams.growth.activity.invalid")
+    end
+  end
 end
