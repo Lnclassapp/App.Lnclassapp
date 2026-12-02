@@ -13,7 +13,7 @@
 > Décisions laissées ouvertes ou tranchées par défaut par un agent, en attente du porteur. Relevées chaque jour à 12 h par la boîte de décisions (`docs/workflows/contrat-de-session.md`). Le porteur coche `[x]` et écrit sa réponse à la suite.
 > Format d'une entrée : `- [ ] AAAA-MM-JJ · <slug ou PR> · <question> — appliqué : <option> ; autres : <options> ; recommandé : <option>`.
 
-Les six décisions ouvertes sont dans `plan.md` § Décisions ouvertes, posées au porteur le 2026-12-02 ; aucun lot n'est lancé avant sa réponse.
+- [x] 2026-12-02 · #739 · Six décisions de cadrage (rôles, retenue automatique, masque, oubli, entrées) — tranchées par le porteur, détail dans `plan.md` § Décisions ouvertes.
 
 ## Retouches
 

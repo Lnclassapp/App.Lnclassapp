@@ -37,7 +37,7 @@ Demande du porteur du 2026-12-02. La connexion « numéro d'abord » vient d'êt
 
 | Question posée | Réponse | Conséquence sur le chantier |
 |---|---|---|
-| Quels rôles ? | Tous, sauf exclusion pour raison de sécurité, à poser au porteur | Équipe et direction : le second facteur reste exigé après le code. Exclusion de l'équipe posée en question ouverte |
+| Quels rôles ? | Tous, équipe comprise (porteur, 2026-12-02) | Équipe et direction : le second facteur reste exigé après le code |
 | Combien de comptes par appareil ? | 3 au plus ; le dernier utilisé s'affiche, « Changer de compte » liste les autres | Au 4e, le compte le moins récemment utilisé sort de l'appareil |
 | Déconnexion et oubli ? | « Déconnexion » garde l'appareil ; « Oublier cet appareil » efface | Deux actions distinctes ; la déconnexion actuelle ne touche pas le jeton d'appareil |
 | Le jeton d'appareil vaut-il une session ? | Non : il ne donne que l'écran « Bonjour <prénom> » ; le code reste exigé | Un jeton volé ne révèle que le prénom et le numéro masqué ; il ne connecte personne |
@@ -47,7 +47,7 @@ Demande du porteur du 2026-12-02. La connexion « numéro d'abord » vient d'êt
 | Fuite d'existence ? | Sur un appareil reconnu, le prénom s'affiche : c'est voulu, l'utilisateur s'y est connecté | Aucune fuite nouvelle au-delà d'ADR-0148 (qui révèle déjà un numéro inscrit) |
 | Page en cache après « Oublier » ou déconnexion ? | Le bouton retour ne doit pas réafficher un prénom effacé | Écran reconnu servi en `no-store` ; « Oublier » suit la règle `Clear-Site-Data: "cache"` déjà en place |
 | `Clear-Site-Data` efface-t-il le jeton ? | Aujourd'hui `"cache"` seul : le jeton survit à la déconnexion, voulu | Interdit d'élargir à `"cookies"` sans revoir cet ADR (écrit dans l'ADR) |
-| Le masque du numéro (« 05 84 2• •• 85 ») ? | Exemple du porteur : 7 chiffres sur 10 visibles | Appliqué tel quel ; un masque plus fort est posé en question ouverte |
+| Le masque du numéro (« 05 84 2• •• 85 ») ? | 7 chiffres sur 10 visibles, comme Djamo (porteur, 2026-12-02) | Appliqué tel quel |
 
 ## Cas limites identifiés
 
@@ -58,9 +58,9 @@ Demande du porteur du 2026-12-02. La connexion « numéro d'abord » vient d'êt
 - Cookie présent mais tous les comptes expirés ou révoqués : écran numéro actuel, cookie effacé.
 - Cookie falsifié ou inconnu : écran numéro actuel, aucune erreur visible.
 - Même compte sur 5 appareils : chaque appareil a sa propre entrée, révoquée ensemble au changement de code.
-- Élève qui se connecte sur l'ordinateur de l'école : l'appareil retient son prénom pour le suivant ; « Oublier cet appareil » est l'issue (question ouverte sur le choix explicite).
+- Élève qui se connecte sur l'ordinateur de l'école : l'appareil retient son prénom pour le suivant ; « Oublier cet appareil » est l'issue (retenue automatique, porteur).
 - Session ouverte et compte reconnu : `/login` redirige comme aujourd'hui vers l'accueil, l'écran reconnu ne sert qu'aux visiteurs déconnectés.
 
 ## Questions encore ouvertes
 
-Voir `plan.md` § Décisions ouvertes.
+Aucune : tranchées le 2026-12-02 (`plan.md` § Décisions ouvertes).

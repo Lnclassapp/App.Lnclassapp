@@ -1,13 +1,13 @@
 # ADR-XXXX : Un appareil reconnu retient jusqu'à 3 comptes par un jeton aléatoire, jamais par le numéro
 <!-- index
 titre: Appareil reconnu, jeton d'appareil
-statut: Proposé
+statut: Accepté
 problematique: Comment éviter de retaper son numéro sur un appareil connu sans affaiblir la connexion par code
 -->
 
 | | |
 |---|---|
-| **Statut** | Proposé |
+| **Statut** | Accepté |
 | **Date** | 2026-12-02 |
 | **Chantier** | `docs/chantiers/appareil-reconnu` |
 | **Remplace** | — |
@@ -42,7 +42,7 @@ Le risque : faire d'un appareil retenu une porte d'entrée. Un téléphone est s
 
 1. **Jeton.** À la première connexion réussie sur un navigateur, le serveur tire 32 octets aléatoires (`SecureRandom.urlsafe_base64(32)`) et les pose dans le cookie `device_token` : signé, `httponly`, `secure` hors local, `same_site: :lax`, durée 1 an. La base ne garde que `SecretDigest.hmac(jeton)` dans `known_devices.token_digest`. Le jeton n'est jamais journalisé.
 2. **Comptes retenus.** `known_device_accounts` rattache un compte à un appareil, avec un `public_id` opaque (celui que le formulaire envoie), et `last_used_at`. **3 au plus** par appareil : au 4e, la ligne au `last_used_at` le plus ancien est supprimée. L'ordre d'affichage est `last_used_at` décroissant.
-3. **Quand retenir.** À l'ouverture d'une session complète seulement : après le code pour élève et enseignant, après le second facteur pour l'équipe et la direction. Jamais sur un échec, jamais avant le second facteur.
+3. **Quels rôles, quand retenir.** Tous les rôles, équipe et direction comprises (porteur, 2026-12-02), automatiquement. À l'ouverture d'une session complète seulement : après le code pour élève et enseignant, après le second facteur pour l'équipe et la direction. Jamais sur un échec, jamais avant le second facteur.
 4. **Ce qui s'affiche.** Prénom et numéro masqué, calculés côté serveur. Masque : `05 84 2• •• 85` (chiffres 6 à 8 masqués), point médian `•`. Jamais le numéro entier, le nom de famille, le rôle ni l'école dans la page ou ses attributs.
 5. **Connexion depuis l'écran reconnu.** Le formulaire envoie `session[device_account]` (le `public_id`) et `session[pin]`. Le serveur retrouve l'appareil par le haché du cookie, puis le compte **parmi ceux de cet appareil seulement**, puis appelle le cas d'usage d'authentification existant avec le numéro du compte : même verrou par compte, même compteur de codes faux par adresse, même message d'échec. Un `public_id` qui n'appartient pas à cet appareil répond comme un code faux.
 6. **Révocation.**

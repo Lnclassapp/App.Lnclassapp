@@ -1,14 +1,14 @@
 # UDR-XXXX : Écran « Bonjour <prénom> » sur un appareil reconnu
 <!-- index
 titre: Écran appareil reconnu
-statut: Proposé
+statut: Accepté
 adr-lie: [XXXX](../adr/XXXX-appareil-reconnu.md)
 problematique: Comment se reconnecter avec le seul code sur un appareil qui retient jusqu'à 3 comptes
 -->
 
 | | |
 |---|---|
-| **Statut** | Proposé |
+| **Statut** | Accepté |
 | **Date** | 2026-12-02 |
 | **Chantier** | `docs/chantiers/appareil-reconnu` |
 | **ADR lié** | ADR-XXXX-appareil-reconnu |

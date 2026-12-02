@@ -12,7 +12,7 @@ Lot 0 — SOCLE : tables, entités, port, repository, contrats des use cases
   └─► Lot B — Écran reconnu, connexion par code, oublier      ┘
 ```
 
-Une seule PR par jour (CLAUDE.md) : Lot 0 seul le premier jour, A et B le suivant, chacun sa PR.
+Une seule PR (#739) : lots en séquence sur `feature/appareil-reconnu`.
 
 ---
 
@@ -63,12 +63,16 @@ Une seule PR par jour (CLAUDE.md) : Lot 0 seul le premier jour, A et B le suivan
 
 ## Décisions ouvertes
 
-- [ ] Rôle équipe (`team`, TOTP) : retenu comme les autres, ou exclu ? — options : inclure (second facteur toujours exigé), exclure l'équipe ; recommandé : **exclure l'équipe** (comptes à fort privilège, peu nombreux, sur ordinateur ; afficher qu'un compte équipe existe sur un appareil n'apporte rien)
-- [ ] Direction (`school_admin`, second facteur) : inclure ? — options : inclure, exclure ; recommandé : **inclure** (second facteur toujours exigé après le code)
-- [ ] Retenir automatiquement ou sur choix (« Se souvenir de cet appareil » coché par défaut) ? — options : automatique (Wave), case cochée par défaut ; recommandé : **automatique**, « Oublier cet appareil » comme issue
-- [ ] Masque du numéro — options : `05 84 2• •• 85` (exemple du porteur, 7 chiffres visibles), `05 •• •• •• 85` (4 visibles) ; recommandé : **`05 •• •• •• 85`** sur appareil partagé, sinon l'exemple tel quel
-- [ ] « Oublier cet appareil » efface quoi ? — options : le compte affiché seul, tous les comptes de l'appareil ; recommandé : **le compte affiché** (on n'efface pas les comptes des autres membres de la famille)
-- [ ] Entrées concernées — options : `/login`, `/student`, `/teacher` ; `/login` seul ; recommandé : **les trois**
+Tranchées par le porteur le 2026-12-02 :
+
+- [x] Rôle équipe : **inclus**, second facteur toujours demandé après le code
+- [x] Direction : **incluse**, second facteur toujours demandé après le code
+- [x] Retenir : **automatique** à chaque connexion réussie ; « Oublier cet appareil » pour annuler
+- [x] Masque : **`05 84 2• •• 85`** (7 chiffres visibles, comme Djamo)
+- [x] « Oublier cet appareil » : **le compte affiché seul**
+- [x] Entrées : **`/login`, `/student`, `/teacher`**
+
+Exécution : une seule PR vers `Develop` (#739, cadrage compris), lots en séquence sur la même branche : 0 → A → B.
 
 ## Vérification de collision
 
