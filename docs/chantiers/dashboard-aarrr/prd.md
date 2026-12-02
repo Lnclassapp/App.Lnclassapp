@@ -22,7 +22,7 @@ Règle d'autorisation : celle des écrans équipe existants (Pilotage et Croissa
 1. Depuis la navigation équipe, ouvrir « Tableau de bord » (l'ancien Pilotage et l'ancienne Croissance redirigent ici).
 2. Par défaut : 30 jours, tous établissements, élèves.
 3. Lire les cinq tuiles : Acquisition, Activation, Rétention, Parrainage, Revenu. Chaque tuile : chiffre principal, variation contre la période précédente de même durée, phrase d'une ligne.
-4. Lire l'entonnoir élèves : visites → inscrits → 1re notion lue → 1er exercice terminé → revenu S2 (élèves concernés par la carte) → carte activée. Toucher une marche ouvre sa ventilation par classe.
+4. Lire l'entonnoir élèves : visites → inscrits → 1re notion lue → 1er exercice terminé → actif en semaine 2 (au moins un jour entre J8 et J14 après l'inscription) → carte activée. Toucher une marche ouvre sa ventilation par classe.
 5. Lire les cohortes de rétention ; choisir le pas : « chaque jour J1→J30 », « chaque semaine S1→S12 », ou « Jn au choix ».
 6. Lire le tableau par établissement (inscrits, activés, actifs 7 j, k, revenu), trié par actifs.
 7. Changer un filtre : seule la zone de contenu se recharge.
@@ -88,19 +88,27 @@ Alors il est ignoré et l'inscription est attribuée à « direct »
 Étant donné un élève inscrit le 1er à 23 h 50 heure d'Abidjan qui termine un exercice le 8 à 23 h 00
 Alors il compte comme activé (sous 7 jours)
 
-Étant donné un enseignant qui donne son premier devoir et 5 élèves distincts le terminent sous 14 jours
+Étant donné un enseignant qui donne son premier devoir et 5 élèves distincts le terminent sous 14 jours de cette assignation
 Alors il compte comme enseignant activé
 Et avec 4 élèves il ne compte pas
 
-# Rétention (Lot D)
+# Rétention (Lot F)
 Étant donné une cohorte de 10 élèves inscrits le même jour dont 3 sont actifs à J7
 Quand l'équipe choisit le pas « Jn au choix » avec n = 7
 Alors la cellule J7 de cette cohorte affiche 30 % et « 3 sur 10 »
 Et une cohorte de moins de 7 jours a une cellule J7 vide
 
-# Revenu (Lot E)
+# Revenu (Lots E et F)
 Étant donné deux cartes de 10 000 XOF activées en mars et une annulée en avril
-Alors le revenu de mars vaut 20 000 XOF et celui d'avril vaut −10 000 XOF
+Alors le revenu de mars vaut 20 000 XOF (mois d'activation) et celui d'avril vaut −10 000 XOF
+
+Étant donné un élève inscrit le 1er, actif le 5 seulement
+Alors il n'est pas « actif en semaine 2 »
+Étant donné un élève inscrit le 1er, actif le 9
+Alors il est « actif en semaine 2 »
+
+Étant donné un enseignant dont la 2e assignation est suivie par 5 élèves mais la 1re par 2
+Alors il n'est pas activé (première assignation seulement)
 
 # Accès (Lot F)
 Étant donné un enseignant, une direction, un élève ou un parent connecté
@@ -143,4 +151,6 @@ Alors chaque fait historique a exactement un événement, marqué comme repris
 | Requêtes SQL par rendu de l'écran | non mesuré | ≤ 15 | |
 | Coût d'écriture d'un événement dans le geste métier | — | 1 INSERT, ≤ 3 ms | |
 | Durée de l'agrégation nocturne (1 jour) | — | ≤ 60 s | |
+| Conservation du journal brut | — | sans limite (décision du porteur) | |
 | Fenêtre d'attribution d'une visite | 30 min | premier contact, cookie 400 j renouvelé, puis sans limite sur le compte | |
+

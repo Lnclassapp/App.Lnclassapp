@@ -68,9 +68,9 @@ Index :
 - `UNIQUE (name, dedup_key) WHERE dedup_key IS NOT NULL` — dédoublonnage (`INSERT … ON CONFLICT DO NOTHING`).
 - `(name, occurred_on)` — comptes par jour, agrégation, reprise.
 - `(user_id, name, occurred_on) WHERE user_id IS NOT NULL` — cohortes, activation.
-- `BRIN (occurred_at)` — purge et parcours temporels, quelques Ko.
+- `BRIN (occurred_at)` — parcours temporels, quelques Ko.
 
-Pas de partitionnement en V1 : `schema.rb` ne le décrit pas (il faudrait `structure.sql`), et le volume (§4.5) ne l'exige pas avant ~50 M de lignes. Seuil de réexamen écrit au §7.
+**Pas de partitionnement, et pourquoi** (conservation sans limite décidée par le porteur le 2026-12-02) : (1) la clé d'unicité `(name, dedup_key)` ne peut pas exister entre partitions sans y inclure la date, ce qui casserait le dédoublonnage entre jours (`card:<id>:on`, `signup_completed` par utilisateur) ; (2) `schema.rb` ne sait pas décrire des partitions (il faudrait `structure.sql`). La table grandit donc sans limite, et la latence ne dépend pas de sa taille : chaque lecture passe par un index borné par jour (`(name, occurred_on)`, `(user_id, name, occurred_on)`) et le BRIN sur `occurred_at` ne coûte que quelques Ko. Ce que la taille coûte : disque, `VACUUM`, sauvegardes. **Si la table dépasse 300 M de lignes** (environ 5 ans au volume haut), on sépare la clé d'unicité dans une table `analytics_event_keys` et on partitionne par mois : chantier de suivi, réexamen mensuel par `script/mesure/sobriete`.
 
 ### 4.2 Table `analytics_daily_counts`
 
@@ -131,7 +131,7 @@ Budget de l'écran (≤ 15 requêtes, ≤ 400 ms p95) :
 | Utilisateurs distincts sur la période (actifs, activés) | `active_day` / `exercise_completed` par `(name, occurred_on)` puis `DISTINCT user_id` | 90 j × 15 000 = 1,35 M lignes en index seul : ~150 ms ; mis en cache 10 min par filtre (`Rails.cache`, clé = filtres + jour) |
 | Cohortes | `signup_completed` × `active_day` par `(user_id, name, occurred_on)` | 90 cohortes × ≤ 1 000 inscrits/jour : < 200 ms, chargées dans un cadre Turbo paresseux |
 
-Conservation : journal brut 25 mois (purge mensuelle par lots, sur l'index BRIN), agrégats sans limite. Durée à confirmer par le porteur (memo).
+Conservation : **sans limite**, journal brut comme agrégats (décision du porteur, 2026-12-02) ; aucun job de purge. Disque : ~11 Go par an au volume haut, à surveiller.
 
 ## 5. Conséquences
 
@@ -144,7 +144,7 @@ Conservation : journal brut 25 mois (purge mensuelle par lots, sur l'index BRIN)
 ### 🔴 Coûts consentis
 
 - Deux sources de vérité pour les faits déjà en base (séance terminée existe en métier et dans le journal) ; la reprise doit les aligner, et un écart reste possible si une écriture échoue (signalée, non rejouée automatiquement).
-- ~11 Go par an à 10× le volume ; une purge à écrire et à surveiller.
+- ~11 Go par an à 10× le volume, sans purge : le disque, les sauvegardes et le `VACUUM` croissent sans limite ; la mesure mensuelle suit la taille.
 - Chaque use case concerné reçoit un nouveau paramètre `event_log:` et son contrôleur le câble : ~20 fichiers touchés.
 - Les chiffres des jours clos ont jusqu'à 25 heures de retard s'il faut attendre le rollup ; l'écran le dit (« arrêtés au… »).
 - Un échec d'écriture est avalé côté utilisateur (signalé seulement) : écart conscient à la règle des échecs silencieux.
@@ -192,4 +192,4 @@ Les tests de use case reçoivent un `FakeEventLog` (Lot 0) qui garde les événe
 - `test/infrastructure/repositories/analytics/event_log_repository_test.rb` : doublon ignoré ; échec SQL → `false`, transaction englobante intacte, `Rails.error` reçoit le rapport.
 - `test/guards/analytics_events_guard_test.rb` : la contrainte CHECK de la table et `Entities::Analytics::Event::NAMES` ont la même liste.
 - `test/infrastructure/queries/analytics/aarrr_query_test.rb` : nombre de requêtes de l'écran ≤ 15 (`assert_queries_count`).
-- Réexamen du partitionnement quand `analytics_events` dépasse 50 M de lignes (mesure mensuelle `script/mesure/sobriete`, ligne ajoutée au Lot 0).
+- Réexamen du partitionnement quand `analytics_events` dépasse 300 M de lignes (mesure mensuelle `script/mesure/sobriete`, ligne ajoutée au Lot 0).

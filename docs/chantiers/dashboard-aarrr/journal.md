@@ -8,6 +8,7 @@
 |---|---|---|---|
 | 2026-12-02 | Écran réservé à l'équipe, aucune version direction | Décision du porteur | Non (UDR) |
 | 2026-12-02 | Attribution au premier contact, gardée « toujours » : cookie signé 400 j renouvelé (plafond Chrome), puis colonnes sur le compte | Décision du porteur ; plafond navigateur documenté | Oui (attribution-premier-contact) |
+| 2026-12-02 | Journal conservé sans limite ; « actif en semaine 2 » (J8–J14) remplace « revenu S2 » ; revenu au mois d'activation ; activation enseignant = 1re assignation ; robots exclus | Décisions du porteur et de l'orchestrateur | Oui (journal) |
 | 2026-12-02 | Un journal unique `analytics_events` + agrégats quotidiens, contexte `analytics` | Aucun outil externe ; écran ≤ 400 ms à 10× le volume | Oui (journal-evenements-analytics) |
 
 ## À trancher
@@ -15,7 +16,8 @@
 > Décisions laissées ouvertes ou tranchées par défaut par un agent, en attente du porteur. Relevées chaque jour à 12 h par la boîte de décisions (`docs/workflows/contrat-de-session.md`). Le porteur coche `[x]` et écrit sa réponse à la suite.
 > Format d'une entrée : `- [ ] AAAA-MM-JJ · <slug ou PR> · <question> — appliqué : <option> ; autres : <options> ; recommandé : <option>`.
 
-Les sept décisions ouvertes du cadrage sont dans `plan.md` § Décisions ouvertes (posées avant le lancement des lots).
+- [x] 2026-12-02 · dashboard-aarrr · sept décisions du cadrage — tranchées (voir `plan.md` § Décisions) : « actif en semaine 2 » (J8 à J14), revenu au mois d'activation, journal sans limite, ligne de politique pour le cookie, première assignation seulement, robots exclus, G remplace tout de suite.
+- [ ] 2026-12-02 · dashboard-aarrr · journal sans limite et sans partitionnement : seuil de réexamen 300 M de lignes — appliqué : table unique + mesure mensuelle ; autres : partitionner dès le départ (casse l'unicité inter-jours) ; recommandé : table unique
 
 ## Retouches
 

@@ -66,6 +66,7 @@ Migrations en deux temps ([conventions §7](../../guide/conventions.md#7-ce-qui-
                      `app/domain/use_cases/classroom/join_as_student.rb` *(classroom_joined)*
                      `app/controllers/classroom/student_registrations_controller.rb` · `app/controllers/identity/teacher_registrations_controller.rb` · `app/controllers/identity/student_entries_controller.rb` · `app/controllers/classroom/joins_controller.rb` *(signup_started, invite_opened)*
                      `app/infrastructure/repositories/identity/user_repository.rb` *(colonnes d'origine, écrites une fois)*
+                     `config/locales/communication/pages/privacy.fr.yml` *(une ligne sur le cookie d'origine)*
 - **Dépend de**    : Lot 0
 - **Test associé** : `test/integration/analytics/first_touch_attribution_test.rb` · `test/domain/use_cases/classroom/register_student_events_test.rb` · `test/controllers/concerns/growth_arrival_test.rb`
 - **Done quand**   : arrivée par WhatsApp, retour par Facebook, inscription 10 jours après → source « whatsapp » sur le compte et dans `signup_completed` ; cookie altéré → « direct » ; échéance du cookie repoussée à chaque visite
@@ -112,7 +113,7 @@ Migrations en deux temps ([conventions §7](../../guide/conventions.md#7-ce-qui-
                      `app/infrastructure/queries/analytics/cohort_query.rb` *(jour, semaine, Jn)*
                      `app/infrastructure/queries/analytics/school_table_query.rb`
                      `app/infrastructure/queries/analytics/rollup_daily_counts.rb`
-                     `app/jobs/analytics/rollup_daily_counts_job.rb` · `app/jobs/analytics/purge_events_job.rb` · `config/recurring.yml`
+                     `app/jobs/analytics/rollup_daily_counts_job.rb` · `config/recurring.yml`
 - **Dépend de**    : Lot 0
 - **Test associé** : `test/domain/entities/analytics/definitions_test.rb` · `test/infrastructure/queries/analytics/aarrr_query_test.rb` · `test/infrastructure/queries/analytics/cohort_query_test.rb` · `test/infrastructure/jobs/analytics/rollup_daily_counts_job_test.rb`
 - **Done quand**   : sur un jeu d'événements fabriqué, les chiffres des critères Gherkin Activation, Rétention (J7 = 30 %, « 3 sur 10 », cohorte jeune vide) et Revenu sortent ; le rollup rejoué ne double rien ; la requête de l'écran émet ≤ 15 requêtes et, sur un jeu de 1 M d'événements, répond en ≤ 400 ms (mesure écrite dans le journal)
@@ -152,25 +153,27 @@ Migrations en deux temps ([conventions §7](../../guide/conventions.md#7-ce-qui-
 | Grandeur | Hypothèse haute (10× aujourd'hui) | Conséquence de conception |
 |---|---|---|
 | Élèves / actifs par jour | 100 000 / 15 000 | `active_day` = 1 ligne par actif et par jour |
-| Événements par jour / par an | ~180 000 / ~65 M | pas de partitionnement en V1, réexamen à 50 M lignes ; purge à 25 mois |
+| Événements par jour / par an | ~180 000 / ~65 M | conservation sans limite, pas de partitionnement (unicité inter-jours) ; réexamen à 300 M lignes |
 | Écriture | 1 INSERT, ≤ 3 ms, dans la transaction du geste | savepoint + `ON CONFLICT DO NOTHING` ; échec signalé, geste préservé |
 | Rollup d'un jour | `INSERT … SELECT … GROUP BY` sur ~180 000 lignes | ≤ 60 s, 1 h 10 Abidjan, rejouable |
 | Écran, 90 j, tous établissements | ≤ 15 requêtes, ≤ 400 ms p95 | tuiles/entonnoir/tableau depuis les agrégats ; distincts via index `(user_id, name, occurred_on)` ; cache 10 min par filtre ; cohortes en cadre paresseux |
 | Reprise | ~312 000 séances + lectures + inscriptions aujourd'hui | lots de 5 000, hors heures de classe, reprenable |
 
+Le Lot F calcule « actif en semaine 2 » sur `active_day` (J8 à J14) ; le Lot E/F compte le revenu au mois d'`card_activated`.
+
 Détail et justification : ADR-XXXX-journal-evenements-analytics §4.5.
 
-## Décisions ouvertes
+## Décisions
 
-> Posées au porteur en un seul `AskUserQuestion` avant tout lancement (`contrat-de-session.md` §2). Recommandation en premier.
+Toutes tranchées le 2026-12-02 (porteur : 3, 4, 5, 7 ; orchestrateur : 1, 2, 6). Aucune ouverte.
 
-- [ ] « Revenu S2 » : le code n'a aucune notion de semestre (une carte vaut jusqu'au 2027-07-31 pour 10 000 F). Que désigne la marche « revenu S2 » de l'entonnoir ? — options : élèves qui ont dépassé la période gratuite de 7 jours (concernés par la carte), élèves actifs au second semestre, autre ; recommandé : élèves qui ont dépassé la période gratuite (c'est la règle de `Access`)
-- [ ] Revenu compté au mois d'activation ou au mois de reversement ? — options : activation, reversement ; recommandé : activation (reversement visible à part dans la caisse)
-- [ ] Durée de conservation du journal brut — options : 13 mois, 25 mois, sans limite ; recommandé : 25 mois (deux rentrées scolaires comparables), agrégats sans limite
-- [ ] Mention d'information sur le cookie d'origine de 400 jours — options : ligne dans la politique de confidentialité seulement, bandeau à la première visite ; recommandé : ligne dans la politique (cookie technique de mesure, sans identité)
-- [ ] Activation enseignant : « ≥ 5 élèves distincts l'ayant fait sous 14 j » compte-t-il seulement le premier devoir ? — options : premier devoir seulement, n'importe quel devoir des 14 premiers jours ; recommandé : premier devoir seulement (définition plus stricte, plus lisible)
-- [ ] Exclure les robots des visites publiques (agent déclaré) — options : oui, non ; recommandé : oui
-- [ ] Remplacer Pilotage et Croissance au Lot G, ou garder l'ancien écran accessible jusqu'à la recette (Lot I plus tard) — options : G remplace et I nettoie après recette ; G ajoute et I remplace ; recommandé : G remplace, anciennes adresses redirigent
+- [x] « Actif en semaine 2 » (et non « revenu S2 ») : actif au moins un jour entre J8 et J14 après l'inscription.
+- [x] Revenu compté au mois d'activation de la carte.
+- [x] Journal brut et agrégats conservés sans limite (index, pas de partitionnement : ADR journal §4.1 et §4.5).
+- [x] Cookie d'origine : une ligne dans la politique de confidentialité, pas de bandeau.
+- [x] Activation enseignant : première assignation seulement.
+- [x] Robots exclus des visites publiques.
+- [x] Lot G remplace Pilotage et Croissance tout de suite, redirections ; retrait du vieux code au Lot I.
 
 ## Vérification de collision
 

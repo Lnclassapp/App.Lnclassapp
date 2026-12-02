@@ -51,7 +51,8 @@ La PR de croissance (#737) a posé les premières attributions mais reconstruit 
 | Mille établissements, cent mille élèves, un an de journal : l'écran tient-il ? | Pas en lisant le journal brut à chaque ouverture. | Agrégats quotidiens précalculés la nuit et à la demande pour le jour courant ; journal brut lu seulement pour le jour en cours. Budget écrit dans le PRD § 7. |
 | L'historique d'avant le chantier ? | Repris depuis les tables existantes, une fois. | Lot de reprise idempotent, marqué comme tel, rejouable sans doublon. Les événements qui n'ont pas de source (ouvertures de notification, installations, invitations ouvertes) partent de zéro et l'écran l'affiche. |
 | Écriture du journal en échec : bloque-t-elle l'inscription ou l'exercice ? | Non, jamais. | L'échec d'écriture est journalisé et compté, il ne fait pas échouer le geste de l'élève. Écart assumé à la règle « pas d'échec avalé », borné et visible. |
-| Revenu S2 : quelle base ? | Somme en francs CFA des cartes activées par mois, puis part des élèves actifs qui ont une carte. | Montant figé dans l'événement au moment de l'activation : un changement de prix ne réécrit pas le passé. |
+| Revenu : quelle base ? | Somme en francs CFA des cartes activées, comptée au **mois d'activation** (décision 2026-12-02), puis part des élèves actifs qui ont une carte. | Montant figé dans l'événement à l'activation : un changement de prix ne réécrit pas le passé. |
+| « Actif en semaine 2 » | Élève actif au moins un jour entre J8 et J14 après son inscription (« est revenu la semaine 2 »). | Marche de l'entonnoir et cellule de rétention ; lue sur `active_day`. |
 | Remplacer Pilotage et Croissance d'un coup ? | Oui, mais les anciennes adresses redirigent vers le nouvel écran. | Pas de lien mort dans les favoris de l'équipe ; les écrans et leurs requêtes propres sont retirés au dernier lot, après recette. |
 | Combien de temps garder l'origine d'une visite ? | Toujours (porteur, 2026-12-02) : origine de la **première** visite dans un cookie signé à la durée maximale des navigateurs (Chrome plafonne à 400 jours), renouvelé à chaque visite sans changer l'origine ; enregistrée sans limite sur le compte à l'inscription. | Attribution « premier contact ». Le plafond navigateur est écrit dans l'ADR : au-delà de 400 jours sans visite, l'origine est perdue. Le cookie ne porte que l'origine et un identifiant aléatoire, pas d'empreinte. |
 | Et la vie privée ? | Aucune donnée personnelle dans le cookie ni dans le journal. | Mention d'information à trancher (question ouverte). |
@@ -71,8 +72,4 @@ La PR de croissance (#737) a posé les premières attributions mais reconstruit 
 
 ## Questions encore ouvertes
 
-- Mention d'information pour le cookie d'attribution longue durée : nécessaire ou non ?
-- Durée de conservation du journal brut (proposé : 25 mois, agrégats sans limite).
-- Revenu : compter au mois d'activation ou au mois de reversement (« remittance ») ?
-- Activation enseignant : « ≥ 5 élèves l'ayant fait sous 14 j » compte-t-il des élèves distincts sur le premier devoir seulement, ou sur n'importe quel devoir de ses 14 premiers jours ?
-- Visites publiques : faut-il exclure les robots (agent déclaré) côté serveur ?
+Aucune : les décisions du cadrage sont tranchées (journal, 2026-12-02). Journal conservé sans limite ; mention du cookie par une ligne de la politique de confidentialité ; activation enseignant = première assignation seulement ; robots exclus.

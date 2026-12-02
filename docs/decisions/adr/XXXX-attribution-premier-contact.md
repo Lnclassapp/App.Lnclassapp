@@ -61,7 +61,7 @@ Aujourd'hui une visite d'arrivée est notée en `growth_visits` sur cinq pages, 
 
 ### 🔴 Coûts consentis
 
-- Un second cookie que celui de session : ADR-0049 est amendé, et la question d'une mention d'information est posée au porteur.
+- Un second cookie que celui de session : ADR-0049 est amendé, et une ligne dans la politique de confidentialité l'annonce, sans bandeau (décision du porteur, 2026-12-02).
 - Un élève inscrit sur le téléphone d'un camarade ou d'un parent hérite de l'origine de ce navigateur.
 - Le premier contact sous-estime les campagnes de relance (une seconde visite par Facebook après WhatsApp ne compte que comme visite).
 - Quatre colonnes de plus sur `users`.
