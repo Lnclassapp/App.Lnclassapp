@@ -2,7 +2,48 @@
 fr:
   teams:
     growth:
+      activity:
+        title: "Suivi des événements"
+        actions: "Actions dans l’application"
+        channels: "Acquisition par canal"
+        event: "Événement"
+        view_contacts: "Voir les contacts · %{event}"
+        contacts: "Contacts · %{event}"
+        contact_note: "Numéro enregistré sur le compte. Pour un élève mineur, utilisez le canal de contact convenu avec l’établissement ou son responsable."
+        call: "Appeler le %{number}"
+        no_number: "Numéro indisponible"
+        next: "Contacts suivants"
+        close: "Fermer la liste"
+        volume: "Occurrences"
+        learners: "Élèves uniques"
+        visits: "Arrivées"
+        signups: "Inscrits"
+        activation: "Activés / éligibles"
+        empty: "Aucune arrivée ni inscription pour ces filtres."
+        invalid: "Renseignez deux dates dans l’ordre, jusqu’à aujourd’hui. La période prédéfinie est affichée."
+        scope: "Les dates sélectionnent la période. Le canal et la campagne filtrent les deux tableaux de suivi des événements."
+        definitions: "Arrivées sur les entrées publiques suivies, regroupées par fenêtre de 30 minutes. Le premier lien détermine le canal. La collecte commence à la mise en service. Activation : premier exercice terminé dans les sept jours, parmi les inscrits ayant sept jours de recul."
+        filters:
+          from: "Du"
+          to: "Au"
+          source: "Canal"
+          campaign: "Campagne"
+          apply: "Appliquer"
+        sources:
+          all: "Tous les canaux"
+          unknown: "Source inconnue"
+          facebook: "Facebook"
+          whatsapp: "WhatsApp"
+          tiktok: "TikTok"
+          linkedin: "LinkedIn"
+          ecole: "Terrain / école"
+        kinds:
+          signup: "Inscription élève"
+          read: "Première lecture d’une notion par élève"
+          start: "Séance d’exercice commencée"
+          complete: "Séance d’exercice terminée"
       show:
+        date_range: "Du %{from} au %{to}"
         page_title: "Croissance"
         title: "Croissance"
         back: "Accueil"
