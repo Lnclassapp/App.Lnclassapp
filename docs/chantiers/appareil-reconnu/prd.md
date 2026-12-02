@@ -70,7 +70,7 @@ Scénario: second facteur conservé
   Étant donné un membre de l'équipe retenu sur l'appareil
   Quand il tape son bon code
   Alors le second facteur lui est demandé avant tout accès
-  (la direction n'a pas de second facteur dans le code actuel : comportement inchangé, figé par un test)
+  (la direction n'a pas de second facteur, par ADR-0065 : comportement inchangé, figé par un test)
 
 Scénario: jeton renouvelé à la connexion
   Étant donné un cookie d'appareil déposé avant la connexion
