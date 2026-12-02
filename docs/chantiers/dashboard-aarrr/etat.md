@@ -2,29 +2,33 @@
 
 > Tenu par l'orchestrateur ([`docs/workflows/orchestrateur.md`](../../workflows/orchestrateur.md)). Mis à jour une fois, en fin de session ; toute session d'orchestration commence par le lire. Ni secret, ni identifiant.
 
-**Mis à jour le** : 2026-12-02 · **Vague** : 0 (cadrage) · **Où on en est** : cadrage écrit (memo, PRD, 2 ADR, 1 UDR, plan en 9 lots), PR de cadrage ouverte ; aucun lot lancé, en attente des réponses du porteur
+**Mis à jour le** : 2026-12-02 · **Vague** : 3 terminée · **Où on en est** : lots 0 à H et correctifs (J) fusionnés dans `feature/dashboard-aarrr`, PR #740 prête vers `Develop` ; reste le Lot I (retrait de l'ancien code), après recette et feu vert de la session parente
 
 ## Lots
 
-| Lot | Session | Branche | PR | SHA de tête vérifié | État |
-|---|---|---|---|---|---|
-| Cadrage | cette session | `feature/dashboard-aarrr` | à ouvrir | — | PR prête |
-| 0, A–I | — | — | — | — | à lancer après réponse du porteur |
+| Lot | Branche | SHA | État |
+|---|---|---|---|
+| 0, A à F, G, H | `feature/dashboard-aarrr-lot-*` | fusionnés | faits |
+| J (correctifs CI et revues) | `feature/dashboard-aarrr` | `2308b13ac` | fait |
+| I (retrait Pilotage/Croissance) | — | — | à lancer après recette de l'écran |
+
+PR #740 : tête `6860421bf`. `bin/ci-quiet` : seuls échecs déjà sur Develop (avis yarn 1240992, gem websocket-driver) ; tests système verts. Revues sécurité, échecs avalés, tests : passées et corrigées.
 
 ## Décisions
 
-Prises :
+Prises : voir `plan.md` § Décisions.
 
-- 2026-12-02 · écran réservé à l'équipe ; attribution premier contact toujours gardée (cookie 400 j puis compte) — par le porteur
-
-Ouvertes : `script/docs/a_trancher`, et les sections `## À trancher` des journaux des chantiers de la vague.
+Ouvertes (journal, « À trancher ») :
+- **non réversible** : annuler une carte activée (sinon `card_cancelled` jamais écrit) ;
+- **non réversible (schéma)** : table d'agrégat par élève si l'écran doit passer sous 400 ms à froid ;
+- le reste est réversible, option prudente appliquée.
 
 ## Prochaine action
 
-Réponse du porteur aux 7 décisions de `plan.md`, puis lancer le Lot 0 (`executant-lot`, Sonnet).
+Feu vert de la session parente pour fusionner #740 dans `Develop`, recette de l'écran avec les captures, puis Lot I. Mesurer la durée de la reprise (`rake analytics:backfill`) sur une copie de Develop.
 
 ## Prompt de reprise
 
 ```
-Orchestrateur de dashboard-aarrr. Lis docs/chantiers/dashboard-aarrr/etat.md et plan.md, vérifie sur GitHub la PR de cadrage, puis lance le Lot 0 avec executant-lot (Sonnet).
+Orchestrateur de dashboard-aarrr. Lis docs/chantiers/dashboard-aarrr/etat.md et le journal (« À trancher »), vérifie la PR #740, puis lance le Lot I avec executant-lot (Sonnet) une fois la recette faite.
 ```
