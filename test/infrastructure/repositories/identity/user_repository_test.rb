@@ -54,6 +54,19 @@ module Repositories
         assert_raises(KeyError) { @repository.mark_app_opened(user_id: student.id, at:, channel: :ios) }
       end
 
+      test "record_origin writes the first-touch origin once and never rewrites it (ADR attribution-premier-contact)" do
+        student = create_student
+        other = create_student
+        visitor = SecureRandom.uuid
+        seen_at = Time.utc(2026, 9, 27)
+
+        assert @repository.record_origin(user_id: student.id, source: "whatsapp", campaign: "bac", visitor_id: visitor, seen_at:)
+        assert @repository.record_origin(user_id: student.id, source: "facebook", campaign: nil, visitor_id: SecureRandom.uuid, seen_at: Time.utc(2026, 10, 1))
+        assert_equal [ "whatsapp", "bac", visitor, seen_at ],
+                     Orm::User.where(id: student.id).pick(:origin_source, :origin_campaign, :origin_visitor_id, :origin_seen_at)
+        assert_nil Orm::User.find(other.id).origin_source
+      end
+
       test "an unknown account is nil" do
         assert_nil @repository.find(id: 0)
         assert_nil @repository.find_by_public_id(public_id: "inconnu")

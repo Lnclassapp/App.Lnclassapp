@@ -1,6 +1,6 @@
 # 🌐 DELIVERY · Identity::TeacherRegistrationsController
 # Rôle : inscription enseignant publique (1 numéro, 2 code tapé une fois, 3 profil), établissement cherché (DRENA déduite) ou lien /i/<jeton> (limités en débit) ; le numéro sans compte de /login est repris ; succès : session, voie notée et auditée ; sans numéro gardé ni recherche, renvoie à /teacher
-# ADR  : 0026, 0028, 0030, 0037, 0050, 0063, 0083, 0094, 0103, 0142-recherche-etablissement · UDR : 0050, 0079, 0099 (§3.4), 0134 (§3.9), 0177-champ-etablissement, 0176-entree-eleve-unique (§3.7), 0189-connexion-numero-d-abord (§3.5)
+# ADR  : 0026, 0028, 0030, 0037, 0050, 0063, 0083, 0094, 0103, 0142-recherche-etablissement, attribution-premier-contact · UDR : 0050, 0079, 0099 (§3.4), 0134 (§3.9), 0177-champ-etablissement, 0176-entree-eleve-unique (§3.7), 0189-connexion-numero-d-abord (§3.5)
 module Identity
   class TeacherRegistrationsController < ApplicationController
     include SchoolSearchField
@@ -23,6 +23,7 @@ module Identity
       return redirect_to_home if authenticated?
       return redirect_to(new_teacher_entry_path, status: :see_other) unless params[:confirmed] == "1" || params[:school_q].present?
 
+      record_signup_started(role: "teacher", flow: "teacher")
       @form = Dtos::Identity::TeacherRegistrationInput.new
       kept_contact
     end
@@ -34,6 +35,8 @@ module Identity
       return redirect_to teacher_school_join_path(params[:token].to_s) if current_actor&.teacher? && current_actor.school_id
       return redirect_to_home if authenticated?
 
+      record_invite_opened(kind: "teacher_link", token: params[:token])
+      record_signup_started(role: "teacher", flow: "teacher")
       # Le lien de parrainage (ADR-0094 §11) garde la recherche d'établissement : sans JavaScript, elle revient ici en GET.
       @form = Dtos::Identity::TeacherRegistrationInput.new(invite_token: params[:token])
       kept_contact
@@ -45,7 +48,8 @@ module Identity
 
     def create
       @form = form_input
-      result = register.call(actor: current_actor, dto: @form, ip: request.remote_ip, user_agent: request.user_agent)
+      result = register.call(actor: current_actor, dto: @form, ip: request.remote_ip, user_agent: request.user_agent,
+                              origin: registration_origin)
       show_invite if result.failure?
       render_result result, form: :new, success: lambda { |registered|
         forget_student_entry
@@ -100,7 +104,8 @@ module Identity
         referrals: Repositories::Identity::ReferralRepository.new, audit_log: Repositories::Identity::AuditLogRepository.new,
         policy: Policies::Identity::RegisterTeacherPolicy.new,
         transaction: Repositories::Shared::Transaction.new, digest_key: secret_digest_key, clock: Time.zone,
-        teacher_materials: Repositories::Identity::TeacherMaterialRepository.new
+        teacher_materials: Repositories::Identity::TeacherMaterialRepository.new,
+        event_log: Repositories::Analytics::EventLogRepository.new, users: Repositories::Identity::UserRepository.new
       )
     end
   end

@@ -1,7 +1,7 @@
 # 🌐 DELIVERY · Classroom::StudentRegistrationsController
 # Rôle : inscription élève publique : classe donnée par son code, par le jeton d'un lien ou choisie dans la cascade ; succès : session, accueil élève.
 #        Après l'entrée élève (mode entrée) : numéro et code viennent de l'entrée gardée en session, deux étapes ; sans elle, trois étapes.
-# ADR  : 0026, 0028, 0050, 0062, 0085, 0109 (§4.5, §4.6, §4.7), attribution-des-inscriptions-eleves, 0141-entree-eleve-revele-un-numero-inscrit, adresse-publique-etablissement · UDR : 0079, 0081, 0135, 0176-entree-eleve-unique
+# ADR  : 0026, 0028, 0050, 0062, 0085, 0109 (§4.5, §4.6, §4.7), attribution-des-inscriptions-eleves, attribution-premier-contact, 0141-entree-eleve-revele-un-numero-inscrit, adresse-publique-etablissement · UDR : 0079, 0081, 0135, 0176-entree-eleve-unique
 module Classroom
   class StudentRegistrationsController < ApplicationController
     include ClassPicker
@@ -35,6 +35,7 @@ module Classroom
     def new
       return redirect_to_home if authenticated?
 
+      record_signup_started(role: "student", flow: "registration")
       # L'entrée faite par un lien de classe s'inscrit sur la page du lien, qui garde sa classe ; « Ce n'est pas ta classe ? »
       # (?other_classroom=1) oublie le lien et ouvre la voie standard, numéro et code gardés.
       if @entry&.link_token
@@ -57,12 +58,12 @@ module Classroom
       return redirect_to(new_student_entry_path, alert: t(".entry_expired"), status: :see_other) if @entry.nil? && entry_form?
 
       @form = form_input
-      result = register.call(actor: current_actor, dto: @form, ip: request.remote_ip, user_agent: request.user_agent)
+      result = register.call(actor: current_actor, dto: @form, ip: request.remote_ip, user_agent: request.user_agent,
+                              origin: registration_origin)
       return render_refusal(result) if result.code == :forbidden
 
       show_link if result.failure?
       render_result result, form: :new, success: lambda { |registered|
-        attribute_growth_registration(registered.user.id)
         start_session(registered.token)
         redirect_to student_home_path, notice: t(".welcome"), status: :see_other
       }
@@ -144,7 +145,8 @@ module Classroom
         memberships: Repositories::Classroom::MembershipRepository.new, sessions: Repositories::Identity::SessionRepository.new,
         policy: Policies::Classroom::JoinPolicy.new, transaction: Repositories::Shared::Transaction.new,
         digest_key: secret_digest_key, clock: Time.zone,
-        attributions: Repositories::Classroom::SignupAttributionRepository.new, invite_codes: Repositories::Classroom::InviteCodeRepository.new
+        attributions: Repositories::Classroom::SignupAttributionRepository.new, invite_codes: Repositories::Classroom::InviteCodeRepository.new,
+        event_log: Repositories::Analytics::EventLogRepository.new, users: Repositories::Identity::UserRepository.new
       )
     end
   end
