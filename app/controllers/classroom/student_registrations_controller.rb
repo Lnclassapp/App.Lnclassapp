@@ -62,6 +62,7 @@ module Classroom
 
       show_link if result.failure?
       render_result result, form: :new, success: lambda { |registered|
+        attribute_growth_registration(registered.user.id)
         start_session(registered.token)
         redirect_to student_home_path, notice: t(".welcome"), status: :see_other
       }
