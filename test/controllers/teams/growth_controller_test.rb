@@ -194,4 +194,17 @@ class Teams::GrowthControllerTest < ActionDispatch::IntegrationTest
 
     assert_select "#growth_signup_k", text: /et 2 autres/
   end
+  test "an event opens the matching student phone list only inside the team area" do
+    pupil = create_student(classroom: create_classroom, created_at: 2.days.ago)
+    sign_in_as @member
+    get teams_growth_path
+    assert_select "#growth-contacts", count: 0
+    get teams_growth_path(event: "signup", from: 3.days.ago.to_date.iso8601, to: Date.current.iso8601)
+    assert_response :success
+    assert_select "#growth-contacts a[href='tel:+225#{pupil.contact}']"
+    assert_includes response.headers.fetch("Cache-Control"), "no-store"
+    sign_out
+    get teams_growth_path(event: "signup")
+    assert_select "a[href^='tel:']", count: 0
+  end
 end
