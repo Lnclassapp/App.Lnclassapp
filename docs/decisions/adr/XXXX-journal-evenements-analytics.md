@@ -133,6 +133,21 @@ Budget de l'écran (≤ 15 requêtes, ≤ 400 ms p95) :
 
 Conservation : **sans limite**, journal brut comme agrégats (décision du porteur, 2026-12-02) ; aucun job de purge. Disque : ~11 Go par an au volume haut, à surveiller.
 
+### 4.6 Table `analytics_student_facts` (agrégat par élève, Lot K)
+
+Mesure du 2026-12-02 à 1 M d'événements, 90 jours, tous établissements, à froid : 2,1 à 2,5 s (tuiles ~290 ms, entonnoir ~360, établissements ~360, cohortes par semaine ~690). Cause : chaque indicateur d'élève sondait les événements de 100 000 inscrits (`exercise_completed`, `active_day`, `lesson_read`…). Décision du porteur : un agrégat par élève, à côté des agrégats quotidiens.
+
+`(user_id UNIQUE, school_id, classroom_id, signed_up_on, signed_up_at, first_lesson_on, first_exercise_on, activated, active_week_2, active_day_7, card_activated_on, last_active_on, active_offsets integer[], active_weeks integer[])`. Une ligne par élève ayant un `signup_completed` de rôle élève (le premier fait foi). `activated` = un exercice terminé dans les 7 jours de l'inscription ; `active_week_2` = un `active_day` aux jours 8 à 14 ; `active_day_7` = actif exactement à J7 ; `active_offsets` / `active_weeks` = jours (1 à 90) et semaines (1 à 12) actifs en décalage de l'inscription, que les cohortes lisent.
+
+- **Écriture** : `RollupDailyCounts#call(day:)` (donc le job de 1 h 10 et la reprise `BackfillEvents`, qui l'appellent) recalcule, dans la même transaction que les agrégats quotidiens, les élèves ayant un événement ce jour-là, d'après les événements jusqu'au dernier jour agrégé (jamais en arrière : un rejeu d'un vieux jour ne défait rien). Recalcul complet par élève, pas d'incrément : rejouable et idempotent.
+- **Lecture** (`StudentFacts.cte`) : les faits, sauf pour les élèves qui ont un événement plus récent que le dernier jour agrégé, recalculés depuis le journal par la même requête (le jour en cours ; avant tout rollup, tous). Les chiffres du jour restent donc à jour et ne dépendent pas de la fraîcheur de l'agrégat.
+- **Périmètre** : tuiles Activation et Rétention, entonnoir, entonnoir par classe, tableau par établissement (inscrits, activés), cohortes, tous pour les élèves. Les enseignants (activation par assignation) restent lus dans le journal. Les tuiles Acquisition, Parrainage, Revenu et les compteurs du tableau (actifs 7 j, parrainages, revenu) restent sur les agrégats quotidiens et le journal : petites plages ou noms rares.
+- **Écart de définition, voulu** : un fait de l'élève est compté à partir du jour de son inscription ; avant, un événement daté entre le début de la période et l'inscription était compté (impossible dans les données réelles : on lit, répond ou est actif après s'être inscrit).
+- **Mesure après** (jeu de 1 M d'événements, 90 jours, tous établissements, à froid, base de test) : avec un jour en cours normal (~11 000 événements non agrégés) tuiles ~280 ms, entonnoir ~200, cohortes par semaine ~320, établissements ~150 (somme des quatre blocs ~950 ms, contre ~1,9 s avant) ; avec le jeu du script tel quel, où 23 % des événements tombent sur le jour en cours (230 000 événements non agrégés, 75 % des élèves touchés), 0,7 à 1,4 s par bloc : le complément du jour en cours coûte alors plus que l'agrégat. Le budget de 400 ms tient par bloc, pas pour la somme des quatre.
+- **JIT coupé** pour ces requêtes (`SET LOCAL jit = off`) : la compilation JIT de PostgreSQL ajoutait ~0,5 s à la première exécution d'une requête à fort coût estimé (608 ms avec, 55 ms sans).
+- **Mise en service** : la table se remplit par le rollup ; une fois, rejouer le rollup depuis le premier jour (reprise `analytics:backfill` avec agrégation, ou `Analytics::RollupDailyCountsJob.perform_now(jour)` pour chaque jour). Entre-temps, les élèves sans fait sont lus dans le journal (complément du jour en cours), donc justes mais lents. L'agrégat est mis à jour par UPDATE : compter sur l'autovacuum.
+- **Pas de clé étrangère** vers `users`, comme le journal : l'agrégat survit au compte. Table neuve, migration sans retrait ni copie.
+
 ## 5. Conséquences
 
 ### 🟢 Positives

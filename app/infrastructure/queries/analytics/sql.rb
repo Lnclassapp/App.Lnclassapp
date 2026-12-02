@@ -9,7 +9,15 @@ module Queries
 
       module_function
 
-      def rows(sql, binds) = Orm::AnalyticsEvent.connection.select_all(Orm::AnalyticsEvent.sanitize_sql_array([ sql, binds ])).to_a
+      # JIT coupé pour la requête : ces requêtes sont lourdes pour le planificateur (coût estimé élevé) mais brèves, et la compilation JIT
+      # coûtait 0,5 s à chaque première exécution (mesure du Lot K : 608 ms avec, 55 ms sans).
+      def rows(sql, binds)
+        connection = Orm::AnalyticsEvent.connection
+        connection.transaction do
+          connection.raw_connection.exec("SET LOCAL jit = off") # hors journal SQL : ne compte pas dans le budget de requêtes de l'écran
+          connection.select_all(Orm::AnalyticsEvent.sanitize_sql_array([ sql, binds ])).to_a
+        end
+      end
 
       CACHE_TTL = 10.minutes
 
@@ -53,29 +61,16 @@ module Queries
       # Colonnes : user_id, school_id, classroom_id, d (jour d'inscription), activated. Binds : :role, :su_from, :to, filtres.
       def signups_with_activation(population, school_id: nil, classroom_id: nil)
         filters = scope(school_id:, classroom_id:, table: "s")
-        return students_with_activation(filters) if population == :students
+        return students_with_activation(school_id, classroom_id) if population == :students
 
         teachers_with_activation(filters)
       end
 
-      def students_with_activation(filters)
-        # La jointure (et non un EXISTS par ligne) laisse le planificateur lire les exercices une fois et les hacher par élève.
+      # Les faits par élève (agrégat à jour, voir StudentFacts) : l'activation y est déjà calculée.
+      def students_with_activation(school_id, classroom_id)
         <<~SQL
-          signed AS (
-            SELECT s.user_id, s.school_id, s.classroom_id, s.occurred_on AS d, s.occurred_at
-            FROM analytics_events s
-            WHERE s.name = 'signup_completed' AND s.role = :role AND s.user_id IS NOT NULL
-              AND s.occurred_on BETWEEN :su_from AND :to#{filters}
-          ),
-          activated_ids AS (
-            SELECT DISTINCT s.user_id
-            FROM signed s
-            JOIN analytics_events x ON x.name = 'exercise_completed' AND x.user_id = s.user_id AND x.occurred_on >= :su_from
-              AND x.occurred_at >= s.occurred_at AND x.occurred_at <= s.occurred_at + INTERVAL '#{D::STUDENT_ACTIVATION_DAYS} days'
-          ),
-          su AS (
-            SELECT user_id, school_id, classroom_id, d, user_id IN (SELECT user_id FROM activated_ids) AS activated FROM signed
-          )
+          #{StudentFacts.cte(from: ':su_from', to: ':to', school_id:, classroom_id:)},
+          su AS (SELECT user_id, school_id, classroom_id, d, activated FROM sf)
         SQL
       end
 

@@ -1,15 +1,19 @@
 # 🔌 INFRA · Queries::Analytics::RollupDailyCounts
-# Rôle : agrège un jour d'Abidjan du journal dans analytics_daily_counts (DELETE puis INSERT … SELECT, une transaction) ; rejouable
-# ADR  : XXXX (journal d'événements) §4.2
+# Rôle : agrège un jour d'Abidjan du journal dans analytics_daily_counts et dans analytics_student_facts (une transaction) ; rejouable
+# ADR  : XXXX (journal d'événements) §4.2, §4.6
 module Queries
   module Analytics
     class RollupDailyCounts
-      # Rejoue `day` : les lignes du jour sont remplacées, jamais ajoutées. → nombre de lignes écrites.
+      # Rejoue `day` : les lignes du jour sont remplacées, jamais ajoutées ; les élèves qui ont un événement ce jour-là sont recalculés
+      # (un rejeu d'un vieux jour ne ramène pas les faits en arrière : ils sont recalculés jusqu'au dernier jour agrégé). → lignes écrites.
       def call(day:)
         connection = Orm::AnalyticsDailyCount.connection
         connection.transaction do
+          through = [ Orm::AnalyticsDailyCount.maximum(:day), day ].compact.max
           Orm::AnalyticsDailyCount.where(day:).delete_all
-          connection.exec_update(Orm::AnalyticsEvent.sanitize_sql_array([ INSERT, { day: } ]))
+          written = connection.exec_update(Orm::AnalyticsEvent.sanitize_sql_array([ INSERT, { day: } ]))
+          connection.exec_update(Orm::AnalyticsEvent.sanitize_sql_array([ StudentFacts::UPSERT, { day:, through: } ]))
+          written
         end
       end
 

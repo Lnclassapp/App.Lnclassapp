@@ -605,6 +605,7 @@ class SchemaConstraintsTest < ActiveSupport::TestCase
   test "every person column references users" do
     application_tables.each do |table|
       connection.columns(table).map(&:name).grep(/\A(author|student|teacher|actor|user|\w+_by|accepted_user)_id\z/).each do |column|
+        next if table == "analytics_student_facts" && column == "user_id" # agrégat du journal : survit comme lui à la suppression du compte (ADR journal d'événements §4.6)
         next if table == "analytics_events" && column == "user_id" # journal volontairement sans clé étrangère : il survit à la suppression du compte (ADR journal d'événements)
 
         assert_equal "users", connection.foreign_keys(table).find { |foreign_key| foreign_key.column == column }&.to_table, "#{table}.#{column}"

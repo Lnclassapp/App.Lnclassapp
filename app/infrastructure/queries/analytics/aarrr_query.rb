@@ -1,6 +1,6 @@
 # 🔌 INFRA · Queries::Analytics::AarrrQuery
-# Rôle : tuiles et entonnoir de l'écran AARRR de l'équipe (lecture seule) depuis les agrégats quotidiens et le journal ; 5 + 2 requêtes
-# ADR  : XXXX (journal d'événements) · UDR : XXXX (tableau de bord AARRR)
+# Rôle : tuiles et entonnoir de l'écran AARRR de l'équipe (lecture seule) depuis les agrégats quotidiens, l'agrégat par élève et le journal ; 5 + 2 requêtes
+# ADR  : XXXX (journal d'événements) §4.6 · UDR : XXXX (tableau de bord AARRR)
 module Queries
   module Analytics
     # Mêmes méthodes et arguments que Ports::Analytics::AarrrReadPort. Les pourcentages vont de 0 à 100 (une décimale).
@@ -51,7 +51,7 @@ module Queries
         { tiles: {
             acquisition: acquisition(counts, sinces[:acquisition]),
             activation: activation(binds, population, school_id, classroom_id, sinces[:activation]),
-            retention: retention(binds, school_id, classroom_id, sinces[:retention]),
+            retention: retention(binds, population, school_id, classroom_id, sinces[:retention]),
             referral: referral(counts, sinces[:referral]),
             revenue: revenue(binds, school_id, classroom_id, sinces[:revenue])
           }, rolled_up_at: meta[:rolled] && (meta[:rolled] + 1).to_time(:utc) }
@@ -139,8 +139,28 @@ module Queries
       end
 
       # Rétention : part de la cohorte d'inscription la plus récente de la fenêtre, close (J7 passé), active exactement à J7.
-      def retention(binds, school_id, classroom_id, since)
-        rows = Sql.rows(<<~SQL, binds).index_by { it["cur"] }
+      def retention(binds, population, school_id, classroom_id, since)
+        rows = Sql.rows(population == :students ? retention_from_facts(school_id, classroom_id) : retention_from_events(school_id, classroom_id), binds)
+        rows = rows.index_by { it["cur"] }
+        now = rows[true]
+        before = rows[false]
+        { value: now && D.rate(now["active"], now["size"]), previous: before && D.rate(before["active"], before["size"]), since:,
+          cohort: now && Sql.date(now["cohort"]), active: now && now["active"], size: now && now["size"] }
+      end
+
+      # Élèves : « actif à J7 » est un fait de l'élève.
+      def retention_from_facts(school_id, classroom_id)
+        <<~SQL
+          WITH #{StudentFacts.cte(from: ':pfrom', to: ':retention_to', school_id:, classroom_id:)},
+          s AS (SELECT user_id, d, (d >= :from) AS cur, active_day_7 FROM sf), pick AS (SELECT cur, MAX(d) AS d FROM s GROUP BY cur)
+          SELECT p.cur, p.d AS cohort, COUNT(*) AS size, COUNT(*) FILTER (WHERE s.active_day_7) AS active
+          FROM s JOIN pick p ON p.cur = s.cur AND p.d = s.d GROUP BY p.cur, p.d
+        SQL
+      end
+
+      # Enseignants : lus dans le journal.
+      def retention_from_events(school_id, classroom_id)
+        <<~SQL
           WITH s AS (
             SELECT user_id, occurred_on AS d, (occurred_on >= :from) AS cur FROM analytics_events
             WHERE name = 'signup_completed' AND role = :role AND user_id IS NOT NULL
@@ -152,10 +172,6 @@ module Queries
                                                    AND a.occurred_on = s.d + #{D::DAYS_PER_WEEK})) AS active
           FROM s JOIN pick p ON p.cur = s.cur AND p.d = s.d GROUP BY p.cur, p.d
         SQL
-        now = rows[true]
-        before = rows[false]
-        { value: now && D.rate(now["active"], now["size"]), previous: before && D.rate(before["active"], before["size"]), since:,
-          cohort: now && Sql.date(now["cohort"]), active: now && now["active"], size: now && now["size"] }
       end
 
       # Revenu : cartes activées moins cartes annulées, au mois (jour) de l'événement ; part des élèves actifs avec une carte.
@@ -193,25 +209,13 @@ module Queries
         { visits: row["visits"], firsts: FIRST_EVENT.keys.index_with { Sql.date(row["first_#{it}"]) } }
       end
 
-      def signups_cte(school_id, classroom_id)
-        <<~SQL
-          s AS (
-            SELECT user_id, classroom_id, occurred_on AS d FROM analytics_events
-            WHERE name = 'signup_completed' AND role = :role AND user_id IS NOT NULL
-              AND occurred_on BETWEEN :from AND :to#{Sql.scope(school_id:, classroom_id:)}
-          )
-        SQL
-      end
+      # Les élèves inscrits dans la période (CTE `s`, lue dans l'agrégat par élève) avec ce qu'ils ont fait ensuite, n'importe quand.
+      def signups_cte(school_id, classroom_id) = StudentFacts.cte(from: ":from", to: ":to", school_id:, classroom_id:, as: "s")
 
-      # Condition d'une marche, à poser dans un WHERE (jamais dans un FILTER : le planificateur en ferait une sonde par ligne
-      # au lieu d'une semi-jointure hachée). Un fait n'a lieu qu'après l'inscription, donc après `from`.
+      # Condition d'une marche sur `s`, un fait de l'élève. Un fait n'est compté qu'à partir de l'inscription.
       def predicate(step)
-        exists = ->(name, window = "") do
-          "EXISTS (SELECT 1 FROM analytics_events x WHERE x.name = '#{name}' AND x.user_id = s.user_id AND x.occurred_on >= :from#{window})"
-        end
-        { signups: "TRUE", first_lesson_read: exists.("lesson_read"), first_exercise_completed: exists.("exercise_completed"),
-          card_activated: exists.("card_activated"),
-          active_week_2: exists.("active_day", " AND x.occurred_on BETWEEN s.d + #{D::WEEK_2_DAYS.min} AND s.d + #{D::WEEK_2_DAYS.max}") }.fetch(step)
+        { signups: "TRUE", first_lesson_read: "s.first_lesson_on IS NOT NULL", first_exercise_completed: "s.first_exercise_on IS NOT NULL",
+          card_activated: "s.card_activated_on IS NOT NULL", active_week_2: "s.active_week_2" }.fetch(step)
       end
 
       # Les élèves inscrits dans la période, puis ce qu'ils ont fait ensuite (n'importe quand) ; nil partout sans inscrit.

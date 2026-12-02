@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_090200) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_090300) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -103,6 +103,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_090200) do
     t.index ["user_id", "name", "occurred_on"], name: "index_analytics_events_on_user_id_and_name_and_occurred_on", where: "(user_id IS NOT NULL)"
     t.check_constraint "name::text = ANY (ARRAY['visit_landed'::character varying, 'signup_started'::character varying, 'signup_completed'::character varying, 'classroom_joined'::character varying, 'login_succeeded'::character varying, 'lesson_read'::character varying, 'exercise_started'::character varying, 'exercise_completed'::character varying, 'class_created'::character varying, 'assignment_created'::character varying, 'active_day'::character varying, 'app_opened'::character varying, 'pwa_installed'::character varying, 'push_sent'::character varying, 'push_opened'::character varying, 'share_clicked'::character varying, 'invite_opened'::character varying, 'referral_signup'::character varying, 'card_activated'::character varying, 'card_cancelled'::character varying, 'remittance_recorded'::character varying]::text[])", name: "analytics_events_name_values"
     t.check_constraint "role IS NULL OR (role::text = ANY (ARRAY['student'::character varying, 'teacher'::character varying, 'school_admin'::character varying, 'team'::character varying]::text[]))", name: "analytics_events_role_values"
+  end
+
+  create_table "analytics_student_facts", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "school_id"
+    t.bigint "classroom_id"
+    t.date "signed_up_on", null: false
+    t.datetime "signed_up_at", null: false
+    t.date "first_lesson_on"
+    t.date "first_exercise_on"
+    t.boolean "activated", default: false, null: false
+    t.boolean "active_week_2", default: false, null: false
+    t.boolean "active_day_7", default: false, null: false
+    t.date "card_activated_on"
+    t.date "last_active_on"
+    t.integer "active_offsets", default: [], null: false, array: true
+    t.integer "active_weeks", default: [], null: false, array: true
+    t.index ["school_id", "signed_up_on"], name: "index_analytics_student_facts_on_school_id_and_signed_up_on"
+    t.index ["signed_up_on"], name: "index_analytics_student_facts_on_signed_up_on"
+    t.index ["user_id"], name: "index_analytics_student_facts_on_user_id", unique: true
   end
 
   create_table "answers", force: :cascade do |t|

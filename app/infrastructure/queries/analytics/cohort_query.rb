@@ -1,6 +1,6 @@
 # 🔌 INFRA · Queries::Analytics::CohortQuery
-# Rôle : rétention par cohorte d'inscription (jour J1→J30, semaine S1→S12, Jn au choix) mesurée en active_day ; 2 requêtes
-# ADR  : XXXX (journal d'événements) · UDR : XXXX (tableau de bord AARRR)
+# Rôle : rétention par cohorte d'inscription (jour J1→J30, semaine S1→S12, Jn au choix) mesurée en active_day ; une requête (élèves)
+# ADR  : XXXX (journal d'événements) §4.6 · UDR : XXXX (tableau de bord AARRR)
 module Queries
   module Analytics
     # Même méthode et mêmes arguments que Ports::Analytics::AarrrReadPort#cohorts. Taux de 0 à 100 (une décimale), cohortes les plus
@@ -31,6 +31,8 @@ module Queries
         binds = Sql.binds(school_id:, classroom_id:, from:, to:, role: Sql.role_for(population), step:)
         scope = Sql.scope(school_id:, classroom_id:)
         key = grain == :week ? "date_trunc('week', occurred_on)::date" : "occurred_on"
+        return read_student_cohorts(grain:, steps:, binds:, school_id:, classroom_id:) if population == :students
+
         cohort_sql = "SELECT #{key} AS cohort, COUNT(DISTINCT user_id) AS size, MAX(occurred_on) AS last_day FROM analytics_events " \
                      "WHERE name = 'signup_completed' AND role = :role AND user_id IS NOT NULL " \
                      "AND occurred_on BETWEEN :from AND :to#{scope} GROUP BY 1"
@@ -44,6 +46,38 @@ module Queries
           cells = steps.map { |n| cell(grain, n, last_day, row["size"], actives[[ cohort, n ]] || 0) }
           { cohort:, size: row["size"], cells: }
         end
+      end
+
+      # Élèves : tailles et jours actifs (décalés de l'inscription) lus dans l'agrégat par élève, sans sonder le journal ; une requête.
+      def read_student_cohorts(grain:, steps:, binds:, school_id:, classroom_id:)
+        key = grain == :week ? "date_trunc('week', d)::date" : "d"
+        facts = StudentFacts.cte(from: ":from", to: ":to", school_id:, classroom_id:)
+        rows = Sql.rows(<<~SQL, binds)
+          WITH #{facts},
+          sizes AS (SELECT #{key} AS cohort, COUNT(*) AS size, MAX(d) AS last_day FROM sf GROUP BY 1),
+          actives AS (#{student_actives_sql(grain, key)})
+          SELECT cohort, NULL::integer AS step, size, last_day, NULL::bigint AS active FROM sizes
+          UNION ALL SELECT cohort, step, NULL, NULL, active FROM actives
+        SQL
+        sizes, cells = rows.partition { it["step"].nil? }
+        return [] if sizes.empty?
+
+        actives = cells.to_h { [ [ Sql.date(it["cohort"]), it["step"] ], it["active"] ] }
+        sizes.sort_by { -Sql.date(it["cohort"]).jd }.map do |row|
+          cohort = Sql.date(row["cohort"])
+          last_day = Sql.date(row["last_day"])
+          { cohort:, size: row["size"], cells: steps.map { |n| cell(grain, n, last_day, row["size"], actives[[ cohort, n ]] || 0) } }
+        end
+      end
+
+      # Les décalages actifs de l'élève (jours) ou ses semaines actives (déjà distinctes dans l'agrégat) : on compte les lignes.
+      def student_actives_sql(grain, key)
+        source, where = case grain
+        when :day then [ "active_offsets", "o BETWEEN 1 AND #{DAY_STEPS}" ]
+        when :week then [ "active_weeks", "o BETWEEN 1 AND #{WEEK_STEPS}" ]
+        else [ "active_offsets", "o = :step" ]
+        end
+        "SELECT #{key} AS cohort, #{grain == :nth ? ':step' : 'o'} AS step, COUNT(*) AS active FROM sf, unnest(#{source}) AS o WHERE #{where} GROUP BY 1, 2"
       end
 
       def steps_for(grain, step)
