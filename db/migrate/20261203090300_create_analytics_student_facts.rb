@@ -1,5 +1,8 @@
 # Chantier dashboard-aarrr, Lot K (ADR journal d'événements §4.6) : un agrégat par élève, réécrit par le rollup de 1 h 10.
 # Table neuve : aucune colonne retirée ni copiée, l'ancien code l'ignore.
+# Pas de clé étrangère sur user_id : exception voulue, comme analytics_events (l'agrégat survit au compte).
+# La table ne contient aucune donnée personnelle (pas de nom, ni contact) ; elle suivra la future règle
+# d'effacement du journal analytics_events (aujourd'hui rien n'est purgé).
 class CreateAnalyticsStudentFacts < ActiveRecord::Migration[8.1]
   def change
     create_table :analytics_student_facts do |t|

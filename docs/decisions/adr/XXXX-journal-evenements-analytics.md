@@ -146,7 +146,7 @@ Mesure du 2026-12-02 à 1 M d'événements, 90 jours, tous établissements, à f
 - **Mesure après** (jeu de 1 M d'événements, 90 jours, tous établissements, à froid, base de test) : avec un jour en cours normal (~11 000 événements non agrégés) tuiles ~280 ms, entonnoir ~200, cohortes par semaine ~320, établissements ~150 (somme des quatre blocs ~950 ms, contre ~1,9 s avant) ; avec le jeu du script tel quel, où 23 % des événements tombent sur le jour en cours (230 000 événements non agrégés, 75 % des élèves touchés), 0,7 à 1,4 s par bloc : le complément du jour en cours coûte alors plus que l'agrégat. Le budget de 400 ms tient par bloc, pas pour la somme des quatre.
 - **JIT coupé** pour ces requêtes (`SET LOCAL jit = off`) : la compilation JIT de PostgreSQL ajoutait ~0,5 s à la première exécution d'une requête à fort coût estimé (608 ms avec, 55 ms sans).
 - **Mise en service** : la table se remplit par le rollup ; une fois, rejouer le rollup depuis le premier jour (reprise `analytics:backfill` avec agrégation, ou `Analytics::RollupDailyCountsJob.perform_now(jour)` pour chaque jour). Entre-temps, les élèves sans fait sont lus dans le journal (complément du jour en cours), donc justes mais lents. L'agrégat est mis à jour par UPDATE : compter sur l'autovacuum.
-- **Pas de clé étrangère** vers `users`, comme le journal : l'agrégat survit au compte. Table neuve, migration sans retrait ni copie.
+- **Pas de clé étrangère** vers `users`, comme le journal : l'agrégat survit au compte. Table neuve, migration sans retrait ni copie. Exception voulue : la table ne contient aucune donnée personnelle (pas de nom, ni contact) ; elle suivra la future règle d'effacement du journal `analytics_events` (aujourd'hui rien n'est purgé).
 
 ## 5. Conséquences
 
