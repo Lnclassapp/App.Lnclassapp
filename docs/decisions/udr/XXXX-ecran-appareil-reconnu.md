@@ -33,7 +33,7 @@ Registre : « vous » sur `/login` et `/teacher`, « tu » sur `/student` (UDR-0
 - Partiel : `app/views/identity/sessions/_known_account.html.erb`, rendu dans `ui_card` existant de `new.html.erb`.
 - De haut en bas, centrés :
   1. Avatar rond 64 px : initiale du prénom, fond `bg-primary/10`, texte `text-primary`, `aria-hidden="true"`.
-  2. `h1#known-greeting` « Bonjour <prénom> » (`text-2xl font-semibold`).
+  2. `h1#known-greeting` « Bonjour <prénom> » (`text-2xl font-medium`).
   3. `p` « Entrez votre code pour vous connecter » (`/student` : « Entre ton code pour te connecter »), `text-muted`.
   4. `p#known-masked-number` : numéro masqué, `font-mono tracking-wide`, `aria-label` « Numéro se terminant par <2 derniers chiffres> ».
   5. `form#session-known-form` (`POST /session`) : `hidden session[device_account]` = `public_id`, puis `render "shared/pin_pad"` (champ `session[pin]`, `autofocus`, `inputmode="numeric"`, `autocomplete="current-password"`). Pas de champ `username` caché : le numéro n'est pas dans la page.

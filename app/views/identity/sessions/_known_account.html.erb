@@ -6,8 +6,8 @@
 <% link_class = "inline-flex min-h-tap items-center font-medium text-brand-strong underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-brand" %>
 <%= ui_card heading: :h1, padding: :lg do %>
   <div class="flex flex-col items-center gap-4 text-center">
-    <span class="grid size-16 place-items-center rounded-full bg-brand-soft text-2xl font-semibold text-brand-strong" aria-hidden="true"><%= account.initial %></span>
-    <h1 id="known-greeting" class="text-2xl font-semibold text-ink"><%= t("#{scope}.greeting", first_name: account.first_name) %></h1>
+    <span class="grid size-16 place-items-center rounded-full bg-brand-soft text-2xl font-medium text-brand-strong" aria-hidden="true"><%= account.initial %></span>
+    <h1 id="known-greeting" class="text-2xl font-medium text-ink"><%= t("#{scope}.greeting", first_name: account.first_name) %></h1>
     <p class="text-mute"><%= t(student ? "#{scope}.lead_student" : "#{scope}.lead") %></p>
     <% if account.masked_contact %>
       <p id="known-masked-number" class="font-mono tracking-wide text-ink"
@@ -43,7 +43,7 @@
           <li>
             <%= button_to page_url, method: :get, params: { account: other.public_id }, class: "flex min-h-tap w-full items-center gap-3 rounded-ln bg-paper px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-brand",
                           form_class: "w-full", "aria-label": t("#{scope}.switch_to", first_name: other.first_name) do %>
-              <span class="grid size-10 shrink-0 place-items-center rounded-full bg-brand-soft font-semibold text-brand-strong" aria-hidden="true"><%= other.initial %></span>
+              <span class="grid size-10 shrink-0 place-items-center rounded-full bg-brand-soft font-medium text-brand-strong" aria-hidden="true"><%= other.initial %></span>
               <span class="min-w-0">
                 <span class="block font-medium text-ink"><%= other.first_name %></span>
                 <span class="block font-mono text-sm tracking-wide text-mute"><%= other.masked_contact %></span>
