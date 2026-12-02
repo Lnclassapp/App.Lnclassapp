@@ -13,7 +13,7 @@ module Repositories
         insert([ event ])
         true
       rescue StandardError => e
-        Rails.error.report(e, handled: true, severity: :error, context: { event: event.name })
+        Rails.error.report(e, handled: true, severity: :error, context: { event: event.name, user_id: event.user_id, dedup_key: event.dedup_key })
         false
       end
 

@@ -25,7 +25,9 @@ class Teams::AarrrDashboardTest < ApplicationSystemTestCase
     assert_selector "#tile_acquisition", text: "WhatsApp 2"
     assert_selector "#funnel ol li", count: 6
     assert_selector "#funnel", text: "Actifs de J8 à J14"
-    assert_selector "#cohorts table", text: "Inscrits"
+    # Le cadre des cohortes est paresseux : il ne se charge qu'une fois dans la fenêtre.
+    execute_script("document.querySelector('#cohorts').scrollIntoView()")
+    assert_selector "#cohorts table", text: "Inscrits", wait: 10
     assert_selector "#schools", text: "Lycée Classique d'Abidjan"
 
     # Changer la période ne recharge que le cadre : un marqueur posé sur le titre survit.
@@ -40,6 +42,8 @@ class Teams::AarrrDashboardTest < ApplicationSystemTestCase
     within("#funnel") { click_link(text: /Inscrits/) }
     assert_selector "turbo-frame#funnel_by_class table", text: "Tle D 1"
 
+    execute_script("document.querySelector('#cohorts').scrollIntoView()")
+    assert_selector "#cohorts a", text: "Chaque semaine S1→S12", wait: 10
     within("#cohorts") { click_link "Chaque semaine S1→S12" }
     assert_selector "#cohorts a[aria-current=true]", text: "Chaque semaine S1→S12"
     assert_selector "#cohorts th", text: "S1"

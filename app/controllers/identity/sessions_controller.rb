@@ -147,6 +147,6 @@ module Identity
     end
 
     def authenticate = UseCases::Identity::Authenticate.new(**dependencies, event_log: Repositories::Analytics::EventLogRepository.new)
-    def enter = UseCases::Identity::EnterByNumber.new(**dependencies)
+    def enter = UseCases::Identity::EnterByNumber.new(**dependencies, event_log: Repositories::Analytics::EventLogRepository.new)
   end
 end

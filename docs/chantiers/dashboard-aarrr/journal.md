@@ -38,6 +38,9 @@
 - [ ] 2026-12-03 · dashboard-aarrr Lot B · `classroom_joined.source` = voie d'entrée (lien, code, standard) ; `visit_landed.source` = source de la visite elle-même ; `signup_started.flow` ∈ entry, registration, class_link, teacher ; premier écran enseignant `/teacher` non compté.
 - [ ] 2026-12-03 · dashboard-aarrr Lot A · durée d'une séance reprise = totale, pause comprise ; `lesson_read` sans classe ; `occurred_at` d'une copie hors ligne = heure de rendu.
 - [ ] 2026-12-03 · dashboard-aarrr Lot C · `vouch_for_teacher` est dans `use_cases/school/` (plan.md corrigé) ; `referral_signup` écrit seulement si le parrainage est enregistré.
+- [ ] 2026-12-03 · dashboard-aarrr Lot J · `growth_visits.student_id` reste `nullify` (la table est jetable, lue par la reprise) : ajoutée aux `NULLIFIES` du test de schéma ; `analytics_events.user_id` sans clé étrangère (journal qui survit au compte), exception écrite dans le test « every person column references users » — appliqué : exceptions documentées ; autres : clé étrangère `nullify` ; recommandé : exceptions
+- [ ] 2026-12-03 · dashboard-aarrr Lot J · `visit_landed` limité à 60 écritures par minute et par adresse (une classe partage le wifi) ; au-delà la page s'affiche, la visite n'est pas écrite — appliqué : 60 ; autres : 30, 120 ; recommandé : 60. `pwa_installed` anonyme : une fois par visiteur du cookie `lnc_origin`, rien sans cookie lisible (la clé « sans clé » du Lot D est retirée)
+- [ ] 2026-12-03 · dashboard-aarrr Lot J · « compte équipe désactivé » = compte anonymisé (`anonymized_at`), seul état de désactivation existant ; `EnterByNumber` garde `event_log: nil` par défaut (comme `Authenticate`), tous les contrôleurs le passent
 
 ## Retouches
 

@@ -127,5 +127,23 @@ module Analytics
       assert_not_includes invite.dedup_key, @classroom.link_token
       assert_equal 1, Orm::AnalyticsEvent.where(name: "signup_started").count
     end
+
+    test "a journal that fails never fails the sign-up and the failure is reported with the event name" do
+      reports = []
+      subscriber = Object.new
+      subscriber.define_singleton_method(:report) { |error, **options| reports << [ error, options ] }
+      Rails.error.subscribe(subscriber)
+      Orm::AnalyticsEvent.define_singleton_method(:insert_all) { |*, **| raise ActiveRecord::StatementInvalid, "journal down" }
+
+      student = sign_up_student
+
+      assert_redirected_to student_home_path
+      assert_not_nil student
+      assert_equal 0, Orm::AnalyticsEvent.count
+      assert_includes reports.map { it.last.dig(:context, :event) }, "signup_completed"
+    ensure
+      Orm::AnalyticsEvent.singleton_class.send(:remove_method, :insert_all)
+      Rails.error.unsubscribe(subscriber)
+    end
   end
 end

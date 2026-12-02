@@ -51,6 +51,22 @@ module Analytics
       assert_equal 2, Orm::AnalyticsDailyCount.find_by(name: "visit_landed", day: DAY).events
     end
 
+    test "a failure on the second day surfaces and keeps the first day written" do
+      seed
+      rollup = Queries::Analytics::RollupDailyCounts.new
+      real = rollup.method(:call)
+      rollup.define_singleton_method(:call) { |day:| day == DAY + 1 ? raise(ActiveRecord::StatementInvalid, "boom") : real.call(day:) }
+
+      Queries::Analytics::RollupDailyCounts.define_singleton_method(:new) { rollup }
+      travel_to Time.utc(2026, 3, 7, 1, 10) do
+        assert_raises(ActiveRecord::StatementInvalid) { RollupDailyCountsJob.perform_now(nil) }
+      end
+
+      assert_equal [ DAY ], Orm::AnalyticsDailyCount.distinct.pluck(:day)
+    ensure
+      Queries::Analytics::RollupDailyCounts.singleton_class.send(:remove_method, :new)
+    end
+
     test "with no event at all the catch-up rolls nothing" do
       assert_equal [], RollupDailyCountsJob.perform_now
     end

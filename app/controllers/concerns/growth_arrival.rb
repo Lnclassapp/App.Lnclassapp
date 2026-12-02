@@ -7,6 +7,7 @@ module GrowthArrival
   ORIGIN_COOKIE = :lnc_origin
   ORIGIN_TTL = 400.days # plafond de Chrome ; au-delà, le navigateur ramène à 400 jours
   VISIT_WINDOW = 30.minutes
+  VISIT_LIMIT = 60 # visites écrites par adresse et par minute
   CAMPAIGN = /\A[a-z0-9_-]{1,64}\z/
   UUID = /\A\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/
   # Robots déclarés par leur agent (aperçus de liens, moteurs, outils en ligne de commande, supervision) : ni visite, ni cookie.
@@ -14,6 +15,9 @@ module GrowthArrival
 
   included do
     before_action :establish_origin
+    # Limite par adresse (une classe partage le wifi de l'école) : au-delà, la page s'affiche mais la visite n'est plus écrite.
+    rate_limit to: VISIT_LIMIT, within: 1.minute, by: -> { request.remote_ip }, scope: "growth/visit_landed", name: "visit_landed",
+               if: -> { @trackable_visit }, with: -> { @visit_throttled = true }
     after_action :record_visit_landed
   end
 
@@ -37,7 +41,7 @@ module GrowthArrival
 
   # La visite compte seulement si la page s'est affichée ; elle porte sa propre source, pas celle du premier contact.
   def record_visit_landed
-    return unless @trackable_visit && response.successful? && @origin
+    return unless @trackable_visit && !@visit_throttled && response.successful? && @origin
 
     record_origin_event("visit_landed", dedup_key: "visit:#{@origin['v']}:#{Time.current.to_i / VISIT_WINDOW.to_i}",
                                         properties: { source: Entities::Analytics::Source.normalize(arrival_param(:utm_source, :src)),
@@ -81,7 +85,7 @@ module GrowthArrival
 
   # Fait d'arrivée écrit par un contrôleur (signup_started, invite_opened) ; sans origine lisible (robot, connecté), rien.
   def record_origin_event(name, dedup_key:, properties: {}, role: nil)
-    origin = @origin || (readable_origin if request.get?)
+    origin = @origin || (readable_origin if request.get? || request.head?)
     return unless origin
 
     event = Entities::Analytics::Event.new(name:, visitor_id: origin["v"], role:, occurred_at: Time.current, dedup_key:, properties:)

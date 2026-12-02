@@ -13,7 +13,8 @@ module Analytics
     PLATFORMS = { /Android/i => "android", /iPhone|iPad|iPod/i => "ios" }.freeze
 
     def create
-      result = use_case.call(actor: current_actor, name: params[:name].to_s, delivery: delivery_param, platform:)
+      result = use_case.call(actor: current_actor, name: params[:name].to_s, delivery: delivery_param, platform:,
+                               visitor_id: readable_origin&.fetch("v"))
       head(result.success? ? :no_content : :unprocessable_entity)
     end
 

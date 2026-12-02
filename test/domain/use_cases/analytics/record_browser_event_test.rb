@@ -32,12 +32,18 @@ module UseCases
         assert_equal({ "platform" => "other" }, second.properties)
       end
 
-      test "pwa_installed sans compte : écrit sans identité ni clé" do
-        assert call("pwa_installed", actor: nil, platform: "android").success?
+      test "pwa_installed sans compte : écrit pour le visiteur du cookie, clé install:v:<visiteur>, sans identité" do
+        assert call("pwa_installed", actor: nil, platform: "android", visitor_id: "v-1").success?
 
         event = @log.named("pwa_installed").sole
         assert_nil event.user_id
-        assert_nil event.dedup_key
+        assert_equal [ "v-1", "install:v:v-1" ], [ event.visitor_id, event.dedup_key ]
+      end
+
+      test "pwa_installed sans compte ni visiteur lisible : rien n'est écrit" do
+        assert call("pwa_installed", actor: nil, platform: "android").success?
+
+        assert_empty @log.events
       end
 
       test "push_opened : un envoi de l'élève écrit une fois, clé pushopen:<id>, motif de l'envoi" do

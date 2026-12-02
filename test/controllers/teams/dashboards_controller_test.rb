@@ -57,6 +57,33 @@ class Teams::DashboardsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a team account deactivated after its sign-in is refused the dashboard" do
+    sign_in_as @member
+    Orm::User.find(@member.id).update!(anonymized_at: Time.current)
+
+    get team_dashboard_path
+
+    assert_not_equal 200, response.status
+    assert_no_match(/id="aarrr_content"/, response.body)
+  end
+
+  test "the figures read 30 % and « 3 sur 10 » on the retention tile for a cohort of ten with three active on day 7" do
+    cohort_day = today - 20
+    10.times do |index|
+      student = create_student(classroom: @classroom)
+      log_signup(student.id, at: cohort_day, school_id: @school.id, classroom_id: @classroom.id)
+      log_active_day(student.id, on: cohort_day + 7, school_id: @school.id, classroom_id: @classroom.id) if index < 3
+    end
+    sign_in_as @member
+
+    get team_dashboard_path(period: "90d")
+
+    assert_response :success
+    tile = css_select("#tile_retention").text.squish
+    assert_includes tile, "30 %"
+    assert_includes tile, "3 sur 10"
+  end
+
   test "a team member whose second factor is not verified is sent to the second factor" do
     post session_path, params: { session: { contact: @member.contact, pin: "2468" } }
 

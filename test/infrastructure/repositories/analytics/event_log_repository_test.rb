@@ -43,7 +43,7 @@ module Repositories
         subscriber.define_singleton_method(:report) { |error, **options| reports << [ error, options ] }
         Rails.error.subscribe(subscriber)
         # \u0000 is refused by jsonb at the SQL level: without a savepoint the transaction of the test would be aborted.
-        failing = event(name: "visit_landed", properties: { page: "a\u0000b" })
+        failing = event(name: "visit_landed", user_id: 5, dedup_key: "visit:k", properties: { page: "a\u0000b" })
 
         Orm::AnalyticsEvent.transaction do
           assert_equal false, @repository.record(event: failing)
@@ -53,7 +53,7 @@ module Repositories
 
         assert_equal 1, Orm::AnalyticsEvent.count
         assert_equal 1, reports.size
-        assert_equal({ event: "visit_landed" }, reports.first.last[:context])
+        assert_equal({ event: "visit_landed", user_id: 5, dedup_key: "visit:k" }, reports.first.last[:context])
       ensure
         Rails.error.unsubscribe(subscriber)
       end

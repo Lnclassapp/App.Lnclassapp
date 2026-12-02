@@ -95,6 +95,11 @@ module UseCases
         @log.fail_next!
 
         assert register(origin:).success?
+
+        # Le premier fait est perdu et rapporté par le journal (false) ; le geste continue : le second s'écrit, le compte garde son origine.
+        assert_empty @log.named("signup_completed")
+        assert_equal 1, @log.named("classroom_joined").size
+        assert_equal 1, @users.origins.size
       end
 
       test "a refused sign-up writes no event" do

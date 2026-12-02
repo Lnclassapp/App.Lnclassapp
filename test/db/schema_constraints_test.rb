@@ -96,7 +96,7 @@ class SchemaConstraintsTest < ActiveSupport::TestCase
   # ADR-0094 §4.1 : the current school of a session is only a display choice; a deleted school puts it back on the primary.
   # ADR-0146 §4.1 : une session supprimée ou expirée garde l'abonnement, qui perd seulement sa session.
   # signup_attributions.inviter_id: the attribution outlives the inviter's deletion (ADR attribution-des-inscriptions-eleves).
-  NULLIFIES = [ %w[sessions current_school_id], %w[push_subscriptions session_id], %w[signup_attributions inviter_id] ].freeze
+  NULLIFIES = [ %w[sessions current_school_id], %w[push_subscriptions session_id], %w[signup_attributions inviter_id], %w[growth_visits student_id] ].freeze
   FRAMEWORK_TABLES = /\A(active_storage_|action_text_|solid_(queue|cache|cable)_|schema_migrations|ar_internal_metadata)/
 
   def connection = ActiveRecord::Base.connection
@@ -605,6 +605,8 @@ class SchemaConstraintsTest < ActiveSupport::TestCase
   test "every person column references users" do
     application_tables.each do |table|
       connection.columns(table).map(&:name).grep(/\A(author|student|teacher|actor|user|\w+_by|accepted_user)_id\z/).each do |column|
+        next if table == "analytics_events" && column == "user_id" # journal volontairement sans clé étrangère : il survit à la suppression du compte (ADR journal d'événements)
+
         assert_equal "users", connection.foreign_keys(table).find { |foreign_key| foreign_key.column == column }&.to_table, "#{table}.#{column}"
       end
     end

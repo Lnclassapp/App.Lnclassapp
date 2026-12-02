@@ -121,7 +121,8 @@ module Identity
       UseCases::Identity::EnterByNumber.new(
         users: Repositories::Identity::UserRepository.new, login_attempts: Repositories::Identity::LoginAttemptRepository.new,
         sessions: Repositories::Identity::SessionRepository.new, audit_log: Repositories::Identity::AuditLogRepository.new,
-        digest_key: secret_digest_key, clock: Time.zone
+        digest_key: secret_digest_key, clock: Time.zone,
+        event_log: Repositories::Analytics::EventLogRepository.new
       )
     end
   end

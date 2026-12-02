@@ -13,13 +13,29 @@ module Analytics
 
     def events(name) = Orm::AnalyticsEvent.where(name:)
 
-    test "l'installation d'un visiteur non connecté écrit pwa_installed, sans compte, avec la plateforme" do
-      post_event({ name: "pwa_installed" }, headers: { "User-Agent" => ANDROID })
+    test "l'installation d'un visiteur non connecté écrit pwa_installed, sans compte, avec la plateforme, une fois par visiteur" do
+      get root_path
+      visitor = Orm::AnalyticsEvent.find_by!(name: "visit_landed").visitor_id
+
+      2.times { post_event({ name: "pwa_installed" }, headers: { "User-Agent" => ANDROID }) }
 
       assert_response :no_content
       event = events("pwa_installed").sole
       assert_nil event.user_id
+      assert_equal visitor, event.visitor_id
+      assert_equal "install:v:#{visitor}", event.dedup_key
       assert_equal({ "platform" => "android" }, event.properties)
+    end
+
+    test "sans cookie d'origine lisible, l'installation anonyme n'écrit rien" do
+      post_event({ name: "pwa_installed" }, headers: { "User-Agent" => ANDROID })
+      assert_response :no_content
+
+      cookies["lnc_origin"] = "falsifie"
+      post_event({ name: "pwa_installed" })
+
+      assert_response :no_content
+      assert_equal 0, events("pwa_installed").count
     end
 
     test "l'installation d'un élève connecté l'écrit sur son compte, une seule fois" do
@@ -77,7 +93,7 @@ module Analytics
       end
       post_event({})
       assert_response :unprocessable_entity
-      assert_equal 0, Orm::AnalyticsEvent.count
+      assert_equal 0, Orm::AnalyticsEvent.where.not(name: "login_succeeded").count # la connexion de l'élève écrit login_succeeded
     end
 
     test "aucun corps libre : les autres champs ne finissent pas dans le journal" do

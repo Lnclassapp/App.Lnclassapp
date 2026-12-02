@@ -18,9 +18,9 @@ module UseCases
       # actor : nil si personne n'est connecté. delivery : la clé d'envoi lue dans l'URL de la notification (texte, jamais crue :
       # elle n'écrit que si l'envoi est celui de l'acteur). platform : android, ios ou other, déduit par la delivery.
       # → Result(true : écrit ou déjà écrit | false : rien à écrire, sans le dire au navigateur) | :invalid (nom non autorisé)
-      def call(actor:, name:, delivery: nil, platform: nil)
+      def call(actor:, name:, delivery: nil, platform: nil, visitor_id: nil)
         case name
-        when "pwa_installed" then Shared::Result.success(installed(actor, platform))
+        when "pwa_installed" then Shared::Result.success(installed(actor, platform, visitor_id))
         when "push_opened" then Shared::Result.success(opened(actor, delivery))
         else Shared::Result.failure(:invalid)
         end
@@ -28,9 +28,13 @@ module UseCases
 
       private
 
-      def installed(actor, platform)
+      # Sans compte, l'installation se rattache au visiteur du cookie d'origine (une fois par visiteur) ; sans cookie lisible, rien
+      # ne s'écrit : sans clé, chaque appel anonyme serait une ligne de plus.
+      def installed(actor, platform, visitor_id)
         platform = "other" unless PLATFORMS.include?(platform)
-        write("pwa_installed", actor, { "platform" => platform }, actor && "install:#{actor.user_id}")
+        return false if actor.nil? && visitor_id.nil?
+
+        write("pwa_installed", actor, { "platform" => platform }, actor ? "install:#{actor.user_id}" : "install:v:#{visitor_id}", visitor_id: actor ? nil : visitor_id)
       end
 
       def opened(actor, delivery)
@@ -43,9 +47,9 @@ module UseCases
       end
 
       # Le résultat du journal n'est pas une erreur : un échec est déjà signalé par l'adaptateur, le geste continue.
-      def write(name, actor, properties, dedup_key)
+      def write(name, actor, properties, dedup_key, visitor_id: nil)
         @event_log.record(event: Entities::Analytics::Event.new(
-          name:, user_id: actor&.user_id, role: actor&.role&.to_s, school_id: actor&.school_id, occurred_at: @clock.now, properties:, dedup_key:
+          name:, user_id: actor&.user_id, visitor_id:, role: actor&.role&.to_s, school_id: actor&.school_id, occurred_at: @clock.now, properties:, dedup_key:
         ))
         true
       end

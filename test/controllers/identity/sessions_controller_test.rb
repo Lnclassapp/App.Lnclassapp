@@ -291,6 +291,15 @@ class Identity::SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 1, Orm::Session.where(user: student).count
   end
 
+  test "the number then the right PIN writes login_succeeded (the entry by number carries the event log)" do
+    student = create_student(classroom: create_classroom)
+
+    send_number student.contact
+    send_pin "2468"
+
+    assert_equal [ student.id ], Orm::AnalyticsEvent.where(name: "login_succeeded").pluck(:user_id)
+  end
+
   test "CA-5: a wrong PIN on a known number reads « Code secret incorrect », offers « Code secret oublié ? » and counts" do
     student = create_student
 

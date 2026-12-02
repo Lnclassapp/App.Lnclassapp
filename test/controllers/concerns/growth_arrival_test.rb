@@ -21,6 +21,20 @@ class GrowthArrivalTest < ActionDispatch::IntegrationTest
     assert_predicate origin_cookie, :present?
   end
 
+  test "past the per-address limit the page still shows but the visit is no longer written" do
+    GrowthArrival::VISIT_LIMIT.times do
+      cookies.delete("lnc_origin")
+      get root_path
+    end
+    assert_equal GrowthArrival::VISIT_LIMIT, visits.count
+
+    cookies.delete("lnc_origin")
+    get root_path
+
+    assert_response :success
+    assert_equal GrowthArrival::VISIT_LIMIT, visits.count
+  end
+
   test "the alias src is read like utm_source, any other label is unknown, none is direct" do
     get root_path(src: "tiktok")
     travel 31.minutes
@@ -52,6 +66,9 @@ class GrowthArrivalTest < ActionDispatch::IntegrationTest
     origin = visits.order(:id).map { [ it.properties["source"], it.visitor_id ] }
     assert_equal %w[whatsapp facebook], origin.map(&:first)
     assert_equal 1, origin.map(&:last).uniq.size
+    # Le cookie lui-même garde whatsapp : la page d'inscription suivante en tire sa source, malgré le second passage par facebook.
+    travel_to(first_day + 191.days) { get new_student_entry_path }
+    assert_equal "whatsapp", Orm::AnalyticsEvent.where(name: "signup_started").sole.properties["source"]
   end
 
   test "one visit per visitor and 30 minutes, then another" do
