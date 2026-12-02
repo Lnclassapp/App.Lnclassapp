@@ -83,3 +83,8 @@ Ce qu'on a consciemment choisi de ne pas faire, et ce qu'il faudra reprendre.
 | **PR** | |
 | **ADR produits** | |
 | **UDR produits** | |
+
+
+## Décisions du porteur (2026-12-02, suite)
+- Effacement par utilisateur : même règle que le journal ; l'effacement du journal `analytics_events` et des faits `analytics_student_facts` sera traité ensemble dans un chantier séparé, plus tard.
+- Vitesse : ~950 ms à froid (somme des quatre blocs) suffit pour l'instant, pas de nouveau lot. À faire plus tard si besoin : agrégats par cohorte et par jour.
