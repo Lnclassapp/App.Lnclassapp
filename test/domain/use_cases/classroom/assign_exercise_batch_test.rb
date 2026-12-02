@@ -96,7 +96,7 @@ module UseCases
         AssignExerciseBatch.new(classrooms: @classrooms, assignments: @assignments, session_days: @session_days,
                                 policy: Policies::Classroom::AssignPolicy.new,
                                 session_days_policy: Policies::Classroom::SetSessionDaysPolicy.new, clock: Clock.new(at),
-                                push_pass: @push_pass)
+                                push_pass: @push_pass, event_log: FakeEventLog.new)
                            .call(actor:, classroom_public_id: classroom, exercise_public_ids: ids)
       end
 
