@@ -174,3 +174,7 @@ end
 
 - `test/infrastructure/queries/school/direction_home_query_test.rb` : mêmes chiffres à froid, à chaud et sans cache (`NullStore`) ; une seconde lecture dans les 5 minutes ne lance aucune requête ; en retard à 4 min 59 s, à jour à 5 min 01 s ; deux établissements n'ont jamais la même entrée ; par défaut, la lecture passe par `Rails.cache`.
 - `PERF=1 test/performance/school/heavy_screens_budget_test.rb` : p95 de l'accueil à chaud sous 100 ms ; le froid est affiché.
+
+## Amendement du 2026-12-02 — le PIN seul est gardé pour la direction (§5)
+
+Le §5 disait « à revoir dès qu'une direction pourra écrire ». Elle écrit désormais (liens, classes et retraits d'enseignants : ADR-0071 ; annonces : ADR-0078 ; retrait d'une autre direction : ADR-0077 ; fonctions : ADR-0092). **Le porteur garde le PIN seul, sans second facteur** (2026-12-02), à revoir quand ce sera nécessaire. Le chantier `appareil-reconnu` n'y change rien : l'appareil reconnu ne demande que le code, comme aujourd'hui. Pas de chantier `direction-second-facteur` pour l'instant.
