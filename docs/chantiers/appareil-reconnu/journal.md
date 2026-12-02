@@ -14,6 +14,8 @@
 > Format d'une entrée : `- [ ] AAAA-MM-JJ · <slug ou PR> · <question> — appliqué : <option> ; autres : <options> ; recommandé : <option>`.
 
 - [x] 2026-12-02 · #739 · Six décisions de cadrage (rôles, retenue automatique, masque, oubli, entrées) — tranchées par le porteur, détail dans `plan.md` § Décisions ouvertes.
+- [ ] 2026-12-02 · Lot 0 · Nom du port : `Ports::Identity::KnownDeviceRepositoryPort` (convention `*_port.rb`) au lieu de `known_device_repository.rb` du plan — appliqué : suffixe `Port` ; autres : nom du plan ; recommandé : suffixe `Port`.
+- [ ] 2026-12-02 · Lot 0 · Clés I18n de l'écran reconnu : `config/locales/identity/known_account.fr.yml` (les locales sont par contexte, pas de `fr.yml` unique) — appliqué : nouveau fichier ; recommandé : idem.
 
 ## Retouches
 
