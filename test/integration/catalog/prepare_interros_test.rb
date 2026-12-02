@@ -337,7 +337,7 @@ class Catalog::PrepareInterrosTest < ActionDispatch::IntegrationTest
   end
 
   # PRD §7 : « avant » = 36 (journal du chantier) ; un sujet de devoir ajoute une lecture.
-  test "the lesson page reads at most 39 SQL queries for a student (4 notions x 3 exercises + 1 whole-lesson exercise)" do
+  test "the lesson page reads at most 44 SQL queries for a student (4 notions x 3 exercises + 1 whole-lesson exercise)" do
     course = create_course(name: "Mesure")
     classroom = create_classroom(level: course.level, series: course.series)
     student = create_student(classroom:)
@@ -350,7 +350,8 @@ class Catalog::PrepareInterrosTest < ActionDispatch::IntegrationTest
     sign_in_as student
     get course_path(course.slug)
 
-    assert_operator count_queries { get course_path(course.slug) }, :<=, 39
+    # 39 + 5 : la lecture d'une notion écrit au journal des événements (journal-evenements-analytics : lesson_read, avec sa clé de dédoublonnage).
+    assert_operator count_queries { get course_path(course.slug) }, :<=, 44
   end
 
   private

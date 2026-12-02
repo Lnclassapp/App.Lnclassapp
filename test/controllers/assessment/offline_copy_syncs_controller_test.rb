@@ -217,4 +217,12 @@ class Assessment::OfflineCopySyncsControllerTest < ActionDispatch::IntegrationTe
   ensure
     ActionController::Base.allow_forgery_protection = previous
   end
+
+  test "journal des événements : une copie synchronisée écrit un exercise_completed pour l'élève" do
+    sign_in_as @student
+
+    send_copies copy
+
+    assert_equal 1, Orm::AnalyticsEvent.where(name: "exercise_completed", user_id: @student.id).count
+  end
 end
