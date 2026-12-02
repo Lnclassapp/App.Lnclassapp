@@ -1,7 +1,7 @@
 # ADR-0044 : Rattachement de la direction par invitation, une école par membre, quatre fonctions de référence, second facteur exigé
 <!-- index
 titre: Rattachement de la direction par invitation, une école par membre, quatre fonctions de référence, second facteur exigé
-statut: Accepté ; amendé par [0065](./0065-espace-direction-simple-en-lecture-seule.md) *(proposé)*
+statut: Accepté ; amendé par [0065](./0065-espace-direction-simple-en-lecture-seule.md) *(accepté le 2026-09-29)*
 problematique: Invitation par l'équipe ou un membre de l'école ; Proviseur, Censeur, Éducateur, Secrétaire ; un proviseur actif par école ; TOTP pour `school_admin`. F-22.
 -->
 
@@ -11,7 +11,7 @@ problematique: Invitation par l'équipe ou un membre de l'école ; Proviseur, Ce
 | **Date** | 2026-09-25 |
 | **Chantier** | `docs/chantiers/refonte-application` — décision de fondation **F-22**, bloque la V2 |
 | **Remplace** | — |
-| **Remplacé par** | — *(amendé par [ADR-0065](./0065-espace-direction-simple-en-lecture-seule.md) le 2026-09-28, statut `Proposé`)* |
+| **Remplacé par** | — *(amendé par [ADR-0065](./0065-espace-direction-simple-en-lecture-seule.md) le 2026-09-28, accepté par le porteur le 2026-09-29)* |
 
 ---
 
@@ -125,7 +125,7 @@ add_index :school_staffs, :school_id, unique: true, where: "position = 'principa
 
 ## Amendement du 2026-09-28 — version simple de l'espace direction
 
-*Chantier [`docs/chantiers/espace-direction-simple`](../../chantiers/espace-direction-simple/memo.md), [ADR-0065](./0065-espace-direction-simple-en-lecture-seule.md). Statut : `Proposé`. Le texte ci-dessus reste tel qu'accepté ; une fois l'ADR-0065 accepté, cette section fait foi en cas d'écart.*
+*Chantier [`docs/chantiers/espace-direction-simple`](../../chantiers/espace-direction-simple/memo.md), [ADR-0065](./0065-espace-direction-simple-en-lecture-seule.md). ADR-0065 accepté par le porteur le 2026-09-29. Le texte ci-dessus reste tel qu'accepté ; cette section fait foi en cas d'écart.*
 
 Décision du porteur : une direction qui **lit** son établissement, sans plus.
 
