@@ -77,7 +77,7 @@ Migrations en deux temps ([conventions §7](../../guide/conventions.md#7-ce-qui-
 - **Fichiers**     : `app/domain/use_cases/classroom/create_classroom.rb` *(class_created)*
                      `app/domain/use_cases/classroom/assign_exercise_batch.rb` *(assignment_created par classe ; active_day enseignant)*
                      `app/domain/use_cases/identity/record_referral_share.rb` *(share_clicked)*
-                     `app/domain/use_cases/identity/vouch_for_teacher.rb` *(referral_signup)*
+                     `app/domain/use_cases/school/vouch_for_teacher.rb` *(referral_signup)*
                      `app/controllers/teams/school_classrooms_controller.rb` · `app/controllers/classroom/assignment_batches_controller.rb` · `app/controllers/identity/referral_shares_controller.rb`
 - **Dépend de**    : Lot 0
 - **Test associé** : `test/domain/use_cases/classroom/assign_exercise_batch_events_test.rb` · `test/domain/use_cases/classroom/create_classroom_events_test.rb` · `test/domain/use_cases/identity/record_referral_share_events_test.rb`
