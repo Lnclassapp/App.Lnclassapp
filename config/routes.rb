@@ -13,6 +13,10 @@ Rails.application.routes.draw do
   get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
   get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
 
+  # Chantier dashboard-aarrr (ADR XXXX journal d'événements §4.3), Lot D : deux faits que seul le navigateur connaît
+  # (pwa_installed, push_opened), un POST sans corps libre. Contrôleur : Analytics::BrowserEventsController.
+  post "analytics/browser-events", to: "analytics/browser_events#create", as: :analytics_browser_events
+
   draw :identity
   draw :school
   draw :classroom

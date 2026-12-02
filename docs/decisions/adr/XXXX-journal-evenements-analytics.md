@@ -106,10 +106,10 @@ Interdits dans `properties` (vérifié par l'entité, test dédié) : nom, numé
 
 ### 4.4 Écriture
 
-- Le port a deux méthodes : `record(event)` → `true | false` et `record_many(events)` → Integer (reprise). L'entité `Entities::Analytics::Event` valide le nom et les clés (ArgumentError sinon : c'est une erreur de programmation, elle doit casser les tests).
+- Le port a deux méthodes : `record(event:)` → `true | false` et `record_many(events:)` → Integer (reprise). L'entité `Entities::Analytics::Event` valide le nom et les clés (ArgumentError sinon : c'est une erreur de programmation, elle doit casser les tests).
 - Le repository écrit dans un **savepoint** (`transaction(requires_new: true)`) avec `ON CONFLICT DO NOTHING` : un échec SQL n'annule pas la transaction du geste. Il est signalé par `Rails.error.report(…, context: { event: name })` et le repository rend `false`. Écart assumé à la règle « pas d'échec avalé » : borné à cet adaptateur, visible dans le rapport d'erreurs, testé.
 - Dans la transaction du geste : si le geste est annulé, son événement l'est aussi (pas d'événement fantôme).
-- `active_day` : `Entities::Analytics::Event.active_day(user:, role:, school_id:, at:)` construit l'événement ; tout use case « qui compte » l'écrit en plus du sien, la clé d'unicité fait le reste.
+- `active_day` : `Entities::Analytics::Event.active_day(user_id:, role:, school_id:, at:)` construit l'événement ; tout use case « qui compte » l'écrit en plus du sien, la clé d'unicité fait le reste.
 
 ### 4.5 Volumétrie et performances
 
@@ -159,14 +159,14 @@ Le port suit le modèle du journal d'audit (`app/domain/ports/identity/audit_log
 module Ports
   module Analytics
     module EventLogPort
-      # event : Entities::Analytics::Event (nom et propriétés déjà validés). Doublon (name, dedup_key) ignoré.
+      # Arguments nommés (test/domain/ports/ports_shape_test.rb). event : Entities::Analytics::Event (nom et propriétés déjà validés). Doublon (name, dedup_key) ignoré.
       # → true si écrit ou déjà présent, false si l'écriture a échoué (signalée par Rails.error.report)
-      def record(event)
+      def record(event:)
         raise NotImplementedError, "#{self.class} doit implémenter #record"
       end
 
       # Reprise d'historique : un seul INSERT … ON CONFLICT DO NOTHING par lot. → Integer (lignes écrites)
-      def record_many(events)
+      def record_many(events:)
         raise NotImplementedError, "#{self.class} doit implémenter #record_many"
       end
     end
@@ -179,7 +179,7 @@ Injection, comme `audit_log:` dans `app/domain/use_cases/billing/activate_card.r
 ```ruby
 def initialize(cards:, audit_log:, event_log:, clock:)
 # …
-@event_log.record(Entities::Analytics::Event.new(name: "card_activated", user_id: student_id, role: "student",
+@event_log.record(event: Entities::Analytics::Event.new(name: "card_activated", user_id: student_id, role: "student",
                                                  school_id:, occurred_at: now, dedup_key: "card:#{card.public_id}:on",
                                                  properties: { price_xof: card.price_xof }))
 ```

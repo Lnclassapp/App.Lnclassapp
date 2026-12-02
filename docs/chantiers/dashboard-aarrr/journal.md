@@ -18,6 +18,11 @@
 
 - [x] 2026-12-02 · dashboard-aarrr · sept décisions du cadrage — tranchées (voir `plan.md` § Décisions) : « Actifs de J8 à J14 » (J8 à J14), revenu au mois d'activation, journal sans limite, ligne de politique pour le cookie, première assignation seulement, robots exclus, G remplace tout de suite.
 - [ ] 2026-12-02 · dashboard-aarrr · journal sans limite et sans partitionnement : seuil de réexamen 300 M de lignes — appliqué : table unique + mesure mensuelle ; autres : partitionner dès le départ (casse l'unicité inter-jours) ; recommandé : table unique
+- [ ] 2026-12-03 · dashboard-aarrr Lot 0 · signature du port : `record(event:)` et `record_many(events:)` en arguments nommés (le test `ports_shape_test` l'impose à tout port ; l'ADR écrivait `record(event)`, corrigé) — appliqué : arguments nommés ; autres : exception au test de forme ; recommandé : arguments nommés
+- [ ] 2026-12-03 · dashboard-aarrr Lot 0 · `users.origin_seen_at` en `datetime` (le cookie porte une date) — appliqué : datetime ; autres : date ; recommandé : datetime
+- [ ] 2026-12-03 · dashboard-aarrr Lot 0 · `AarrrReadPort` gelé avec arguments nommés (`from:`, `to:`, `population:`, `school_id:`, `classroom_id:`) et un `funnel_by_class` en plus des quatre lectures du plan (la ventilation d'une marche, UDR §3.5) — appliqué : cinq méthodes ; recommandé : idem
+- [ ] 2026-12-03 · dashboard-aarrr Lot 0 · routes ajoutées : `POST /analytics/browser-events`, `GET /teams/dashboard/cohorts` et `/teams/dashboard/schools` (actions `cohorts`, `schools` du Lot G) ; ligne de taille du journal de `script/mesure/sobriete` sous l'option `--base` (le script ne touche pas la base sinon) — appliqué : ces adresses ; recommandé : idem
+- [ ] 2026-12-03 · dashboard-aarrr Lot 0 · `port_contracts_test` exige un adaptateur par port : `Repositories::Analytics::AarrrReadRepository` ajouté au Lot 0, il relaie à `Queries::Analytics::{AarrrQuery, CohortQuery, SchoolTableQuery}` du Lot F (mêmes méthodes et arguments que le port : `tiles`/`funnel`/`funnel_by_class`, `cohorts`, `schools`) — appliqué : relais ; recommandé : idem
 
 ## Retouches
 
