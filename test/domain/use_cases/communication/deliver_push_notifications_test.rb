@@ -86,6 +86,8 @@ module UseCases
           @rows << [ user_id, motive, object_key, status ]
           @recorded
         end
+
+        def find_delivered(user_id:, object_key:) = nil # le journal est couvert par deliver_push_notifications_events_test
       end
 
       class Gateway
@@ -114,7 +116,7 @@ module UseCases
         @candidates = Candidates.new(candidates, reread:)
         result = DeliverPushNotifications.new(candidates: @candidates, subscriptions:, preferences: Preferences.new(off),
                                               deliveries:, gateway:, clock: Struct.new(:now).new(now), delivery_enabled: enabled,
-                                              settings: Settings.new(automatic)).call
+                                              settings: Settings.new(automatic), event_log: FakeEventLog.new).call
         [ result, subscriptions, deliveries, gateway ]
       end
 
@@ -124,7 +126,7 @@ module UseCases
         assert result.success?
         assert_equal({ "delivered" => 1 }, result.value)
         assert_equal [ [ 10 ] ], gateway.calls.map { it.first(1) }
-        assert_equal Entities::Communication::PushMessage.for(candidate), gateway.calls.first.last
+        assert_equal Entities::Communication::PushMessage.for(candidate).with(url: "/?push=k"), gateway.calls.first.last
         assert_equal [ [ 1, "quiz_prep", "k", "delivered" ] ], deliveries.rows
         assert_equal [ 10 ], subscriptions.successes
       end
