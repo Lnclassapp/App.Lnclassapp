@@ -1,6 +1,6 @@
 <%# 🌐 UI · identity/sessions/new — connexion « numéro d'abord », pour tous les rôles (au « vous ») : accueil bleu, carte « Connexion » %>
-<%# Rôle : @stage :contact (le numéro seul ; :both, numéro et code, après un envoi groupé refusé), :pin (numéro affiché, le code), :no_account (« Ce numéro n'a pas encore de compte », Élève / Enseignant(e)) ; « Besoin d'aide ? » en haut ; 422/429 re-rendus par Turbo %>
-<%# ADR  : 0050, 0084, 0086, 0148-connexion-revele-un-numero-inscrit · UDR : 0005, 0019, 0054 (§3.3, §3.4), 0057, 0060, 0080, 0082 (§3.4), 0088, 0189-connexion-numero-d-abord (§3.1 à §3.3) %>
+<%# Rôle : @stage :known (appareil reconnu : le prénom, le code seul, partiel _known_account), :contact (le numéro seul ; :both, numéro et code, après un envoi groupé refusé), :pin (numéro affiché, le code), :no_account (« Ce numéro n'a pas encore de compte », Élève / Enseignant(e)) ; « Besoin d'aide ? » en haut ; 422/429 re-rendus par Turbo %>
+<%# ADR  : XXXX appareil reconnu, 0050, 0084, 0086, 0148-connexion-revele-un-numero-inscrit · UDR : 0005, 0019, 0054 (§3.3, §3.4), 0057, 0060, 0080, 0082 (§3.4), 0088, 0189-connexion-numero-d-abord (§3.1 à §3.3) %>
 <%# /teacher (@teacher_entry, UDR-0189 §3.8) : le même écran, titré « Je suis enseignant(e) », envoyé à /teacher. %>
 <% texts = @teacher_entry ? "identity.teacher_entries.new" : "identity.sessions.new" %>
 <% page_title t("#{texts}.page_title") %>
@@ -47,6 +47,9 @@
         <%= render "shared/auth_welcome", variant: :card, title: t("#{texts}.welcome") %>
 
         <% case @stage %>
+        <% when :known %>
+          <%= render "identity/sessions/known_account", account: @known_account, others: @known_others, form: @form, action_url: entries_path,
+                                                        page_url: entry_path, fresh_url: entry_path(fresh: 1), student: false %>
         <% when :pin %>
           <%= ui_card title: t("#{texts}.title"), heading: :h1, padding: :lg do %>
             <%= form_with model: @form, scope: :session, url: entries_path, id: "session-pin-form", class: "space-y-5",

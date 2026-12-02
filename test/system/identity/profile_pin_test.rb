@@ -62,7 +62,7 @@ class Identity::ProfilePinTest < ApplicationSystemTestCase
     open_in_modal edit_profile_pin_path
     within("turbo-frame#modal dialog[open]") { fill_in_pins "9753", "1357", "1357" }
 
-    assert_selector "#session-form", wait: SIGN_IN_WAIT
+    assert_selector "#session-known-form", wait: SIGN_IN_WAIT # the teacher is remembered on this browser
     assert_current_path new_session_path
     assert_toast "Trop de tentatives. Demandez un code de récupération"
     visit teacher_home_path

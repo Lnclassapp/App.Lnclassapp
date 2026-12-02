@@ -16,6 +16,11 @@
 - [x] 2026-12-02 · #739 · Six décisions de cadrage (rôles, retenue automatique, masque, oubli, entrées) — tranchées par le porteur, détail dans `plan.md` § Décisions ouvertes.
 - [ ] 2026-12-02 · Lot 0 · Nom du port : `Ports::Identity::KnownDeviceRepositoryPort` (convention `*_port.rb`) au lieu de `known_device_repository.rb` du plan — appliqué : suffixe `Port` ; autres : nom du plan ; recommandé : suffixe `Port`.
 - [ ] 2026-12-02 · Lot 0 · Clés I18n de l'écran reconnu : `config/locales/identity/known_account.fr.yml` (les locales sont par contexte, pas de `fr.yml` unique) — appliqué : nouveau fichier ; recommandé : idem.
+- [ ] 2026-12-02 · Lot B · « Direction : second facteur toujours demandé » : le code n'impose le second facteur qu'à l'équipe (`team`) ; la direction (`school_admin`) n'en a pas aujourd'hui, l'écran reconnu ne l'invente pas — appliqué : comportement existant (second facteur après le code pour l'équipe seulement, testé) ; autres : imposer un second facteur à la direction (chantier à part) ; recommandé : appliqué.
+- [ ] 2026-12-02 · Lot B · Tokens de l'avatar et des liens : l'UDR dit `bg-primary/10 text-primary`, la codebase n'a que `brand`/`ink`/`mute` — appliqué : `bg-brand-soft text-brand-strong` ; recommandé : idem, corriger l'UDR au prochain amendement.
+- [ ] 2026-12-02 · Lot B · « Besoin d'aide ? » reste dans l'en-tête de l'écran (`shared/auth_help`), pas dans la carte ; l'ordre de tabulation de l'UDR §3.4 place ce lien en dernier — appliqué : en-tête existant ; autres : le dupliquer dans la carte ; recommandé : appliqué.
+- [ ] 2026-12-02 · Lot B · « Oublier cet appareil » renvoie toujours vers `/login` (même depuis `/student` ou `/teacher`) — appliqué : `/login` ; recommandé : idem.
+- [ ] 2026-12-02 · Lot B · Fichiers hors fiche touchés, nécessaires : `student_entries_controller.rb` et sa vue (entrée `/student`), concern `known_device_entry.rb`, `test/support/system_authentication_helper.rb`, `sign_in_test.rb`, `profile_pin_test.rb`, `profile_pins_controller_test.rb` (un navigateur qui s'est déjà connecté ouvre désormais l'écran reconnu, plus l'étape numéro) — appliqué : adaptés au minimum (`?fresh=1`) ; recommandé : idem.
 
 ## Retouches
 
@@ -36,6 +41,10 @@ Les impasses, les hypothèses fausses, le temps perdu et sa cause. **Cette secti
 - La déconnexion pose `Clear-Site-Data: "cache"` sur la page d'arrivée, pas `"cookies"` : le jeton d'appareil y survit.
 - Lot A : `start_session(token, remember: true)` est le point unique de rétention (tous les rôles, sauf team non vérifié qui n'a pas d'acteur) ; les renouvellements après changement de PIN ou de numéro passent `remember: false`, sinon la ligne révoquée serait recréée aussitôt.
 - Lot A : l'enrôlement TOTP initial d'un compte team (`SecondFactorEnrollmentsController#create`) ouvre aussi une session vérifiée ; il n'est pas dans la fiche du lot et ne retient pas encore l'appareil (retenu à la connexion suivante, après le second facteur).
+
+- Lot B : `KnownDeviceEntry` (concern) porte l'écran reconnu pour `/login`, `/teacher` (hérite) et `/student` ; `/student` poste `session[device_account]` vers `/student`, pour que l'échec reste au « tu ».
+- Lot B : le jeton falsifié (non signé) se lit `nil` : le cookie brut est testé pour être effacé.
+- Piège : le test pare-feu `rate_limit` partage `Rails.cache` (memory_store) entre requêtes d'un test ; `Rails.cache.clear` en `setup`.
 
 ## Dette laissée derrière
 
