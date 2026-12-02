@@ -52,6 +52,7 @@ module Billing
     def activate_card
       UseCases::Billing::ActivateCard.new(cards: Repositories::Billing::CardRepository.new, schools: relay_points,
                                           audit_log: Repositories::Identity::AuditLogRepository.new,
+                                          event_log: Repositories::Analytics::EventLogRepository.new,
                                           transaction: Repositories::Shared::Transaction.new,
                                           policy: Policies::Billing::ActivateCardPolicy.new, clock: Time.zone)
     end

@@ -40,7 +40,7 @@ module UseCases
         @cards = FakeCards.new(card)
         @audit = FakeAudit.new
         @transaction = FakeTransaction.new
-        CancelCard.new(cards: @cards, audit_log: @audit, transaction: @transaction, policy: Policies::Billing::ManageBillingPolicy.new,
+        CancelCard.new(cards: @cards, audit_log: @audit, event_log: FakeEventLog.new, transaction: @transaction, policy: Policies::Billing::ManageBillingPolicy.new,
                        clock: Clock.new(NOW)).call(actor:, serial:, reason:)
       end
 
