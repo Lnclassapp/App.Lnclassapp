@@ -3,7 +3,9 @@
 <%# ADR  : 0119-entrainement-de-notion-corrige-sans-trace (§4) · UDR : 0147-je-m-entraine-dans-la-fiche §3.2, §3.4, §3.5, §3.10 %>
 <% scope = "catalog.revision_sheets.practice" %>
 <% frame = "practice_#{notion_slug}" %>
-<% anchor = course_path(course_slug, anchor: "notion-#{notion_slug}") %>
+<% campaign_path = local_assigns[:campaign_path] %>
+<% anchor = campaign_path ? revision_campaign_path(campaign_path, anchor: "notion-#{notion_slug}") : course_path(course_slug, anchor: "notion-#{notion_slug}") %>
+<% check_path = campaign_path ? revision_campaign_practice_path(campaign_path) : practice_check_path(course_slug:, slug: notion_slug) %>
 <%# Le frame remplacé n'a pas de contrôleur de formules au-dessus de lui à reconnecter : le sien rend celles de la réponse. %>
 <%= turbo_frame_tag frame, data: { controller: "math" } do %>
   <% if state == :changed %>
@@ -11,11 +13,11 @@
     <p><%= link_to t("#{scope}.reload"), anchor, class: "sheet-button", data: { turbo_frame: "_top" } %></p>
   <% else %>
     <% only_written = practice.questions.none? { |question| %w[written notebook].exclude?(question.kind_name) } %>
-    <%= form_with url: practice_check_path(course_slug:, slug: notion_slug), method: :post, data: { turbo_frame: frame },
+    <%= form_with url: check_path, method: :post, data: { turbo_frame: frame },
                   html: { "aria-labelledby": title_id } do %>
       <%= hidden_field_tag :digest, practice.digest, id: nil %>
       <% if state == :rate_limited %>
-        <p class="sheet-verdict" data-verdict="wrong" role="alert"><%= t("#{scope}.rate_limited") %></p>
+        <p class="sheet-verdict" data-verdict="wrong" role="alert"><%= t(campaign_path ? "catalog.revision_campaigns.contact.too_many" : "#{scope}.rate_limited") %></p>
       <% end %>
       <ol class="sheet-practice-questions">
         <% practice.questions.each_with_index do |question, index| %>
@@ -34,7 +36,7 @@
         <%= button_tag (only_written ? t("#{scope}.done") : t("#{scope}.check")), type: "submit", class: "sheet-button",
                        data: { turbo_submits_with: t("#{scope}.checking") } %>
         <% if check %>
-          <%= tag.details class: "sheet-practice-correction", open: check.status == :done do %>
+          <%= tag.details class: "sheet-practice-correction", open: campaign_path.present? || check.status == :done do %>
             <summary class="sheet-button" data-variant="ghost"><%= t("#{scope}.correction") %></summary>
             <ol>
               <% check.questions.each do |result| %>
@@ -51,6 +53,11 @@
           <% end %>
         <% end %>
       </div>
+    <% end %>
+    <% if campaign_path && check %>
+      <%= ui_button t("catalog.revision_campaigns.show.join_group"), href: revision_campaign_group_path(campaign_path, from: "result"),
+                    variant: :secondary, icon: "user-group", rel: "nofollow", data: { turbo: false } %>
+      <%= render "catalog/revision_campaigns/contact", campaign_path: %>
     <% end %>
   <% end %>
 <% end %>

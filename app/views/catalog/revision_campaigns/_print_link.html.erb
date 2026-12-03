@@ -1,0 +1,7 @@
+<%# 🌐 UI · catalog/revision_campaigns/_print_link %>
+<%# Rôle : confirmation de la demande, puis ouverture de la fiche imprimable. %>
+<%# ADR : 0152 · UDR : 0191 · CA-05 %>
+<%= turbo_frame_tag "revision_contact_#{campaign_path}" do %>
+  <%= ui_button t("catalog.revision_campaigns.contact.print"), href: revision_campaign_print_path(campaign_path),
+                variant: :secondary, icon: "document-text", data: { turbo_frame: "_top" } %>
+<% end %>

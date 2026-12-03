@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_161000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -1041,6 +1041,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
     t.check_constraint "source::text = ANY (ARRAY['link'::character varying, 'sponsor'::character varying]::text[])", name: "referrals_source_values"
   end
 
+  create_table "revision_campaign_contacts", force: :cascade do |t|
+    t.bigint "revision_campaign_id", null: false
+    t.string "phone", limit: 10, null: false
+    t.datetime "created_at", null: false
+    t.index ["revision_campaign_id", "phone"], name: "index_revision_campaign_contacts_on_campaign_and_phone", unique: true
+    t.check_constraint "phone::text ~ '^0[157][0-9]{8}$'::text", name: "revision_campaign_contacts_phone_format"
+  end
+
   create_table "revision_campaign_destinations", force: :cascade do |t|
     t.string "public_id", limit: 14, null: false
     t.bigint "revision_campaign_id", null: false
@@ -1586,6 +1594,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
   add_foreign_key "referrals", "schools", on_delete: :restrict
   add_foreign_key "referrals", "users", column: "referee_id", on_delete: :restrict
   add_foreign_key "referrals", "users", column: "referrer_id", on_delete: :restrict
+  add_foreign_key "revision_campaign_contacts", "revision_campaigns", on_delete: :restrict
   add_foreign_key "revision_campaign_destinations", "revision_campaigns", on_delete: :restrict
   add_foreign_key "revision_campaign_destinations", "users", column: "author_id", on_delete: :restrict
   add_foreign_key "revision_campaigns", "essentials", on_delete: :nullify

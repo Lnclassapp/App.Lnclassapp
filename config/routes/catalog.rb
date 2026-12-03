@@ -21,4 +21,7 @@ get "matieres/:slug", to: "catalog/material_pages#show", as: :public_material
 # ADR-0152 (fiches invitées) : la fiche d'une campagne, sans compte, à son adresse canonique ; l'alias à la racine
 # (lnclass.com/r1) est la dernière route de config/routes.rb. Le lien du groupe résout le groupe WhatsApp actif à chaque clic.
 get "r/:short_path", to: "catalog/revision_campaigns#show", as: :revision_campaign, format: false
+post "r/:short_path/corriger", to: "catalog/revision_campaigns#check", as: :revision_campaign_practice, format: false
+post "r/:short_path/contact", to: "catalog/revision_campaigns#contact", as: :revision_campaign_contact, format: false
+get "r/:short_path/imprimer", to: "catalog/revision_campaigns#print_sheet", as: :revision_campaign_print, format: false
 get "r/:short_path/groupe", to: "catalog/revision_campaign_groups#show", as: :revision_campaign_group, format: false

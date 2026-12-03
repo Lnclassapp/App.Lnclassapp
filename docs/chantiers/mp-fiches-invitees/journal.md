@@ -32,6 +32,12 @@ L’équipe choisit une adresse courte lors de la préparation de la campagne. E
 
 Le tableau de bord AARRR de `Develop` fournit un journal serveur et une attribution de premier contact. Le pilote utilise ce journal et ajoute l’attribution de la visite courante pour expliquer les retours depuis WhatsApp.
 
+## Lot A · Points de mesure pour le lot C
+
+La fiche invitée et le corrigé réutilisent le contenu et le correcteur du catalogue. La demande de fiche ouvre la page imprimable avec une autorisation de 30 minutes pour cette campagne. Le formulaire mobile et sa confirmation utilisent un Turbo Frame dédié.
+
+Le lot C pourra brancher la mesure après le rendu de la notion publiée, à la première interaction avec une réponse, après une correction réussie, après l’enregistrement du contact et à l’ouverture de la fiche imprimable. Les clics sur le lien de groupe passent tous par le résolveur du lot 0, avec les origines `sheet`, `result` et `print`. L’identifiant de visite et la déduplication relèvent de la mesure.
+
 ## Preuves
 
 - Lot 0 (`feature/mp-fiches-invitees-lot-0`) : CA-02, CA-06 (lien d'action, redirection temporaire `no-store`), CA-07, CA-08, CA-11 couverts par `test/controllers/teams/revision_campaigns_controller_test.rb`, `test/controllers/catalog/revision_campaigns_controller_test.rb`, `test/routing/revision_campaign_routes_test.rb` (test de garde des chemins réservés) et les tests d'entités. L'enregistrement de l'emplacement du clic (CA-06) revient au lot C.
