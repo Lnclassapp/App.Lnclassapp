@@ -129,8 +129,8 @@ class RepositoryRulesTest < Minitest::Test
   AUDIT_EXCEPTIONS = {
     # braces <= 3.0.3 (GHSA-vfj7-8cjw-p6xm), stack exhaustion on deeply nested patterns; build-time only
     # (@tailwindcss/cli -> @parcel/watcher, fast-glob -> micromatch), no patched version published on 2026-10-03 nor on
-    # 2026-10-19 nor on 2026-11-01 nor on 2026-11-16 (latest: 3.0.3).
-    "1240992" => Date.new(2026, 11, 30)
+    # 2026-10-19 nor on 2026-11-01 nor on 2026-11-16 nor on 2026-12-02 (latest: 3.0.3).
+    "1240992" => Date.new(2026, 12, 16)
   }.freeze
 
   def test_every_ignored_yarn_advisory_is_registered_with_a_review_date

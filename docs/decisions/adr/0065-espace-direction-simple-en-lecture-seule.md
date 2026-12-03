@@ -1,7 +1,7 @@
 # ADR-0065 : La direction, invitée par l'équipe et connectée par PIN, lit son seul établissement
 <!-- index
 titre: La direction, invitée par l'équipe et connectée par PIN, lit son seul établissement
-statut: Accepté *(2026-09-29)* — *amendé par [0078](./0078-annonces-trois-auteurs-classes-ciblees-et-retrait.md) (§2, §4), puis le 2026-10-04 (accueil de la direction gardé 5 minutes)*
+statut: Accepté *(2026-09-29)* — *amendé par [0078](./0078-annonces-trois-auteurs-classes-ciblees-et-retrait.md) (§2, §4), puis le 2026-10-04 (accueil de la direction gardé 5 minutes), puis le 2026-12-02 (§5 : PIN seul maintenu alors que la direction écrit)*
 problematique: `school_staffs` sans fonction ; invitation `school_staff` sans fonction ; acceptation qui rattache ; PIN seul ; `SchoolTeachersQuery` et `StudentWorkQuery` en lecture seule, définitions du rendu et de la moyenne (« — » sous 5 élèves). Amende ADR-0044 et ADR-0025 (compensation 5).
 -->
 
@@ -175,6 +175,20 @@ end
 - `test/infrastructure/queries/school/direction_home_query_test.rb` : mêmes chiffres à froid, à chaud et sans cache (`NullStore`) ; une seconde lecture dans les 5 minutes ne lance aucune requête ; en retard à 4 min 59 s, à jour à 5 min 01 s ; deux établissements n'ont jamais la même entrée ; par défaut, la lecture passe par `Rails.cache`.
 - `PERF=1 test/performance/school/heavy_screens_budget_test.rb` : p95 de l'accueil à chaud sous 100 ms ; le froid est affiché.
 
-## Amendement du 2026-12-02 — le PIN seul est gardé pour la direction (§5)
+## Amendement du 2026-12-02 — le PIN seul est maintenu alors que la direction écrit
 
-Le §5 disait « à revoir dès qu'une direction pourra écrire ». Elle écrit désormais (liens, classes et retraits d'enseignants : ADR-0071 ; annonces : ADR-0078 ; retrait d'une autre direction : ADR-0077 ; fonctions : ADR-0092). **Le porteur garde le PIN seul, sans second facteur** (2026-12-02), à revoir quand ce sera nécessaire. Le chantier `appareil-reconnu` n'y change rien : l'appareil reconnu ne demande que le code, comme aujourd'hui. Pas de chantier `direction-second-facteur` pour l'instant.
+*Décision du porteur du 2026-12-02, après vérification du chantier `direction-second-facteur` (non ouvert). Elle amende le §5, premier coût consenti. Le texte ci-dessus reste tel qu'accepté ; en cas d'écart, cette section fait foi.*
+
+**Pourquoi.** Le §5 disait du PIN seul : « À revoir dès qu'une direction pourra écrire. » La condition est remplie. La direction change le lien des enseignants, ajuste ses classes, retire ou réintègre un enseignant ([ADR-0071](./0071-gestes-de-la-direction-sur-son-etablissement.md)). Elle écrit et retire des annonces ([ADR-0078](./0078-annonces-trois-auteurs-classes-ciblees-et-retrait.md)). Elle retire un autre compte de direction ([ADR-0077](./0077-inscription-de-la-direction-par-le-code-et-retrait.md)) et a une fonction ([ADR-0092](./0092-fonctions-de-direction-droits-par-rang-et-changement-de-classe.md)). Ces ADR ont gardé le PIN seul sans repeser ce coût. Le voici repesé.
+
+**Décision.** La direction reste connectée par téléphone et PIN, **sans second facteur**. Aucune direction réelle n'a contesté ce régime. Un TOTP coûterait une application d'authentification à installer, l'enrôlement des directions existantes et une réinitialisation par l'équipe à chaque téléphone perdu. Ce coût pèse sur des utilisateurs parfois peu équipés.
+
+**Coût consenti, mis à jour.** Un PIN à 4 chiffres protège des noms et des scores de mineurs, ainsi que des gestes sur un seul établissement : retirer un enseignant, retirer une direction, changer le lien d'inscription, publier ou retirer une annonce. Restent : la limite de débit et le verrouillage de la connexion (ADR-0050), la session de 12 h (`SessionLifetime`), un seul établissement actif et la journalisation des gestes. Un appareil reconnu ne change rien à ce régime.
+
+**À revoir** dès que l'un de ces cas se produit :
+
+- un incident d'accès à un compte de direction ;
+- une direction ou un établissement demande un second facteur ;
+- un geste de la direction touche plus d'un établissement, ou des données personnelles d'élève au-delà des noms et des scores.
+
+On ouvre alors le chantier `/feature direction-second-facteur`. Ses angles : enrôlement des directions existantes, perte du téléphone, codes de secours, interaction avec les appareils reconnus.
