@@ -14,12 +14,15 @@ module UseCases
       class Reads
         include Ports::Assessment::EssentialReadRepositoryPort
 
-        def initialize(failure: nil) = @failure = failure
+        def initialize(failure: nil, recorded: true)
+          @failure = failure
+          @recorded = recorded
+        end
 
         def record(student_id:, essential_id:, at:)
           raise @failure if @failure
 
-          true
+          @recorded
         end
       end
 
@@ -29,8 +32,8 @@ module UseCases
 
       setup { @log = FakeEventLog.new }
 
-      def read(actor: Student, reads: Reads.new, event_log: @log, now: NOW)
-        essential = Essential.new(id: 42, course_id: 8, readable_chain_published?: true)
+      def read(actor: Student, reads: Reads.new, event_log: @log, now: NOW,
+               essential: Essential.new(id: 42, course_id: 8, readable_chain_published?: true))
         RecordEssentialRead.new(reads:, policy: Policies::Catalog::ReadPublishedPolicy.new, reporter: Reporter.new, recoverable: Unavailable,
                                 clock: Clock.new(now), event_log:).call(actor:, essential:)
       end
@@ -54,6 +57,20 @@ module UseCases
         read(now: NOW + 86_400)
 
         assert_equal [ 1, 2 ], [ @log.named("lesson_read").size, @log.named("active_day").size ]
+      end
+
+      test "une lecture que le stockage ne retient pas n'écrit aucun événement" do
+        read(reads: Reads.new(recorded: false))
+
+        assert_empty @log.events
+      end
+
+      test "une notion sans cours connu écrit lesson_read sans course_id" do
+        bare = Data.define(:id, :readable_chain_published?).new(id: 42, readable_chain_published?: true)
+
+        read(essential: bare)
+
+        assert_equal({}, @log.named("lesson_read").sole.properties)
       end
 
       test "un enseignant ne laisse aucun événement de lecture" do

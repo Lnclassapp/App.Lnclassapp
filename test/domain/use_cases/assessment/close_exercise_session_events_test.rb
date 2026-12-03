@@ -64,12 +64,15 @@ module UseCases
       end
 
       # 10 questions, `correct` bonnes : 7 sur 10 = 70 % = Argent.
-      def close(correct: 7, event_log: @log, actor: Student, **session_options)
+      def close(correct: 7, event_log: @log, actor: Student, memberships: Memberships.new, blank: false, **session_options)
         questions = Array.new(10) { question(it) }
-        attempts = Array.new(10) { Attempt.new(session_id: 5, question_id: it, selected_answer_ids: [ 1 ], correct: it < correct, answered_at: NOW) }
+        attempts = Array.new(10) do
+          Attempt.new(session_id: 5, question_id: it, selected_answer_ids: blank ? [] : [ 1 ], correct: !blank && it < correct, answered_at: NOW,
+                      unanswered: blank)
+        end
         CloseExerciseSession.new(sessions: Sessions.new(attempts), exercises: Exercises.new(questions), badges: Badges.new, gaps: Gaps.new,
                                  policy: Policies::Assessment::SubmitAttemptPolicy.new, transaction: FakeTransaction.new, clock: Clock.new(NOW),
-                                 push_pass: FakePushPass.new, event_log:, memberships: Memberships.new)
+                                 push_pass: FakePushPass.new, event_log:, memberships:)
                             .call(actor:, session: session(**session_options), essential_id: nil)
       end
 
@@ -113,6 +116,21 @@ module UseCases
 
       test "sans journal injecté, la clôture réussit comme avant" do
         assert_predicate close(event_log: nil), :success?
+      end
+
+      test "sans classe connue de l'élève, ou sans annuaire des classes, l'événement n'a pas de classe" do
+        no_class = Class.new(Memberships) { def primary_for(student_id:) = nil }
+
+        close(memberships: no_class.new)
+        close(memberships: nil, started: NOW - 60)
+
+        assert_equal [ nil ], @log.named("exercise_completed").map(&:classroom_id).uniq
+      end
+
+      test "une copie vide n'a pas de médaille : medal nil, score 0" do
+        close(blank: true)
+
+        assert_equal [ nil, 0.0 ], @log.named("exercise_completed").sole.properties.values_at("medal", "score")
       end
 
       test "aucune propriété n'est une donnée personnelle" do

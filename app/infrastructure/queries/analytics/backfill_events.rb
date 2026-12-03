@@ -221,7 +221,7 @@ module Queries
 
       def exercise_completed(r)
         event("exercise_completed", r, dedup_key: "done:#{r['public_id']}",
-                                       properties: { exercise_id: r["exercise_id"], score: r["score_percent"]&.to_f, duration_s: r["duration_s"],
+                                       properties: { exercise_id: r["exercise_id"], score: r["score_percent"].to_f, duration_s: r["duration_s"],
                                                      assigned: r["assigned"] })
       end
 

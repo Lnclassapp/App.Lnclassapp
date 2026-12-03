@@ -28,26 +28,31 @@ module UseCases
 
       def right(question) = question.answers.find_by!(correct: true).id
 
-      def payload
+      def payload(blank: false)
         token = Repositories::Assessment::OfflinePackSigner.new.sign(
           student_id: @student.id, exercise_id: @exercise.id, issued_at: NOW - 3600,
           digest: Queries::Assessment::OfflinePackQuery.new.call(public_id: @exercise.public_id).digest
         )
-        answers = [ @first, @second ].to_h { [ it.id.to_s, { display_order: shown(it, right(it)) } ] }
+        answers = blank ? {} : [ @first, @second ].to_h { [ it.id.to_s, { display_order: shown(it, right(it)) } ] }
         { client_copy_id: UUID, exercise_public_id: @exercise.public_id, pack_token: token, started_at: (NOW - 1800).iso8601,
           submitted_at: (NOW - 600).iso8601, answers: }
       end
 
-      def sync(event_log: @log)
+      # Annuaire réel des classes, sauf la classe principale de l'élève, inconnue.
+      class NoPrimaryClass < Repositories::Classroom::MembershipRepository
+        def primary_for(student_id:) = nil
+      end
+
+      def sync(event_log: @log, memberships: Repositories::Classroom::MembershipRepository.new, blank: false)
         UseCases::Assessment::SyncOfflineCopy.new(
           signer: Repositories::Assessment::OfflinePackSigner.new, exercises: Repositories::Assessment::ExerciseRepository.new,
           sessions: Repositories::Assessment::ExerciseSessionRepository.new, gaps: Repositories::Assessment::KnowledgeGapRepository.new,
-          badges: Repositories::Assessment::BadgeRepository.new, memberships: Repositories::Classroom::MembershipRepository.new,
+          badges: Repositories::Assessment::BadgeRepository.new, memberships:,
           assignments: Repositories::Classroom::AssignmentRepository.new, policy: Policies::Assessment::StartSessionPolicy.new,
           transaction: Repositories::Shared::Transaction.new, clock: Clock.new(NOW), access: FakeAccess.new,
           current_digest: ->(exercise) { Queries::Assessment::OfflinePackQuery.new.call(public_id: exercise.public_id).digest },
           push_pass: FakePushPass.new, event_log:
-        ).call(actor: @actor, dto: Dtos::Assessment::OfflineCopyInput.new(**payload))
+        ).call(actor: @actor, dto: Dtos::Assessment::OfflineCopyInput.new(**payload(blank:)))
       end
 
       test "une copie hors ligne rangée écrit un exercise_completed : médaille, score, durée du travail" do
@@ -65,6 +70,13 @@ module UseCases
         2.times { assert_predicate sync, :success? }
 
         assert_equal [ 1, 1 ], [ @log.named("exercise_completed").size, @log.named("active_day").size ]
+      end
+
+      test "une copie vide n'a pas de médaille ; sans classe principale, l'événement n'a pas de classe" do
+        assert_predicate sync(blank: true, memberships: NoPrimaryClass.new), :success?
+
+        completed = @log.named("exercise_completed").sole
+        assert_equal [ nil, 0.0, nil ], [ completed.properties["medal"], completed.properties["score"], completed.classroom_id ]
       end
 
       test "une copie refusée n'écrit rien" do
