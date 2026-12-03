@@ -72,6 +72,17 @@ module Factories
       Orm::ImportReport.create!(kind:, status:, imported_by:, checksum_sha256:, **attributes)
     end
 
+    WHATSAPP_INVITE = "https://chat.whatsapp.com/AbCdEfGhIjKlMnOpQr1234".freeze
+
+    # ADR-0152 : une campagne de fiche invitée, son adresse courte et son groupe WhatsApp actif. status « active » la publie.
+    def create_revision_campaign(essential: create_essential, short_path: "r#{factory_sequence}", status: "active",
+                                 whatsapp_url: WHATSAPP_INVITE, author: create_team_member(second_factor: false))
+      Orm::RevisionCampaign.create!(essential:, short_path:, status:, author:,
+                                    published_at: (Time.current if status != "draft")).tap do |campaign|
+        campaign.destinations.create!(url: whatsapp_url, author:)
+      end
+    end
+
     # status, published_at and archived_at move together on every piece of content (ADR-0035).
     def factory_publication(status)
       { status:, published_at: (Time.current if status != "draft"), archived_at: (Time.current if status == "archived") }

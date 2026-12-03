@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_090300) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -1041,6 +1041,35 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_090300) do
     t.check_constraint "source::text = ANY (ARRAY['link'::character varying, 'sponsor'::character varying]::text[])", name: "referrals_source_values"
   end
 
+  create_table "revision_campaign_destinations", force: :cascade do |t|
+    t.string "public_id", limit: 14, null: false
+    t.bigint "revision_campaign_id", null: false
+    t.string "url", limit: 255, null: false
+    t.bigint "author_id", null: false
+    t.datetime "created_at", null: false
+    t.index ["author_id"], name: "index_revision_campaign_destinations_on_author_id"
+    t.index ["public_id"], name: "index_revision_campaign_destinations_on_public_id", unique: true
+    t.index ["revision_campaign_id", "id"], name: "index_revision_campaign_destinations_on_campaign"
+    t.check_constraint "url::text ~ '^https://chat[.]whatsapp[.]com/[A-Za-z0-9]+$'::text", name: "revision_campaign_destinations_url_format"
+  end
+
+  create_table "revision_campaigns", force: :cascade do |t|
+    t.string "public_id", limit: 14, null: false
+    t.bigint "essential_id"
+    t.string "short_path", limit: 40, null: false
+    t.string "status", limit: 16, default: "draft", null: false
+    t.bigint "author_id", null: false
+    t.datetime "published_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["author_id"], name: "index_revision_campaigns_on_author_id"
+    t.index ["essential_id"], name: "index_revision_campaigns_on_essential_id"
+    t.index ["public_id"], name: "index_revision_campaigns_on_public_id", unique: true
+    t.index ["short_path"], name: "index_revision_campaigns_on_short_path", unique: true
+    t.check_constraint "short_path::text ~ '^[a-z0-9]([a-z0-9-]*[a-z0-9])?$'::text", name: "revision_campaigns_short_path_format"
+    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'active'::character varying, 'closed'::character varying]::text[])", name: "revision_campaigns_status_values"
+  end
+
   create_table "school_join_requests", force: :cascade do |t|
     t.string "public_id", limit: 14, null: false
     t.bigint "teacher_id", null: false
@@ -1557,6 +1586,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_090300) do
   add_foreign_key "referrals", "schools", on_delete: :restrict
   add_foreign_key "referrals", "users", column: "referee_id", on_delete: :restrict
   add_foreign_key "referrals", "users", column: "referrer_id", on_delete: :restrict
+  add_foreign_key "revision_campaign_destinations", "revision_campaigns", on_delete: :restrict
+  add_foreign_key "revision_campaign_destinations", "users", column: "author_id", on_delete: :restrict
+  add_foreign_key "revision_campaigns", "essentials", on_delete: :nullify
+  add_foreign_key "revision_campaigns", "users", column: "author_id", on_delete: :restrict
   add_foreign_key "school_join_requests", "schools", on_delete: :restrict
   add_foreign_key "school_join_requests", "users", column: "decided_by_id", on_delete: :restrict
   add_foreign_key "school_join_requests", "users", column: "teacher_id", on_delete: :restrict

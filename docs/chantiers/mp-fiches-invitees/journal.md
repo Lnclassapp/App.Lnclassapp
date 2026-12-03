@@ -11,6 +11,12 @@ L’équipe choisit une adresse courte lors de la préparation de la campagne. E
 - [x] 2026-12-03 · mp-fiches-invitees · Format de remise de la fiche — **tranché : fiche web imprimable** (porteur, 2026-12-03). Proposé à l'origine : fiche web imprimable et enregistrable en PDF par le navigateur. Autre option : joindre un fichier PDF publié par l’équipe. La vidéo doit annoncer le format réellement disponible.
 - [x] 2026-12-03 · mp-fiches-invitees · Droits de lecture des contacts — **tranché : l’équipe Lnclass seule lit les numéros**, sans règle de protection supplémentaire (porteur, 2026-12-03 : en Côte d’Ivoire, détenir le numéro d’un élève n’est pas un problème).
 
+- [ ] 2026-12-03 · mp-fiches-invitees lot 0 · Que devient une campagne dont la notion est supprimée (fiche de cours supprimée ou réécrite à l'import) ? — appliqué : la suppression n'est jamais bloquée ; la campagne perd sa notion (clé `ON DELETE SET NULL`), devient introuvable et garde son adresse ; autres : bloquer la suppression de la fiche de cours tant qu'une campagne la vise ; recommandé : appliqué.
+- [ ] 2026-12-03 · mp-fiches-invitees lot 0 · Que montre l'adresse courte avant le lot A ? — appliqué : la notion (titre, niveau, fiche de cours) et « Rejoindre le groupe de révision », sans questions ; le lot A y ajoute l'exercice et la correction ; autres : page introuvable jusqu'au lot A ; recommandé : appliqué, ne publier aucune campagne avant la fusion du lot A.
+- [ ] 2026-12-03 · mp-fiches-invitees lot 0 · Le lien du groupe d'une campagne fermée redirige-t-il encore ? — appliqué : non, page introuvable, comme la fiche (CA-02) ; autres : garder la redirection pour les documents déjà imprimés ; recommandé : appliqué.
+- [ ] 2026-12-03 · mp-fiches-invitees lot 0 · La fiche invitée est-elle indexée par les moteurs ? — appliqué : `noindex` (la notion a déjà sa page publique dans le catalogue) ; autres : indexée ; recommandé : appliqué.
+- [ ] 2026-12-03 · mp-fiches-invitees lot 0 · Où l'équipe trouve-t-elle les campagnes ? — appliqué : raccourci « Fiches invitées » de l'accueil équipe, après « Imports » (« Blog » reste juste après « Croissance », UDR-0067) ; autres : entrée du menu « Plus » de l'équipe ; recommandé : appliqué.
+
 ### Revue du 2026-12-03
 
 - Deux modes : invité (campagne, sans compte) et standard (inscription et connexion normales, règles actuelles du catalogue). CA-10 réécrit en conséquence, sans réglage de périmètre propre au pilote.
@@ -21,8 +27,14 @@ L’équipe choisit une adresse courte lors de la préparation de la campagne. E
 
 ## Ce qu’on a appris sur le dépôt
 
+- Lot 0 : les moteurs turbo-rails ajoutent des routes à un segment (`/refresh_historical_location`…) **après** celles de l'application. L'alias à la racine reste la dernière route de l'application ; son segment exclut les chemins réservés dès la reconnaissance de la route (`RevisionShortPath::ROUTE`), et sa contrainte ne répond que si l'adresse existe en base.
+- Lot 0 : une leçon réécrite à l'import ou supprimée efface ses notions ; une clé étrangère simple vers `essentials` aurait fait échouer l'import et la suppression.
+
 Le tableau de bord AARRR de `Develop` fournit un journal serveur et une attribution de premier contact. Le pilote utilise ce journal et ajoute l’attribution de la visite courante pour expliquer les retours depuis WhatsApp.
 
 ## Preuves
+
+- Lot 0 (`feature/mp-fiches-invitees-lot-0`) : CA-02, CA-06 (lien d'action, redirection temporaire `no-store`), CA-07, CA-08, CA-11 couverts par `test/controllers/teams/revision_campaigns_controller_test.rb`, `test/controllers/catalog/revision_campaigns_controller_test.rb`, `test/routing/revision_campaign_routes_test.rb` (test de garde des chemins réservés) et les tests d'entités. L'enregistrement de l'emplacement du clic (CA-06) revient au lot C.
+- Lot 0, revues (sécurité, échecs silencieux, tests) : aucun constat bloquant. Corrigés : l'alias à la racine ne répond que pour une campagne publiée (une campagne en préparation ou fermée donne la même page introuvable qu'une adresse inconnue) ; le refus « adresse déjà publiée » s'affiche sur l'adresse figée ; tests ajoutés pour la publication refusée hors équipe, le renommage vers une adresse prise ou réservée, la date de première publication gardée à la réouverture, la réouverture d'une notion retirée, le lien WhatsApp vide ou inchangé.
 
 Le contrôle de la PR documentaire porte sur les fichiers Markdown, les liens, les index et l’alignement avec `Develop`. Les preuves de recette appartiennent aux futurs lots d’implémentation.

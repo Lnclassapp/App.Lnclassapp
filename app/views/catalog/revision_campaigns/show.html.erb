@@ -1,0 +1,18 @@
+<%# 🌐 UI · catalog/revision_campaigns/show — la fiche d'une campagne, ouverte sans compte depuis une publication %>
+<%# Rôle : la notion annoncée et le lien d'action du groupe (résolu à chaque clic) ; les questions et la correction arrivent au lot A %>
+<%# ADR  : 0152 · UDR : 0191 · PRD : CA-01 (lot A), CA-06, CA-07 %>
+<% page_title @campaign.notion_name %>
+<% content_for :head do %>
+  <meta name="robots" content="noindex">
+<% end %>
+<div class="flex min-h-screen flex-col bg-paper">
+  <%= render "catalog/public/header" %>
+  <main id="revision_sheet" class="mx-auto w-full max-w-2xl flex-1 px-gutter py-8">
+    <p class="text-sm text-mute"><%= [ @campaign.level_name, @campaign.course_name ].compact.join(" · ") %></p>
+    <h1 class="mt-1 font-display text-3xl leading-tight font-medium text-balance text-ink"><%= @campaign.notion_name %></h1>
+    <div class="mt-8 border-t border-line pt-5">
+      <%= ui_button t(".join_group"), href: revision_campaign_group_path(@campaign.short_path, from: "sheet"), variant: :secondary,
+                                      icon: "user-group", rel: "nofollow" %>
+    </div>
+  </main>
+</div>

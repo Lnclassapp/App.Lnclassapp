@@ -1,6 +1,6 @@
 # 🌐 DELIVERY · routes du contexte catalog (lecture)
 # Rôle : catalogue, cours et fiches essentielles, adressés par slug ; pages publiques Niveau, Série et Matière, sans compte
-# ADR  : 0029, 0035, 0099 (§4.3), 0110 (fiche de cours), 0116, 0119-entrainement-de-notion-corrige-sans-trace · UDR : feuilles-en-cases-lues-avant-de-commencer
+# ADR  : 0029, 0035, 0099 (§4.3), 0110 (fiche de cours), 0116, 0119-entrainement-de-notion-corrige-sans-trace, 0152 · UDR : feuilles-en-cases-lues-avant-de-commencer, 0191
 get "courses", to: "catalog/courses#index", as: :courses # gelé
 get "courses/:slug", to: "catalog/courses#show", as: :course
 # Une feuille de la leçon (sujet-avant-de-commencer) : son sujet en lecture, puis la feuille à remplir ; :sheet = l'ancre de la feuille (notion-<slug>, toute-la-lecon, sujet-<n>).
@@ -17,3 +17,8 @@ get "niveaux", to: "catalog/level_pages#index", as: :public_levels
 get "niveaux/:slug", to: "catalog/level_pages#show", as: :public_level
 get "niveaux/:level_slug/:series_slug", to: "catalog/series_pages#show", as: :public_level_series
 get "matieres/:slug", to: "catalog/material_pages#show", as: :public_material
+
+# ADR-0152 (fiches invitées) : la fiche d'une campagne, sans compte, à son adresse canonique ; l'alias à la racine
+# (lnclass.com/r1) est la dernière route de config/routes.rb. Le lien du groupe résout le groupe WhatsApp actif à chaque clic.
+get "r/:short_path", to: "catalog/revision_campaigns#show", as: :revision_campaign, format: false
+get "r/:short_path/groupe", to: "catalog/revision_campaign_groups#show", as: :revision_campaign_group, format: false
