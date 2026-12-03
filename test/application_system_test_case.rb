@@ -30,7 +30,9 @@ end
 Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeStorageReset)
 
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
-  driven_by :selenium, using: :chrome, screen_size: [ 1400, 1400 ] do |options|
+  SCREEN_SIZE = [ 1400, 1400 ].freeze
+
+  driven_by :selenium, using: :chrome, screen_size: SCREEN_SIZE do |options|
     options.binary = ENV["CHROME_BIN"] if ENV["CHROME_BIN"].present?
     options.add_argument("--headless=new")
     options.add_argument("--no-sandbox")
@@ -43,6 +45,15 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # it on for the next one, which then sees an import « Terminé » instead of « En file d'attente ». Each test starts
   # with jobs queued, not performed; a test that needs them performed sets it in its own setup, which runs after this one.
   setup { ActiveJob::Base.queue_adapter.perform_enqueued_jobs = false }
+
+  # The browser is shared by every test of the process: a test that resizes the window without giving it back (a loop over
+  # sizes that ends at 1280 × 900, a phone check) leaves the next one in a smaller window. There, a lazy frame below the fold
+  # never loads: the CRM journal of a school page stayed empty in the full suite, green alone (chantier
+  # tests-instables-crm-journal). Each test starts at the driver's size.
+  setup do
+    window = page.current_window
+    window.resize_to(*SCREEN_SIZE) unless window.size == SCREEN_SIZE
+  end
 
   # UDR-0078 §4: Chrome finds the site installable (manifest and service worker, ADR-0082) and fires a real
   # `beforeinstallprompt` whenever it likes, which would open the install pop-up in the middle of any home page test. The real event
