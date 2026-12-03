@@ -30,7 +30,7 @@ module Catalog
       reading = practice_reading
       return render_not_found unless reading&.readable_chain_published?
 
-      result = UseCases::Catalog::GradePractice.new.call(notion: reading, digest: params[:digest].to_s, responses:)
+      result = Entities::Catalog::PracticeGrading.new.call(notion: reading, digest: params[:digest].to_s, responses:)
       return present_practice(:changed, :conflict) if result.failure?
 
       @check = result.value
@@ -133,7 +133,7 @@ module Catalog
 
       # Le corrigé précédent peut être relu sans juger une nouvelle soumission. Une version modifiée reste masquée.
       if valid_grant?(:practice) && reading.practice.digest == grant.last
-        @check = UseCases::Catalog::GradePractice.new.correction(notion: reading)
+        @check = Entities::Catalog::PracticeGrading.new.correction(notion: reading)
       end
       if (journey = read_revision_attempt)
         @revision_attempt = params[:revision_attempt]

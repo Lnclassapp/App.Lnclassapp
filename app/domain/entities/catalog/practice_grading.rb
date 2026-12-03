@@ -1,23 +1,68 @@
-# 🧠 DOMAINE · UseCases::Catalog::GradePractice
+# 🧠 DOMAINE · Entities::Catalog::PracticeGrading
 # Rôle : corrige la notion déjà autorisée par le parcours connecté ou le pilote public.
 # ADR  : 0119, 0152
-module UseCases
+module Entities
   module Catalog
-    class GradePractice
+    class PracticeGrading
+      TEXT_MAX = 200
+      # verdicts : :correct, :wrong ou :blank, un par case ([] pour une réponse rédigée ou un cahier, qui n'ont pas de verdict) ;
+      # expected : la bonne réponse de chaque case, en texte.
+      QuestionResult = Data.define(:number, :kind_name, :verdicts, :expected, :explanation)
+      # status : :all_correct, :some_wrong ou :incomplete (une case vide et aucune fausse) ; :done sans question corrigée.
+      # practice : l'entraînement tel que la fiche le montre (PracticeGrading.shown) ; notion_name : le nom de la notion.
+      Check = Data.define(:questions, :status, :practice, :notion_name)
+
+      def self.seed(digest) = digest.to_s.to_i(16) & 0x7fffffff
+
+      # Les identifiants des propositions d'une question dans l'ordre où la fiche les montre, et où l'indice d'affichage les désigne.
+      # La solution d'un ordre ou d'un relier n'est jamais donnée telle quelle.
+      def self.display_ids(digest, question)
+        solution = %w[ordering matching].include?(question.kind_name) ? question.ids_by_position : nil
+        Entities::Assessment::AnswerShuffle.for(session_id: seed(digest), question_id: question.id, ids: question.answer_ids, avoid: solution)
+      end
+
+      # La bonne réponse de chaque case, en texte : le corrigé qui suit « Vérifier » et celui de l'équipe. → Array<String>
+      def self.expected_for(question)
+        case question.kind_name
+        when "written", "notebook" then []
+        when "ordering" then [ question.answers.sort_by(&:position).map(&:content).join(" → ") ]
+        when "matching" then [ question.answers.sort_by(&:position).map { "#{it.content} → #{it.match_content}" }.join(" ; ") ]
+        when "choice" then [ question.answers.select(&:correct).map(&:content).join(" ; ") ]
+        else Array.new(question.blanks) { |blank| accepted(question, blank) }
+        end
+      end
+
+      def self.accepted(question, blank)
+        answers = question.answers.select { it.blank == blank }
+        answers = answers.select(&:correct) if question.kind_name == "select"
+        text = answers.map(&:content).join(" / ")
+        question.unit.present? ? "#{text} #{question.unit}" : text
+      end
+
+      # L'entraînement montrable avant « Vérifier » : ni explication, ni réponse, ni `correct` (CA-3), les propositions dans l'ordre mélangé
+      # que `display_ids` rend et que le use case relit pour juger.
+      def self.shown(practice)
+        hidden = practice.without_correction
+        hidden.with(questions: hidden.questions.map do |question|
+          by_id = question.answers.index_by(&:id)
+          question.with(answers: display_ids(practice.digest, question).filter_map { by_id[it] })
+        end)
+      end
+
       def call(notion:, digest:, responses:)
         return Shared::Result.failure(:conflict, errors: { base: [ :changed ] }) unless notion.practice.digest == digest
 
         results = notion.practice.questions.map { |question| judge(question, notion.practice.digest, input_for(responses, question)) }
-        Shared::Result.success(CheckPractice::Check.new(questions: results, status: status_of(results), practice: CheckPractice.shown(notion.practice), notion_name: notion.name))
+        Shared::Result.success(Check.new(questions: results, status: status_of(results), practice: self.class.shown(notion.practice), notion_name: notion.name))
       end
 
       # Relit le corrigé déjà débloqué, sans juger une nouvelle réponse.
       def correction(notion:)
         results = notion.practice.questions.map do |question|
-          CheckPractice::QuestionResult.new(number: question.position, kind_name: question.kind_name, verdicts: [],
-                                            expected: CheckPractice.expected_for(question), explanation: question.explanation)
+          QuestionResult.new(number: question.position, kind_name: question.kind_name, verdicts: [],
+                                            expected: self.class.expected_for(question), explanation: question.explanation)
         end
-        CheckPractice::Check.new(questions: results, status: :done, practice: CheckPractice.shown(notion.practice), notion_name: notion.name)
+        Check.new(questions: results, status: :done, practice: self.class.shown(notion.practice), notion_name: notion.name)
       end
 
       private
@@ -29,7 +74,7 @@ module UseCases
 
       def judge(question, digest, input)
         verdicts = verdicts_for(question, digest, input)
-        CheckPractice::QuestionResult.new(number: question.position, kind_name: question.kind_name, verdicts:, expected: CheckPractice.expected_for(question), explanation: question.explanation)
+        QuestionResult.new(number: question.position, kind_name: question.kind_name, verdicts:, expected: self.class.expected_for(question), explanation: question.explanation)
       end
 
       def verdicts_for(question, digest, input)
@@ -57,12 +102,12 @@ module UseCases
 
       def texts(input, question)
         given = input["blanks"].is_a?(Hash) ? input["blanks"] : {}
-        Array.new(question.blanks) { given[it.to_s].to_s.slice(0, CheckPractice::TEXT_MAX) }
+        Array.new(question.blanks) { given[it.to_s].to_s.slice(0, TEXT_MAX) }
       end
 
       # Chaque case est une liste déroulante : l'indice d'affichage de la proposition choisie, ou rien.
       def select_verdicts(question, digest, input)
-        shuffled = CheckPractice.display_ids(digest, question)
+        shuffled = self.class.display_ids(digest, question)
         given = input["blanks"].is_a?(Hash) ? input["blanks"] : {}
         picked = Array.new(question.blanks) { shuffled_at(shuffled, given[it.to_s]) }
         return [ select_verdict(question, picked.first) ] if question.blanks == 1
@@ -87,7 +132,7 @@ module UseCases
         indices = Array(input["ids"]).map { index_of(it) }
         return :blank if indices.empty?
 
-        ids = indices.all? ? Entities::Assessment::AnswerShuffle.select(CheckPractice.display_ids(digest, question), indices) : []
+        ids = indices.all? ? Entities::Assessment::AnswerShuffle.select(self.class.display_ids(digest, question), indices) : []
         question.well_formed?(ids) && question.correct?(ids) ? :correct : :wrong
       end
 
@@ -97,7 +142,7 @@ module UseCases
         return :blank if given.size < question.answers.size || given.any? { it.to_s.strip.empty? }
 
         indices = given.map { index_of(it) }
-        ids = indices.all? ? Entities::Assessment::AnswerShuffle.pick(CheckPractice.display_ids(digest, question), indices) : []
+        ids = indices.all? ? Entities::Assessment::AnswerShuffle.pick(self.class.display_ids(digest, question), indices) : []
         question.well_formed?(ids) && question.correct?(ids) ? :correct : :wrong
       end
 
