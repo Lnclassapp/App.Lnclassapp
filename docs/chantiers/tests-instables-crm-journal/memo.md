@@ -35,7 +35,7 @@ Le test suivant démarre dans une fenêtre plus petite. Sur la fiche école, le 
 ## Preuve
 
 - `bin/rubocop` sur les 2 fichiers : 0 offense.
-- Tests système non lancés dans la session cloud : Chrome 158 sans chromedriver 158 (seul un 147 est installé, et son téléchargement a été refusé). La preuve système vient de la CI GitHub ou de la machine du porteur : `bin/rails test test/system/teams/crm_journal_test.rb`, puis la suite système avec `--seed 39030`.
+- Tests système lancés le 2026-12-03 (Chrome et chromedriver 158.0.8127.36) : `crm_journal_test.rb` seul, 2 tests verts ; suite système complète avec `--seed 39030` (l'ordre qui rendait le journal vide), 622 tests, 1 échec : `role_homes_test.rb:52`, sans lien avec ce correctif — il échoue à l'identique sur Develop seul (cfe971997), la page de connexion de l'appareil reconnu (#739) affiche « Bonjour Aya » après la déconnexion.
 
 ## À trancher
 
