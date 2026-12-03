@@ -142,7 +142,9 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`contenus-tle-francais`](contenus-tle-francais/memo.md) | livré | feature | 2026-10-31 | Les 7 leçons de Français de Terminale (A1, A2, C, D) |
 | [`contenus-tle-histoire-geographie`](contenus-tle-histoire-geographie/memo.md) | livré | feature | 2026-10-31 | Les 10 premières leçons d'Histoire-Géographie de Tle (progression commune) |
 | [`contenus-tle-mathematiques-a`](contenus-tle-mathematiques-a/memo.md) | livré | feature | 2026-10-31 | Les leçons de Mathématiques de Tle A1 et de Tle A2 |
-| [`contenus-tle-mathematiques-cd`](contenus-tle-mathematiques-cd/memo.md) | livré | feature | 2026-10-31 | Les 10 premières leçons de Mathématiques de Tle C et de Tle D |imie/memo.md) | livré | feature | 2026-10-31 | Les leçons de Physique-Chimie de Tle C et D au format v3 |
+| [`contenus-tle-mathematiques-cd`](contenus-tle-mathematiques-cd/memo.md) | livré | feature | 2026-10-31 | Les 10 premières leçons de Mathématiques de Tle C et de Tle D |
+| [`contenus-tle-philosophie`](contenus-tle-philosophie/memo.md) | livré | feature | 2026-10-31 | Les 10 premières leçons de Philosophie de Tle (A1, A2, C, D) |
+| [`contenus-tle-physique-chimie`](contenus-tle-physique-chimie/memo.md) | livré | feature | 2026-10-31 | Les leçons de Physique-Chimie de Tle C et D au format v3 |
 | [`contenus-tle-svt-a`](contenus-tle-svt-a/memo.md) | livré | feature | 2026-10-31 | Les 7 leçons de SVT de Terminale A1 et A2 |
 | [`contenus-tle-svt-cd`](contenus-tle-svt-cd/memo.md) | livré | feature | 2026-10-31 | Les 10 premières leçons de SVT de Terminale C et D |
 | [`contenus-v3-tous-niveaux`](contenus-v3-tous-niveaux/memo.md) | en cours | programme | 2026-10-31 | Leçons au format v3 pour tous les niveaux (Tle → 6ème) |
@@ -267,7 +269,10 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`politique-cache`](politique-cache/memo.md) | en cours | optimisation | 2026-10-03 | Politique de cache : ce qui rend les pages lentes, et ce qu'un cache peut y changer |
 | [`premier-exercice-formules-soumission`](premier-exercice-formules-soumission/memo.md) | livré | bugfix | 2026-11-24 | Premier exercice : formules des listes et envoi de la copie |
 | [`premier-exercice-ux`](premier-exercice-ux/memo.md) | prouvé | bugfix | 2026-11-25 | Premier exercice : la fenêtre qui suit partout, la réponse en nombre refusée sans le dire |
-| [`prepare-interros-cahier`](prepare-interros-cahier/memo.md) | livré | feature | 2026-10-30 | « Prépare interros » et « Prépare devoirs » à l'identique des maquettes cil-utilisateur`](profil-utilisateur/memo.md) | livré | feature | 2026-09-27 | Page profil de chaque utilisateur |
+| [`prepare-interros-cahier`](prepare-interros-cahier/memo.md) | livré | feature | 2026-10-30 | « Prépare interros » et « Prépare devoirs » à l'identique des maquettes cahier |
+| [`preuve-arbre-documents-seuls`](preuve-arbre-documents-seuls/memo.md) | livré | bugfix | 2026-11-24 | Preuve de l'arbre pour une promotion de documents seuls |
+| [`profil-eleve`](profil-eleve/memo.md) | lots 0 | feature | 2026-10-15 | Profil de l'élève aux couleurs Wave et Djamo |
+| [`profil-utilisateur`](profil-utilisateur/memo.md) | livré | feature | 2026-09-27 | Page profil de chaque utilisateur |
 | [`progres-eleve`](progres-eleve/memo.md) | livré | feature | 2026-10-04 | L'élève voit son propre progrès |
 | [`puma-avis-securite`](puma-avis-securite/memo.md) | livré | bugfix | 2026-11-15 | Avis de sécurité Puma |
 | [`qcm-plusieurs-reponses`](qcm-plusieurs-reponses/memo.md) | livré | bugfix | 2026-11-04 | Un QCM à plusieurs bonnes réponses refuse tout l'exercice sans dire pourquoi |
