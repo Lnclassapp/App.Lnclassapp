@@ -41,6 +41,12 @@ class Catalog::RevisionCampaignsControllerTest < ActionDispatch::IntegrationTest
     assert_equal({ "source" => "tiktok", "campaign" => "fractions_3e", "page" => "catalog/revision_campaigns#show" }, event.properties.slice("source", "campaign", "page"))
   end
 
+  test "a valid short path for a missing campaign is not found on the explicit route" do
+    get revision_campaign_path("r999999")
+
+    assert_response :not_found
+  end
+
   test "an unknown single segment is not found, and an application route always wins" do
     get "/pas-une-campagne"
     assert_response :not_found

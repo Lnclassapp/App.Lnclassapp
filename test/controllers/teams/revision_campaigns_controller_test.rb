@@ -274,6 +274,39 @@ class Teams::RevisionCampaignsControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1", text: "Les fractions"
   end
 
+  test "missing campaigns cannot be renamed, published or assigned a group" do
+    sign_in_as @member
+    public_id = SecureRandom.uuid
+
+    patch teams_revision_campaign_path(public_id), params: campaign_params(short_path: "r100")
+    assert_response :not_found
+    patch publish_teams_revision_campaign_path(public_id)
+    assert_response :not_found
+    patch teams_revision_campaign_whatsapp_destination_path(public_id), params: campaign_params(whatsapp_url: NEW_INVITE)
+    assert_response :not_found
+  end
+
+  test "the creation form requires a WhatsApp invitation" do
+    sign_in_as @member
+
+    assert_no_difference -> { Orm::RevisionCampaign.count } do
+      post teams_revision_campaigns_path, params: campaign_params(whatsapp_url: "")
+    end
+
+    assert_response :unprocessable_entity
+    assert_select "#revision_campaign_whatsapp_url_error", text: error_message(:whatsapp_url, :blank)
+  end
+
+  test "resubmitting the same normalized address keeps the draft unchanged" do
+    sign_in_as @member
+    campaign = create_revision_campaign(status: "draft", short_path: "r21")
+
+    patch teams_revision_campaign_path(campaign), params: campaign_params(short_path: " R21 ")
+
+    assert_redirected_to edit_teams_revision_campaign_path(campaign)
+    assert_equal "r21", campaign.reload.short_path
+  end
+
   test "an unknown campaign is not found" do
     sign_in_as @member
 

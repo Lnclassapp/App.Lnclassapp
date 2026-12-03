@@ -55,7 +55,7 @@ module Catalog
       return present_contact_error(:invalid, :unprocessable_entity) unless phone
 
       Orm::RevisionCampaignContact.create_or_find_by!(revision_campaign_id: @campaign.id, phone:)
-      mark_grant(:print)
+      mark_grant(:print, digest: grant.last)
       journey = read_revision_token(:revision_contact) || stored_revision_journey
       session[:revision_print_journey] = journey
       record_journey_step("revision_contact_submitted", journey)
@@ -77,15 +77,15 @@ module Catalog
 
     # Une impression est une étape du parcours, pas une nouvelle arrivée.
     def record_visit_landed
-      super if action_name == "show" && !prefetched_revision?
+      super if action_name == "show" && @revision_journey
     end
 
     def visit_landed_key
-      @revision_journey ? "visit:r:#{@revision_journey.fetch('journey_id')}" : super
+      "visit:r:#{@revision_journey.fetch('journey_id')}"
     end
 
     def visit_landed_properties
-      @revision_journey ? super.merge(revision_event_properties(@revision_journey)) : super
+      super.merge(revision_event_properties(@revision_journey))
     end
 
     def record_practice_event(name, journey)
@@ -107,7 +107,7 @@ module Catalog
       record_revision_event(name, journey:, key: journey.fetch("journey_id"))
     end
 
-    def mark_grant(stage, digest: grant&.last)
+    def mark_grant(stage, digest:)
       grants = session[:revision_campaign_grants] || {}
       grants = grants.except(@campaign.public_id)
       grants[@campaign.public_id] = [ stage.to_s, Time.current.to_i, digest ]

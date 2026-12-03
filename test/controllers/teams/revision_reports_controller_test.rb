@@ -66,6 +66,20 @@ class Teams::RevisionReportsControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href='tel:+2250701020304']"
   end
 
+  test "the school-year contact register lists only the selected notion" do
+    campaign = create_revision_campaign
+    other = create_revision_campaign
+    Orm::RevisionCampaignContact.create!(revision_campaign: campaign, phone: "0701020304")
+    Orm::RevisionCampaignContact.create!(revision_campaign: other, phone: "0701020305")
+    sign_in_as create_team_member
+
+    get contacts_teams_revision_report_path(period: "year", notion: campaign.essential.slug)
+
+    assert_response :success
+    assert_select "a[href='tel:+2250701020304']"
+    assert_select "a[href='tel:+2250701020305']", count: 0
+  end
+
   private
 
   def event(name, campaign, at:, visitor:, source:, journey:, **extra)
