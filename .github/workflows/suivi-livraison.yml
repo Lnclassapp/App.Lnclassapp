@@ -1,0 +1,36 @@
+name: Suivi des livraisons
+
+on:
+  schedule:
+    - cron: '0 16 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: suivi-livraison
+  cancel-in-progress: false
+
+jobs:
+  releve:
+    if: github.repository == 'Lnclassapp/App.Lnclassapp'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - name: Relever les preuves, statuts et temps de passage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ruby script/mesure/livraison.rb livraison.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: suivi-livraison
+          path: livraison.json
+          retention-days: 30

@@ -130,9 +130,9 @@ git worktree add ../lnclass-<slug>-lot-a -b feature/<slug>-lot-a feature/<slug>
 >
 > N'utilise pas l'outil `EnterWorktree` pour ça : il branche par défaut depuis `origin/<branche par défaut>`, donc **sans le Lot 0**. Ici la branche de base doit être la branche de chantier.
 
-Avant le dispatch, réserve chaque lot dans `etat.md` avec son responsable, sa branche et la PR de chantier si elle existe déjà. Vérifie l'état GitHub et les sessions actives au moment de lancer ou de reprendre un lot. Un transfert de lot est explicite et l'ancien responsable arrête son exécution. Vérifie aussi les dépendances de contrat, d'événements et de données entre lots.
+Avant le dispatch, ouvre la PR de chantier et assigne son pilote. Réserve chaque lot, avec son responsable et sa branche, selon le [pilote de livraison](../../../docs/workflows/pilote-livraison.md#1-supprimer-les-doubles-lancements). Vérifie les dépendances de contrat, d'événements et de données entre lots.
 
-Lance ensemble les lots disponibles et indépendants. Le brief de chaque agent donne le chemin **absolu** du worktree, le lien vers son lot dans le plan, la branche et la PR cible si elle existe, ainsi que les sections utiles du PRD et de l'UDR. L'ordre intra-lot reste test rouge → domaine → infrastructure → delivery → UI. Utilise les liens vers les consignes communes.
+Lance ensemble les lots disponibles et indépendants. Le brief de chaque agent donne le chemin **absolu** du worktree, le lien vers son lot dans le plan, la branche et la PR cible, ainsi que les sections utiles du PRD et de l'UDR. L'ordre intra-lot reste test rouge → domaine → infrastructure → delivery → UI. Utilise les liens vers les consignes communes.
 
 **Avant le dispatch, relever les décisions ouvertes.** Mettre dans `plan.md` les décisions que les lots ne peuvent pas trancher, avec les options, la recommandation et les lots concernés. Regrouper les arbitrages bloquants en un seul `AskUserQuestion`. Retenir les lots qui en dépendent et suivre le [contrat de session](../../../docs/workflows/contrat-de-session.md) pour les choix réversibles.
 

@@ -26,12 +26,9 @@ Prises :
 
 Ouvertes : `script/docs/a_trancher`, et les sections `## À trancher` des journaux des chantiers de la vague.
 
-## Prochaine action
+## Relais
 
-…
-
-## Prompt de reprise
-
-```
-Orchestrateur de <slug>. Lis docs/chantiers/<slug>/etat.md, vérifie sur GitHub les PR qu'il cite, puis : …
-```
+- Lot, PR et SHA vérifié · …
+- Preuve et lien · …
+- Prochaine action et responsable · …
+- Blocage éventuel · aucun

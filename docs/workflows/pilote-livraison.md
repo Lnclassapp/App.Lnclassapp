@@ -1,33 +1,41 @@
 # Pilote de livraison
 
-Tester ce flux sur une retouche, un bugfix et une feature à plusieurs lots, puis suivre un train complet. Les dates se notent en heure d'Abidjan (UTC). Le responsable du chantier tient son état et le pilote du train relève les jalons de promotion.
+Tester ce flux sur une retouche, un bugfix et une feature à plusieurs lots, puis suivre un train complet. Les dates se notent en heure d'Abidjan (UTC).
 
 ## 1. Supprimer les doubles lancements
 
-- Lire le mandat. Une demande de cadrage s'arrête aux livrables de cadrage. Une demande d'exécution couvre les lots prévus, sous réserve des décisions bloquantes signalées au porteur. Ouvrir les questions bloquantes en une seule demande quand c'est possible.
-- Avant le départ, indiquer dans l'état du chantier qui prend chaque lot, sa branche et la PR de chantier. Réserver chaque lot une fois et vérifier les sessions ou branches actives avant de relancer. Quand une PR existe, appliquer la règle du pilote GitHub.
-- Déclarer les dépendances de fichiers, de contrats, d'événements et de données. Faire converger les branches de lot vers la branche du chantier et sa PR vers `Develop`. Un changement de responsable se note avec le SHA du relais.
+Le mandat détermine la sortie. Pour un cadrage seul, livrer les documents. Pour un mandat d'exécution, avancer sur les lots autorisés et regrouper les seuls arbitrages bloquants. Continuer sur les lots indépendants.
+
+Le pilote ouvre la PR intégratrice vers `Develop` dès que le cadrage ou le socle permet de la créer, s'assigne et renseigne pour chaque lot le responsable, la branche et la PR dans [l'état du chantier](../chantiers/_TEMPLATE/etat.md). Avant de lancer un agent de lot, le pilote crée sa branche distante à partir du SHA du socle par la commande ci-dessous. `branche_lot` désigne le nom complet sans `refs/heads/` et `sha_socle` le SHA du commit. Le worktree local est ensuite créé depuis cette branche.
+
+```bash
+gh api --method POST repos/Lnclassapp/App.Lnclassapp/git/refs \
+  -f ref="refs/heads/${branche_lot}" -f sha="${sha_socle}"
+```
+
+Une branche déjà réservée reste au responsable indiqué dans l'état. Si la création est refusée, vérifier l'état, la PR et le responsable avant toute reprise. Un transfert identifie le nouveau responsable et le SHA de départ. Le responsable précédent termine son intervention avant le transfert. Pour une retouche exécutée directement, la fiche indique la branche de chantier et sa PR cible.
+
+Vérifier les dépendances de fichiers, de contrats, d'événements et de données. Intégrer les lots par la PR de chantier.
 
 ## 2. Simplifier le relais
 
-S'appuyer sur le [contrat de session](contrat-de-session.md) et l'[état du chantier](../chantiers/_TEMPLATE/etat.md). Un brief de reprise tient sur les références au lot, à la branche et au SHA vérifié, au verdict disponible et à la prochaine action avec son responsable. Lier les critères et les portes de sortie du cycle. Réserver les sessions longues aux arbitrages qui le demandent et clôturer chaque vague avec l'état à jour.
+Le [modèle d'état](../chantiers/_TEMPLATE/etat.md) fournit quatre lignes pour reprendre un lot. Garder le lot, la PR et le SHA, le lien vers la preuve, la prochaine action et son responsable, puis le blocage éventuel. Référencer les critères d'acceptation depuis le plan. Vérifier les références sur GitHub en reprise.
 
 ## 3. Accélérer le train
 
-- À la preuve PR, relever le résultat des tests et les écarts signalés par `bin/ci-quiet` pour les fichiers touchés. Lorsque le signal existe, écrire un verdict bref et nommer les écarts qui restent à examiner. La couverture partielle reste informative. La couverture complète du train conserve son rôle.
-- Le pilote de livraison fixe un créneau de train pour le pilote et note les changements prêts qui attendent plus de 24 h, avec leur raison. La recette Staging et l'autorisation de promotion précèdent la production selon le [workflow en vigueur](../guide/conventions.md#le-flux-des-branches-longues).
-- Vérifier le SHA déployé, la santé du service et un parcours métier concerné. Garder le lien du run et le SHA de retour arrière dans la PR de train.
+Le créneau pilote est **16 h à Abidjan du lundi au vendredi**. Le pilote du train sélectionne les changements prêts, consulte le relevé et décide de l'ouverture ou de la promotion. Garder la [recette et les protections existantes](../guide/conventions.md#le-flux-des-branches-longues).
 
-## 4. Mesurer avant d'automatiser
+Sur une PR touchant du Ruby applicatif, `bin/ci-quiet` distingue le signal de couverture mesuré des données indisponibles. La couverture partielle est informative. La couverture du train garde son seuil.
 
-| Mesure | Source |
+## 4. Automatiser la collecte
+
+Le workflow **Suivi des livraisons** produit à 16 h en semaine et à la demande un résumé Actions et un JSON sur les 14 derniers jours. Il lit GitHub sans publier de commentaire ni modifier les PR. Le créneau planifié prend effet lorsque le workflow est disponible sur la branche par défaut.
+
+| Indicateur | Calcul |
 |---|---|
-| Doubles lancements, confirmations générales répétées et reprises de contexte | État du chantier et journaux de session accessibles |
-| Tokens d'entrée, de sortie et lectures du cache | Export du modèle, ventilé par rôle et type de chantier |
-| Train vert au premier passage et catégorie des échecs | Historique GitHub Actions de la PR de train |
-| Part des chantiers en attente plus de 24 h | Temps écoulé entre la fusion sur Develop et le déploiement production vérifié |
-| Recette Staging, approbation, déploiement et vérification métier | Heure, responsable et lien dans la PR de promotion ou l'état du chantier |
+| Trains verts au premier passage | Premières tentatives de CI terminées associées aux PR vers `Staging`. Une première tentative annulée compte comme non verte. Les exécutions sans PR associée sont affichées séparément. |
+| Part des chantiers ayant attendu plus de 24 h | Chantiers identifiables dans les en-têtes de PR, dont la dernière fusion retenue vers `Develop` a au moins 24 h. L'attente va jusqu'au premier déploiement automatique réussi sur `main` contenant cette fusion, ou jusqu'au relevé. Les redéploiements manuels sont hors de cet indicateur. |
+| Preuves et statuts PR | Horodatage GitHub, SHA de tête et ligne de preuve déclarée dont le SHA correspond à cette tête. Une preuve d'une autre tête est obsolète. |
+| Recette, approbation et validation métier | Déclarations explicites dans la PR de promotion, avec heure UTC, responsable et lien. Champs `recette_staging`, `approbation_promotion` et `verification_production`. Une valeur vide reste non renseignée. |
 
-Le temps écoulé, les heures de travail cumulées et l'attente identifiée se relèvent séparément. Une valeur inaccessible reste « non mesurée ». Pour les lots parallèles, fusionner les intervalles qui se chevauchent lorsqu'on calcule un temps écoulé.
-
-Après le pilote, utiliser les événements GitHub et la sortie existante de `bin/ci-quiet` pour automatiser la collecte validée. Les verdicts doivent rester liés à la tête testée et à leurs entrées.
+Consigner dans la PR de promotion le SHA effectivement déployé, le run, le résultat du parcours métier visé et la cible de retour arrière. Le relevé distingue ces déclarations des résultats automatiques de GitHub. Suivre les lectures du cache à partir des exports d'usage disponibles et les doubles lancements depuis l'état des chantiers.
