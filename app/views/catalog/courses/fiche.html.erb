@@ -6,8 +6,10 @@
 <% content_for :inner, "1" %>
 <% content_for :nav_key, "courses" %>
 <% content_for :head do %><%= stylesheet_link_tag "prepare_sheet" %><% end %>
+<% return_page = params[:page] if params[:page].is_a?(String) && params[:page].match?(/\A[1-9][0-9]{0,8}\z/) %>
+<% back_href = params[:from] == "revision_sheets" ? student_revision_sheets_path(page: return_page) : course_path(course.slug) %>
 <div id="student_revision" class="mx-auto w-full max-w-180 space-y-6 pb-6">
-  <%= render "shared/screens/inner_header", title: t("catalog.courses.show.revision_title"), subtitle: course.name, back_href: course_path(course.slug) %>
+  <%= render "shared/screens/inner_header", title: t("catalog.courses.show.revision_title"), subtitle: course.name, back_href: %>
 
   <section id="fiche-de-revision" aria-labelledby="revision_title">
     <h2 id="revision_title" class="sr-only"><%= t("catalog.courses.show.revision_title") %></h2>

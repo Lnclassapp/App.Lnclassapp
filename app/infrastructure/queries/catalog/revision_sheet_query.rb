@@ -22,13 +22,13 @@ module Queries
 
       # → Revision. Un élève ou un enseignant ne lit que les notions publiées ; l'équipe relit aussi les brouillons. Une notion sans
       # fiche (ancien contenu) n'est jamais montrée. La lecture d'un brouillon de leçon est l'affaire de ReadPublishedPolicy.
-      def call(course_slug:, actor:)
+      def call(course_slug:, actor:, essential_id: nil)
         course = Orm::Course.joins(:material, :level).where(slug: course_slug)
                             .pick(:id, :name, :subtitle, :sheet_theme, :figures, :slug, "materials.name", "levels.name")
         return EMPTY if course.nil?
 
         id, name, subtitle, theme, figures, slug, material, level = course
-        notions = notions_of(id, figures, statuses: actor&.team? ? %w[draft published] : %w[published])
+        notions = notions_of(id, figures, essential_id:, statuses: actor&.team? ? %w[draft published] : %w[published])
         return EMPTY if notions.empty?
 
         preview = Entities::Catalog::RevisionPreview.for_notions(notions.map(&:sheet))
@@ -37,9 +37,11 @@ module Queries
 
       private
 
-      def notions_of(course_id, figures, statuses:)
+      def notions_of(course_id, figures, essential_id:, statuses:)
         by_key = Array(figures).to_h { [ it["key"], Entities::Catalog::Figure.from_raw(it) ] }
-        Orm::Essential.where(course_id:, status: statuses).where.not(sheet: {}).order(:position).pluck(:slug, :name, :sheet, :status).map do |slug, name, raw, status|
+        scope = Orm::Essential.where(course_id:, status: statuses).where.not(sheet: {})
+        scope = scope.where(id: essential_id) if essential_id
+        scope.order(:position).pluck(:slug, :name, :sheet, :status).map do |slug, name, raw, status|
           sheet = Entities::Catalog::NotionSheet.from_raw(raw.merge("figure" => raw["figure_key"]))
           sheet = sheet.with(practice: UseCases::Catalog::CheckPractice.shown(sheet.practice)) if sheet.practice
           Notion.new(slug:, name:, sheet:, figure: by_key[sheet.figure_key], status:)

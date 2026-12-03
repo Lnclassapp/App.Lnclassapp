@@ -52,7 +52,8 @@ module NavigationHelper
     MoreEntry.new(key: :study_room, route: nil, icon: "light-bulb", tint: "bg-tint-yellow"),
     MoreEntry.new(key: :littera, route: nil, icon: "language", tint: "bg-tint-lilac"),
     MoreEntry.new(key: :composa, route: nil, icon: "pencil-square", tint: "bg-tint-green"),
-    MoreEntry.new(key: :homework_ci, route: nil, icon: "clipboard-document-check", tint: "bg-tint-lavender")
+    MoreEntry.new(key: :homework_ci, route: nil, icon: "clipboard-document-check", tint: "bg-tint-lavender"),
+    MoreEntry.new(key: :revision_sheets, route: :student_revision_sheets_path, icon: "book-open", tint: "bg-tint-indigo")
   ].freeze
 
   # La route d'une entrée de « Plus », ou nil (« Bientôt disponible »). UDR-0169 acces-beta §3 : pendant la bêta, aucun lien

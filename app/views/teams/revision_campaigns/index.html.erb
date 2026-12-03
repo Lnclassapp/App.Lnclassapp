@@ -1,0 +1,31 @@
+<%# 🌐 UI · teams/revision_campaigns/index — campagnes de fiche invitée de l'équipe %>
+<%# Rôle : liste plate, la plus récente d'abord : adresse courte, notion, état ; chaque ligne ouvre la campagne %>
+<%# ADR  : 0152 · UDR : 0191 (configuration de la campagne côté équipe) %>
+<% page_title t(".page_title") %>
+<%= ui_page_header title: t(".title"), subtitle: t(".subtitle") do %>
+  <%= ui_button t(".new"), href: new_teams_revision_campaign_path, icon: "plus" %>
+<% end %>
+
+<% if @campaigns.any? %>
+  <ul id="revision_campaigns" class="divide-y divide-line overflow-hidden rounded-card border border-line bg-white shadow-card">
+    <% @campaigns.each do |campaign| %>
+      <li id="revision_campaign_<%= campaign.public_id %>">
+        <%= link_to edit_teams_revision_campaign_path(campaign.public_id),
+                    class: "flex min-h-tap items-center gap-3 px-4 py-3 transition hover:bg-mist focus-visible:outline-2 focus-visible:outline-brand" do %>
+          <span class="min-w-0 flex-1">
+            <span class="block truncate font-medium text-ink"><%= revision_short_address(campaign.short_path) %></span>
+            <span class="block truncate text-sm text-mute">
+              <%= campaign.notion_name ? [ campaign.level_name, campaign.course_name, campaign.notion_name ].compact.join(" · ") : t(".notion_deleted") %>
+            </span>
+          </span>
+          <%= ui_badge t("teams.revision_campaigns.statuses.#{campaign.status}"), tone: RevisionCampaignsHelper::STATUS_TONES.fetch(campaign.status), dot: true %>
+          <%= ui_icon "chevron-right", variant: :mini, size: :sm, class: "shrink-0 text-mute" %>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+<% else %>
+  <div id="revision_campaigns_empty" class="rounded-card border border-line bg-white shadow-card">
+    <%= ui_empty_state title: t(".empty_title"), description: t(".empty_description"), icon: "link" %>
+  </div>
+<% end %>

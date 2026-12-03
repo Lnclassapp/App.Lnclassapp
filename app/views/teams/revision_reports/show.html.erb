@@ -1,0 +1,36 @@
+<%# 🌐 UI · teams/revision_reports/show %>
+<%# Rôle : état vide ou mesures des fiches invitées. %>
+<%# UDR : 0191 %>
+<% page_title t(".title") %>
+<% content_for :nav_key, "dashboard" %>
+<section id="revision-report" class="space-y-5">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h1 class="font-display text-2xl font-medium text-ink"><%= t(".title") %></h1>
+    <%= ui_button t(".contacts"), href: contacts_teams_revision_report_path(period: @period, campaign: @campaign&.public_id, notion: @notion&.slug),
+                  variant: :secondary, data: { turbo: false } %>
+  </div>
+  <%= render "filters", destination: teams_revision_report_path, with_source: true %>
+  <% if @report.metrics.empty? && @report.clicks.empty? %>
+    <div id="revision-report-empty"><%= ui_empty_state title: t(".empty"), icon: "book-open" %></div>
+  <% else %>
+    <dl class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <% %w[visit_landed revision_sheet_opened notion_practice_started notion_practice_completed revision_contact_submitted revision_pdf_requested].each do |name| %>
+        <div class="rounded-card border border-line bg-white p-4">
+          <dt class="text-sm text-mute"><%= t(".metrics.#{name}") %></dt>
+          <dd data-metric="<%= name %>" class="mt-1 text-2xl font-medium text-ink"><%= @report.metrics.dig(name, name.start_with?("notion_practice") ? :events : :visitors) || 0 %></dd>
+        </div>
+      <% end %>
+      <% Queries::Analytics::RevisionReportQuery::PLACEMENTS.each do |placement| %>
+        <div class="rounded-card border border-line bg-white p-4">
+          <dt class="text-sm text-mute"><%= t(".clicks.#{placement}") %></dt>
+          <dd data-placement="<%= placement %>" class="mt-1 text-2xl font-medium text-ink"><%= @report.clicks.fetch(placement, 0) %></dd>
+        </div>
+      <% end %>
+      <div class="rounded-card border border-line bg-white p-4">
+        <dt class="text-sm text-mute"><%= t(".returns") %></dt>
+        <dd id="revision-whatsapp-returns" class="mt-1 text-2xl font-medium text-ink"><%= @report.whatsapp_returns %></dd>
+      </div>
+    </dl>
+  <% end %>
+  <%= link_to t(".back"), team_dashboard_path(period: @period), class: "text-brand-strong underline" %>
+</section>

@@ -370,7 +370,12 @@ end
       visit design_shell_path(role)
 
       # UDR-0068 §3.1 : l'équipe a une 2e carte (Référentiel, Imports) dans la barre latérale.
-      assert_selector "aside nav a", count: destinations.size + NavigationHelper::SECONDARY_DESTINATIONS.fetch(role, []).size
+      secondary_links = NavigationHelper::SECONDARY_DESTINATIONS.fetch(role, []).size
+      if role == :student
+        assert_selector "aside #sidebar_secondary a[href='#{student_revision_sheets_path}']"
+        secondary_links += 1
+      end
+      assert_selector "aside nav a", count: destinations.size + secondary_links
       assert_no_selector "nav.fixed.bottom-0"
       # UDR-0080 §3.1, UDR-0082 §3.1 : l'en-tête de l'élève et de l'enseignant n'a ni logo ni badge de rôle.
       assert_selector "header", text: t("shared.roles.#{role}") unless NavigationHelper::ACCOUNT_PANELS.key?(role)

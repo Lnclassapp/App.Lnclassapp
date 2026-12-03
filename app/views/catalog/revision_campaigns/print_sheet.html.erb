@@ -1,0 +1,15 @@
+<%# 🌐 UI · catalog/revision_campaigns/print_sheet %>
+<%# Rôle : notion complète, imprimable et partageable avec le lien stable du groupe. %>
+<%# ADR : 0152 · UDR : 0191 · CA-05, CA-06 %>
+<% page_title @campaign.notion_name %>
+<% content_for :head do %>
+  <meta name="robots" content="noindex">
+  <%= stylesheet_link_tag "course_sheet", "prepare_sheet" %>
+<% end %>
+<main class="mx-auto max-w-2xl space-y-4 px-gutter py-6">
+  <h1 class="text-2xl font-medium"><%= @campaign.notion_name %></h1>
+  <p class="print:hidden"><%= t(".instructions") %></p>
+  <%= render "catalog/revision_sheets/sheet", sheet: @sheet, printable: true %>
+  <% group_url = revision_campaign_group_url(@campaign.short_path, from: "print") %>
+  <%= link_to group_url, group_url, class: "break-all text-sm underline", data: { turbo: false } %>
+</main>

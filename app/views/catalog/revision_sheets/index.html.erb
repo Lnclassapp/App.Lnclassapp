@@ -1,0 +1,32 @@
+<%# 🌐 UI · catalog/revision_sheets/index %>
+<%# Rôle : liste des fiches standard accessibles à l'élève et état vide explicite, CA-10. %>
+<%# ADR : 0152 · UDR : 0191, 0181 %>
+<% page_title t(".title") %>
+<% content_for :inner, "1" %>
+<div class="mx-auto w-full max-w-180 space-y-6 pb-6">
+  <%= render "shared/screens/inner_header", title: t(".title"), back_href: student_home_path %>
+  <% if @sheets.rows.empty? %>
+    <div id="revision_sheets_empty">
+      <%= ui_empty_state title: t(".empty"), icon: "book-open" %>
+    </div>
+  <% else %>
+    <% return_page = @sheets.page if @sheets.page > 1 %>
+    <ul id="revision_sheets" class="grid gap-3 md:grid-cols-2">
+      <% @sheets.rows.each do |sheet| %>
+        <li>
+          <%= link_to course_fiche_path(sheet.slug, from: "revision_sheets", page: return_page),
+                      data: { turbo_prefetch: false }, class: "flex h-full min-h-tap items-center gap-3 rounded-ln border border-line bg-white p-4 text-ink hover:border-brand focus-visible:outline-2 focus-visible:outline-brand" do %>
+            <span class="grid size-10 shrink-0 place-items-center rounded-ln bg-tint-indigo text-brand-strong" aria-hidden="true">
+              <%= ui_icon "book-open" %>
+            </span>
+            <span class="min-w-0">
+              <span class="block font-medium"><%= sheet.name %></span>
+              <span class="block text-sm text-mute"><%= t(".metadata", level: [sheet.level_name, sheet.series_name].compact.join(" "), material: sheet.material_name) %></span>
+            </span>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+    <%= ui_pagination page: @sheets.page, pages: @sheets.pages %>
+  <% end %>
+</div>
