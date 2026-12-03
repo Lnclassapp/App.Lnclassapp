@@ -107,6 +107,73 @@ class Catalog::GuestRevisionPracticeTest < ActionDispatch::IntegrationTest
     assert_select "#revision_phone_error", text: /Trop de tentatives/
   end
 
+  test "a practice Turbo Frame displays the result without the page layout" do
+    get "/r1"
+    digest = digest_from_page
+
+    post revision_campaign_practice_path("r1"), params: { digest:, answers: { "0" => { blanks: { "0" => "4,8" } } } },
+                                               headers: { "Turbo-Frame" => "practice_#{@notion.slug}" }
+
+    assert_response :success
+    assert_select "[data-verdict=correct]", minimum: 1
+    assert_select "turbo-frame#practice_#{@notion.slug}"
+    assert_select "main", count: 0
+  end
+
+  test "an invalid contact payload cannot create a contact" do
+    get "/r1"
+    submit(digest_from_page)
+
+    assert_no_difference -> { Orm::RevisionCampaignContact.count } do
+      post revision_campaign_contact_path("r1"), params: { phone: [ "0701020304" ] }
+      assert_response :unprocessable_entity
+      assert_select "#revision_phone_error"
+    end
+  end
+
+  test "a training that disappears after the campaign lookup cannot be corrected" do
+    get "/r1"
+    digest = digest_from_page
+
+    stub_any_instance(Repositories::Catalog::EssentialRepository, :practice_for, ->(**) { nil }) do
+      submit(digest)
+
+      assert_response :not_found
+    end
+  end
+
+  test "the print and correction paths refuse a sheet withdrawn after the practice was unlocked" do
+    get "/r1"
+    digest = digest_from_page
+    submit(digest)
+    post revision_campaign_contact_path("r1"), params: { phone: "0701020304" }
+
+    stub_any_instance(Queries::Catalog::RevisionSheetQuery, :call, ->(**) { Queries::Catalog::RevisionSheetQuery::EMPTY }) do
+      get revision_campaign_print_path("r1")
+      assert_response :not_found
+
+      submit(digest)
+      assert_response :not_found
+    end
+  end
+
+  test "a draft withdrawn between lookups is not exposed to a guest" do
+    snapshot = Repositories::Catalog::RevisionCampaignRepository.new.find(public_id: @campaign.public_id)
+    @notion.update!(status: "draft", published_at: nil)
+
+    stub_any_instance(Repositories::Catalog::RevisionCampaignRepository, :find_by_short_path, ->(**) { snapshot }) do
+      get revision_campaign_path("r1")
+      assert_response :not_found
+    end
+  end
+
+  test "the contact limit does not expose the form to a guest without a grant" do
+    6.times { post revision_campaign_contact_path("r1"), params: { phone: "0701020304" } }
+
+    assert_response :not_found
+    assert_select "input[type=tel]", count: 0
+  end
+
   private
 
   def digest_from_page

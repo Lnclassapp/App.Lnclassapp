@@ -6,9 +6,17 @@
 
 ## Lots
 
-| Lot | Session | Branche | PR | SHA de tête vérifié | État |
+| Lot | Responsable · session | Branche | PR de chantier | SHA vérifié | État |
 |---|---|---|---|---|---|
-| … | | | | | à lancer · en cours · PR prête · fusionné |
+| … | | | | | à lancer · réservé · en cours · intégré |
+
+## Livraison
+
+| Jalon | Date et heure | SHA ou lien | Verdict |
+|---|---|---|---|
+| Preuve PR | | | |
+| Recette Staging | | | |
+| Vérification production | | | |
 
 ## Décisions
 
@@ -18,12 +26,9 @@ Prises :
 
 Ouvertes : `script/docs/a_trancher`, et les sections `## À trancher` des journaux des chantiers de la vague.
 
-## Prochaine action
+## Relais
 
-…
-
-## Prompt de reprise
-
-```
-Orchestrateur de <slug>. Lis docs/chantiers/<slug>/etat.md, vérifie sur GitHub les PR qu'il cite, puis : …
-```
+- Lot, PR et SHA vérifié · …
+- Preuve et lien · …
+- Prochaine action et responsable · …
+- Blocage éventuel · aucun
