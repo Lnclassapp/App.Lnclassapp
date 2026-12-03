@@ -559,4 +559,58 @@ class Identity::SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 1, Orm::Session.where(user: teacher).count
     assert_not_empty cookies[:session_token].to_s
   end
+
+  # ADR appareil reconnu §4.1, §4.3, §4.7 : se connecter retient le compte ; le navigateur ne porte qu'un jeton opaque.
+  test "a sign-in sets the signed device cookie and stores only its digest, with no number, name or id in it" do
+    student = create_student
+
+    assert_difference -> { Orm::Identity::KnownDeviceAccount.where(user_id: student.id).count }, 1 do
+      post session_path, params: { session: { contact: student.contact, pin: "2468" } }
+    end
+
+    header = Array(response.headers["Set-Cookie"]).join("\n")
+    line = header.lines.grep(/\Adevice_token=/).first
+    assert_match(/httponly/i, line)
+    assert_match(/samesite=lax/i, line)
+    assert_match(/expires=/i, line)
+    assert_no_match(/#{student.contact}|#{student.first_name}/, line)
+    token = cookies.get_cookie("device_token")&.value
+    assert_not_nil token
+    assert_not_includes Orm::Identity::KnownDevice.pluck(:token_digest), token
+    assert_equal 1, Orm::Identity::KnownDevice.count
+  end
+
+  test "a second sign-in on the same browser keeps one device and adds the account" do
+    first = create_student
+    second = create_student
+
+    post session_path, params: { session: { contact: first.contact, pin: "2468" } }
+    delete session_path
+    post session_path, params: { session: { contact: second.contact, pin: "2468" } }
+
+    assert_equal 1, Orm::Identity::KnownDevice.count
+    assert_equal 2, Orm::Identity::KnownDeviceAccount.count
+  end
+
+  test "a failed sign-in remembers nothing and sets no device cookie" do
+    student = create_student
+
+    post session_path, params: { session: { contact: student.contact, pin: "0000" } }
+
+    assert_equal 0, Orm::Identity::KnownDevice.count
+    assert_no_match(/device_token=/, Array(response.headers["Set-Cookie"]).join)
+  end
+
+  test "signing out keeps the device token and its row; Clear-Site-Data stays on the cache" do
+    student = create_student
+    post session_path, params: { session: { contact: student.contact, pin: "2468" } }
+    token = cookies.get_cookie("device_token").value
+
+    delete session_path
+    follow_redirect!
+
+    assert_equal token, cookies.get_cookie("device_token").value
+    assert_equal 1, Orm::Identity::KnownDeviceAccount.where(user_id: student.id).count
+    assert_equal '"cache"', response.headers["Clear-Site-Data"]
+  end
 end

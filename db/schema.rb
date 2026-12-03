@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -675,6 +675,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_140000) do
     t.index ["source_session_id"], name: "index_knowledge_gaps_on_source_session_id"
     t.index ["student_id", "essential_id"], name: "index_knowledge_gaps_one_pending", unique: true, where: "((status)::text = 'pending'::text)"
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'remediated'::character varying, 'self_corrected'::character varying]::text[])", name: "knowledge_gaps_status_values"
+  end
+
+  create_table "known_device_accounts", force: :cascade do |t|
+    t.bigint "known_device_id", null: false
+    t.bigint "user_id", null: false
+    t.string "public_id", limit: 14, null: false
+    t.datetime "last_used_at", null: false
+    t.datetime "created_at", null: false
+    t.index ["known_device_id", "user_id"], name: "index_known_device_accounts_on_known_device_id_and_user_id", unique: true
+    t.index ["last_used_at"], name: "index_known_device_accounts_on_last_used_at"
+    t.index ["public_id"], name: "index_known_device_accounts_on_public_id", unique: true
+    t.index ["user_id"], name: "index_known_device_accounts_on_user_id"
+  end
+
+  create_table "known_devices", force: :cascade do |t|
+    t.string "token_digest", limit: 64, null: false
+    t.datetime "created_at", null: false
+    t.index ["token_digest"], name: "index_known_devices_on_token_digest", unique: true
   end
 
   create_table "level_series", force: :cascade do |t|
@@ -1447,6 +1465,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_140000) do
   add_foreign_key "knowledge_gaps", "exercise_sessions", column: "resolved_by_session_id", on_delete: :restrict
   add_foreign_key "knowledge_gaps", "exercise_sessions", column: "source_session_id", on_delete: :restrict
   add_foreign_key "knowledge_gaps", "users", column: "student_id", on_delete: :restrict
+  add_foreign_key "known_device_accounts", "known_devices", on_delete: :cascade
+  add_foreign_key "known_device_accounts", "users", on_delete: :cascade
   add_foreign_key "level_series", "levels", on_delete: :restrict
   add_foreign_key "level_series", "series", on_delete: :restrict
   add_foreign_key "login_attempts", "users", on_delete: :cascade

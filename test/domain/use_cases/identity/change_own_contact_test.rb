@@ -67,6 +67,7 @@ module UseCases
       end
 
       setup do
+        @devices = FakeKnownDevices.new
         @user = Entities::Identity::User.new(id: 3, contact: "0101020304", role: "student")
         @session = Entities::Identity::SessionState.new(id: 7, user_id: 3, role: "student", created_at: NOW - 1.day,
                                                         last_seen_at: NOW, second_factor_verified_at: nil, second_factor_confirmed: false)
@@ -89,7 +90,7 @@ module UseCases
         @attempts = FakeAttempts.new(count: failures, last_failed_at:)
         ChangeOwnContact.new(users: @users, sessions: @sessions, push_subscriptions: @push, login_attempts: @attempts, audit_log: @audit,
                              transaction: @transaction, policy: Policies::Identity::UpdateSelfPolicy.new, digest_key: KEY,
-                             clock: Clock.new(NOW))
+                             clock: Clock.new(NOW), devices: @devices)
                         .call(actor:, user: @user, session: @session, dto:)
       end
 
@@ -98,6 +99,14 @@ module UseCases
         assert_nil @sessions.created
         assert_nil @sessions.kept
         assert_empty @audit.entries.reject { it[:action] == "login.locked" }
+      end
+
+      test "every remembered device row of the account is revoked with the new session, and nothing is revoked on a wrong current PIN" do
+        assert change(input(current_pin: "0000")).failure?
+        assert_empty @devices.revoked
+
+        assert change.success?
+        assert_equal [ 3 ], @devices.revoked
       end
 
       test "the number changes, a new session replaces every other one, and the audit keeps the numbers masked" do
