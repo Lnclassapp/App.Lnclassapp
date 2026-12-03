@@ -1,0 +1,52 @@
+# ADR-XXXX — Ouvrir une sélection de notions en invité
+<!-- index
+titre: Fiches de révision en invité
+statut: Proposé
+date: 2026-12-03
+problematique: Comment partager un entraînement et mesurer son parcours avant inscription ?
+-->
+
+**Chantier** [Fiches invitées](../../chantiers/mp-fiches-invitees/prd.md) · **Date** 2026-12-03 · **Statut** Proposé
+
+## 1. Contexte
+
+Les parcours scolaires existants dépendent de l'acteur connecté et des règles de niveau et d'abonnement. Une campagne vidéo désigne une notion publiée et une invitation WhatsApp susceptible de changer.
+
+## 2. Moteurs de décision
+
+Publier une sélection révocable, conserver une seule source pédagogique, mesurer une visite anonyme et préserver la signification des résultats scolaires.
+
+## 3. Options envisagées
+
+Ouvrir globalement la leçon étendrait le périmètre au catalogue scolaire. Copier la fiche et son corrigé créerait deux versions à maintenir. Une entrée publique dédiée permet de borner exactement le contenu accessible.
+
+## 4. Décision
+
+Une campagne désigne une notion, un groupe WhatsApp et une activation publique. Une même leçon peut alimenter plusieurs liens vers des notions différentes. Un groupe actif peut être remplacé à tout moment en conservant le lien de campagne. Le point d’entrée public est de la forme `/r/:slug`. L’entrée depuis « Plus » utilise une activation interne par niveau et série, avec restriction facultative à une classe. La liste et ses routes contrôlent ce périmètre côté serveur. L'entrée invitée vérifie la campagne, sa leçon et la notion publiées à chaque accès. Le formulaire et la correction réutilisent la logique pédagogique existante. Une empreinte détecte les modifications intervenues pendant l'essai. La consultation publique ne crée ni session élève authentifiée ni copie scolaire.
+
+La mesure s’étend au [journal analytics de Develop](XXXX-journal-evenements-analytics.md) et à son écran AARRR. Étendre la liste fermée des noms et propriétés, ainsi que le contrôle en base. Les faits invités n’alimentent ni l’activation scolaire ni les notes. Garder l’attribution de premier contact existante et conserver sur chaque parcours la source, la campagne et la publication de la visite courante. Utiliser les conventions `src` / campagne d’Analytics, avec une correspondance documentée si les liens sont diffusés avec des paramètres UTM.
+
+| Événement | Signal et dédoublonnage |
+|---|---|
+| `revision_sheet_opened` | Première présentation de la notion pour cette visite. Ignorer les préchargements. |
+| `notion_practice_started` | Première interaction sur une réponse, avec repli sur une soumission exploitable si le signal navigateur manque. Une fois par tentative. |
+| `notion_practice_completed` | Correction produite après un envoi exploitable. Une fois par tentative. |
+| `revision_contact_submitted` | Demande enregistrée après la correction. Réessayer une demande ne la compte pas deux fois. |
+| `revision_pdf_requested` | Ouverture de la fiche à imprimer ou téléchargement servi, selon la remise retenue. |
+| `whatsapp_group_clicked` | Redirection demandée depuis la fiche, le résultat ou le PDF. Enregistrer l’emplacement et l’identifiant de destination. |
+
+Réutiliser l’identifiant visiteur signé du journal. Ajouter un identifiant de parcours émis par le serveur et un identifiant de tentative pour relier les actions, y compris un nouvel essai depuis un même parcours. Un retour WhatsApp se compte à partir d’un lien attribué au groupe lorsqu’un même visiteur, déjà passé par une autre fiche, termine le nouvel entraînement. Un lien partagé ne transmet aucun identifiant visiteur ou contact.
+
+Le registre de contacts reste distinct du journal. Le numéro est normalisé à dix chiffres pour la Côte d’Ivoire, puis consultable selon le droit équipe de lecture des contacts. Les événements portent des références de parcours et de publication, sans numéro, réponse ni lien d’invitation. Utiliser un lien Lnclass stable, dont le serveur résout l’URL d’invitation WhatsApp préconfigurée.
+
+## 5. Conséquences
+
+Une campagne peut changer de groupe sans republier la vidéo. Les événements permettent de distinguer les visiteurs et les tentatives. Un changement de navigateur ou de téléphone peut créer un nouveau visiteur. Un clic vers WhatsApp mesure une sortie de Lnclass.
+
+## 6. Notes d'implémentation
+
+Limiter les soumissions publiques. Vérifier à nouveau l’état éditorial avant chaque accès et contrôler les jetons de parcours côté serveur. Un échec du journal est signalé et le geste pédagogique reste disponible, selon l’ADR du journal. Assurer le dédoublonnage en base pour les écritures concurrentes. Les réponses, numéros et invitations privées n'ont pas leur place dans les paramètres analytiques.
+
+## 7. Vérification
+
+Tester avec une session invitée, un contenu retiré, un doublon et une empreinte périmée. Vérifier que les restrictions du parcours scolaire restent en vigueur.

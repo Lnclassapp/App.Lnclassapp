@@ -1,0 +1,92 @@
+# PRD — Réviser une notion depuis une vidéo
+
+## 1. Contexte
+
+La promesse de la publication est « Fais l’exercice et découvre ton corrigé ». Un visiteur mobile doit la réaliser dès sa première visite. Le numéro WhatsApp intervient après la correction. Le signal pour envisager une inscription dédiée est le retour sur une autre fiche suivi d’un exercice terminé.
+
+## 2. Acteurs et permissions
+
+| Acteur | Action |
+|---|---|
+| Visiteur, y compris élève déjà inscrit | Ouvrir une campagne active, répondre, consulter sa correction, demander la fiche et choisir son groupe. |
+| Équipe | Choisir les notions, piloter la destination WhatsApp et lire les mesures depuis l'espace Croissance. |
+| Élève connecté | Retrouver les fiches de son périmètre pilote depuis « Plus » sur mobile et le menu latéral sur ordinateur. |
+| Autres rôles | Utiliser l'entrée publique dans les mêmes conditions qu'un visiteur. |
+
+## 3. Parcours utilisateur
+
+Une publication renvoie à l'adresse courte de la campagne. Sur téléphone l'élève voit la notion annoncée, répond puis vérifie sa réponse. Après le corrigé, deux suites indépendantes sont possibles : ouvrir l'invitation WhatsApp ou saisir son numéro pour obtenir la fiche imprimable. Un lien discret mène aussi au groupe depuis la fiche. Une nouvelle publication dans le groupe utilise un lien attribué à WhatsApp. Le lien du groupe reste utilisable sans transmettre de numéro.
+
+## 4. Critères d'acceptation
+
+```gherkin
+# CA-01 · Accès invité
+Étant donné une campagne active qui désigne une notion publiée
+Quand un visiteur ouvre le lien de la vidéo sans session
+Alors la notion et les questions s’affichent
+Et les solutions restent masquées avant l’envoi.
+
+# CA-02 · Publication
+Étant donné une campagne fermée ou une notion ou sa leçon retirée
+Quand un visiteur ouvre la fiche ou soumet une correction
+Alors la page est introuvable.
+
+# CA-03 · Correction
+Étant donné l’exercice d’une notion disponible
+Quand le visiteur donne une réponse puis touche « Vérifier mes réponses »
+Alors le verdict et le corrigé s’affichent
+Et le formulaire de contact et l’invitation WhatsApp sont proposés après le corrigé.
+
+# CA-04 · Conflit de contenu
+Étant donné une notion révisée depuis l’ouverture de la fiche
+Quand une réponse relative à l’ancienne version est soumise
+Alors un message invite à recharger la fiche
+Et aucune fin d’exercice n’est comptée.
+
+# CA-05 · Fiche à conserver
+Étant donné un corrigé obtenu en invité
+Quand le visiteur choisit de récupérer la fiche avec un numéro au format ivoirien
+Alors la demande est enregistrée et la fiche imprimable est proposée.
+Étant donné un format invalide
+Quand il valide la demande
+Alors le champ reçoit un message d’erreur et le corrigé reste accessible.
+
+# CA-06 · Groupe de révision
+Étant donné les liens de la fiche et du résultat qui ciblent un groupe configuré
+Quand le visiteur touche l’un des liens
+Alors Lnclass enregistre son emplacement puis le redirige.
+Étant donné que l’équipe remplace la destination du groupe
+Quand le lien d’une ancienne publication est ouvert
+Alors il mène à la destination actuellement configurée.
+
+# CA-07 · Tableau de bord
+Étant donné plusieurs essais et un double envoi du même essai
+Quand l’équipe consulte les résultats du pilote
+Alors elle voit les visiteurs uniques et les essais distincts selon la période et la campagne
+Et elle distingue les clics de la fiche et du résultat d’exercice.
+
+# CA-08 · Entrée élève
+Étant donné un élève connecté appartenant au périmètre pilote
+Quand il ouvre « Fiches de révision » depuis son accueil
+Alors il voit les fiches publiées accessibles à son niveau, sa série et son périmètre.
+Étant donné un élève hors de ce périmètre
+Quand il ouvre l’accueil
+Alors l’entrée du pilote est masquée.
+
+# CA-09 · Accès équipe
+Étant donné un acteur extérieur à l’équipe
+Quand il ouvre les adresses d’administration ou de reporting du pilote
+Alors l’accès est refusé.
+```
+
+## 5. Modélisation préliminaire
+
+Catalogue pour la fiche et son correcteur, campagne pour la sélection publique, journal de parcours pour les mesures, registre des contacts pour les demandes. Le suivi d'acquisition est indépendant des copies scolaires.
+
+## 6. Décisions rattachées
+
+[ADR](../../decisions/adr/XXXX-mp-fiches-invitees.md) · [UDR](../../decisions/udr/XXXX-mp-parcours-fiche-invitee.md)
+
+## 7. Mesures
+
+Mesurer les visites par publication, les essais commencés et terminés par notion, les demandes de fiche et les clics vers WhatsApp par emplacement. Le retour via un lien attribué au groupe sur une deuxième fiche renseigne la décision de créer un signup dédié. Les lecteurs de PDF hors ligne et les adhésions effectives ne sont pas observables depuis la page.
