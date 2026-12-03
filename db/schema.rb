@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_090300) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_172200) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -101,7 +101,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_090300) do
     t.index ["name", "occurred_on"], name: "index_analytics_events_on_name_and_occurred_on"
     t.index ["occurred_at"], name: "index_analytics_events_on_occurred_at", using: :brin
     t.index ["user_id", "name", "occurred_on"], name: "index_analytics_events_on_user_id_and_name_and_occurred_on", where: "(user_id IS NOT NULL)"
-    t.check_constraint "name::text = ANY (ARRAY['visit_landed'::character varying, 'signup_started'::character varying, 'signup_completed'::character varying, 'classroom_joined'::character varying, 'login_succeeded'::character varying, 'lesson_read'::character varying, 'exercise_started'::character varying, 'exercise_completed'::character varying, 'class_created'::character varying, 'assignment_created'::character varying, 'active_day'::character varying, 'app_opened'::character varying, 'pwa_installed'::character varying, 'push_sent'::character varying, 'push_opened'::character varying, 'share_clicked'::character varying, 'invite_opened'::character varying, 'referral_signup'::character varying, 'card_activated'::character varying, 'card_cancelled'::character varying, 'remittance_recorded'::character varying]::text[])", name: "analytics_events_name_values"
+    t.index ["visitor_id", "occurred_at", "id"], name: "index_analytics_events_revision_visitor", where: "((name)::text = 'revision_sheet_opened'::text)"
+    t.check_constraint "name::text = ANY (ARRAY['visit_landed'::character varying::text, 'signup_started'::character varying::text, 'signup_completed'::character varying::text, 'classroom_joined'::character varying::text, 'login_succeeded'::character varying::text, 'lesson_read'::character varying::text, 'exercise_started'::character varying::text, 'exercise_completed'::character varying::text, 'class_created'::character varying::text, 'assignment_created'::character varying::text, 'active_day'::character varying::text, 'app_opened'::character varying::text, 'pwa_installed'::character varying::text, 'push_sent'::character varying::text, 'push_opened'::character varying::text, 'share_clicked'::character varying::text, 'invite_opened'::character varying::text, 'referral_signup'::character varying::text, 'card_activated'::character varying::text, 'card_cancelled'::character varying::text, 'remittance_recorded'::character varying::text, 'revision_sheet_opened'::character varying::text, 'notion_practice_started'::character varying::text, 'notion_practice_completed'::character varying::text, 'revision_contact_submitted'::character varying::text, 'revision_pdf_requested'::character varying::text, 'whatsapp_group_clicked'::character varying::text])", name: "analytics_events_name_values"
     t.check_constraint "role IS NULL OR (role::text = ANY (ARRAY['student'::character varying, 'teacher'::character varying, 'school_admin'::character varying, 'team'::character varying]::text[]))", name: "analytics_events_role_values"
   end
 
@@ -1041,6 +1042,43 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_090300) do
     t.check_constraint "source::text = ANY (ARRAY['link'::character varying, 'sponsor'::character varying]::text[])", name: "referrals_source_values"
   end
 
+  create_table "revision_campaign_contacts", force: :cascade do |t|
+    t.bigint "revision_campaign_id", null: false
+    t.string "phone", limit: 10, null: false
+    t.datetime "created_at", null: false
+    t.index ["revision_campaign_id", "phone"], name: "index_revision_campaign_contacts_on_campaign_and_phone", unique: true
+    t.check_constraint "phone::text ~ '^0[157][0-9]{8}$'::text", name: "revision_campaign_contacts_phone_format"
+  end
+
+  create_table "revision_campaign_destinations", force: :cascade do |t|
+    t.string "public_id", limit: 14, null: false
+    t.bigint "revision_campaign_id", null: false
+    t.string "url", limit: 255, null: false
+    t.bigint "author_id", null: false
+    t.datetime "created_at", null: false
+    t.index ["author_id"], name: "index_revision_campaign_destinations_on_author_id"
+    t.index ["public_id"], name: "index_revision_campaign_destinations_on_public_id", unique: true
+    t.index ["revision_campaign_id", "id"], name: "index_revision_campaign_destinations_on_campaign"
+    t.check_constraint "url::text ~ '^https://chat[.]whatsapp[.]com/[A-Za-z0-9]+$'::text", name: "revision_campaign_destinations_url_format"
+  end
+
+  create_table "revision_campaigns", force: :cascade do |t|
+    t.string "public_id", limit: 14, null: false
+    t.bigint "essential_id"
+    t.string "short_path", limit: 40, null: false
+    t.string "status", limit: 16, default: "draft", null: false
+    t.bigint "author_id", null: false
+    t.datetime "published_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["author_id"], name: "index_revision_campaigns_on_author_id"
+    t.index ["essential_id"], name: "index_revision_campaigns_on_essential_id"
+    t.index ["public_id"], name: "index_revision_campaigns_on_public_id", unique: true
+    t.index ["short_path"], name: "index_revision_campaigns_on_short_path", unique: true
+    t.check_constraint "short_path::text ~ '^[a-z0-9]([a-z0-9-]*[a-z0-9])?$'::text", name: "revision_campaigns_short_path_format"
+    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'active'::character varying, 'closed'::character varying]::text[])", name: "revision_campaigns_status_values"
+  end
+
   create_table "school_join_requests", force: :cascade do |t|
     t.string "public_id", limit: 14, null: false
     t.bigint "teacher_id", null: false
@@ -1557,6 +1595,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_090300) do
   add_foreign_key "referrals", "schools", on_delete: :restrict
   add_foreign_key "referrals", "users", column: "referee_id", on_delete: :restrict
   add_foreign_key "referrals", "users", column: "referrer_id", on_delete: :restrict
+  add_foreign_key "revision_campaign_contacts", "revision_campaigns", on_delete: :restrict
+  add_foreign_key "revision_campaign_destinations", "revision_campaigns", on_delete: :restrict
+  add_foreign_key "revision_campaign_destinations", "users", column: "author_id", on_delete: :restrict
+  add_foreign_key "revision_campaigns", "essentials", on_delete: :nullify
+  add_foreign_key "revision_campaigns", "users", column: "author_id", on_delete: :restrict
   add_foreign_key "school_join_requests", "schools", on_delete: :restrict
   add_foreign_key "school_join_requests", "users", column: "decided_by_id", on_delete: :restrict
   add_foreign_key "school_join_requests", "users", column: "teacher_id", on_delete: :restrict

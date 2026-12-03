@@ -3,8 +3,8 @@
 #
 #   script/ci/coverage_touched <resultset.json> <out> -- <file>…
 #
-# Prints the warning and writes it to <out> under the fingerprint of the code (script/ci/scope.rb), emptied when the files
-# are covered: bin/ci-quiet says it again for the same code, even when the step is not played again. Never fails on a gap: it is a warning.
+# Prints the warning and writes it to <out> under the fingerprint of the code (script/ci/scope.rb), including an explicit verdict when the files
+# are covered or measurement is unavailable: bin/ci-quiet says it again for the same code, even when the step is not played again. Never fails on a gap: it is a warning.
 require_relative "coverage_touched"
 require_relative "scope"
 
@@ -12,6 +12,11 @@ require_relative "scope"
 resultset, out, marker, *files = ARGV
 abort "Usage : script/ci/coverage_touched <resultset.json> <out> -- <file>…" unless resultset && out && marker == "--" && files.any?
 
-lines = File.exist?(resultset) ? CoverageTouched.report(CoverageTouched.gaps(JSON.parse(File.read(resultset)), files)) : []
-File.write(out, lines.empty? ? "" : "#{CiScope.fingerprint(`git ls-tree -r HEAD`)}\n#{lines.join("\n")}\n")
+result = JSON.parse(File.read(resultset)) if File.exist?(resultset)
+lines = if result && !result.empty?
+  CoverageTouched.report(CoverageTouched.gaps(result, files)).prepend("Couverture PR : mesurée.")
+else
+  [ "Couverture PR : non mesurée pour cette révision." ]
+end
+File.write(out, "#{CiScope.fingerprint(`git ls-tree -r HEAD`)}\n#{lines.join("\n")}\n")
 puts lines

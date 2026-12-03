@@ -163,6 +163,7 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`croissance-parrainage`](croissance-parrainage/memo.md) | livré | feature | 2026-09-28 | Croissance par parrainage entre enseignants, démarrage à froid et mesure du k-factor |
 | [`cycles-en-radio`](cycles-en-radio/memo.md) | livré | feature | 2026-09-28 | Cycles en boutons radio |
 | [`dashboard-aarrr`](dashboard-aarrr/memo.md) | planifié | feature | 2026-12-02 | Tableau de bord AARRR : un écran de pilotage unique, nourri par un journal d'événements |
+| [`demarrage-app`](demarrage-app/memo.md) | livré | optimisation | 2026-12-03 | L'app installée s'ouvre sans attendre le serveur |
 | [`demarrage-develop`](demarrage-develop/memo.md) | en cours | optimisation | 2026-11-21 | Démarrage de Develop et Staging en moins de 2 minutes |
 | [`deploiement-continu-hostinger`](deploiement-continu-hostinger/memo.md) | planifié | feature | 2026-11-21 | Déploiement continu GitHub → VPS Hostinger |
 | [`deploiement-seeds-variantes`](deploiement-seeds-variantes/memo.md) | livré | bugfix | 2026-09-29 | Seeds joués deux fois au déploiement, `image_processing` réclamé au démarrage |
@@ -328,6 +329,7 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`tests-numero-connexion`](tests-numero-connexion/memo.md) | livré | bugfix | 2026-10-15 | Tests système alignés sur le numéro en chiffres de la connexion |
 | [`tests-systeme-develop`](tests-systeme-develop/memo.md) | livré | bugfix | 2026-10-04 | Tests système en retard sur Develop |
 | [`tests-toast-masque-clic`](tests-toast-masque-clic/memo.md) | livré | bugfix | 2026-10-15 | Un toast ne masque plus le clic suivant dans les tests système |
+| [`toast-bienvenue-classe-intermittent`](toast-bienvenue-classe-intermittent/memo.md) | preuve | bugfix | 2026-12-03 | Le toast « Bienvenue dans ta classe ! » manque parfois : un préchargement réécrit la session |
 | [`totp-emetteur-par-environnement`](totp-emetteur-par-environnement/memo.md) | livré | bugfix | 2026-09-30 | Émetteur TOTP par environnement |
 | [`travail-eleves-budget`](travail-eleves-budget/memo.md) | livré | optimisation | 2026-10-05 | « Travail des élèves » de la direction sous son budget |
 | [`ux-pages-eleve`](ux-pages-eleve/) | pas de memo | — | — | — |

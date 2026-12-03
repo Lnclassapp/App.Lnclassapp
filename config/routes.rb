@@ -26,4 +26,10 @@ Rails.application.routes.draw do
   draw :billing
   draw :teams
   draw :school_admin
+
+  # ADR-0152 (fiches invitées) : l'adresse courte d'une campagne à la racine (lnclass.com/r1), toujours la DERNIÈRE route. Elle ne
+  # répond que si l'adresse existe en base : une route de l'application gagne toujours, un chemin inconnu reste introuvable. Un
+  # nouveau premier segment de route s'ajoute à Entities::Catalog::RevisionShortPath::RESERVED (test de garde des routes).
+  get ":short_path", to: "catalog/revision_campaigns#show", as: :revision_short_path, format: false,
+                     short_path: Entities::Catalog::RevisionShortPath::ROUTE, constraints: Queries::Catalog::RevisionShortPathConstraint.new
 end

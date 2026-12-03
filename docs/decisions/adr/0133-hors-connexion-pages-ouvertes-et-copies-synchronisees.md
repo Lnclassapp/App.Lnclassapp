@@ -67,6 +67,11 @@ Trois faits du code pèsent : une visite Turbo est un `fetch`, pas une navigatio
 - Au plus **60 pages** par clé : à l'ajout de la 61e, la plus ancienne sort.
 - `navigator.storage.persist()` est demandé une fois, à la première page gardée ; un refus ne change rien.
 - Les formulaires, `POST`, Action Cable et images `no-store` ne sont jamais interceptés.
+- **Amendement du 2026-12-03 (chantier `demarrage-app`) : le lancement n'attend plus le serveur.** Une navigation avec `source=app` est un lancement de l'app installée.
+  - Sur `/` : si un accueil est retenu sous la clé courante, le programme répond par une **redirection locale** (302, sans réseau) vers `<accueil>?source=app`. Sinon `/` part au serveur (réseau d'abord, comme avant), et le chemin où son renvoi a fini est retenu comme accueil de la clé (`lnclass-state-v1`, `/__lnclass/home/<clé>`), seulement s'il est de la même origine et hors de `/`.
+  - Sur `<accueil>?source=app` : la page gardée sous la clé courante (moins de 30 jours) est **servie tout de suite**, marquée `<meta name="lnclass-launch-served">` (pas `lnclass-offline-served` : pas de bandeau « Hors ligne »). La page (contrôleur `offline-launch`) retire `source=app` de l'adresse et se recharge par une visite Turbo en remplacement de la même adresse avec `source=app` : le serveur date l'ouverture (`RecordsAppOpen`) et la page fraîche remplace la gardée. Sans page gardée : réseau d'abord ; un renvoi du serveur déplace l'accueil retenu.
+  - Les pages sont gardées et cherchées **sans** le paramètre `source`. L'oubli d'une clé (§4.2) efface aussi son accueil retenu.
+  - Menace P1 : une session expirée côté serveur montre l'accueil gardé le temps de la visite de rechargement, puis la connexion ; c'est la même page que celle déjà montrée sans réseau, au même appareil et à la même clé.
 
 ### 4.4 Copie hors ligne et paquet de corrigé (amende ADR-0119 §4)
 
@@ -93,6 +98,7 @@ Lecture seule, Lot E : ses pages de la liste §4.1, mêmes règles de clé, purg
 ### 4.7 Amendements
 
 - **ADR-0082 §4.2** : « une réponse du réseau n'est jamais mise en cache » ne vaut plus que pour les réponses sans `Lnclass-Offline: keep`. La page « Pas de connexion » reste un fichier statique sans données.
+- **ADR-0082 §4.3** (amendement du 2026-12-03, chantier `demarrage-app`) : l'ouverture est datée sur toute page HTML d'une personne connectée qui porte `source=app` (ou `source=android` depuis une coque reconnue), par `RecordsAppOpen` dans `ApplicationController`, et plus seulement par `HomepageController#index`.
 - **ADR-0119 §4** : « jamais `correct` dans la page » reste vrai pour toute page HTML. Seul le paquet JSON hors ligne d'un exercice (pas d'un entraînement de notion, suite possible) porte le corrigé, à l'élève autorisé.
 
 ## 5. Conséquences

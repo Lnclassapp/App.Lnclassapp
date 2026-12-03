@@ -6,5 +6,5 @@
   <p class="sheet-card-title" id="<%= notion.anchor %>-practice-title"><%= t("catalog.revision_sheets.practice.title") %></p>
   <% if practice.statement.present? %><p class="sheet-text"><%= sheet_text(practice.statement) %></p><% end %>
   <%= render "catalog/practice_checks/result", course_slug: course_slug, notion_slug: notion.slug,
-                                               practice:, check: nil, values: {}, state: :ready, title_id: "#{notion.anchor}-practice-title" %>
+                                               practice:, check: nil, values: {}, state: :ready, title_id: "#{notion.anchor}-practice-title", **(local_assigns[:guest_practice] || {}) %>
 <% end %>

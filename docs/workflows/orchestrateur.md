@@ -25,15 +25,17 @@ Elle passe la main dès que l'un de ces signes apparaît :
 L'état vit dans `docs/chantiers/<slug>/etat.md` (le chantier ou le programme orchestré), modèle dans [`_TEMPLATE/etat.md`](../chantiers/_TEMPLATE/etat.md). Il dit :
 
 - **Où on en est** : la vague, en une ligne.
-- **Les lots** : session, branche, PR, SHA de tête vérifié, état.
+- **Les lots** : responsable, session, branche, PR de chantier, SHA de tête vérifié, état, y compris la réservation avant dispatch.
 - **Les décisions** : prises (avec leur date et qui), et ouvertes (renvoi à `## À trancher` des journaux, pas de copie).
-- **La prochaine action**, et le **prompt de reprise** à coller tel quel dans la session suivante.
+- **Le relais** : lot, PR, SHA vérifié, preuve, prochaine action, responsable et blocage éventuel.
 
 Règles :
 
 - **Toute nouvelle session d'orchestration commence par lire `etat.md`**, puis vérifie sur GitHub ce qui a bougé depuis (PR fusionnées, SHA de tête). Elle ne relit pas les transcriptions des sessions précédentes.
 - **Un seul commit d'état par session**, en fin de session : `docs(<slug>): état de fin de session`. Pas de commit d'état à chaque fusion : pendant la session, l'état est dans la conversation.
 - `etat.md` ne contient ni secret, ni identifiant, ni transcription : des faits et des liens.
+
+Distinguer la preuve PR, la recette Staging et la vérification production dans l'état. Avant un transfert, vérifier la PR et la branche sur GitHub. Le responsable sortant termine son exécution et le responsable entrant reprend depuis le SHA vérifié. Voir le [pilote de livraison](pilote-livraison.md).
 
 ## 3. Qui fait quoi
 
@@ -50,6 +52,6 @@ Ne sont jamais de routine : une PR vers `Staging` ou `main`, une PR qui touche d
 
 ## 4. Fin de session
 
-1. `etat.md` à jour (lots, PR, SHA, décisions, prochaine action, prompt de reprise).
+1. `etat.md` à jour (lots, PR, SHA, décisions, relais).
 2. Un commit, poussé (documentation seule : commit direct sur `Develop` permis par `CLAUDE.md`).
 3. Le dernier message au porteur tient en trois lignes : ce qui est fusionné, ce qui tourne, la prochaine action. Pas de question (contrat de session) : les décisions ouvertes sont dans les journaux, la boîte de 12 h les relève.

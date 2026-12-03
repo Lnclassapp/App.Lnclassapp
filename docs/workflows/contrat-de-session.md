@@ -25,7 +25,7 @@ Le porteur coche `[x]` et écrit sa réponse à la suite. Si sa réponse contred
 
 ## 2. Décisions ouvertes : avant le lancement, puis une fois par jour
 
-**Avant le lancement.** L'orchestrateur liste dans `plan.md` (section `## Décisions ouvertes`) tout ce qu'aucun lot ne peut trancher seul. Il les pose au porteur **en un seul `AskUserQuestion`**, chacune avec une option « Recommandé », avant de lancer la moindre session enfant. Une session ne part jamais avec une décision qu'on savait ouverte.
+**Avant le lancement.** L'orchestrateur liste dans `plan.md` (section `## Décisions ouvertes`) tout ce qu'aucun lot ne peut trancher seul. Il indique quels lots dépendent de chaque arbitrage. Il regroupe les décisions bloquantes dans **un seul `AskUserQuestion`**, avec une option « Recommandé » pour chacune. Les lots dépendants attendent l'arbitrage. Les lots indépendants peuvent partir si leur exécution est autorisée.
 
 **Une fois par jour : la boîte de décisions.** Une tâche programmée part chaque jour à 12 h (heure d'Abidjan). Elle ouvre une session qui :
 

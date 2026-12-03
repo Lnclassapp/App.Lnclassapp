@@ -1,5 +1,5 @@
 # 🌐 DELIVERY · GrowthArrival — origine de la première visite et visit_landed
-# Rôle : pose le cookie signé lnc_origin (400 jours glissants, premier contact), écrit visit_landed sur toute page publique GET html non connectée (robots exclus) et prête l'origine aux inscriptions
+# Rôle : pose le cookie signé lnc_origin (400 jours glissants, premier contact), écrit visit_landed sur toute page publique GET html non connectée (robots exclus, 60 faits d'arrivée par adresse et par minute) et prête l'origine aux inscriptions
 # ADR  : attribution-premier-contact, journal-evenements-analytics, 0049
 module GrowthArrival
   extend ActiveSupport::Concern
@@ -34,7 +34,11 @@ module GrowthArrival
 
   def trackable_visit?
     @trackable_visit = request.get? && request.format.html? && !request.xhr? && !turbo_frame_request? &&
-                       !request.headers["Sec-Purpose"].to_s.include?("prefetch") && !declared_robot? && !authenticated?
+                       !prefetched_visit? && !declared_robot? && !authenticated?
+  end
+
+  def prefetched_visit?
+    %w[Sec-Purpose X-Sec-Purpose Purpose].any? { request.headers[it].to_s.include?("prefetch") }
   end
 
   def declared_robot? = request.user_agent.to_s.match?(ROBOT_AGENT)
@@ -43,10 +47,14 @@ module GrowthArrival
   def record_visit_landed
     return unless @trackable_visit && !@visit_throttled && response.successful? && @origin
 
-    record_origin_event("visit_landed", dedup_key: "visit:#{@origin['v']}:#{Time.current.to_i / VISIT_WINDOW.to_i}",
-                                        properties: { source: Entities::Analytics::Source.normalize(arrival_param(:utm_source, :src)),
-                                                      campaign: arrival_campaign(params[:utm_campaign]),
-                                                      page: "#{controller_path}##{action_name}" })
+    record_origin_event("visit_landed", dedup_key: visit_landed_key, properties: visit_landed_properties)
+  end
+
+  def visit_landed_key = "visit:#{@origin['v']}:#{Time.current.to_i / VISIT_WINDOW.to_i}"
+
+  def visit_landed_properties
+    { source: Entities::Analytics::Source.normalize(arrival_param(:utm_source, :src)),
+      campaign: arrival_campaign(params[:utm_campaign]), page: "#{controller_path}##{action_name}" }
   end
 
   # Cookie absent, illisible ou modifié (signature invalide) : nil, l'inscription est attribuée à « direct ».
@@ -85,7 +93,10 @@ module GrowthArrival
 
   # Fait d'arrivée de la visite en cours (visit_landed, signup_started, invite_opened) : l'appelant s'assure que @origin existe
   # (robot, connecté : pas d'origine, rien n'est écrit). Une origine lue (readable_origin) a toujours une date valide.
+  # Au-delà de la limite par adresse, aucun fait d'arrivée n'est écrit : sans cookie, chaque requête aurait sa clé neuve.
   def record_origin_event(name, dedup_key:, properties: {}, role: nil)
+    return if @visit_throttled
+
     event = Entities::Analytics::Event.new(name:, visitor_id: @origin["v"], role:, occurred_at: Time.current, dedup_key:, properties:)
     Repositories::Analytics::EventLogRepository.new.record(event:)
   end

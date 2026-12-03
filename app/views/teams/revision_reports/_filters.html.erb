@@ -1,0 +1,27 @@
+<%# 🌐 UI · teams/revision_reports/_filters %>
+<%# Rôle : filtres de période, source, campagne et notion du rapport invité. %>
+<%# UDR : 0191 %>
+<%= form_with url: destination, method: :get, class: "grid gap-3 sm:grid-cols-2 xl:grid-cols-6" do %>
+  <% filters = [
+    [:period, @period, Teams::DashboardsController::PERIODS.map { [t("analytics.dashboard.filters.periods.#{it}"), it] }],
+    [:campaign, @campaign&.public_id, [[t(".all_campaigns"), ""], *@campaigns.map { [it.short_path, it.public_id] }]],
+    [:notion, @notion&.slug, [[t(".all_notions"), ""], *@notions.map { [it.name, it.slug] }]]
+  ] %>
+  <% if local_assigns[:with_source] %>
+    <% filters.insert(1, [:source, @source, [[t(".all_sources"), ""], *Entities::Analytics::Source::ALL.map { [t(".sources.#{it}"), it] }]]) %>
+  <% end %>
+  <% filters.each do |name, selected, options| %>
+    <div class="min-w-0 space-y-1">
+      <%= label_tag name, t(".#{name}"), class: "block text-sm text-mute" %>
+      <%= select_tag name, options_for_select(options, selected), class: class_names(ComponentsHelper::FIELD_INPUT, ComponentsHelper::FIELD_SHAPES[:select]) %>
+    </div>
+  <% end %>
+  <% if local_assigns[:with_source] %>
+    <div class="min-w-0 space-y-1">
+      <%= label_tag :publication, t(".publication"), class: "block text-sm text-mute" %>
+      <%= text_field_tag :publication, @publication, maxlength: 64, placeholder: t(".all_publications"),
+                          class: class_names(ComponentsHelper::FIELD_INPUT, ComponentsHelper::FIELD_STATES[:valid]) %>
+    </div>
+  <% end %>
+  <div class="self-end"><%= ui_button t(".apply"), type: :submit, variant: :secondary %></div>
+<% end %>

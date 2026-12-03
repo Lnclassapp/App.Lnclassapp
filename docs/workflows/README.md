@@ -91,6 +91,10 @@ C'est la phase que la v1 n'avait pas, et c'est celle qui manquait le plus.
 
 ---
 
+## Pilote de livraison
+
+Le [pilote de livraison](pilote-livraison.md) précise le mandat de lancement, la réservation des lots, le relais de session et les mesures jusqu'à la production. Il s'appuie sur les cinq phases et les portes de sortie du cycle choisi.
+
 ## Table de routage
 
 Toutes les phases existent toujours. Leur poids change.

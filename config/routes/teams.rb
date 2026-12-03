@@ -1,9 +1,11 @@
 # 🌐 DELIVERY · routes de l'espace équipe ; tout contrôleur hérite de Teams::BaseController
 # Rôle : référentiel, DRENA, établissements, contenu, blog, illustrations d'annonce, imports, invitations, comptes, jobs
-# ADR  : XXXX (notifications de l'équipe), 0126, 0031, 0034, 0113, 0036 (amendement 2), 0038, 0039, 0052, 0056, 0057, 0058, 0059, 0062, 0063, 0065, 0074, 0077, 0081, 0092, 0096, XXXX (contexte crm), XXXX (modèles de langage) · UDR : 0067, 0068, 0070, 0075, 0092, 0104, XXXX (bloc « Suivi »), XXXX (pipeline et relances)
+# ADR  : XXXX (notifications de l'équipe), 0152, 0126, 0031, 0034, 0113, 0036 (amendement 2), 0038, 0039, 0052, 0056, 0057, 0058, 0059, 0062, 0063, 0065, 0074, 0077, 0081, 0092, 0096, XXXX (contexte crm), XXXX (modèles de langage) · UDR : 0067, 0068, 0070, 0075, 0092, 0104, XXXX (bloc « Suivi »), XXXX (pipeline et relances)
 get "teams", to: "teams/homes#show", as: :team_home # gelé
 # ADR-0062, UDR-0049 : le pilotage, nom de route gelé par l'UDR-0006 (entrée « Pilotage » de la navigation équipe).
 get "teams/dashboard", to: "teams/dashboards#show", as: :team_dashboard
+get "teams/dashboard/fiches", to: "teams/revision_reports#show", as: :teams_revision_report
+get "teams/dashboard/fiches/contacts", to: "teams/revision_reports#contacts", as: :contacts_teams_revision_report
 # Chantier dashboard-aarrr (ADR XXXX journal d'événements, UDR XXXX tableau de bord AARRR) : l'écran AARRR garde cette adresse ;
 # ses cadres Turbo paresseux (cohortes, « Voir plus » du tableau par établissement) ; contrôleurs : Lot G, aucun lot ne touche ce fichier.
 get "teams/dashboard/cohorts", to: "teams/dashboards#cohorts", as: :team_dashboard_cohorts
@@ -96,6 +98,11 @@ namespace :teams do
     member { get "texte", action: :edit_text, as: :text; patch "texte", action: :update_text }
   end
   resources :imports, only: %i[index new create show], param: :public_id
+  # ADR-0152, UDR-0191 : les campagnes de fiche invitée (notion, adresse courte, groupe WhatsApp), ouvertes ou fermées par l'équipe.
+  resources :revision_campaigns, path: "revision-campaigns", param: :public_id, only: %i[index new create edit update] do
+    member { patch :publish; patch :close }
+    resource :whatsapp_destination, only: :update, path: "whatsapp", controller: "revision_campaign_destinations"
+  end
   # ADR-0081 §4.3, UDR-0075 §3.5 : la bibliothèque d'illustrations d'annonce, une illustration par son public_id. Ni
   # suppression ni PUT : le retrait la sort du choix, le renommage passe par PATCH seul.
   resources :announcement_illustrations, path: "announcement-illustrations", param: :public_id, only: %i[index create edit]
