@@ -2,6 +2,8 @@
 # Rôle : catalogue, cours et fiches essentielles, adressés par slug ; pages publiques Niveau, Série et Matière, sans compte
 # ADR  : 0029, 0035, 0099 (§4.3), 0110 (fiche de cours), 0116, 0119-entrainement-de-notion-corrige-sans-trace · UDR : feuilles-en-cases-lues-avant-de-commencer
 get "courses", to: "catalog/courses#index", as: :courses # gelé
+# Mini-programme en mode standard (CA-10), sous le namespace du catalogue.
+get "courses/revision/fiches", to: "catalog/revision_sheets#index", as: :student_revision_sheets
 get "courses/:slug", to: "catalog/courses#show", as: :course
 # Une feuille de la leçon (sujet-avant-de-commencer) : son sujet en lecture, puis la feuille à remplir ; :sheet = l'ancre de la feuille (notion-<slug>, toute-la-lecon, sujet-<n>).
 get "courses/:course_slug/feuilles/:sheet", to: "catalog/prepare_sheets#show", as: :course_sheet

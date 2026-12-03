@@ -23,6 +23,10 @@ L’équipe choisit une adresse courte lors de la préparation de la campagne. E
 
 Le tableau de bord AARRR de `Develop` fournit un journal serveur et une attribution de premier contact. Le pilote utilise ce journal et ajoute l’attribution de la visite courante pour expliquer les retours depuis WhatsApp.
 
+## Lot B · Mode standard
+
+La liste utilise l’audience actuelle du catalogue et n’affiche que les leçons ayant au moins une notion publiée avec une fiche. Elle pointe vers la fiche existante, qui garde ses contrôles de lecture et d’entraînement. L’adresse de liste reste sous `courses` pour préserver les alias du lot 0.
+
 ## Preuves
 
 Le contrôle de la PR documentaire porte sur les fichiers Markdown, les liens, les index et l’alignement avec `Develop`. Les preuves de recette appartiennent aux futurs lots d’implémentation.

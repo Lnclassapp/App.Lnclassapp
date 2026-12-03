@@ -2,18 +2,18 @@
 
 ## Dépendances et lots
 
-`0 → A → (B, C) → recette`. Chaque lot livre un parcours vérifiable de bout en bout.
+`(0 → A → C) et B → recette`. Chaque lot livre un parcours vérifiable de bout en bout.
 
 | Lot | Couches et fichiers réservés | Dépend de | Test associé et critère de sortie |
 |---|---|---|---|
 | 0 · Ouvrir une campagne | Catalogue et équipe. Configuration de campagne, alias courts, destination WhatsApp, migration, accès et formulaire équipe. | — | CA-02, CA-06, CA-07, CA-08 et CA-11. L’équipe peut publier une adresse courte, ouvrir ou fermer un pilote et remplacer le groupe. |
 | A · Réviser depuis une vidéo | Routes publiques du catalogue, projection de fiche, correcteur partagé, vues invité, locales et Stimulus du mini-programme. | 0 | CA-01 à CA-06 et CA-12. Un invité obtient le corrigé, peut demander une fiche imprimable et peut ouvrir le groupe. |
-| B · Donner accès depuis Lnclass | Navigation élève et écran du mini-programme (mode standard, règles actuelles du catalogue). | A | CA-10. Entrée vérifiée à 390 px et sur ordinateur, avec un élève qui a des fiches et un élève à qui le catalogue n’en ouvre aucune. |
+| B · Donner accès depuis Lnclass | Navigation élève et écran du mini-programme (mode standard, règles actuelles du catalogue). | Catalogue standard existant | CA-10. Entrée vérifiée à 390 px et sur ordinateur, avec un élève qui a des fiches et un élève à qui le catalogue n’en ouvre aucune. |
 | C · Mesurer et relire | Contexte analytics, points d’instrumentation convenus avec A, rapport du tableau AARRR. | A | CA-09 et CA-11. Parcours dédoublonné, retour WhatsApp mesurable, filtrage et droits vérifiés. |
 
 ## Vérification de collision
 
-Le lot 0 possède les routes et locales d’administration. A possède les routes publiques et les vues de consultation. B possède le menu de l’élève. C possède les fichiers analytics et le rapport. Définir les appels d’instrumentation avant A. Si un fichier doit être modifié à la fois par A et C, l’intégration dans ce fichier appartient à C après A. Les migrations et leurs écritures de schéma sont séquencées. Le lot 0 ajoute la dernière route des alias et le test de garde des chemins réservés (ADR, adresse de publication).
+Le lot 0 possède les routes et locales d’administration. A possède les routes publiques et les vues de consultation. B possède le menu de l’élève et la liste standard sous `/courses/revision/fiches`. Cette route conserve `courses` comme premier segment. C possède les fichiers analytics et le rapport. Définir les appels d’instrumentation avant A. Si un fichier doit être modifié à la fois par A et C, l’intégration dans ce fichier appartient à C après A. Les migrations et leurs écritures de schéma sont séquencées. Le lot 0 ajoute la dernière route des alias et le test de garde des chemins réservés (ADR, adresse de publication).
 
 ## Contribution de l’équipe
 
