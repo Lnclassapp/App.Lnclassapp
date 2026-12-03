@@ -24,12 +24,23 @@ module Repositories
       end
 
       def update_short_path(id:, short_path:)
-        taken_guard { Orm::RevisionCampaign.find(id).tap { it.update!(short_path:) } }
+        taken_guard do
+          campaign = Orm::RevisionCampaign.lock.find(id)
+          if campaign.published_at
+            next ::Shared::Result.failure(:conflict, errors: { short_path: [ :published ] })
+          end
+
+          campaign.update!(short_path:)
+          campaign
+        end
       end
 
       def change_status(id:, status:, published_at: nil)
-        campaign = Orm::RevisionCampaign.find(id)
-        campaign.update!(status:, published_at: campaign.published_at || published_at)
+        campaign = Orm::RevisionCampaign.transaction do
+          record = Orm::RevisionCampaign.lock.find(id)
+          record.update!(status:, published_at: record.published_at || published_at)
+          record
+        end
         map(campaign)
       end
 
@@ -42,7 +53,10 @@ module Repositories
 
       # Savepoint : une adresse déjà prise (index unique) devient un conflit sur le champ, sans casser la transaction de l'appelant.
       def taken_guard(&)
-        ::Shared::Result.success(map(Orm::RevisionCampaign.transaction(requires_new: true, &)))
+        result = Orm::RevisionCampaign.transaction(requires_new: true, &)
+        return result if result.is_a?(::Shared::Result)
+
+        ::Shared::Result.success(map(result))
       rescue ActiveRecord::RecordNotUnique => error
         raise unless error.message.include?("index_revision_campaigns_on_short_path")
 

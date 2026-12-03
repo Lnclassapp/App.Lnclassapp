@@ -46,6 +46,10 @@ Une visite de campagne correspond à un visiteur, une fenêtre de 30 minutes et 
 
 Les jetons de formulaire gardent la source du bon onglet pour la correction et la demande de fiche. Les liens de groupe restent partageables sans identifiant de visiteur. Si deux onglets du même navigateur ouvrent la même campagne depuis des sources différentes, le clic du lien de groupe utilise le dernier parcours connu pour cette campagne.
 
+## Lot B · Mode standard
+
+La liste utilise l’audience actuelle du catalogue et n’affiche que les leçons ayant au moins une notion publiée avec une fiche. Elle pointe vers la fiche existante, qui garde ses contrôles de lecture et d’entraînement. L’adresse de liste reste sous `student` pour préserver les alias du lot 0.
+
 ## Preuves
 
 - Lot 0 (`feature/mp-fiches-invitees-lot-0`) : CA-02, CA-06 (lien d'action, redirection temporaire `no-store`), CA-07, CA-08, CA-11 couverts par `test/controllers/teams/revision_campaigns_controller_test.rb`, `test/controllers/catalog/revision_campaigns_controller_test.rb`, `test/routing/revision_campaign_routes_test.rb` (test de garde des chemins réservés) et les tests d'entités. L'enregistrement de l'emplacement du clic (CA-06) revient au lot C.
