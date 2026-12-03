@@ -6,7 +6,7 @@
 
 | Lot | Couches et fichiers réservés | Dépend de | Test associé et critère de sortie |
 |---|---|---|---|
-| 0 · Ouvrir une campagne | Catalogue et équipe. Configuration de campagne, migration, accès, routes d’administration, formulaire équipe. | — | CA-02, CA-06 et CA-09. L’équipe peut ouvrir ou fermer un pilote et remplacer le groupe. |
+| 0 · Ouvrir une campagne | Catalogue et équipe. Configuration de campagne, alias courts, destination WhatsApp, migration, accès et formulaire équipe. | — | CA-02, CA-06, CA-09 à CA-11. L’équipe peut publier une adresse courte, ouvrir ou fermer un pilote et remplacer le groupe. |
 | A · Réviser depuis une vidéo | Routes publiques du catalogue, projection de fiche, correcteur partagé, vues invité, locales et Stimulus du mini-programme. | 0 | CA-01 à CA-06. Un invité obtient le corrigé, peut demander une fiche imprimable et peut ouvrir le groupe. |
 | B · Donner accès depuis Lnclass | Navigation élève, écran du mini-programme et périmètre de visibilité. | A | CA-08. Entrée vérifiée à 390 px et sur ordinateur, avec un élève inclus et un élève exclu. |
 | C · Mesurer et relire | Contexte analytics, points d’instrumentation convenus avec A, rapport du tableau AARRR. | A | CA-07 et CA-09. Parcours dédoublonné, retour WhatsApp mesurable, filtrage et droits vérifiés. |

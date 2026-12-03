@@ -9,13 +9,18 @@ La promesse de la publication est « Fais l’exercice et découvre ton corrigé
 | Acteur | Action |
 |---|---|
 | Visiteur, y compris élève déjà inscrit | Ouvrir une campagne active, répondre, consulter sa correction, demander la fiche et choisir son groupe. |
-| Équipe | Choisir les notions, piloter la destination WhatsApp et lire les mesures depuis l'espace Croissance. |
+| Équipe | Choisir les notions, publier l’adresse courte et remplacer le lien d’invitation WhatsApp et lire les mesures depuis l'espace Croissance. |
 | Élève connecté | Retrouver les fiches de son périmètre pilote depuis « Plus » sur mobile et le menu latéral sur ordinateur. |
 | Autres rôles | Utiliser l'entrée publique dans les mêmes conditions qu'un visiteur. |
 
 ## 3. Parcours utilisateur
 
 Une publication renvoie à l'adresse courte de la campagne. Sur téléphone l'élève voit la notion annoncée, répond puis vérifie sa réponse. Après le corrigé, deux suites indépendantes sont possibles : ouvrir l'invitation WhatsApp ou saisir son numéro pour obtenir la fiche imprimable. Un lien discret mène aussi au groupe depuis la fiche. Une nouvelle publication dans le groupe utilise un lien attribué à WhatsApp. Le lien du groupe reste utilisable sans transmettre de numéro.
+
+### Liens configurables par l’équipe
+
+- **Adresse courte de la fiche** — Lors de la préparation d’une campagne, l’équipe peut accepter la prochaine adresse générée (`lnclass.com/r1`, `lnclass.com/r2`, etc.) ou choisir un chemin libre, par exemple `lnclass.com/revision-fractions`. L’adresse publiée reste rattachée à la même campagne.
+- **Destination WhatsApp** — Lorsque le groupe est plein, l’équipe ouvre la campagne, remplace l’invitation par celle du nouveau groupe et enregistre. Dès le clic suivant, les boutons de la fiche et du corrigé ainsi que les liens Lnclass déjà imprimés ou partagés ouvrent le nouveau groupe. La vidéo et son adresse courte restent utilisables. Le remplacement se fait manuellement dans l’espace équipe.
 
 ## 4. Critères d'acceptation
 
@@ -56,8 +61,23 @@ Alors le champ reçoit un message d’erreur et le corrigé reste accessible.
 Quand le visiteur touche l’un des liens
 Alors Lnclass enregistre son emplacement puis le redirige.
 Étant donné que l’équipe remplace la destination du groupe
-Quand le lien d’une ancienne publication est ouvert
-Alors il mène à la destination actuellement configurée.
+Quand un visiteur utilise l’action « Rejoindre le groupe » depuis une fiche ouverte avant le changement ou un document déjà partagé
+Alors le clic redirige vers le nouveau groupe
+Et l’adresse courte de la fiche ouvre toujours la même notion.
+
+# CA-10 · Adresse courte
+Étant donné une campagne en préparation
+Quand l’équipe accepte l’adresse automatique ou saisit un chemin libre et publie
+Alors l’adresse courte ouvre la notion prévue en invité
+Et les paramètres d’attribution de la publication sont conservés.
+Étant donné un chemin déjà attribué ou réservé par Lnclass
+Quand l’équipe essaie de l’enregistrer
+Alors l’interface signale le conflit et conserve l’adresse de la campagne existante.
+
+# CA-11 · Invitation invalide
+Étant donné une campagne avec un groupe actif
+Quand l’équipe soumet une invitation WhatsApp mal formée
+Alors l’interface signale l’erreur et l’invitation précédente reste en service.
 
 # CA-07 · Tableau de bord
 Étant donné plusieurs essais et un double envoi du même essai

@@ -4,6 +4,8 @@
 
 Le chantier passe en revue documentaire sur `feature/mp-fiches-invitees`. La séquence vidéo, correction en invité et invitation WhatsApp forme le pilote. L’inscription dédiée sera réévaluée à partir des usages.
 
+L’équipe choisit une adresse courte lors de la préparation de la campagne. En cas de saturation du groupe, elle remplace l’invitation WhatsApp depuis l’espace équipe et la campagne garde son adresse publique.
+
 ## À trancher
 
 - [ ] 2026-12-03 · mp-fiches-invitees · Format de remise de la fiche — proposé : fiche web imprimable et enregistrable en PDF par le navigateur. Autre option : joindre un fichier PDF publié par l’équipe. La vidéo doit annoncer le format réellement disponible.

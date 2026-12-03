@@ -22,7 +22,15 @@ Ouvrir globalement la leçon étendrait le périmètre au catalogue scolaire. Co
 
 ## 4. Décision
 
-Une campagne désigne une notion, un groupe WhatsApp et une activation publique. Une même leçon peut alimenter plusieurs liens vers des notions différentes. Un groupe actif peut être remplacé à tout moment en conservant le lien de campagne. Le point d’entrée public est de la forme `/r/:slug`. L’entrée depuis « Plus » utilise une activation interne par niveau et série, avec restriction facultative à une classe. La liste et ses routes contrôlent ce périmètre côté serveur. L'entrée invitée vérifie la campagne, sa leçon et la notion publiées à chaque accès. Le formulaire et la correction réutilisent la logique pédagogique existante. Une empreinte détecte les modifications intervenues pendant l'essai. La consultation publique ne crée ni session élève authentifiée ni copie scolaire.
+Une campagne désigne une notion, un groupe WhatsApp et une activation publique. Une même leçon peut alimenter plusieurs liens vers des notions différentes. L’entrée depuis « Plus » utilise une activation interne par niveau et série, avec restriction facultative à une classe. La liste et ses routes contrôlent ce périmètre côté serveur. L'entrée invitée vérifie la campagne, sa leçon et la notion publiées à chaque accès. Le formulaire et la correction réutilisent la logique pédagogique existante. Une empreinte détecte les modifications intervenues pendant l'essai. La consultation publique ne crée ni session élève authentifiée ni copie scolaire.
+
+### Adresse de publication et destination WhatsApp
+
+L’identifiant interne de campagne reste stable. La route canonique `/r/:slug` est accessible via un alias sur `lnclass.com` constitué d’un seul segment. L’équipe peut accepter le prochain alias disponible de la série `r1`, `r2` ou réserver un alias personnalisé pendant la préparation. Normaliser les alias en minuscules, accepter lettres ASCII, chiffres et tirets, refuser les chemins réservés et toute collision avec un alias existant. Garantir l’unicité en base et préserver les paramètres d’attribution lors de la résolution. Un alias publié reste réservé à sa campagne, y compris si celle-ci est fermée.
+
+Chaque campagne possède une destination WhatsApp modifiable par l’équipe. Tous les boutons et documents utilisent un lien d’action Lnclass qui résout la destination à chaque clic, avec redirection temporaire non mise en cache. Valider côté serveur une invitation HTTPS vers `chat.whatsapp.com` et garder la destination active si la nouvelle valeur est invalide. Le changement prend effet après enregistrement, sans recréer la campagne ni l’alias. Les événements gardent l’identifiant de la destination effectivement servie pour préserver l’historique des clics par groupe.
+
+### Mesure du parcours
 
 La mesure s’étend au [journal analytics de Develop](XXXX-journal-evenements-analytics.md) et à son écran AARRR. Étendre la liste fermée des noms et propriétés, ainsi que le contrôle en base. Les faits invités n’alimentent ni l’activation scolaire ni les notes. Garder l’attribution de premier contact existante et conserver sur chaque parcours la source, la campagne et la publication de la visite courante. Utiliser les conventions `src` / campagne d’Analytics, avec une correspondance documentée si les liens sont diffusés avec des paramètres UTM.
 
