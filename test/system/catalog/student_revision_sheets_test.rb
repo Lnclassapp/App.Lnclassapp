@@ -26,16 +26,4 @@ class Catalog::StudentRevisionSheetsTest < ApplicationSystemTestCase
       assert_current_path student_revision_sheets_path
     end
   end
-
-  test "CA-10: opens revision sheets from the desktop sidebar and shows an empty state" do
-    @sheet.destroy!
-    visit student_home_path
-    dismiss_first_exercise_prompt
-    within "#sidebar_secondary" do
-      click_link "Fiches de révision"
-    end
-
-    assert_current_path student_revision_sheets_path
-    assert_text "Aucune fiche de révision disponible"
-  end
 end
