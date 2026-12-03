@@ -730,6 +730,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_090300) do
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'remediated'::character varying, 'self_corrected'::character varying]::text[])", name: "knowledge_gaps_status_values"
   end
 
+  create_table "known_device_accounts", force: :cascade do |t|
+    t.bigint "known_device_id", null: false
+    t.bigint "user_id", null: false
+    t.string "public_id", limit: 14, null: false
+    t.datetime "last_used_at", null: false
+    t.datetime "created_at", null: false
+    t.index ["known_device_id", "user_id"], name: "index_known_device_accounts_on_known_device_id_and_user_id", unique: true
+    t.index ["last_used_at"], name: "index_known_device_accounts_on_last_used_at"
+    t.index ["public_id"], name: "index_known_device_accounts_on_public_id", unique: true
+    t.index ["user_id"], name: "index_known_device_accounts_on_user_id"
+  end
+
+  create_table "known_devices", force: :cascade do |t|
+    t.string "token_digest", limit: 64, null: false
+    t.datetime "created_at", null: false
+    t.index ["token_digest"], name: "index_known_devices_on_token_digest", unique: true
+  end
+
   create_table "level_series", force: :cascade do |t|
     t.bigint "level_id", null: false
     t.bigint "series_id", null: false
@@ -1504,6 +1522,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_090300) do
   add_foreign_key "knowledge_gaps", "exercise_sessions", column: "resolved_by_session_id", on_delete: :restrict
   add_foreign_key "knowledge_gaps", "exercise_sessions", column: "source_session_id", on_delete: :restrict
   add_foreign_key "knowledge_gaps", "users", column: "student_id", on_delete: :restrict
+  add_foreign_key "known_device_accounts", "known_devices", on_delete: :cascade
+  add_foreign_key "known_device_accounts", "users", on_delete: :cascade
   add_foreign_key "level_series", "levels", on_delete: :restrict
   add_foreign_key "level_series", "series", on_delete: :restrict
   add_foreign_key "login_attempts", "users", on_delete: :cascade

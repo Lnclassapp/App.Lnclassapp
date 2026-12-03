@@ -59,6 +59,11 @@ production:
     class: Communication::DeliverPushNotificationsJob
     queue: default
     schedule: every 15 minutes
+  # appareil-reconnu (ADR XXXX §4.6) : comptes retenus inutilisés depuis 90 jours, puis appareils laissés vides.
+  purge_known_devices:
+    class: Identity::PurgeKnownDevicesJob
+    queue: default
+    schedule: every day at 5:30am
   # §4.1 : abonnements sans envoi réussi depuis 60 jours et envois de plus de 90 jours.
   purge_push_data:
     class: Communication::PurgePushDataJob

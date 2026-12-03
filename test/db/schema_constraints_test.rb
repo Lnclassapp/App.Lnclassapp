@@ -93,6 +93,8 @@ class SchemaConstraintsTest < ActiveSupport::TestCase
   ESSENTIAL_CASCADES = %w[essential_reads].freeze
   # ADR-XXXX (envois de notifications) §4.1 : les destinataires figés partent avec leur validation et avec l'élève (anonymisation).
   PUSH_APPROVAL_CASCADES = %w[push_approval_recipients].freeze
+  # ADR appareil-reconnu : purger un appareil supprime ses comptes ; supprimer un utilisateur supprime ses liens appareil.
+  KNOWN_DEVICE_CASCADES = %w[known_device_accounts].freeze
   # ADR-0094 §4.1 : the current school of a session is only a display choice; a deleted school puts it back on the primary.
   # ADR-0146 §4.1 : une session supprimée ou expirée garde l'abonnement, qui perd seulement sa session.
   # signup_attributions.inviter_id: the attribution outlives the inviter's deletion (ADR attribution-des-inscriptions-eleves).
@@ -593,6 +595,7 @@ class SchemaConstraintsTest < ActiveSupport::TestCase
                   (MESSAGE_CASCADES.include?(table) && foreign_key.to_table == "messages") ||
                   (ESSENTIAL_CASCADES.include?(table) && foreign_key.to_table == "essentials") ||
                   (PUSH_APPROVAL_CASCADES.include?(table) && %w[users push_approvals].include?(foreign_key.to_table)) ||
+                  (KNOWN_DEVICE_CASCADES.include?(table) && %w[users known_devices].include?(foreign_key.to_table)) ||
                   (INVITE_CODE_CASCADES.include?(table) && foreign_key.column == "student_id") ||
                   (CRM_CASCADES.include?(table) && foreign_key.to_table == "schools")
         expected = cascade ? :cascade : :restrict

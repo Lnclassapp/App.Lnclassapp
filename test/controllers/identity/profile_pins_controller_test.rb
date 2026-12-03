@@ -170,7 +170,7 @@ class Identity::ProfilePinsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "head meta[name=turbo-visit-control][content=reload]"
-    assert_select "#session-form"
+    assert_select "#session-known-form" # the teacher is remembered on this browser: the known screen, not the number form
   end
 
   # ED-70, ED-71 (chantier espace-direction, Lot F) : la recette du changement de PIN avec un compte de direction.

@@ -31,7 +31,8 @@ module Identity
         sessions: Repositories::Identity::SessionRepository.new,
         push_subscriptions: Repositories::Communication::PushSubscriptionRepository.new, login_attempts: Repositories::Identity::LoginAttemptRepository.new,
         audit_log: Repositories::Identity::AuditLogRepository.new, transaction: Repositories::Shared::Transaction.new,
-        digest_key: secret_digest_key, clock: Time.zone
+        digest_key: secret_digest_key, clock: Time.zone,
+        devices: Repositories::Identity::KnownDeviceRepository.new
       )
     end
   end
