@@ -35,6 +35,23 @@ class GrowthArrivalTest < ActionDispatch::IntegrationTest
     assert_equal GrowthArrival::VISIT_LIMIT, visits.count
   end
 
+  test "past the per-address limit a signup page or an invitation link without cookie writes no arrival fact" do
+    GrowthArrival::VISIT_LIMIT.times do
+      cookies.delete("lnc_origin")
+      get new_student_registration_path
+    end
+    assert_equal GrowthArrival::VISIT_LIMIT, Orm::AnalyticsEvent.where(name: "signup_started").count
+
+    cookies.delete("lnc_origin")
+    get new_student_registration_path
+    assert_response :success
+    cookies.delete("lnc_origin")
+    get teacher_invite_link_path("0a1b2c3d4e5f")
+
+    assert_equal GrowthArrival::VISIT_LIMIT, Orm::AnalyticsEvent.where(name: "signup_started").count
+    assert_equal 0, Orm::AnalyticsEvent.where(name: "invite_opened").count
+  end
+
   test "the alias src is read like utm_source, any other label is unknown, none is direct" do
     get root_path(src: "tiktok")
     travel 31.minutes
