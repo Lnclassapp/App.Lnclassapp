@@ -106,7 +106,7 @@ class Classroom::StudentHomeTest < ApplicationSystemTestCase
 
       assert_selector "header.sticky", visible: :visible
       assert_no_selector "header.student-band", visible: :visible
-      assert_selector "aside nav a", count: 3
+      assert_selector "aside nav:not(#sidebar_secondary) a", count: 3
 
       assert_operator find("#student_home").rect.width, :<=, 720
       assert_operator find("#student_home").rect.x, :>=, find("aside").rect.width
