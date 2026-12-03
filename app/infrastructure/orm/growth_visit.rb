@@ -1,6 +1,6 @@
 # 🔌 INFRA · Orm::GrowthVisit
-# Rôle : table growth_visits, une visite attribuée à une source d'acquisition
-# ADR  : 0063
+# Rôle : table growth_visits, anciennes visites d'arrivée ; plus écrite (ADR attribution-premier-contact), lue pour la reprise d'historique
+# ADR  : attribution-premier-contact, 0049
 module Orm
   class GrowthVisit < ApplicationRecord
     self.table_name = "growth_visits"

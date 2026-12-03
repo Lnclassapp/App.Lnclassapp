@@ -9,13 +9,15 @@ import vm from "node:vm"
 const SOURCE = fs.readFileSync(new URL("../../../app/views/pwa/service-worker.js", import.meta.url), "utf8")
 const ORIGIN = "https://lnclass.test"
 
-let listeners, shown, windows, opened, focused
+let listeners, shown, windows, opened, focused, fetched, fetchFails
 
 beforeEach(() => {
   listeners = {}
   shown = []
   opened = []
   focused = []
+  fetched = []
+  fetchFails = false
   windows = []
   const self = {
     location: { origin: ORIGIN },
@@ -28,7 +30,7 @@ beforeEach(() => {
       openWindow: async (url) => { opened.push(url) },
     },
   }
-  vm.runInContext(SOURCE, vm.createContext({ self, caches: {}, fetch: async () => {}, Response, Headers, URL, Date, console, Promise }))
+  vm.runInContext(SOURCE, vm.createContext({ self, caches: {}, fetch: async (url, init) => { fetched.push({ url, init }); if (fetchFails) throw new TypeError("réseau coupé") }, Response, Headers, URL, Date, console, Promise }))
 })
 
 function dispatch(name, extra = {}) {
@@ -104,4 +106,30 @@ test("notificationclick n'ouvre jamais une autre origine ni une URL absente, mai
 
   assert.deepEqual(opened, [])
   assert.deepEqual(focused, [])
+})
+
+// dashboard-aarrr, Lot D (ADR XXXX journal d'événements §4.3) : le clic rend au serveur la clé d'envoi lue dans l'URL, rien d'autre.
+test("notificationclick sur une URL portant push= signale push_opened, nom et clé d'envoi seulement", async () => {
+  await dispatch("notificationclick", clickOn(ORIGIN + "/eleve/classe?push=result%3Aabc#devoir-x"))
+
+  assert.equal(fetched.length, 1)
+  assert.equal(fetched[0].url, "/analytics/browser-events")
+  assert.equal(fetched[0].init.method, "POST")
+  assert.equal(fetched[0].init.credentials, "same-origin")
+  assert.deepEqual(JSON.parse(fetched[0].init.body), { name: "push_opened", delivery: "result:abc" })
+  assert.deepEqual(opened, [ ORIGIN + "/eleve/classe?push=result%3Aabc#devoir-x" ])
+})
+
+test("notificationclick sans push= ou vers une autre origine ne signale rien", async () => {
+  await dispatch("notificationclick", clickOn(ORIGIN + "/courses"))
+  await dispatch("notificationclick", clickOn("https://evil.test/x?push=a"))
+
+  assert.deepEqual(fetched, [])
+})
+
+test("un signalement en échec n'empêche pas d'ouvrir la page", async () => {
+  fetchFails = true
+  await dispatch("notificationclick", clickOn(ORIGIN + "/courses?push=a"))
+
+  assert.deepEqual(opened, [ ORIGIN + "/courses?push=a" ])
 })

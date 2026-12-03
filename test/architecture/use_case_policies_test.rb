@@ -12,6 +12,7 @@ class UseCasePoliciesTest < ActiveSupport::TestCase
     "UseCases::Identity::EnterByNumber" => "entrée numéro d'abord (/login, /student) : le visiteur n'est pas connecté, l'acteur naît de l'entrée ; débit, plafond des codes faux et verrouillage par numéro (ADR-0028, ADR-0141, ADR-0148)",
     "UseCases::Identity::ResetPinWithCode" => "PIN oublié : la personne n'est pas connectée",
     "UseCases::Identity::AcceptInvitation" => "invitation : le compte n'existe pas encore",
+    "UseCases::Analytics::RecordBrowserEvent" => "installation et clic de notification : visiteur possiblement non connecté ; n'écrit que sur le compte de l'acteur, un envoi vérifié lui appartenir, deux noms fermés (dashboard-aarrr, Lot D)",
     "UseCases::Identity::AuthenticateOnKnownDevice" => "connexion par code sur un appareil reconnu : le visiteur n'est pas connecté ; protégée par le code, le verrou et les limites de tentatives (appareil-reconnu)",
     "UseCases::Identity::RememberDeviceAccount" => "agit sur l'appareil porteur du cookie, pour le compte déjà connecté qui vient de s'authentifier (appareil-reconnu)",
     "UseCases::Identity::ForgetDeviceAccount" => "agit sur l'appareil porteur du cookie : oublier un compte ne touche que la liste de cet appareil (appareil-reconnu)",

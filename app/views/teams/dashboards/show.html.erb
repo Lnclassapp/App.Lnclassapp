@@ -1,27 +1,24 @@
-<%# 🌐 UI · teams/dashboards/show — pilotage de l'équipe (TR-10, TR-11, TR-12) %>
-<%# Rôle : périmètre, filtres GET, chiffres, élèves par niveau, par DRENA (ou, sous filtre, par établissement), inscrits, recherche %>
-<%# ADR  : 0049, 0062 · UDR : 0005, 0006, 0049, 0054, 0068, 0186 (§3.4) · aucune bibliothèque de graphiques ; seul le filtre DRENA part au changement %>
-<% page_title t(".page_title") %>
+<%# 🌐 UI · teams/dashboards/show — tableau de bord AARRR de l'équipe %>
+<%# Rôle : titre, filtres, puis le cadre aarrr_content (tuiles, entonnoir, cohortes paresseuses, établissements) ; états vide, chargement, erreur %>
+<%# ADR  : XXXX (journal d'événements) · UDR : XXXX (tableau de bord AARRR) · aucune bibliothèque de graphiques, aucun attribut style %>
+<% page_title t("analytics.dashboard.show.page_title") %>
 <% content_for :nav_key, "dashboard" %>
-<% period_scope = t("teams.dashboards.period_scopes.#{@period.key}", year: @dashboard.school_year) %>
-<%= ui_page_header title: t(".title"), subtitle: t(".subtitle") %>
-<p id="team_dashboard_scope" class="-mt-2 mb-5 text-sm font-medium text-ink">
-  <%= t(".scope", territory: @dashboard.drena&.name || t(".national"), period: period_scope) %>
-</p>
+<header class="mb-5">
+  <h1 class="font-display text-2xl font-medium text-ink"><%= t("analytics.dashboard.show.title") %></h1>
+  <p class="mt-1 text-sm text-mute">
+    <%= @rolled_up_at ? t("analytics.dashboard.show.stamp", stamp: aarrr_stamp(@rolled_up_at)) : t("analytics.dashboard.show.no_stamp") %>
+  </p>
+</header>
 
-<div class="grid grid-cols-1 gap-5">
-  <%= render "filters", period: @period, drena: @dashboard.drena, drenas: @drenas %>
-  <%= render "key_figures", dashboard: @dashboard, period_scope: %>
-  <%= render "push_tile", usage: @push_usage %>
-  <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
-    <%= render "levels", dashboard: @dashboard %>
-    <%= render "recent_signups", signups: @dashboard.recent_signups %>
-  </div>
-  <%# UDR-0068 §3.6 : sous filtre, « Par DRENA » n'aurait qu'une ligne ; « Par établissement » prend sa place. %>
-  <% if @dashboard.drena && @schools %>
-    <%= render "schools", page: @schools, period: @period, drena: @dashboard.drena, search: @school_search, period_scope: %>
+<%# Les filtres sont dans le cadre : la liste des classes suit l'établissement choisi à chaque réponse. %>
+<turbo-frame id="aarrr_content" aria-live="polite" aria-busy="false" class="block space-y-5">
+  <%= render "filters" %>
+  <% if @failed %>
+    <%= render "frame_error", frame: "aarrr_content", bare: true %>
   <% else %>
-    <%= render "drenas", rows: @dashboard.drenas, period_scope:, period: @period %>
+    <%= render "tiles", tiles: @tiles %>
+    <%= render "funnel", funnel: @funnel %>
+    <%= render "cohorts", rows: nil %>
+    <%= render "schools" %>
   <% end %>
-  <%= render "search", search: @search, period: @period, drena: @dashboard.drena %>
-</div>
+</turbo-frame>

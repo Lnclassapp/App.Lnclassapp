@@ -17,6 +17,17 @@ module Repositories
 
       def sent?(key: "k", motive: "inactive") = @repository.sent?(user_id: @student.id, motive:, object_key: key)
 
+      test "find_delivered rend l'id et le motif de l'envoi parti de cet élève, pas ceux d'un autre ni d'un statut non livré" do
+        record("delivered", key: "a", motive: "result")
+        record("retry", key: "b")
+        other = create_push_delivery(user: create_student, object_key: "c")
+
+        assert_equal({ id: Orm::Communication::PushDelivery.find_by!(user_id: @student.id, object_key: "a").id, motive: "result" },
+                     @repository.find_delivered(user_id: @student.id, object_key: "a"))
+        assert_nil @repository.find_delivered(user_id: @student.id, object_key: "b")
+        assert_nil @repository.find_delivered(user_id: @student.id, object_key: other.object_key)
+      end
+
       test "sent_count compte les envois delivered du jour, pas les autres statuts ni les autres jours" do
         record("delivered", key: "a", at: Time.utc(2026, 11, 18, 8))
         record("delivered", key: "b", at: Time.utc(2026, 11, 18, 23, 59))

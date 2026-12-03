@@ -76,3 +76,15 @@ puts "| Branches de plus d'un jour | #{long_lived} sur #{merges.size} | 0 |"
 puts "| Fusions de rattrapage (Develop dans une branche) | #{catch_up} | en baisse |"
 puts "| Commits qui touchent l'index `docs/chantiers/README.md` (dont seul) | #{index_edits} (#{readme_only}) | — (0) |"
 puts "| Commits qui ne touchent que `docs/`, hors leçons | #{docs_only} sur #{commits.size} (#{fmt(commits.empty? ? nil : 100.0 * docs_only / commits.size, 0)} %) | en baisse |"
+
+# ADR journal d'événements §4.1 : le réexamen du partitionnement (300 M de lignes) se lit ici. Ligne ajoutée seulement avec
+# --base (elle demande la base) : `script/mesure/sobriete --base`.
+if ARGV.include?("--base")
+  size, status = Open3.capture2("bin/rails", "runner", <<~RUBY)
+    c = ActiveRecord::Base.connection
+    puts [ c.select_value("SELECT reltuples::bigint FROM pg_class WHERE relname = 'analytics_events'"),
+           c.select_value("SELECT pg_size_pretty(pg_total_relation_size('analytics_events'))") ].join(" ")
+  RUBY
+  rows, bytes = status.success? ? size.split(" ", 2) : [ nil, nil ]
+  puts "| Journal `analytics_events` (lignes estimées · taille index compris) | #{rows ? "#{rows} · #{bytes.strip}" : '—'} | réexamen à 300 M de lignes |"
+end

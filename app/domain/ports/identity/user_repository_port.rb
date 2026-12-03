@@ -1,6 +1,6 @@
 # 🧠 DOMAINE · Ports::Identity::UserRepositoryPort
 # Rôle : contrat de lecture des comptes et de leur PIN (bcrypt côté repository) ; anonymisation d'un compte
-# ADR  : 0026, 0028, 0036, 0050, 0055, 0082, 0084, 0094, chargement-automatique-des-lecons-hors-production
+# ADR  : 0026, 0028, 0036, 0050, 0055, 0082, 0084, 0094, chargement-automatique-des-lecons-hors-production, attribution-premier-contact
 module Ports
   module Identity
     module UserRepositoryPort
@@ -22,6 +22,12 @@ module Ports
       # → Entities::Identity::User | nil ; temps constant, même pour un numéro inconnu
       def authenticate(contact:, pin:)
         raise NotImplementedError, "#{self.class} doit implémenter #authenticate"
+      end
+
+      # Origine du premier contact (ADR attribution-premier-contact), écrite une seule fois : un compte qui en a déjà une n'est pas
+      # touché, et la ligne n'est pas modifiée pour autant (updated_at). → true
+      def record_origin(user_id:, source:, campaign:, visitor_id:, seen_at:)
+        raise NotImplementedError, "#{self.class} doit implémenter #record_origin"
       end
 
       # → true

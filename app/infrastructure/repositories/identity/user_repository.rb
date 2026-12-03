@@ -1,6 +1,6 @@
 # 🔌 INFRA · Repositories::Identity::UserRepository
 # Rôle : lit et modifie les comptes, vérifie le PIN par bcrypt en temps constant, construit l'acteur, anonymise un compte
-# ADR  : 0026, 0028, 0036, 0050, 0055, 0065, 0077, 0082, 0084, 0092, 0094, 0096, chargement-automatique-des-lecons-hors-production
+# ADR  : 0026, 0028, 0036, 0050, 0055, 0065, 0077, 0082, 0084, 0092, 0094, 0096, chargement-automatique-des-lecons-hors-production, attribution-premier-contact
 module Repositories
   module Identity
     class UserRepository
@@ -51,6 +51,13 @@ module Repositories
       # Une seule colonne, celle du canal, sans toucher updated_at (ce n'est pas une modification du compte).
       def mark_app_opened(user_id:, at:, channel: :pwa)
         Orm::User.where(id: user_id).update_all(APP_OPENED_COLUMNS.fetch(channel) => at)
+        true
+      end
+
+      # Écrite une fois : la condition « origin_source IS NULL » protège une origine déjà posée ; updated_at n'est pas touché.
+      def record_origin(user_id:, source:, campaign:, visitor_id:, seen_at:)
+        Orm::User.where(id: user_id, origin_source: nil)
+                 .update_all(origin_source: source, origin_campaign: campaign, origin_visitor_id: visitor_id, origin_seen_at: seen_at)
         true
       end
 

@@ -38,7 +38,7 @@ module UseCases
         @audit = FakeAudit.new
         @transaction = FakeTransaction.new
         dto = Dtos::Billing::RemittanceInput.new({ relay_point_public_id: "pt-awa", amount_xof: "10000", reference: "WAVE-1" }.merge(attributes))
-        RecordRemittance.new(remittances: @remittances, relay_points: FakeRelayPoints.new, audit_log: @audit, transaction: @transaction,
+        RecordRemittance.new(remittances: @remittances, relay_points: FakeRelayPoints.new, audit_log: @audit, event_log: FakeEventLog.new, transaction: @transaction,
                              policy: Policies::Billing::ManageBillingPolicy.new, clock: Clock.new(NOW)).call(actor:, dto:)
       end
 
@@ -105,7 +105,7 @@ module UseCases
         remittances.define_singleton_method(:record) { |**| Shared::Result.failure(:conflict, errors: { base: [ :write_failed ] }) }
         audit = FakeAudit.new
         dto = Dtos::Billing::RemittanceInput.new(relay_point_public_id: "pt-awa", amount_xof: "10000", reference: "WAVE-1")
-        result = RecordRemittance.new(remittances:, relay_points: FakeRelayPoints.new, audit_log: audit, transaction: FakeTransaction.new,
+        result = RecordRemittance.new(remittances:, relay_points: FakeRelayPoints.new, audit_log: audit, event_log: FakeEventLog.new, transaction: FakeTransaction.new,
                                       policy: Policies::Billing::ManageBillingPolicy.new, clock: Clock.new(NOW)).call(actor: TEAM, dto:)
 
         assert_equal [ :conflict, { base: [ :write_failed ] } ], [ result.code, result.errors ]

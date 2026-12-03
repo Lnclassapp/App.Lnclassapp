@@ -1,0 +1,100 @@
+# Contexte analytics : écran « Tableau de bord » de l'équipe — UDR-XXXX (tableau de bord AARRR)
+# Clés complètes (analytics.dashboard.*) : les vues vivent sous teams/dashboards, dont les clés d'anciens écrans restent jusqu'au Lot I.
+fr:
+  analytics:
+    dashboard:
+      show:
+        title: "Tableau de bord"
+        page_title: "Tableau de bord"
+        stamp: "Chiffres arrêtés au %{stamp}"
+        no_stamp: "Aucun cumul nocturne pour l'instant"
+        content_label: "Tableau de bord AARRR"
+      filters:
+        label: "Filtres du tableau de bord"
+        period: "Période"
+        school: "Établissement"
+        classroom: "Classe"
+        population: "Population"
+        all_schools: "Tous"
+        all_classrooms: "Toutes"
+        apply: "Appliquer"
+        periods:
+          7d: "7 jours"
+          30d: "30 jours"
+          90d: "90 jours"
+          year: "Année"
+      tiles:
+        title: "Les cinq mesures"
+        trend: "contre la période précédente : %{delta}"
+        acquisition:
+          label: "A · Acquisition"
+          sentence: "Nouveaux inscrits sur la période, et d'où ils viennent."
+        activation:
+          label: "A · Activation"
+          sentence_students: "Élèves ayant terminé un 1er exercice dans les 7 jours qui suivent l'inscription."
+          sentence_teachers: "Enseignants activés dans les 14 jours qui suivent leur première assignation."
+          of: "%{activated} sur %{total}"
+        retention:
+          label: "R · Rétention"
+          sentence: "Inscrits de la cohorte la plus récente complète, actifs 7 jours après leur inscription."
+          of: "%{active} sur %{total}, inscrits du %{date}"
+        referral:
+          label: "R · Parrainage"
+          sentence: "Inscriptions par parrainage pour un inscrit (facteur k)."
+        revenue:
+          label: "R · Revenu"
+          sentence: "Cartes activées dans la période, annulations déduites."
+          share: "%{percent} des élèves actifs ont une carte"
+      funnel:
+        title: "Entonnoir des élèves"
+        subtitle: "De la visite à la carte activée, sur la période et les filtres choisis."
+        share: "%{percent} de la ligne précédente"
+        meter: "%{step} : %{count}"
+        see_classes: "Voir les classes"
+        step_title: "%{step}, par classe"
+        visits_anonymous: "Les visites sont anonymes : aucune classe à afficher."
+        no_classes: "Aucune classe sur cette marche."
+        by_class_caption: "Effectif de la marche par classe"
+        class: "Classe"
+        count: "Effectif"
+        share_column: "Part"
+        steps:
+          visits: "Visites"
+          signups: "Inscrits"
+          first_lesson_read: "1re notion lue"
+          first_exercise_completed: "1er exercice terminé"
+          active_week_2: "Actifs de J8 à J14"
+          card_activated: "Carte activée"
+      cohorts:
+        title: "Rétention par cohorte"
+        grains_label: "Pas de la rétention"
+        day: "Chaque jour J1→J30"
+        week: "Chaque semaine S1→S12"
+        nth: "Jn au choix"
+        nth_label: "Jour n (1 à 90)"
+        nth_apply: "Afficher"
+        caption: "Part des inscrits de chaque cohorte encore actifs à chaque pas"
+        cohort: "Cohorte"
+        signups: "Inscrits"
+        step_day: "J%{n}"
+        step_week: "S%{n}"
+        week_of: "Sem. du %{date}"
+        not_yet: "pas encore mesurable"
+        cell_of: "%{active} / %{total}"
+        loading: "Chargement des cohortes"
+      schools:
+        title: "Par établissement"
+        caption: "Établissements, classés par élèves actifs sur 7 jours"
+        school: "Établissement"
+        signups: "Inscrits"
+        activated: "Activés"
+        active_7d: "Actifs 7 j"
+        k: "k"
+        revenue: "Revenu (FCFA)"
+        sorted: "Trié par %{column}"
+        note: "Un élève de plusieurs classes compte dans chacune : la somme peut dépasser le total."
+        more: "Voir plus (%{count})"
+        empty: "Aucun établissement n'a de mesure sur cette période."
+      error:
+        message: "Ce bloc n'a pas pu être chargé."
+        retry: "Réessayer"

@@ -1,6 +1,6 @@
 # 🌐 DELIVERY · Identity::StudentEntriesController
 # Rôle : « Je suis élève », numéro d'abord : inscrit → le code, puis connecté (tout rôle) ; inconnu → « Nouveau sur Lnclass », le code tapé une fois, puis l'inscription élève, numéro et code gardés
-# ADR  : XXXX appareil reconnu (§4.5), 0050, 0085 (§4.7), 0141-entree-eleve-revele-un-numero-inscrit, 0148-connexion-revele-un-numero-inscrit · UDR : 0176-entree-eleve-unique, 0189-connexion-numero-d-abord (§3.4)
+# ADR  : XXXX appareil reconnu (§4.5), 0050, 0085 (§4.7), 0141-entree-eleve-revele-un-numero-inscrit, 0148-connexion-revele-un-numero-inscrit, attribution-premier-contact · UDR : 0176-entree-eleve-unique, 0189-connexion-numero-d-abord (§3.4)
 module Identity
   class StudentEntriesController < ApplicationController
     include StudentEntrySession
@@ -19,6 +19,7 @@ module Identity
     def new
       return redirect_to_home if authenticated?
 
+      record_signup_started(role: "student", flow: "entry")
       entry = params[:fresh].present? ? forget_student_entry : student_entry
       return redirect_to(registration_path(entry.link_token), status: :see_other) if entry&.confirmed
 
@@ -130,7 +131,8 @@ module Identity
       UseCases::Identity::EnterByNumber.new(
         users: Repositories::Identity::UserRepository.new, login_attempts: Repositories::Identity::LoginAttemptRepository.new,
         sessions: Repositories::Identity::SessionRepository.new, audit_log: Repositories::Identity::AuditLogRepository.new,
-        digest_key: secret_digest_key, clock: Time.zone
+        digest_key: secret_digest_key, clock: Time.zone,
+        event_log: Repositories::Analytics::EventLogRepository.new
       )
     end
   end

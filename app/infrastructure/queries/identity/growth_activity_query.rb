@@ -1,6 +1,6 @@
 # 🔌 INFRA · Queries::Identity::GrowthActivityQuery
-# Rôle : lecture seule des événements d'activité élèves pour l'écran Croissance
-# ADR  : 0063
+# Rôle : activité de croissance d'une période (inscriptions, lectures, séances) reconstruite depuis les tables métier ; lecture seule
+# ADR  : 0049, 0063
 module Queries
   module Identity
     class GrowthActivityQuery

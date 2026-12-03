@@ -26,6 +26,12 @@ module Ports
         raise NotImplementedError, "#{self.class} doit implémenter #sent_count"
       end
 
+      # → { id:, motive: } | nil : l'envoi `delivered` de cet élève pour cette clé d'objet (chantier dashboard-aarrr, Lot D : le journal
+      # d'événements écrit `push_sent` et `push_opened` sous la clé de cet envoi, et vérifie qu'il appartient bien à l'élève). Additif.
+      def find_delivered(user_id:, object_key:)
+        raise NotImplementedError, "#{self.class} doit implémenter #find_delivered"
+      end
+
       # → nombre supprimé
       def purge_before(before:)
         raise NotImplementedError, "#{self.class} doit implémenter #purge_before"

@@ -1,6 +1,6 @@
 # 🧠 DOMAINE · UseCases::Identity::Authenticate
 # Rôle : connexion par contact et PIN, verrouillage progressif, aiguillage des coques Android, ouverture d'une session serveur
-# ADR  : 0028 (exempté de policy : l'acteur n'existe pas encore), 0050, 0084 (§4.5), 0086 (§4.5)
+# ADR  : 0028 (exempté de policy : l'acteur n'existe pas encore), 0050, 0084 (§4.5), 0086 (§4.5), journal-evenements-analytics (login_succeeded)
 module UseCases
   module Identity
     class Authenticate
@@ -15,13 +15,15 @@ module UseCases
       # La direction et l'équipe n'ont pas d'app : elles continuent sur le site.
       WRONG_APP_DEFAULT = :web
 
-      def initialize(users:, login_attempts:, sessions:, audit_log:, digest_key:, clock:)
+      # event_log : Ports::Analytics::EventLogPort, facultatif (EnterByNumber, qui compose ce use case, ne le journalise pas ici).
+      def initialize(users:, login_attempts:, sessions:, audit_log:, digest_key:, clock:, event_log: nil)
         @users = users
         @login_attempts = login_attempts
         @sessions = sessions
         @audit_log = audit_log
         @digest_key = digest_key
         @clock = clock
+        @event_log = event_log
       end
 
       # dto : Dtos::Identity::CredentialsInput.
@@ -42,7 +44,9 @@ module UseCases
         record_success(user, dto, now)
         return wrong_app(user) unless dto.admits?(user.role)
 
-        Shared::Result.success(open_session(user, dto, now))
+        authenticated = open_session(user, dto, now)
+        log_login(user, now)
+        Shared::Result.success(authenticated)
       end
 
       private
@@ -65,6 +69,14 @@ module UseCases
 
       def record_success(user, dto, now)
         @login_attempts.record(contact: dto.attempt_key, user_id: user.id, ip: dto.ip, succeeded: true, kind: KIND, at: now)
+      end
+
+      # Se connecter n'est pas apprendre : jamais d'active_day ici. Le journal ne fait jamais échouer la connexion (le repository rend false).
+      def log_login(user, now)
+        return unless @event_log
+
+        @event_log.record(event: Entities::Analytics::Event.new(name: "login_succeeded", user_id: user.id, role: user.role, occurred_at: now,
+                                                              properties: { kind: KIND }))
       end
 
       def open_session(user, dto, now)
