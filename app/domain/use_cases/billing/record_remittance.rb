@@ -4,10 +4,11 @@
 module UseCases
   module Billing
     class RecordRemittance
-      def initialize(remittances:, relay_points:, audit_log:, transaction:, policy:, clock:)
+      def initialize(remittances:, relay_points:, audit_log:, event_log:, transaction:, policy:, clock:)
         @remittances = remittances
         @relay_points = relay_points
         @audit_log = audit_log
+        @event_log = event_log
         @transaction = transaction
         @policy = policy
         @clock = clock
@@ -38,6 +39,10 @@ module UseCases
                           subject_id: remittance.id,
                           metadata: { relay_point_id: remittance.relay_point_id, amount_xof: remittance.amount_xof,
                                       reference: remittance.reference, reason: remittance.reason })
+        @event_log.record(event: Entities::Analytics::Event.new(
+          name: "remittance_recorded", user_id: actor.user_id, role: "team", occurred_at: at,
+          dedup_key: "remit:#{remittance.id}", properties: { amount_xof: remittance.amount_xof }
+        ))
         recorded
       end
     end

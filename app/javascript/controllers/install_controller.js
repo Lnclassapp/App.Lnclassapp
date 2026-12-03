@@ -1,7 +1,7 @@
 // ⚡ FRONT · install_controller — pop-up d'installation : « Installer » sur Android, mode d'emploi sur Safari iPhone
 // Rôle : ouvre la feuille (contrôleur modal) sur l'accueil, téléphone seulement ; fermée sans installer, elle se tait 3 jours sur ce téléphone (localStorage, jamais le serveur) ;
 //        ailleurs, l'annonce du navigateur est retenue sans rien montrer
-// UDR  : 0078 (amendement du 2026-10-07) · ADR : 0082, 0049
+// UDR  : 0078 (amendement du 2026-10-07) · ADR : 0082, 0049, XXXX journal d'événements (§4.3 : pwa_installed)
 import { Controller } from "@hotwired/stimulus"
 
 const STORAGE_KEY = "lnclass.install.later_until"
@@ -27,7 +27,11 @@ export default class extends Controller {
   connect() {
     this.offer = this.offer.bind(this)
     this.installed = this.installed.bind(this)
+    this.appInstalled = this.appInstalled.bind(this)
     if (window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true) return
+
+    // Journal d'événements : l'installation est comptée sur tout écran, même quand la feuille ne s'ouvre pas (ordinateur, « plus tard »).
+    window.addEventListener("appinstalled", this.appInstalled)
     if (window.matchMedia(COMPUTER).matches || this.laterUntil() > Date.now()) return
 
     const agent = navigator.userAgent
@@ -37,12 +41,24 @@ export default class extends Controller {
       if (deferred) this.show(this.androidTarget)
       window.addEventListener("beforeinstallprompt", this.offer)
     }
-    window.addEventListener("appinstalled", this.installed)
   }
 
   disconnect() {
     window.removeEventListener("beforeinstallprompt", this.offer)
-    window.removeEventListener("appinstalled", this.installed)
+    window.removeEventListener("appinstalled", this.appInstalled)
+  }
+
+  // L'événement du navigateur : signalé au journal (le nom seulement, jamais bloquant), puis la feuille se ferme.
+  async appInstalled() {
+    try {
+      await fetch("/analytics/browser-events", {
+        method: "POST", credentials: "same-origin", keepalive: true, headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: "pwa_installed" })
+      })
+    } catch {
+      // Hors ligne : l'installation n'est pas comptée, rien d'autre ne change.
+    }
+    this.installed()
   }
 
   offer(event) {

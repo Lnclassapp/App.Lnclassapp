@@ -1,0 +1,84 @@
+require "test_helper"
+
+module UseCases
+  module Analytics
+    # Lot D : le domaine du point d'entrée navigateur : deux noms, un envoi vérifié, une écriture qui ne casse jamais le geste.
+    class RecordBrowserEventTest < ActiveSupport::TestCase
+      NOW = Time.utc(2026, 12, 2, 9, 0)
+      Clock = Data.define(:now)
+
+      class Deliveries
+        def initialize(rows = {}) = @rows = rows
+        def find_delivered(user_id:, object_key:) = @rows[[ user_id, object_key ]]
+      end
+
+      setup do
+        @log = FakeEventLog.new
+        @student = Entities::Identity::Actor.new(user_id: 7, role: :student, school_id: 3)
+      end
+
+      def call(name, actor: @student, deliveries: Deliveries.new, **extra)
+        RecordBrowserEvent.new(event_log: @log, deliveries:, clock: Clock.new(NOW)).call(actor:, name:, **extra)
+      end
+
+      test "pwa_installed : écrit sur le compte, clé install:<user>, plateforme connue ou other" do
+        assert call("pwa_installed", platform: "ios").success?
+        assert call("pwa_installed", platform: "ios").success?
+        assert call("pwa_installed", actor: Entities::Identity::Actor.new(user_id: 8, role: :teacher), platform: "<script>").success?
+
+        first, second = @log.named("pwa_installed")
+        assert_equal 2, @log.named("pwa_installed").size
+        assert_equal [ 7, "student", 3, "install:7", { "platform" => "ios" } ], [ first.user_id, first.role, first.school_id, first.dedup_key, first.properties ]
+        assert_equal({ "platform" => "other" }, second.properties)
+      end
+
+      test "pwa_installed sans compte : écrit pour le visiteur du cookie, clé install:v:<visiteur>, sans identité" do
+        assert call("pwa_installed", actor: nil, platform: "android", visitor_id: "v-1").success?
+
+        event = @log.named("pwa_installed").sole
+        assert_nil event.user_id
+        assert_equal [ "v-1", "install:v:v-1" ], [ event.visitor_id, event.dedup_key ]
+      end
+
+      test "pwa_installed sans compte ni visiteur lisible : rien n'est écrit" do
+        assert call("pwa_installed", actor: nil, platform: "android").success?
+
+        assert_empty @log.events
+      end
+
+      test "push_opened : un envoi de l'élève écrit une fois, clé pushopen:<id>, motif de l'envoi" do
+        deliveries = Deliveries.new([ 7, "result:abc" ] => { id: 42, motive: "result" })
+
+        2.times { assert call("push_opened", deliveries:, delivery: "result:abc").success? }
+
+        event = @log.named("push_opened").sole
+        assert_equal [ "pushopen:42", { "motive" => "result" }, 7 ], [ event.dedup_key, event.properties, event.user_id ]
+      end
+
+      test "push_opened : sans acteur, envoi inconnu ou absent, rien n'est écrit" do
+        deliveries = Deliveries.new([ 7, "result:abc" ] => { id: 42, motive: "result" })
+
+        assert call("push_opened", actor: nil, deliveries:, delivery: "result:abc").success?
+        assert call("push_opened", deliveries:, delivery: "result:autre").success?
+        assert call("push_opened", deliveries:, delivery: nil).success?
+        assert call("push_opened", deliveries:, delivery: [ "x" ]).success?
+        assert call("push_opened", deliveries:, delivery: "a" * 500).success?
+
+        assert_empty @log.events
+      end
+
+      test "un nom non autorisé est refusé (invalid) et n'écrit rien" do
+        [ "exercise_completed", "active_day", "", nil, :pwa_installed ].each do |name|
+          assert_equal :invalid, call(name).code, name.inspect
+        end
+        assert_empty @log.events
+      end
+
+      test "un échec d'écriture du journal ne fait pas échouer le geste" do
+        @log.fail_next!
+
+        assert call("pwa_installed", platform: "android").success?
+      end
+    end
+  end
+end

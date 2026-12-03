@@ -1,10 +1,11 @@
 # 🧠 DOMAINE · UseCases::Assessment::StartExerciseSession
 # Rôle : l'élève démarre ou reprend un exercice publié ; « Recommencer » abandonne la session ouverte et en ouvre une autre
-# ADR  : 0026, 0028, 0043, 0048, 0054, 0115, 0121 (attach_assignment), 0126 (contexte billing, §4.6 : garde d'accès)
+# ADR  : 0026, 0028, 0043, 0048, 0054, 0115, 0121 (attach_assignment), 0126 (contexte billing, §4.6 : garde d'accès), journal-evenements-analytics (exercise_started)
 module UseCases
   module Assessment
     class StartExerciseSession
-      def initialize(exercises:, sessions:, gaps:, memberships:, assignments:, policy:, transaction:, clock:, access:)
+      # event_log : Ports::Analytics::EventLogPort, facultatif.
+      def initialize(exercises:, sessions:, gaps:, memberships:, assignments:, policy:, transaction:, clock:, access:, event_log: nil)
         @exercises = exercises
         @sessions = sessions
         @gaps = gaps
@@ -14,6 +15,7 @@ module UseCases
         @transaction = transaction
         @clock = clock
         @access = access
+        @event_log = event_log
       end
 
       # → Result(ExerciseSession) | :not_found (exercice absent, ou non publié : le brouillon n'existe pas pour l'élève)
@@ -53,7 +55,21 @@ module UseCases
 
       def begin_session(actor, exercise, current, attach_assignment)
         @sessions.abandon(id: current.id, at: @clock.now) if current
-        @sessions.start(session: new_session(actor, exercise, attach_assignment))
+        started = @sessions.start(session: new_session(actor, exercise, attach_assignment))
+        log_start(actor, started)
+        started
+      end
+
+      # exercise_started (clé start:<séance>) : une séance ouverte, jamais une reprise. Le journal ne fait jamais échouer le démarrage.
+      def log_start(actor, session)
+        return unless @event_log
+
+        classroom_id = @memberships.primary_for(student_id: actor.user_id)&.classroom_id
+        @event_log.record(event: Entities::Analytics::Event.new(
+          name: "exercise_started", user_id: actor.user_id, role: "student", school_id: actor.school_id, classroom_id:, occurred_at: @clock.now,
+          dedup_key: "start:#{session.public_id}",
+          properties: { exercise_id: session.exercise_id, assigned: !session.classroom_assignment_id.nil?, kind: session.kind }
+        ))
       end
 
       # Le nombre de questions est figé au démarrage (ADR-0054) ; une lacune en attente fait une remédiation (ADR-0043).

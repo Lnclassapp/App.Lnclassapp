@@ -1,6 +1,6 @@
 // ⚡ FRONT · pwa/service-worker — réseau d'abord ; garde les pages que le serveur marque « Lnclass-Offline: keep », par clé d'appareil
 // Rôle : page « Pas de connexion », assets digérés, pages de compte déjà ouvertes (60 par clé, 30 jours) servies si le réseau échoue ; oubli de la clé (forget) ; notifications Web Push (push, notificationclick)
-// ADR  : hors-connexion pages ouvertes et copies synchronisées (§4.2, §4.3, menace P1, P2, P3, P6), 0082 (§4.2 amendé), 0049, 0076, 0146 (§4.4)
+// ADR  : hors-connexion pages ouvertes et copies synchronisées (§4.2, §4.3, menace P1, P2, P3, P6), 0082 (§4.2 amendé), 0049, 0076, 0146 (§4.4), XXXX journal d'événements (§4.3 : push_opened)
 // <N> augmente à chaque modification de public/offline.html ou de public/offline.css (ADR-0082 §4.2).
 const CACHE = "lnclass-offline-v3"
 const ASSETS = "lnclass-assets-v1"
@@ -218,8 +218,25 @@ function pushPayload(event) {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close()
   const target = sameOriginUrl(event.notification.data?.url)
-  if (target) event.waitUntil(focusOrOpen(target))
+  if (!target) return
+
+  const sendKey = new URL(target).searchParams.get("push")
+  if (sendKey) event.waitUntil(reportOpened(sendKey))
+  event.waitUntil(focusOrOpen(target))
 })
+
+// Journal d'événements (chantier dashboard-aarrr, ADR XXXX §4.3) : le clic rend au serveur son nom et la clé d'envoi, rien d'autre ; le serveur
+// vérifie qu'elle est celle de l'élève connecté. Un échec n'empêche jamais d'ouvrir la page.
+async function reportOpened(sendKey) {
+  try {
+    await fetch("/analytics/browser-events", {
+      method: "POST", credentials: "same-origin", keepalive: true, headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: "push_opened", delivery: sendKey })
+    })
+  } catch {
+    // Hors ligne ou serveur indisponible : l'ouverture n'est pas comptée, la page s'ouvre.
+  }
+}
 
 async function focusOrOpen(target) {
   const open = (await self.clients.matchAll({ type: "window", includeUncontrolled: true })).find((client) => client.url === target)

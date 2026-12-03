@@ -33,6 +33,14 @@ class Classroom::StudentClassroomChoicesControllerTest < ActionDispatch::Integra
   def choose(classroom = @other, **) = post(student_classroom_choices_path, params: { student_classroom_choice: choice_params(classroom, **) })
   def open_memberships(student = @student) = Orm::ClassroomStudent.where(student:, left_at: nil).pluck(:classroom_id, :joined_via)
 
+  test "choosing a new classroom writes classroom_joined for the student" do
+    sign_in_as @student
+
+    choose
+
+    assert_equal [ @student.id ], Orm::AnalyticsEvent.where(name: "classroom_joined").pluck(:user_id)
+  end
+
   test "UDR-0081 §3.5: « Choose your classroom », the DRENA and the school of the last classroom chosen, the levels listed" do
     sign_in_as @student
 

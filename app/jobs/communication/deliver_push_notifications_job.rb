@@ -12,7 +12,7 @@ module Communication
         candidates: Queries::Communication::PushCandidates.new, subscriptions: Repositories::Communication::PushSubscriptionRepository.new,
         preferences: Repositories::Communication::PushPreferenceRepository.new, deliveries: Repositories::Communication::PushDeliveryRepository.new,
         gateway: Gateways::Communication::WebPushGateway.new, clock: Time.zone, delivery_enabled: delivery_enabled?,
-        settings: Repositories::Communication::PushMotiveSettingRepository.new
+        settings: Repositories::Communication::PushMotiveSettingRepository.new, event_log: Repositories::Analytics::EventLogRepository.new
       ).call
       Rails.logger.info("[#{self.class.name}] push notifications by status: #{result.value.inspect}")
       Rails.logger.warn("[#{self.class.name}] #{result.value['not_configured']} student(s) not notified: VAPID keys are missing") if result.value["not_configured"].to_i.positive?

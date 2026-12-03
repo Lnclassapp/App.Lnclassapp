@@ -103,7 +103,8 @@ module Catalog
     def record_read(essential)
       UseCases::Assessment::RecordEssentialRead.new(
         reads: Repositories::Assessment::EssentialReadRepository.new, policy: Policies::Catalog::ReadPublishedPolicy.new,
-        reporter: Rails.error, recoverable: Repositories::Assessment::EssentialReadRepository::OUTAGES, clock: Time.zone
+        reporter: Rails.error, recoverable: Repositories::Assessment::EssentialReadRepository::OUTAGES, clock: Time.zone,
+        event_log: Repositories::Analytics::EventLogRepository.new
       ).call(actor: current_actor, essential:)
     end
 

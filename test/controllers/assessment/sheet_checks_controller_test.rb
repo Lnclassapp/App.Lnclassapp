@@ -634,4 +634,12 @@ class Assessment::SheetChecksControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ "Voir ma correction" ], html.css("a.ps-btn--redo").map { it.text.strip }
     assert_equal [ "Refaire l'exercice" ], html.css("button.ps-btn--redo").map { it.text.strip }
   end
+
+  test "journal des événements : vérifier une réponse écrit un exercise_completed pour l'élève" do
+    sign_in_as @student
+
+    check(right: 5)
+
+    assert_equal 1, Orm::AnalyticsEvent.where(name: "exercise_completed", user_id: @student.id).count
+  end
 end

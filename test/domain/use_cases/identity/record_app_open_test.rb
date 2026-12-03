@@ -39,11 +39,33 @@ module UseCases
       setup do
         @users = FakeUsers.new
         @reporter = FakeReporter.new
+        @log = FakeEventLog.new
       end
 
       def record(actor: Entities::Identity::Actor.new(user_id: 7, role: :student), users: @users, **channel)
         RecordAppOpen.new(users:, policy: Policies::Identity::RecordAppOpenPolicy.new, clock: Clock.new(NOW),
-                          reporter: @reporter, recoverable: Unavailable).call(actor:, **channel)
+                          reporter: @reporter, recoverable: Unavailable, event_log: @log).call(actor:, **channel)
+      end
+
+      # Lot D (dashboard-aarrr, ADR XXXX §4.3) : app_opened, une fois par compte, canal et jour.
+      test "an opening writes one app_opened per account, channel and day, with the channel name of the journal" do
+        record(actor: Entities::Identity::Actor.new(user_id: 7, role: :student, school_id: 3))
+        record(actor: Entities::Identity::Actor.new(user_id: 7, role: :student, school_id: 3))
+        record(actor: Entities::Identity::Actor.new(user_id: 7, role: :student, school_id: 3), channel: :android)
+
+        pwa, android = @log.named("app_opened")
+        assert_equal 2, @log.named("app_opened").size
+        assert_equal [ 7, "student", 3, "open:7:app:2026-10-07", { "channel" => "app" } ], [ pwa.user_id, pwa.role, pwa.school_id, pwa.dedup_key, pwa.properties ]
+        assert_equal [ "open:7:android:2026-10-07", { "channel" => "android" } ], [ android.dedup_key, android.properties ]
+      end
+
+      test "a refusal or a storage failure writes no app_opened, and a failing journal changes nothing" do
+        record(actor: Entities::Identity::Actor.new(user_id: 8, role: :team, team_role: "admin"))
+        record(users: FakeUsers.new(failure: Unavailable.new("base indisponible")))
+        assert_empty @log.events
+
+        @log.fail_next!
+        assert record.value
       end
 
       test "a direction, a team member or no actor is refused: nothing is dated, and a refusal is not reported" do

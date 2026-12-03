@@ -1,0 +1,91 @@
+# 🧠 DOMAINE · Entities::Analytics::Event
+# Rôle : fait d'usage du journal analytics_events ; valide nom, rôle, clé et propriétés (valeurs scalaires, 1 Ko, interdits)
+# ADR  : XXXX (journal d'événements)
+module Entities
+  module Analytics
+    class Event
+      ROLES = %w[student teacher school_admin team].freeze
+      MAX_PROPERTIES_BYTES = 1024
+      MAX_DEDUP_KEY = 80
+
+      # Nom → propriétés autorisées (ADR §4.3). Fermé : un nouveau fait demande une décision et une migration du CHECK.
+      ALLOWED_PROPERTIES = {
+        "visit_landed" => %w[source campaign page],
+        "signup_started" => %w[source flow],
+        "signup_completed" => %w[source campaign flow],
+        "classroom_joined" => %w[source],
+        "login_succeeded" => %w[kind],
+        "lesson_read" => %w[course_id level],
+        "exercise_started" => %w[exercise_id assigned kind],
+        "exercise_completed" => %w[exercise_id medal score duration_s assigned],
+        "class_created" => %w[level],
+        "assignment_created" => %w[exercises],
+        "active_day" => [],
+        "app_opened" => %w[channel],
+        "pwa_installed" => %w[platform],
+        "push_sent" => %w[motive],
+        "push_opened" => %w[motive],
+        "share_clicked" => %w[channel],
+        "invite_opened" => %w[kind],
+        "referral_signup" => %w[source inviter_role],
+        "card_activated" => %w[price_xof],
+        "card_cancelled" => %w[price_xof],
+        "remittance_recorded" => %w[amount_xof]
+      }.each_value(&:freeze).freeze
+
+      NAMES = ALLOWED_PROPERTIES.keys.freeze
+      # Jamais dans le journal : identité, contact, code, réseau, texte d'élève.
+      FORBIDDEN_PROPERTIES = %w[phone number name first_name last_name email code card_code invitation_code pin ip ip_address
+                                user_agent answer text].freeze
+
+      attr_reader :name, :user_id, :visitor_id, :role, :school_id, :classroom_id, :occurred_at, :occurred_on, :properties,
+                  :dedup_key, :backfilled
+
+      def self.active_day(user_id:, role:, school_id:, at:, classroom_id: nil)
+        new(name: "active_day", user_id:, role:, school_id:, classroom_id:, occurred_at: at,
+            dedup_key: "active:#{user_id}:#{at.utc.to_date.iso8601}")
+      end
+
+      def initialize(name:, occurred_at:, user_id: nil, visitor_id: nil, role: nil, school_id: nil, classroom_id: nil,
+                     properties: {}, dedup_key: nil, backfilled: false)
+        raise ArgumentError, "événement analytics inconnu : #{name.inspect}" unless NAMES.include?(name)
+        raise ArgumentError, "occurred_at doit être une date et heure : #{occurred_at.inspect}" unless occurred_at.respond_to?(:utc)
+        raise ArgumentError, "rôle analytics inconnu : #{role.inspect}" unless role.nil? || ROLES.include?(role)
+        raise ArgumentError, "dedup_key de plus de #{MAX_DEDUP_KEY} caractères" if dedup_key && dedup_key.length > MAX_DEDUP_KEY
+
+        @name = name
+        @user_id = user_id
+        @visitor_id = visitor_id
+        @role = role
+        @school_id = school_id
+        @classroom_id = classroom_id
+        @occurred_at = occurred_at
+        @occurred_on = occurred_at.utc.to_date # Abidjan = UTC+0, sans heure d'été
+        @properties = validated(properties)
+        @dedup_key = dedup_key
+        @backfilled = backfilled ? true : false
+        freeze
+      end
+
+      private
+
+      def validated(properties)
+        hash = properties.to_h.transform_keys(&:to_s)
+        forbidden = hash.keys & FORBIDDEN_PROPERTIES
+        raise ArgumentError, "propriété interdite dans #{name} : #{forbidden.join(', ')}" if forbidden.any?
+
+        unknown = hash.keys - ALLOWED_PROPERTIES.fetch(name)
+        raise ArgumentError, "propriété non autorisée pour #{name} : #{unknown.join(', ')}" if unknown.any?
+
+        hash.each do |key, value|
+          raise ArgumentError, "valeur non scalaire pour #{key} dans #{name}" unless scalar?(value)
+        end
+        raise ArgumentError, "propriétés de #{name} au-delà de #{MAX_PROPERTIES_BYTES} octets" if hash.to_json.bytesize > MAX_PROPERTIES_BYTES
+
+        hash.freeze
+      end
+
+      def scalar?(value) = value.nil? || value == true || value == false || value.is_a?(String) || value.is_a?(Numeric)
+    end
+  end
+end

@@ -410,4 +410,12 @@ class Assessment::ExerciseCopiesControllerTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
     assert_equal 0, Orm::QuestionAttempt.count
   end
+
+  test "journal des événements : rendre la copie écrit un exercise_completed pour l'élève" do
+    sign_in_as @student
+
+    copy pick(@first, right(@first)).merge(pick(@second, right(@second)))
+
+    assert_equal 1, Orm::AnalyticsEvent.where(name: "exercise_completed", user_id: @student.id).count
+  end
 end
