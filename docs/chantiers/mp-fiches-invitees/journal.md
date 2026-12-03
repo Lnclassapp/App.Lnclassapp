@@ -25,7 +25,7 @@ Le tableau de bord AARRR de `Develop` fournit un journal serveur et une attribut
 
 ## Lot B · Mode standard
 
-La liste utilise l’audience actuelle du catalogue et n’affiche que les leçons ayant au moins une notion publiée avec une fiche. Elle pointe vers la fiche existante, qui garde ses contrôles de lecture et d’entraînement. L’adresse de liste reste sous `courses` pour préserver les alias du lot 0.
+La liste utilise l’audience actuelle du catalogue et n’affiche que les leçons ayant au moins une notion publiée avec une fiche. Elle pointe vers la fiche existante, qui garde ses contrôles de lecture et d’entraînement. L’adresse de liste reste sous `student` pour préserver les alias du lot 0.
 
 ## Preuves
 

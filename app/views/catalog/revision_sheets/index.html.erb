@@ -15,7 +15,7 @@
       <% @sheets.rows.each do |sheet| %>
         <li>
           <%= link_to course_fiche_path(sheet.slug, from: "revision_sheets", page: return_page),
-                      class: "flex h-full min-h-tap items-center gap-3 rounded-ln border border-line bg-white p-4 text-ink hover:border-brand focus-visible:outline-2 focus-visible:outline-brand" do %>
+                      data: { turbo_prefetch: false }, class: "flex h-full min-h-tap items-center gap-3 rounded-ln border border-line bg-white p-4 text-ink hover:border-brand focus-visible:outline-2 focus-visible:outline-brand" do %>
             <span class="grid size-10 shrink-0 place-items-center rounded-ln bg-tint-indigo text-brand-strong" aria-hidden="true">
               <%= ui_icon "book-open" %>
             </span>

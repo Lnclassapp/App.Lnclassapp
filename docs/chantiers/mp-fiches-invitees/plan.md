@@ -13,7 +13,7 @@
 
 ## Vérification de collision
 
-Le lot 0 possède les routes et locales d’administration. A possède les routes publiques et les vues de consultation. B possède le menu de l’élève et la liste standard sous `/courses/revision/fiches`. Cette route conserve `courses` comme premier segment. C possède les fichiers analytics et le rapport. Définir les appels d’instrumentation avant A. Si un fichier doit être modifié à la fois par A et C, l’intégration dans ce fichier appartient à C après A. Les migrations et leurs écritures de schéma sont séquencées. Le lot 0 ajoute la dernière route des alias et le test de garde des chemins réservés (ADR, adresse de publication).
+Le lot 0 possède les routes et locales d’administration. A possède les routes publiques et les vues de consultation. B possède le menu de l’élève et la liste standard sous `/student/fiches`. Cette route conserve `student` comme premier segment. C possède les fichiers analytics et le rapport. Définir les appels d’instrumentation avant A. Si un fichier doit être modifié à la fois par A et C, l’intégration dans ce fichier appartient à C après A. Les migrations et leurs écritures de schéma sont séquencées. Le lot 0 ajoute la dernière route des alias et le test de garde des chemins réservés (ADR, adresse de publication).
 
 ## Contribution de l’équipe
 
