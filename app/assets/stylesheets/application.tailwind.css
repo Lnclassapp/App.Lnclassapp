@@ -291,6 +291,11 @@
   }
 }
 
+/* Menu latéral : la place de la barre de défilement est réservée, la largeur du contenu ne change pas quand il défile. */
+@utility scrollbar-stable {
+  scrollbar-gutter: stable;
+}
+
 /* Cadrage de la photo du héros de la landing */
 @utility object-hero {
   object-position: 30% 50%;
