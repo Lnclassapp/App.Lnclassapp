@@ -1,0 +1,25 @@
+<%# 🌐 UI · teams/revision_campaigns/_short_path_field — l'adresse courte, précédée du préfixe du site %>
+<%# Rôle : vide, la campagne prend l'adresse automatique proposée (placeholder) ; erreur reliée au champ par aria-describedby %>
+<%# ADR  : 0152 · UDR : 0191, 0005 %>
+<%# locals: (form:, placeholder: nil) -%>
+<% error = form.object.errors[:short_path].first %>
+<% field_id = form.field_id(:short_path) %>
+<div class="space-y-1.5">
+  <%= form.label :short_path, t("teams.revision_campaigns.short_path_field.label"), class: "block text-sm font-medium text-ink" %>
+  <div class="<%= class_names("flex min-h-tap items-stretch overflow-hidden rounded-ln border bg-white focus-within:ring-4 focus-within:ring-brand/20",
+                              error ? "border-error" : "border-line focus-within:border-brand") %>">
+    <span class="flex items-center border-r border-line bg-mist px-3 text-sm text-mute" aria-hidden="true"><%= request.host %>/</span>
+    <%= form.text_field :short_path, id: field_id, placeholder:, maxlength: Entities::Catalog::RevisionShortPath::MAX,
+                        autocapitalize: "none", autocomplete: "off", spellcheck: false,
+                        "aria-invalid": ("true" if error), "aria-describedby": [ "#{field_id}_hint", ("#{field_id}_error" if error) ].compact.join(" "),
+                        class: "min-w-0 flex-1 border-0 bg-transparent px-3 text-base text-ink outline-none placeholder:text-mute" %>
+  </div>
+  <p id="<%= field_id %>_hint" class="text-sm text-mute">
+    <%= placeholder ? t("teams.revision_campaigns.short_path_field.hint_auto", path: placeholder) : t("teams.revision_campaigns.short_path_field.hint") %>
+  </p>
+  <% if error %>
+    <p id="<%= field_id %>_error" class="flex items-center gap-1.5 text-sm font-medium text-error">
+      <%= ui_icon "exclamation-circle", variant: :mini, size: :sm %><%= error %>
+    </p>
+  <% end %>
+</div>

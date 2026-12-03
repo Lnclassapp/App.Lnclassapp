@@ -354,3 +354,140 @@ test("une clé reçue de nouveau après un forget est de nouveau gardée (reconn
 
   assert.deepEqual(pagesOf(KEY), [ ORIGIN + "/courses/svt" ])
 })
+
+// Chantier demarrage-app : l'icône ouvre « /?source=app ». Le programme retient l'accueil où « / » a renvoyé, y va ensuite
+// directement (redirection locale, sans réseau), et sert tout de suite l'accueil gardé, marqué « lnclass-launch-served ».
+const launchRequest = (path) => request(path, { mode: "navigate" })
+let calls
+
+// Le réseau suit le renvoi de « / » vers `home` (une réponse marquée redirigée, d'URL finale `home`) ; il compte ses appels.
+function serveLaunch(home, body, { keep = "keep" } = {}) {
+  calls = []
+  network = async (req) => {
+    calls.push(new URL(req.url).pathname + new URL(req.url).search)
+    const headers = { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "max-age=0, private, must-revalidate" }
+    if (keep) headers["Lnclass-Offline"] = keep
+    const response = new Response(body, { status: 200, headers })
+    if (new URL(req.url).pathname === "/") {
+      Object.defineProperty(response, "redirected", { value: true })
+      Object.defineProperty(response, "url", { value: ORIGIN + home })
+    }
+    return response
+  }
+}
+
+const homeOf = async (key) => (await (await caches.open("lnclass-state-v1")).match(`${ORIGIN}/__lnclass/home/${key}`))?.text()
+
+test("premier lancement : « / » part au serveur, et l'accueil où il renvoie est retenu sous la clé", async () => {
+  await sendKey(KEY)
+  serveLaunch("/student", page(KEY, "Accueil"))
+
+  const { response } = await visit("/?source=app", { mode: "navigate" })
+
+  assert.match(await response.text(), /Accueil/)
+  assert.deepEqual(calls, [ "/?source=app" ])
+  assert.equal(await homeOf(KEY), "/student")
+})
+
+test("lancement suivant : redirection locale vers l'accueil retenu, sans aucun appel au réseau", async () => {
+  await sendKey(KEY)
+  serveLaunch("/student", page(KEY, "Accueil"))
+  await visit("/?source=app", { mode: "navigate" })
+  calls = []
+
+  const { response } = await visit("/?source=app", { mode: "navigate" })
+
+  assert.equal(response.status, 302)
+  assert.equal(response.headers.get("Location"), ORIGIN + "/student?source=app")
+  assert.deepEqual(calls, [])
+})
+
+test("l'accueil gardé est servi tout de suite au lancement, marqué « lnclass-launch-served », sans réseau", async () => {
+  await sendKey(KEY)
+  serveLaunch("/student", page(KEY, "Accueil gardé"))
+  await visit("/student", { mode: "navigate" })
+  calls = []
+
+  const { response } = await visit("/student?source=app", { mode: "navigate" })
+  const html = await response.text()
+
+  assert.deepEqual(calls, [])
+  assert.match(html, /<meta name="lnclass-launch-served" content="\d{4}-[^"]+">/)
+  assert.doesNotMatch(html, /lnclass-offline-served/)
+  assert.match(html, /Accueil gardé/)
+})
+
+test("la page rechargée avec « source=app » est gardée sous l'adresse sans le paramètre", async () => {
+  await sendKey(KEY)
+  serveLaunch("/student", page(KEY, "Accueil frais"))
+
+  await visit("/student?source=app", { mode: "cors", accept: "text/html, application/xhtml+xml" })
+
+  assert.deepEqual(pagesOf(KEY), [ ORIGIN + "/student" ])
+})
+
+test("accueil retenu sans page gardée (enseignant) : un seul appel, à l'accueil, jamais à « / »", async () => {
+  await sendKey(KEY)
+  serveLaunch("/teacher", page(KEY, "Accueil enseignant"), { keep: null })
+  await visit("/?source=app", { mode: "navigate" })
+  calls = []
+
+  await visit("/?source=app", { mode: "navigate" })
+  const { response } = await visit("/teacher?source=app", { mode: "navigate" })
+
+  assert.deepEqual(calls, [ "/teacher?source=app" ])
+  assert.match(await response.text(), /Accueil enseignant/)
+})
+
+test("sans clé (visiteur), rien n'est retenu ni servi du cache : « / » part au serveur à chaque lancement", async () => {
+  serveLaunch("/student", page(KEY, "Accueil"))
+  await visit("/?source=app", { mode: "navigate" })
+  await visit("/?source=app", { mode: "navigate" })
+
+  assert.deepEqual(calls, [ "/?source=app", "/?source=app" ])
+  assert.equal(await homeOf(KEY), undefined)
+})
+
+test("la clé oubliée (déconnexion) efface l'accueil retenu : le lancement suivant repart au serveur", async () => {
+  await sendKey(KEY)
+  serveLaunch("/student", page(KEY, "Accueil"))
+  await visit("/?source=app", { mode: "navigate" })
+  const { settled } = dispatch("message", { data: { type: "lnclass:forget", key: KEY } })
+  await settled()
+  calls = []
+
+  await visit("/?source=app", { mode: "navigate" })
+
+  assert.equal(await homeOf(KEY), undefined)
+  assert.deepEqual(calls, [ "/?source=app" ])
+})
+
+test("un accueil retenu que le serveur renvoie ailleurs est remplacé par la nouvelle adresse", async () => {
+  await sendKey(KEY)
+  serveLaunch("/pending", page(KEY, "En attente"), { keep: null })
+  await visit("/?source=app", { mode: "navigate" })
+  network = async (req) => {
+    const response = new Response(page(KEY, "Accueil enseignant"), { status: 200, headers: { "Content-Type": "text/html" } })
+    Object.defineProperty(response, "redirected", { value: true })
+    Object.defineProperty(response, "url", { value: ORIGIN + "/teacher" })
+    return response
+  }
+
+  await visit("/pending?source=app", { mode: "navigate" })
+
+  assert.equal(await homeOf(KEY), "/teacher")
+})
+
+test("hors ligne, accueil gardé : servi au lancement comme d'habitude, sans écran « Pas de connexion »", async () => {
+  await sendKey(KEY)
+  serveLaunch("/student", page(KEY, "Accueil gardé"))
+  await visit("/?source=app", { mode: "navigate" })
+  await visit("/student", { mode: "navigate" })
+  offlineNetwork()
+
+  const redirect = await visit("/?source=app", { mode: "navigate" })
+  const { response } = await visit("/student?source=app", { mode: "navigate" })
+
+  assert.equal(redirect.response.status, 302)
+  assert.match(await response.text(), /Accueil gardé/)
+})

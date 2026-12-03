@@ -1,0 +1,23 @@
+<%# 🌐 UI · teams/revision_campaigns/new — préparer une campagne de fiche invitée %>
+<%# Rôle : notion publiée, adresse courte (automatique ou libre) et invitation WhatsApp ; la campagne naît en préparation %>
+<%# ADR  : 0152 · UDR : 0191 (configuration de la campagne côté équipe) %>
+<% page_title t(".page_title") %>
+<%= ui_page_header title: t(".title"), subtitle: t(".subtitle"), back: { label: t(".back"), href: teams_revision_campaigns_path } %>
+
+<%= ui_card class: "max-w-2xl" do %>
+  <%= form_with model: @form, scope: :revision_campaign, url: teams_revision_campaigns_path, method: :post,
+                id: "revision-campaign-form", class: "space-y-5" do |form| %>
+    <% if @form.errors[:base].any? %>
+      <p role="alert" class="text-sm font-medium text-error"><%= @form.errors[:base].first %></p>
+    <% end %>
+    <%= ui_field form, :notion, as: :select, required: true, prompt: t(".notion_prompt"),
+                 choices: grouped_options_for_select(@notion_groups.map { [ it.label, it.options ] }, @form.notion),
+                 hint: (t(".notion_none") if @notion_groups.empty?) %>
+    <%= render "short_path_field", form:, placeholder: @next_short_path %>
+    <%= ui_field form, :whatsapp_url, as: :url, required: true, placeholder: t(".whatsapp_placeholder"),
+                 hint: t(".whatsapp_hint"), autocomplete: "off" %>
+    <div class="flex justify-end">
+      <%= ui_button t(".submit"), type: :submit, icon: "check" %>
+    </div>
+  <% end %>
+<% end %>

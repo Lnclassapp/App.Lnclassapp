@@ -1,0 +1,60 @@
+<%# 🌐 UI · teams/revision_campaigns/edit — une campagne de fiche invitée %>
+<%# Rôle : trois blocs séparés : adresse courte (modifiable avant publication, puis copiée), invitation WhatsApp (remplacer le lien), publication %>
+<%# ADR  : 0152 · UDR : 0191 (configuration de la campagne côté équipe) · PRD : CA-06, CA-07, CA-08 %>
+<% whatsapp_form = @whatsapp_form || Dtos::Catalog::RevisionCampaignInput.new %>
+<% title = @campaign.notion_name || t(".notion_deleted") %>
+<% page_title title %>
+<%= ui_page_header title:, subtitle: [ @campaign.level_name, @campaign.course_name ].compact.join(" · ").presence,
+                   back: { label: t(".back"), href: teams_revision_campaigns_path } do %>
+  <%= ui_badge t("teams.revision_campaigns.statuses.#{@campaign.status}"), tone: RevisionCampaignsHelper::STATUS_TONES.fetch(@campaign.status), dot: true %>
+<% end %>
+
+<div class="max-w-2xl space-y-5">
+  <%= ui_card title: t(".short_address"), id: "revision_campaign_short_address" do %>
+    <% if @campaign.path_editable? %>
+      <%= form_with model: @form, scope: :revision_campaign, url: teams_revision_campaign_path(@campaign.public_id), method: :patch,
+                    class: "space-y-4" do |form| %>
+        <%= render "short_path_field", form: %>
+        <div class="flex justify-end">
+          <%= ui_button t(".save_path"), type: :submit, variant: :secondary %>
+        </div>
+      <% end %>
+    <% else %>
+      <p class="break-all font-medium text-ink"><%= revision_short_address(@campaign.short_path) %></p>
+      <p class="mt-1 text-sm text-mute"><%= t(".path_frozen") %></p>
+      <% if (frozen_error = @form&.errors&.[](:short_path)&.first) %>
+        <p id="revision_campaign_short_path_error" role="alert" class="mt-2 flex items-center gap-1.5 text-sm font-medium text-error">
+          <%= ui_icon "exclamation-circle", variant: :mini, size: :sm %><%= frozen_error %>
+        </p>
+      <% end %>
+      <div class="mt-4">
+        <%= ui_copy_button revision_short_url(@campaign.short_path), label: t(".copy_link"), copied: t(".copied") %>
+      </div>
+    <% end %>
+  <% end %>
+
+  <%= ui_card title: t(".whatsapp"), id: "revision_campaign_whatsapp" do %>
+    <p class="text-sm text-mute"><%= t(".active_group") %></p>
+    <p class="mt-1 break-all font-medium text-ink"><%= @campaign.destination_url %></p>
+    <%= form_with model: whatsapp_form, scope: :revision_campaign, url: teams_revision_campaign_whatsapp_destination_path(@campaign.public_id),
+                  method: :patch, class: "mt-4 space-y-4" do |form| %>
+      <%= ui_field form, :whatsapp_url, as: :url, required: true, label: t(".new_invite"), placeholder: t(".whatsapp_placeholder"),
+                   hint: t(".replace_hint"), autocomplete: "off" %>
+      <div class="flex justify-end">
+        <%= ui_button t(".replace"), type: :submit, variant: :secondary, icon: "arrow-path" %>
+      </div>
+    <% end %>
+  <% end %>
+
+  <%= ui_card title: t(".publication"), id: "revision_campaign_publication" do %>
+    <p class="text-sm text-mute"><%= t(".publication_#{@campaign.status}") %></p>
+    <% target = @campaign.active? ? close_teams_revision_campaign_path(@campaign.public_id) : publish_teams_revision_campaign_path(@campaign.public_id) %>
+    <%= form_with url: target, method: :patch, class: "mt-4 flex justify-end" do %>
+      <% if @campaign.active? %>
+        <%= ui_button t(".close"), type: :submit, variant: :secondary, icon: "lock-closed" %>
+      <% else %>
+        <%= ui_button t(@campaign.draft? ? ".publish" : ".reopen"), type: :submit, icon: "globe-alt" %>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

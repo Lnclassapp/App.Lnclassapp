@@ -68,8 +68,8 @@
             </ol>
           <% end %>
 
-          <% if notion.practice %>
-            <%= render "catalog/revision_sheets/practice", notion:, course_slug: sheet.course_slug, rest: rest_for.(index, preview::PRACTICE) %>
+          <% if notion.practice && !local_assigns[:printable] %>
+            <%= render "catalog/revision_sheets/practice", notion:, course_slug: sheet.course_slug, rest: rest_for.(index, preview::PRACTICE), guest_practice: local_assigns[:guest_practice] %>
           <% end %>
 
           <%= tag.div class: "sheet-box", data: { tone: "pitfall", **rest_for.(index, preview::PITFALL) } do %>

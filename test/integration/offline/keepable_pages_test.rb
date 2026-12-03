@@ -24,6 +24,16 @@ class KeepablePagesTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # Chantier demarrage-app (ADR §4.1, §4.6, Lot E) : l'accueil enseignant, servi tout de suite au lancement de l'app.
+  test "l'enseignant connecté : son accueil porte l'en-tête" do
+    sign_in_as create_teacher
+
+    get teacher_home_path
+
+    assert_response :success
+    assert_equal "keep", response.headers[KEEP]
+  end
+
   test "sans connexion, aucune page ne porte l'en-tête" do
     get new_session_path
     assert_not_equal "keep", response.headers[KEEP]
@@ -53,7 +63,8 @@ class KeepablePagesTest < ActionDispatch::IntegrationTest
       { "app/controllers/assessment/exercises_controller.rb" => [ "keep_offline only: :show" ],
         "app/controllers/assessment/offline_copies_controller.rb" => [ "keep_offline only: :new" ],
         "app/controllers/catalog/courses_controller.rb" => [ "keep_offline only: :show" ],
-        "app/controllers/classroom/student_homes_controller.rb" => [ "keep_offline only: :show" ] },
+        "app/controllers/classroom/student_homes_controller.rb" => [ "keep_offline only: :show" ],
+        "app/controllers/classroom/teacher_homes_controller.rb" => [ "keep_offline only: :show" ] },
       declared
     )
   end

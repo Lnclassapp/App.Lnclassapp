@@ -9,7 +9,7 @@ module Entities
       def build(**overrides) = Event.new(**{ name: "class_created", occurred_at: AT, properties: {} }.merge(overrides))
 
       test "the 21 names are a frozen closed list" do
-        assert_equal 21, Event::NAMES.size
+        assert_equal 27, Event::NAMES.size
         assert_equal Event::NAMES.uniq, Event::NAMES
         assert Event::NAMES.frozen?
         assert_equal Event::NAMES.sort, Event::ALLOWED_PROPERTIES.keys.sort

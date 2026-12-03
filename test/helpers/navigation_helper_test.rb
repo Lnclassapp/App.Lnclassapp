@@ -306,15 +306,15 @@ class NavigationHelperTest < ActionView::TestCase
   end
 
   # UDR accueil-eleve-grille-plus §3 : la liste des entrées de « Plus », lue par la feuille (téléphone) et le menu de gauche (lg).
-  test "the student more list keeps its five entries, in order, with one route" do
+  test "the student more list keeps its six entries, in order, with the available routes" do
     more = NavigationHelper::STUDENT_MORE
 
     assert_predicate more, :frozen?
-    assert_equal %i[subscribe study_room littera composa homework_ci], more.map(&:key)
+    assert_equal %i[subscribe study_room littera composa homework_ci revision_sheets], more.map(&:key)
     assert_equal :billing_subscription_path, more.first.route
-    assert_equal [ nil ] * 4, more.drop(1).map(&:route)
-    assert_equal %w[credit-card light-bulb language pencil-square clipboard-document-check], more.map(&:icon)
-    assert_equal %w[bg-tint-indigo bg-tint-yellow bg-tint-lilac bg-tint-green bg-tint-lavender], more.map(&:tint)
+    assert_equal [ nil, nil, nil, nil, :student_revision_sheets_path ], more.drop(1).map(&:route)
+    assert_equal %w[credit-card light-bulb language pencil-square clipboard-document-check book-open], more.map(&:icon)
+    assert_equal %w[bg-tint-indigo bg-tint-yellow bg-tint-lilac bg-tint-green bg-tint-lavender bg-tint-indigo], more.map(&:tint)
   end
 
   # UDR-0169 acces-beta : pendant la bêta, l'entrée « S'abonner » n'a pas de destination (« Bientôt disponible »).

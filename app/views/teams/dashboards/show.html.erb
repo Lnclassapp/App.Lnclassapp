@@ -17,6 +17,8 @@
     <%= render "frame_error", frame: "aarrr_content", bare: true %>
   <% else %>
     <%= render "tiles", tiles: @tiles %>
+    <%= ui_button t("teams.revision_reports.show.title"), href: teams_revision_report_path(period: @period),
+                  variant: :secondary, icon: "book-open", data: { turbo_frame: "_top" } %>
     <%= render "funnel", funnel: @funnel %>
     <%= render "cohorts", rows: nil %>
     <%= render "schools" %>
