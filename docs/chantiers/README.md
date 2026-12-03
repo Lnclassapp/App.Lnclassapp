@@ -323,6 +323,7 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`tests-correction-alignes`](tests-correction-alignes/memo.md) | livré | bugfix | 2026-10-29 | Dix tests d'intégration de l'évaluation, rouges sur Develop |
 | [`tests-instables`](tests-instables/memo.md) | livré | bugfix | 2026-09-28 | Trois tests instables sous CI bloquée |
 | [`tests-instables-cache-blog`](tests-instables-cache-blog/memo.md) | livré | bugfix | 2026-10-08 | Tests instables : cache de l'accueil de la direction et texte alternatif du blog |
+| [`tests-instables-crm-journal`](tests-instables-crm-journal/memo.md) | livré | bugfix | 2026-12-03 | Journal CRM vide en suite complète |
 | [`tests-numero-connexion`](tests-numero-connexion/memo.md) | livré | bugfix | 2026-10-15 | Tests système alignés sur le numéro en chiffres de la connexion |
 | [`tests-systeme-develop`](tests-systeme-develop/memo.md) | livré | bugfix | 2026-10-04 | Tests système en retard sur Develop |
 | [`tests-toast-masque-clic`](tests-toast-masque-clic/memo.md) | livré | bugfix | 2026-10-15 | Un toast ne masque plus le clic suivant dans les tests système |
