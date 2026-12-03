@@ -2,7 +2,7 @@
 
 > Tenu par l'orchestrateur ([`docs/workflows/orchestrateur.md`](../../workflows/orchestrateur.md)). Mis à jour une fois, en fin de session ; toute session d'orchestration commence par le lire. Ni secret, ni identifiant.
 
-**Mis à jour le** : 2026-12-03 · **Vague** : unique (lots 0, A, B, C) · **Où on en est** : exécution terminée, les quatre lots sont fusionnés dans `Develop` ; reste la phase 5 (Prouver) et le passage par le train vers `Staging`.
+**Mis à jour le** : 2026-12-03 · **Vague** : unique (lots 0, A, B, C) · **Où on en est** : les quatre lots sont fusionnés dans `Develop` ; phase 5 jouée, un défaut de mesure corrigé dans la PR de preuve ; reste le passage par le train vers `Staging`.
 
 ## Lots
 
@@ -27,10 +27,10 @@ Ouvertes : `## À trancher` du [journal](journal.md) (5 entrées du lot 0, optio
 
 ## Prochaine action
 
-Phase 5 (Prouver) : recette du parcours invité (adresse courte, correction, demande de fiche, fiche imprimable, limite d'envois), de l'entrée élève et du rapport de mesure sur le jeu standard ; puis passage par le train vers `Staging`. Le porteur confirme ou corrige les 5 décisions ouvertes du lot 0 avant de publier la première campagne.
+Phase 5 jouée le 2026-12-03 (journal, « Phase 5 · Contradiction empirique ») : parcours invité, entrée élève et mesure conformes, sauf l'ouverture de la fiche imprimable, jamais mesurée après un clic (préchargement Turbo) ; corrigé sur `fix/mp-fiches-invitees-prefetch-impression`. Après sa fusion : passage par le train vers `Staging`. Le porteur confirme ou corrige les 5 décisions ouvertes du lot 0 avant de publier la première campagne.
 
 ## Prompt de reprise
 
 ```
-Orchestrateur de mp-fiches-invitees. Lis docs/chantiers/mp-fiches-invitees/etat.md, vérifie sur GitHub que #755 est bien dans Develop et où en est le train vers Staging, puis : lance la phase 5 (Prouver) du chantier et relève les décisions ouvertes du journal.
+Orchestrateur de mp-fiches-invitees. Lis docs/chantiers/mp-fiches-invitees/etat.md, vérifie sur GitHub que #755 est bien dans Develop et où en est le train vers Staging, puis : vérifie la fusion de la PR de preuve (préchargement de la fiche imprimable), suis le train vers Staging et relève les décisions ouvertes du journal.
 ```
