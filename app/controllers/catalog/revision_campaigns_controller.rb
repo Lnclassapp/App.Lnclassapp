@@ -80,13 +80,9 @@ module Catalog
       super if action_name == "show" && !prefetched_revision?
     end
 
-    def visit_landed_key
-      @revision_journey ? "visit:r:#{@revision_journey.fetch('journey_id')}" : super
-    end
-
-    def visit_landed_properties
-      @revision_journey ? super.merge(revision_event_properties(@revision_journey)) : super
-    end
+    # Une arrivée mesurée a toujours son parcours : la fiche l'ouvre aux mêmes conditions (origine, visite mesurable, non freinée).
+    def visit_landed_key = "visit:r:#{@revision_journey.fetch('journey_id')}"
+    def visit_landed_properties = super.merge(revision_event_properties(@revision_journey))
 
     def record_practice_event(name, journey)
       return unless journey
@@ -107,7 +103,7 @@ module Catalog
       record_revision_event(name, journey:, key: journey.fetch("journey_id"))
     end
 
-    def mark_grant(stage, digest: grant&.last)
+    def mark_grant(stage, digest: grant.last)
       grants = session[:revision_campaign_grants] || {}
       grants = grants.except(@campaign.public_id)
       grants[@campaign.public_id] = [ stage.to_s, Time.current.to_i, digest ]
@@ -157,24 +153,21 @@ module Catalog
       return render_not_found if result.failure?
 
       @campaign = result.value
-      @course_slug, @notion_slug = Orm::Essential.joins(:course).where(id: @campaign.essential_id, status: "published",
-                                                                     courses: { status: "published" }).pick("courses.slug", "essentials.slug")
-      return render_not_found unless @course_slug && @notion_slug
-
       response.headers["Cache-Control"] = "no-store"
     end
 
-    attr_reader :course_slug, :notion_slug
+    # Une campagne ouverte aux invités a sa notion et sa leçon publiées : la résolution le garantit, adresses comprises.
+    def course_slug = @campaign.course_slug
+    def notion_slug = @campaign.notion_slug
 
     def revision_sheet
       Queries::Catalog::RevisionSheetQuery.new.call(course_slug:, actor: nil, essential_id: @campaign.essential_id).sheet
     end
 
     def present_practice(state, status)
+      # Appelé après la lecture de l'entraînement publié : la fiche a donc sa notion, entraînement compris.
       @sheet = revision_sheet
-      notion = @sheet&.notions&.first
-      return render_not_found unless notion&.practice
-
+      notion = @sheet.notions.first
       @guest_practice = { check: @check, state:, values: responses, campaign_path: @campaign.short_path, revision_attempt: @revision_attempt, revision_contact: @revision_contact }
       if turbo_frame_request?
         render partial: "catalog/practice_checks/result", locals: { course_slug:, notion_slug:, practice: notion.practice,
