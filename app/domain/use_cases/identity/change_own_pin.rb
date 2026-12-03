@@ -10,7 +10,7 @@ module UseCases
       Changed = Data.define(:token)
       UNCHANGED = { pin: [ :unchanged ] }.freeze
 
-      def initialize(users:, sessions:, push_subscriptions:, login_attempts:, audit_log:, transaction:, policy:, digest_key:, clock:)
+      def initialize(users:, sessions:, push_subscriptions:, login_attempts:, audit_log:, transaction:, policy:, digest_key:, clock:, devices:)
         @users = users
         @sessions = sessions
         @push_subscriptions = push_subscriptions
@@ -20,6 +20,7 @@ module UseCases
         @policy = policy
         @digest_key = digest_key
         @clock = clock
+        @devices = devices
       end
 
       # user : Entities::Identity::User, le compte de l'acteur ; session : Entities::Identity::SessionState, celle en cours.
@@ -47,6 +48,7 @@ module UseCases
       def change(user, session, dto, now)
         @users.update_pin(user_id: user.id, pin: dto.pin)
         token = renew(user, session, dto, now)
+        @devices.revoke_all_for(user_id: user.id)
         @audit_log.record(action: "pin.changed", actor_id: user.id, subject_type: "User", subject_id: user.id, ip: dto.ip, at: now)
         Shared::Result.success(Changed.new(token:))
       end

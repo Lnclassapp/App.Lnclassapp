@@ -1,12 +1,13 @@
 # 🌐 DELIVERY · Identity::SessionsController
-# Rôle : connexion « numéro d'abord » (le numéro, puis le code, ou « pas de compte » vers l'inscription élève ou enseignant), déconnexion ;
+# Rôle : connexion « numéro d'abord » (l'écran « Bonjour <prénom> » d'abord sur un appareil reconnu ; le numéro, puis le code, ou « pas de compte » vers l'inscription élève ou enseignant), déconnexion ;
 #        numéro et code envoyés ensemble : la connexion d'ADR-0050, message unique ; échec re-rendu en 422 (le code ne revient jamais), dont le refus d'une coque Android
-# ADR  : 0026, 0050, 0084 (§4.5), 0086 (§4.5), hors-connexion (§4.2), 0148-connexion-revele-un-numero-inscrit · UDR : 0019, 0054 (§3.8), 0080, 0082 (§3.4), 0189-connexion-numero-d-abord (§3.1 à §3.3)
+# ADR  : XXXX appareil reconnu (§4.5), 0026, 0050, 0084 (§4.5), 0086 (§4.5), hors-connexion (§4.2), 0148-connexion-revele-un-numero-inscrit · UDR : 0019, 0054 (§3.8), 0080, 0082 (§3.4), 0189-connexion-numero-d-abord (§3.1 à §3.3)
 module Identity
   class SessionsController < ApplicationController
     include StudentEntrySession
     include WrongPinLimit
     include NumberEntryLimit
+    include KnownDeviceEntry
 
     # Lien du refus : la fiche Play Store de l'app proposée quand elle est publiée, sinon le site (ADR-0086 §4.5).
     STORE_APPS = { android_student: :student, android_teacher: :teacher }.freeze
@@ -27,12 +28,16 @@ module Identity
       entry = params[:fresh].present? ? forget_student_entry : student_entry
       keep_student_entry(contact: invited, pin: nil, confirmed: false, link_token: nil, known: true) if invited.present?
       entry = student_entry if invited.present?
+      # Un appareil reconnu : « Bonjour <prénom> » et le code seul, sauf si le numéro est déjà choisi (UDR appareil reconnu).
+      return if show_known_stage(skip: params[:fresh].present? || entry&.contact.present?)
+
       @stage = params[:fresh].present? ? :contact : entry_stage(entry)
       @form = Dtos::Identity::NumberEntryInput.new(contact: entry&.contact)
     end
 
     # Trois envois : le numéro seul (session[contact]), le code seul (session[pin], numéro gardé), ou les deux ensemble.
     def create
+      return sign_in_on_known_device if known_device_posted?
       return authenticate_both if both_posted?
 
       @form = entry_input
@@ -112,6 +117,8 @@ module Identity
 
     # 429 : l'écran où l'on était (le code, si le numéro gardé est inscrit), sous « Trop de tentatives ».
     def refuse_too_many
+      return refuse_known_too_many if known_device_posted?
+
       sent = params.permit(session: %i[contact pin]).fetch(:session, {})
       entry = student_entry
       @stage = :contact
@@ -135,16 +142,14 @@ module Identity
       render :new, status: :unprocessable_entity
     end
 
+    def known_wrong_app(result) = render_wrong_app(result.errors[:app].first)
+
     def wrong_app_url(app)
       store = STORE_APPS[app]
       (store && Rails.configuration.x.android.dig(:apps, store, :store_url)) || SITE_URL
     end
 
-    def dependencies
-      { users: Repositories::Identity::UserRepository.new, login_attempts: Repositories::Identity::LoginAttemptRepository.new,
-        sessions: Repositories::Identity::SessionRepository.new, audit_log: Repositories::Identity::AuditLogRepository.new,
-        digest_key: secret_digest_key, clock: Time.zone }
-    end
+    def dependencies = authentication_dependencies
 
     def authenticate = UseCases::Identity::Authenticate.new(**dependencies)
     def enter = UseCases::Identity::EnterByNumber.new(**dependencies)

@@ -1,6 +1,6 @@
 # 🌐 DELIVERY · Identity::SecondFactorsController
 # Rôle : vérification du second facteur d'un compte team (code TOTP, ou code de secours avec `backup`), une fois par session
-# ADR  : 0026, 0031, 0050 · UDR : 0054
+# ADR  : 0026, 0031, 0050, XXXX appareil reconnu (§4.3) · UDR : 0054
 module Identity
   class SecondFactorsController < ApplicationController
     allow_unverified_second_factor
@@ -15,6 +15,7 @@ module Identity
     def create
       @form = form_input
       render_result verify.call(session: current_session, dto: @form, ip: request.remote_ip), form: :new, success: lambda { |_|
+        remember_device_account
         redirect_to main_app.team_home_path, notice: t(".verified"), status: :see_other
       }
     end

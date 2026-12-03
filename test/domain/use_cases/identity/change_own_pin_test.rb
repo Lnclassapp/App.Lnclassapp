@@ -58,6 +58,7 @@ module UseCases
       end
 
       setup do
+        @devices = FakeKnownDevices.new
         @user = Entities::Identity::User.new(id: 3, contact: "0501020304", role: "teacher")
         @actor = Entities::Identity::Actor.new(user_id: 3, role: :teacher)
         @users = FakeUsers.new(@user)
@@ -81,7 +82,7 @@ module UseCases
       def change(dto = input, actor: @actor, current: session, failures: 0, last_failed_at: nil)
         @attempts = FakeAttempts.new(count: failures, last_failed_at:)
         ChangeOwnPin.new(users: @users, sessions: @sessions, push_subscriptions: @push, login_attempts: @attempts, audit_log: @audit, transaction: @transaction,
-                         policy: Policies::Identity::UpdateSelfPolicy.new, digest_key: KEY, clock: Clock.new(NOW))
+                         policy: Policies::Identity::UpdateSelfPolicy.new, digest_key: KEY, clock: Clock.new(NOW), devices: @devices)
                     .call(actor:, user: @user, session: current, dto:)
       end
 
@@ -90,6 +91,14 @@ module UseCases
         assert_nil @sessions.created
         assert_nil @sessions.kept
         assert_not_includes @audit.entries.map { it[:action] }, "pin.changed"
+      end
+
+      test "every remembered device row of the account is revoked with the new session, and nothing is revoked on a wrong current PIN" do
+        assert change(input(current_pin: "0000")).failure?
+        assert_empty @devices.revoked
+
+        assert change.success?
+        assert_equal [ 3 ], @devices.revoked
       end
 
       test "the new PIN is written, a new session replaces every other one, and the change is audited without any data" do
