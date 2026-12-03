@@ -582,7 +582,9 @@ class Identity::SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_match(/httponly/i, line)
     assert_match(/samesite=lax/i, line)
     assert_match(/expires=/i, line)
-    assert_no_match(/#{student.contact}|#{student.first_name}/, line)
+    # Le cookie est signé, pas chiffré : on lit ce qu'il porte vraiment. Chercher le prénom dans son base64 échouait au
+    # hasard, quand trois lettres du codage tombaient sur « Awa ».
+    assert_no_match(/#{student.contact}|#{student.first_name}/, signed_cookie_payload(line))
     token = cookies.get_cookie("device_token")&.value
     assert_not_nil token
     assert_not_includes Orm::Identity::KnownDevice.pluck(:token_digest), token
@@ -621,5 +623,11 @@ class Identity::SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_equal token, cookies.get_cookie("device_token").value
     assert_equal 1, Orm::Identity::KnownDeviceAccount.where(user_id: student.id).count
     assert_equal '"cache"', response.headers["Clear-Site-Data"]
+  end
+
+  # Contenu d'un cookie signé de Rails, décodé : l'enveloppe { "_rails": { "message": <base64> } } puis son message.
+  def signed_cookie_payload(set_cookie_line)
+    envelope = Base64.strict_decode64(CGI.unescape(set_cookie_line[/\Adevice_token=([^;]+)/, 1]).split("--").first)
+    "#{envelope}\n#{Base64.strict_decode64(JSON.parse(envelope).dig("_rails", "message"))}"
   end
 end
