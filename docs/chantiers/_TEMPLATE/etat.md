@@ -6,9 +6,17 @@
 
 ## Lots
 
-| Lot | Session | Branche | PR | SHA de tête vérifié | État |
+| Lot | Responsable · session | Branche | PR de chantier | SHA vérifié | État |
 |---|---|---|---|---|---|
-| … | | | | | à lancer · en cours · PR prête · fusionné |
+| … | | | | | à lancer · réservé · en cours · intégré |
+
+## Livraison
+
+| Jalon | Date et heure | SHA ou lien | Verdict |
+|---|---|---|---|
+| Preuve PR | | | |
+| Recette Staging | | | |
+| Vérification production | | | |
 
 ## Décisions
 

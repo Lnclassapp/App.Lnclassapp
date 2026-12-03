@@ -117,18 +117,18 @@ Reporte les références produites (`ADR-XXXX-<slug>`, `UDR-XXXX-<slug>`) dans `
 
 Invoque la skill `plan-lots` avec le slug. Elle lit `prd.md` et écrit `docs/chantiers/<slug>/plan.md`.
 
-Complète ensuite `plan.md` avec les portes de sortie de `docs/workflows/feature.md` (section « Portes de sortie »), copiées telles quelles.
+Référence dans `plan.md` les portes de sortie de `docs/workflows/feature.md`. Ajoute les conditions propres au chantier.
 
-## Étape 6 — S'arrêter et présenter
+## Étape 6 — Présenter puis suivre le mandat
 
-Tu **ne codes pas**. Présente à l'utilisateur :
+Présente au porteur :
 
 - le graphe de lots et le dispatch proposé (quels lots partent ensemble) ;
 - les ADR/UDR produits ;
 - les questions restées ouvertes dans le memo ;
 - le rappel que la phase 5 exige un **challenger empirique**, un rôle distinct de l'auteur, qui **exécute** le parcours nominal *et* un chemin d'erreur du PRD au lieu de relire le code.
 
-Puis demande explicitement : **« Je lance les lots ? »** et attends.
+Si le porteur a demandé le cadrage seul, livre les documents à cette étape. Si le mandat inclut l'exécution, poursuis sur les lots autorisés une fois les décisions bloquantes tranchées. Si le mandat ou une décision est ambigu, demande seulement l'arbitrage nécessaire. Le [pilote de livraison](../../../docs/workflows/pilote-livraison.md) décrit la réservation des lots et le suivi.
 
 Commit du cadrage (les docs seulement) :
 
