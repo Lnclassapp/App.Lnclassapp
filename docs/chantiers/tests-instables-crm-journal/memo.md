@@ -31,6 +31,7 @@ Le test suivant démarre dans une fenêtre plus petite. Sur la fiche école, le 
 
 1. `ApplicationSystemTestCase` : chaque test commence à la taille du pilote (1400 × 1400), quelle que soit celle laissée par le précédent. Corrige la fuite pour toute la suite, pas seulement ce test.
 2. `CrmJournalTest` : `wait_for_lazy_frames` après `visit`, comme `crm_follow_ups_test`, `crm_briefing_test` et `school_staff_test`.
+3. `RoleHomesTest#find_trigger_and_sign_out` (AN-22 enseignant, rouge une fois sous la suite chargée du 2026-12-03, vert seul 3 fois sur 3) : le clic sur « Se déconnecter » se fait dans `with_account_panel`, qui rouvre le panneau et recommence s'il s'est refermé, au lieu de chercher le bouton dans un panneau peut-être fermé.
 
 ## Preuve
 

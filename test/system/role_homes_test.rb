@@ -280,9 +280,13 @@ class RoleHomesTest < ApplicationSystemTestCase
     assert_current_path new_session_path
   end
 
+  # Le clic se fait dans with_account_panel : sous une suite chargée, le panneau peut se refermer entre la vérification et le
+  # clic ; le helper le rouvre alors et recommence, au lieu de chercher un bouton dans un panneau fermé.
   def find_trigger_and_sign_out
-    with_account_panel { assert_selector "nav a[href='#{profile_path}']", text: tn(:profile) }
-    find("dialog#account_panel[open] button", text: tn(:sign_out)).click
+    with_account_panel do
+      assert_selector "nav a[href='#{profile_path}']", text: tn(:profile)
+      find("button", text: tn(:sign_out)).click
+    end
   end
 
   # The student's « Mon profil » and « Se déconnecter » live in « Mon compte », opened by the avatar (lot E1).
