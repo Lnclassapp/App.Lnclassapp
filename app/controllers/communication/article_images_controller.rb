@@ -1,12 +1,14 @@
 # 🌐 DELIVERY · Communication::ArticleImagesController
 # Rôle : sert une image d'article, seul chemin d'une image du blog : cache public immuable si l'article est publié, sinon privé
-# ADR  : 0047, 0049, 0074 · UDR : 0066, 0067
+# ADR  : 0047, 0049, 0074, attribution-premier-contact · UDR : 0066, 0067
 module Communication
   class ArticleImagesController < ApplicationController
     allow_unauthenticated_access
     # Une image n'écrit jamais le cookie de session (nonce CSP compris) : une réponse publique et immuable ne doit pas
     # en porter, sans quoi un relais pourrait servir le même cookie à tous ses lecteurs.
     before_action { request.session_options[:skip] = true }
+    # Pour la même raison, une image n'est pas une page d'arrivée : ni cookie d'origine lnc_origin, ni visit_landed.
+    skip_before_action :establish_origin
 
     # L'adresse est versionnée par construction : une ligne ne change jamais de fichier (ADR-0074 §4.4). Directives de
     # l'ADR, dans l'ordre où Rails les écrit.

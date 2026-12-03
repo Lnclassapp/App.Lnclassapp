@@ -16,6 +16,7 @@ class Teams::CrmJournalTest < ApplicationSystemTestCase
                                   occurred_at: Time.zone.now - (i + 2).days, note: "ancien #{i}")
     end
     visit school_path(@school.public_id)
+    wait_for_lazy_frames # the journal is a lazy frame inside the lazy « Suivi » block: it loads once seen
 
     within("turbo-frame#school_crm_journal") do
       assert_selector "ol > li", count: 20
@@ -44,6 +45,7 @@ class Teams::CrmJournalTest < ApplicationSystemTestCase
 
   test "a follow-up dated in the past keeps the modal open with the error and writes nothing" do
     visit school_path(@school.public_id)
+    wait_for_lazy_frames # « Noter un échange » lives in the lazy journal frame
     click_on "Noter un échange"
     within("dialog#interaction-modal[open]") do
       choose "Appel"

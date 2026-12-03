@@ -47,6 +47,47 @@ class Identity::SessionsKnownDeviceTest < ActionDispatch::IntegrationTest
     assert_equal 1, Orm::Session.where(user: student).count
   end
 
+  STUDENT_APP = "Mozilla/5.0 (Linux; Android 13; K) Hotwire Native Android; LnclassStudentAndroid/1.0".freeze
+
+  test "a code sent for a known account without the device cookie goes back to the number screen" do
+    post session_path, params: { session: { device_account: "AcCoUnT0000001", pin: "2468" } }
+
+    assert_redirected_to new_session_path
+    assert_equal 0, Orm::Session.count
+  end
+
+  test "in the student app, the right code signs a remembered student in; a remembered teacher is sent to the teacher app" do
+    student = create_student
+    teacher = create_teacher
+    remember teacher
+    remember student
+
+    post session_path, params: { session: { device_account: public_id_of(student), pin: "2468" } }, headers: { "User-Agent" => STUDENT_APP }
+    assert_redirected_to student_home_path
+    delete session_path
+
+    post session_path, params: { session: { device_account: public_id_of(teacher), pin: "2468" } }, headers: { "User-Agent" => STUDENT_APP }
+    assert_select "#wrong-app"
+    assert_equal 0, Orm::Session.where(user: teacher).count
+  end
+
+  test "past 120 entries a minute from an address, a code for a known account gets « Trop de tentatives » on its screen" do
+    student = create_student(first_name: "Awa")
+    remember student
+    120.times { |index| post session_path, params: { session: { contact: format("07%08d", index) } } }
+
+    post session_path, params: { session: { device_account: public_id_of(student), pin: "2468" } }
+    assert_response :too_many_requests
+    assert_select "h1#known-greeting", text: "Bonjour Awa"
+
+    post student_entries_path, params: { session: { device_account: public_id_of(student), pin: "2468" } }
+    assert_response :too_many_requests
+
+    cookies.delete("device_token")
+    post session_path, params: { session: { device_account: public_id_of(student), pin: "2468" } }
+    assert_redirected_to new_session_path
+  end
+
   test "a wrong code answers 422 on the same screen, keeps the account and empties nothing sensitive" do
     student = create_student(first_name: "Awa")
     remember student

@@ -56,10 +56,13 @@ class RoleHomesTest < ApplicationSystemTestCase
     within("#student_menu") { click_button tn(:sign_out) }
 
     assert_current_path root_path
-    # Téléphone partagé (ADR-0133 §4.2) : le retour arrière ne réaffiche aucune page de l'élève.
+    # Téléphone partagé (ADR-0133 §4.2) : le retour arrière ne réaffiche aucune page de l'élève. Il mène à la connexion,
+    # rendue par le serveur : sur cet appareil reconnu, « Bonjour <prénom> » y est voulu (ADR-0149 §4, §7) ; le nom de
+    # famille, que seules les pages de l'élève portent, n'y est jamais (ADR-0149 §4).
     page.go_back
     assert_no_selector "#student_menu"
-    assert_no_text "Aya"
+    assert_selector "#known-greeting", text: "Aya"
+    assert_no_text "Koné"
     visit student_home_path
     assert_current_path new_session_path
   end
@@ -277,9 +280,13 @@ class RoleHomesTest < ApplicationSystemTestCase
     assert_current_path new_session_path
   end
 
+  # Le clic se fait dans with_account_panel : sous une suite chargée, le panneau peut se refermer entre la vérification et le
+  # clic ; le helper le rouvre alors et recommence, au lieu de chercher un bouton dans un panneau fermé.
   def find_trigger_and_sign_out
-    with_account_panel { assert_selector "nav a[href='#{profile_path}']", text: tn(:profile) }
-    find("dialog#account_panel[open] button", text: tn(:sign_out)).click
+    with_account_panel do
+      assert_selector "nav a[href='#{profile_path}']", text: tn(:profile)
+      find("button", text: tn(:sign_out)).click
+    end
   end
 
   # The student's « Mon profil » and « Se déconnecter » live in « Mon compte », opened by the avatar (lot E1).

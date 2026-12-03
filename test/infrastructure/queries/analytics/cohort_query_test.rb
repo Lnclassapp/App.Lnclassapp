@@ -91,6 +91,23 @@ module Queries
         assert_equal 100.0, row[:cells].first[:rate]
       end
 
+      test "teacher cohorts by day and by week count the active teachers, a teacher once per week" do
+        log_signup(1, at: FIRST, role: "teacher")
+        [ FIRST + 2, FIRST + 3 ].each { |day| log_active_day(1, on: day, role: "teacher") }
+
+        daily = cohorts(grain: :day, population: :teachers).first
+        weekly = cohorts(grain: :week, population: :teachers).first
+
+        assert_equal [ 1, 1 ], daily[:cells].first(3).drop(1).map { it[:active] }
+        assert_equal 1, weekly[:cells].first[:active]
+      end
+
+      test "a period without teacher signup has no teacher cohort" do
+        log_signup(1, at: FIRST)
+
+        assert_empty cohorts(grain: :day, population: :teachers)
+      end
+
       test "a school filter keeps the signups of that school" do
         log_signup(1, at: FIRST, school_id: 5)
         log_signup(2, at: FIRST, school_id: 6)
