@@ -48,7 +48,7 @@
 
 > Les retouches de ce chantier après sa livraison ([`retouche.md`](../../workflows/retouche.md)) : `- AAAA-MM-JJ · #<PR> · <ce qui change>`
 
-- …
+- 2026-12-03 · #PR · Faits d'arrivée : au-delà de 60 par adresse et par minute, `signup_started` et `invite_opened` ne s'écrivent plus (seul `visit_landed` était limité ; sans cookie, chaque requête avait sa clé neuve et remplissait le journal). Revue de sécurité du train #756 ; le retrait de l'ancien code de Croissance (contacts appelables sans consentement) reste au Lot I
 
 ## Ce qui a dérapé
 
