@@ -129,13 +129,15 @@ module Assessment
           exercises:, sessions:, gaps: Repositories::Assessment::KnowledgeGapRepository.new,
           memberships: Repositories::Classroom::MembershipRepository.new, assignments: Repositories::Classroom::AssignmentRepository.new,
           policy: Policies::Assessment::StartSessionPolicy.new, transaction:, clock: Time.zone,
-          access: Queries::Billing::StudentAccessQuery.new
+          access: Queries::Billing::StudentAccessQuery.new, event_log: Repositories::Analytics::EventLogRepository.new
         ),
         submit: UseCases::Assessment::SubmitExerciseCopy.new(
           sessions:, exercises:, policy:, transaction:, clock: Time.zone,
           close: UseCases::Assessment::CloseExerciseSession.new(
             sessions:, exercises:, badges: Repositories::Assessment::BadgeRepository.new,
-            gaps: Repositories::Assessment::KnowledgeGapRepository.new, policy:, transaction:, clock: Time.zone
+            gaps: Repositories::Assessment::KnowledgeGapRepository.new, policy:, transaction:, clock: Time.zone,
+            push_pass: Gateways::Communication::PushPass.new, event_log: Repositories::Analytics::EventLogRepository.new,
+            memberships: Repositories::Classroom::MembershipRepository.new
           )
         ),
         exercises:, policy: Policies::Assessment::StartSessionPolicy.new, pending: Repositories::Assessment::PendingAssignmentRepository.new, transaction:,

@@ -49,6 +49,7 @@ module Teams
       def cancel_card
         UseCases::Billing::CancelCard.new(
           cards: Repositories::Billing::CardRepository.new, audit_log: Repositories::Identity::AuditLogRepository.new,
+          event_log: Repositories::Analytics::EventLogRepository.new,
           transaction: Repositories::Shared::Transaction.new, policy: Policies::Billing::ManageBillingPolicy.new, clock: Time.zone
         )
       end

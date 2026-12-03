@@ -1,6 +1,6 @@
 # 🧠 DOMAINE · UseCases::Communication::DeliverPushNotifications
-# Rôle : un passage d'envoi des notifications : fenêtre d'Abidjan, motifs ouverts seulement (réglage, validation, annonce), un motif par élève (le plus urgent), dix par jour, pas de doublon
-# ADR  : 0146 (§3.2, §4) · XXXX envois de notifications (§4.3) · sans acteur ni policy (job) : exemption de test/architecture/use_case_policies_test.rb
+# Rôle : un passage d'envoi des notifications : motifs cochés seulement, événements à toute heure, rappels de 6 h à 21 h (Abidjan), un motif par élève (le plus urgent), dix par jour, pas de doublon
+# ADR  : 0146 (§3.2, §4) · 0147 (§4.3, amendement du 2026-11-27 II) · XXXX journal d'événements (§4.3, push_sent) · sans acteur ni policy (job) : exemption de test/architecture/use_case_policies_test.rb
 module UseCases
   module Communication
     class DeliverPushNotifications
@@ -12,9 +12,11 @@ module UseCases
       STATUS_ORDER = %w[delivered retry failed not_configured gone].freeze
 
       # candidates : PushCandidatesPort ; subscriptions, preferences, deliveries : les ports de dépôt ; gateway : PushGatewayPort ;
-      # settings : PushMotiveSettingRepositoryPort ; approvals : PushApprovalRepositoryPort ;
-      # delivery_enabled : l'interrupteur PUSH_DELIVERY_ENABLED, au-dessus de toutes les règles.
-      def initialize(candidates:, subscriptions:, preferences:, deliveries:, gateway:, clock:, delivery_enabled:, settings:, approvals:)
+      # settings : PushMotiveSettingRepositoryPort ;
+      # delivery_enabled : l'interrupteur PUSH_DELIVERY_ENABLED, au-dessus de toutes les règles ;
+      # event_log : Ports::Analytics::EventLogPort (push_sent) ; deliveries doit aussi répondre à #find_delivered.
+      def initialize(candidates:, subscriptions:, preferences:, deliveries:, gateway:, clock:, delivery_enabled:, settings:, event_log:)
+        @event_log = event_log
         @candidates = candidates
         @subscriptions = subscriptions
         @preferences = preferences
@@ -23,28 +25,26 @@ module UseCases
         @clock = clock
         @delivery_enabled = delivery_enabled
         @settings = settings
-        @approvals = approvals
       end
 
-      # → success({ "delivered" => n, … }) : le nombre d'élèves traités par statut noté ; vide hors fenêtre.
+      # → success({ "delivered" => n, … }) : le nombre d'élèves traités par statut noté ; vide si aucun motif n'est ouvert.
       def call
         now = @clock.now
-        return Shared::Result.success({}) unless Entities::Communication::SendingWindow.open?(now)
+        open = open_motives(now)
+        return Shared::Result.success({}) if open.empty?
 
-        automatic = @settings.automatic_motives
-        approved = @approvals.approved_keys(on_date: now.utc.to_date)
-        ready = @candidates.for(now:).reject { it.expired?(now) }.select { open?(it, automatic, approved) }.group_by(&:user_id)
+        ready = @candidates.for(now:).reject { it.expired?(now) }.select { open.include?(it.motive) }.group_by(&:user_id)
         statuses = ready.filter_map { |user_id, list| deliver_to_safely(user_id, list, now) }
         Shared::Result.success(statuses.tally)
       end
 
       private
 
-      # Un motif part s'il est automatique, validé pour cet élève et cet objet (liste figée), ou s'il est une annonce (la requête ne lit que les `push_requested`).
-      def open?(candidate, automatic, approved)
-        return true if candidate.motive == "announcement"
-
-        automatic.include?(candidate.motive) || approved.include?([ candidate.user_id, candidate.motive, candidate.object_key ])
+      # Un motif part si sa case est cochée ; un événement à toute heure, un rappel de 6 h à 21 h à Abidjan. L'annonce demande
+      # aussi « Prévenir les élèves » à sa publication : la requête ne lit que celles-là.
+      def open_motives(now)
+        reminders = Entities::Communication::ReminderHours.open?(now)
+        @settings.automatic_motives.select { reminders || Entities::Communication::PushMotive.event?(it) }.to_set
       end
 
       # Un élève dont le dépôt échoue ne bloque pas les suivants : l'erreur est signalée, le passage continue.
@@ -84,7 +84,21 @@ module UseCases
         ensure
           write(user_id, candidate, statuses, now)
         end
-        overall(statuses)
+        status = overall(statuses)
+        journal_sent(user_id, candidate, now) if status == "delivered"
+        status
+      end
+
+      # push_sent sous la clé de l'envoi noté. Le journal ne fait jamais échouer un passage : l'erreur est signalée, l'envoi est déjà noté.
+      def journal_sent(user_id, candidate, now)
+        sent = @deliveries.find_delivered(user_id:, object_key: candidate.object_key)
+        return unless sent
+
+        @event_log.record(event: Entities::Analytics::Event.new(
+          name: "push_sent", user_id:, role: "student", occurred_at: now, properties: { "motive" => candidate.motive }, dedup_key: "push:#{sent.fetch(:id)}"
+        ))
+      rescue StandardError => error
+        Rails.error.report(error, handled: true, context: { user_id:, motive: candidate.motive })
       end
 
       def write(user_id, candidate, statuses, now)
@@ -107,7 +121,16 @@ module UseCases
 
       def push(subscriptions, candidate, now, statuses)
         message = Entities::Communication::PushMessage.for(candidate)
+        message = message.with(url: with_send_key(message.url, candidate.object_key))
         subscriptions.each { settle(it, @gateway.deliver(subscription: it, message:), now, statuses) }
+      end
+
+      # L'URL ouverte par un toucher porte la clé d'envoi (« push=<clé d'objet> ») : le clic la rend au journal, qui vérifie qu'elle est celle
+      # de l'élève. Une clé d'objet est un identifiant d'objet (jamais un nom ni un numéro) ; l'ancre éventuelle reste en dernier.
+      def with_send_key(url, object_key)
+        path, anchor = url.split("#", 2)
+        tagged = "#{path}#{path.include?('?') ? '&' : '?'}push=#{CGI.escape(object_key)}"
+        anchor ? "#{tagged}##{anchor}" : tagged
       end
 
       # Le statut est noté AVANT l'écriture qui suit la réponse : si elle échoue, l'envoi parti est quand même consigné.

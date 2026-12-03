@@ -47,7 +47,7 @@ module UseCases
 
       def record(actor:, channel: "whatsapp")
         RecordReferralShare.new(referrals: @referrals, schools: @schools, policy: Policies::Identity::InviteColleaguePolicy.new,
-                                clock: Clock.new(NOW)).call(actor:, channel:)
+                                clock: Clock.new(NOW), event_log: FakeEventLog.new).call(actor:, channel:)
       end
 
       def teacher(school_id: 31) = Entities::Identity::Actor.new(user_id: 7, role: :teacher, school_id:)

@@ -36,7 +36,7 @@ module Teams
       def record_remittance
         UseCases::Billing::RecordRemittance.new(
           remittances: Repositories::Billing::RemittanceRepository.new, relay_points: Repositories::Billing::RelayPointRepository.new,
-          audit_log: Repositories::Identity::AuditLogRepository.new,
+          audit_log: Repositories::Identity::AuditLogRepository.new, event_log: Repositories::Analytics::EventLogRepository.new,
           transaction: Repositories::Shared::Transaction.new, policy: Policies::Billing::ManageBillingPolicy.new, clock: Time.zone
         )
       end

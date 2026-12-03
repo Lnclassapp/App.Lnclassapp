@@ -1,7 +1,7 @@
 # 🧠 DOMAINE · UseCases::Classroom::AssignExerciseBatch
 # Rôle : l'enseignant de la classe envoie de 1 à 10 exercices en un devoir : une assignation ordinaire par exercice, toutes du même
 #        envoi, échéance au prochain jour de séance de l'auteur ; un exercice déjà assigné à la classe est écarté et nommé
-# ADR  : 0035, 0048, 0072, sujets-de-devoir (ajout du 2026-10-30)
+# ADR  : 0035, 0048, 0072, sujets-de-devoir (ajout du 2026-10-30), 0147 (amendement II : un envoi demande un passage de notifications), XXXX (journal d'événements)
 module UseCases
   module Classroom
     class AssignExerciseBatch
@@ -13,13 +13,16 @@ module UseCases
       MAX_SUBMITTED = 50
       PUBLIC_ID_LENGTH = 14
 
-      def initialize(classrooms:, assignments:, session_days:, policy:, session_days_policy:, clock:)
+      # push_pass : PushPassPort, demandé dès qu'au moins un exercice part (« Exercice assigné » part tout de suite).
+      def initialize(classrooms:, assignments:, session_days:, policy:, session_days_policy:, clock:, push_pass:, event_log:)
         @classrooms = classrooms
         @assignments = assignments
         @session_days = session_days
         @policy = policy
         @session_days_policy = session_days_policy
         @clock = clock
+        @push_pass = push_pass
+        @event_log = event_log
       end
 
       # exercise_public_ids : ce que le navigateur a envoyé, jamais cru (inconnus, doublons, liste trop longue, valeurs qui ne sont pas du texte).
@@ -87,7 +90,24 @@ module UseCases
         created = @assignments.create_batch(assignments:)
         return created if created.failure?
 
+        if created.value.created.any?
+          @push_pass.request
+          log_sent(actor, classroom, batch_public_id, created.value.created.size, now)
+        end
         Shared::Result.success(Sent.new(classroom:, created: created.value.created, skipped: created.value.skipped))
+      end
+
+      # Un `assignment_created` par classe (clé assign:<envoi>:<classe>), et le premier geste du jour de l'enseignant (une ligne par jour).
+      # Le journal ne fait jamais échouer l'envoi : le retour de record n'est pas lu.
+      def log_sent(actor, classroom, batch_public_id, count, now)
+        @event_log.record(event: Entities::Analytics::Event.new(
+          name: "assignment_created", user_id: actor.user_id, role: actor.role.to_s, school_id: classroom.school_id, classroom_id: classroom.id,
+          occurred_at: now, dedup_key: "assign:#{batch_public_id}:#{classroom.id}", properties: { exercises: count }
+        ))
+        return unless actor.teacher?
+
+        @event_log.record(event: Entities::Analytics::Event.active_day(user_id: actor.user_id, role: "teacher", school_id: classroom.school_id,
+                                                                        at: now))
       end
     end
   end

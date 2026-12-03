@@ -1,6 +1,6 @@
 # 🌐 DELIVERY · Teams::SchoolClassroomsController
 # Rôle : l'équipe ajoute une classe à un établissement, en modale ouverte depuis sa fiche ; le code d'adhésion est tiré à la création
-# ADR  : 0026, 0028, 0030, 0041 · UDR : 0006, 0031
+# ADR  : 0026, 0028, 0030, 0041, XXXX (journal d'événements) · UDR : 0006, 0031
 module Teams
   class SchoolClassroomsController < BaseController
     FIELDS = %i[level_slug series_slug name max_students].freeze
@@ -66,7 +66,7 @@ module Teams
       UseCases::Classroom::CreateClassroom.new(
         classrooms: Repositories::Classroom::ClassroomRepository.new, schools: Repositories::School::SchoolRepository.new,
         taxonomy: Repositories::Catalog::TaxonomyRepository.new, policy: Policies::Classroom::ManageClassroomPolicy.new,
-        clock: Time.zone
+        clock: Time.zone, event_log: Repositories::Analytics::EventLogRepository.new
       )
     end
   end

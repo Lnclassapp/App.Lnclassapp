@@ -78,6 +78,19 @@ class Identity::SecondFactorsControllerTest < ActionDispatch::IntegrationTest
     assert_not_nil Orm::Session.find_by!(user: @member).second_factor_verified_at
   end
 
+  test "a team member is remembered only once the second factor is validated, never before nor on a failure" do
+    sign_in_pin(@member)
+    assert_equal 0, Orm::Identity::KnownDeviceAccount.count
+    assert_no_match(/device_token=/, Array(response.headers["Set-Cookie"]).join)
+
+    post identity_second_factor_path, params: { second_factor: { code: "000000" } }
+    assert_equal 0, Orm::Identity::KnownDeviceAccount.count
+
+    post identity_second_factor_path, params: { second_factor: { code: current_code } }
+    assert_equal [ @member.id ], Orm::Identity::KnownDeviceAccount.pluck(:user_id)
+    assert_not_nil cookies.get_cookie("device_token")
+  end
+
   test "a code already used is refused" do
     freeze_time do
       sign_in_as @member

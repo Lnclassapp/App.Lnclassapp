@@ -1,6 +1,6 @@
 # 🧠 DOMAINE · UseCases::Assessment::SyncOfflineCopy
 # Rôle : le serveur reçoit une copie rendue hors ligne, la vérifie (jeton, version, droits, pause), la recorrige seul et la range terminée ; une copie refusée n'écrit rien
-# ADR  : hors-connexion pages ouvertes et copies synchronisées (§4.5 ; menace P4, R1 à R6), 0026, 0033, 0043, 0054, 0115, 0120-questions-a-plusieurs-cases-et-indice (cases), 0121 (§4 ; amendé : la copie d'un devoir est rattachée au devoir), 0126 (garde d'accès)
+# ADR  : hors-connexion pages ouvertes et copies synchronisées (§4.5 ; menace P4, R1 à R6), 0026, 0033, 0043, 0054, 0115, 0120-questions-a-plusieurs-cases-et-indice (cases), 0121 (§4 ; amendé : la copie d'un devoir est rattachée au devoir), 0126 (garde d'accès), journal-evenements-analytics (exercise_completed, active_day)
 module UseCases
   module Assessment
     class SyncOfflineCopy
@@ -15,7 +15,9 @@ module UseCases
       BLANK_SEPARATOR = " ; ".freeze
       INVALID_PICK = :invalid_pick
 
-      def initialize(signer:, exercises:, sessions:, gaps:, badges:, memberships:, assignments:, policy:, transaction:, clock:, access:, current_digest:)
+      # push_pass : PushPassPort, demandé quand une copie est rangée : sa correction part tout de suite (ADR-0147, amendement II).
+      def initialize(signer:, exercises:, sessions:, gaps:, badges:, memberships:, assignments:, policy:, transaction:, clock:, access:, current_digest:,
+                     push_pass:, event_log: nil)
         @current_digest = current_digest
         @signer = signer
         @exercises = exercises
@@ -28,6 +30,8 @@ module UseCases
         @transaction = transaction
         @clock = clock
         @access = access
+        @push_pass = push_pass
+        @event_log = event_log
       end
 
       # current_digest : callable (exercise) → l'empreinte courante de l'exercice (Queries::Assessment::OfflinePackQuery.digest : celle que le paquet a signée ; un écart, l'exercice a changé, menace C3).
@@ -52,7 +56,9 @@ module UseCases
         refused = refusal(actor, exercise, pack)
         return refused if refused
 
-        @transaction.call { store(actor, exercise, pack, dto) }
+        stored = @transaction.call { store(actor, exercise, pack, dto) }
+        @push_pass.request if stored.success? && !stored.value.already_synced
+        stored
       end
 
       private
@@ -100,7 +106,8 @@ module UseCases
         recorded = @sessions.record_offline_copy(session:, attempts: attempts.value, client_copy_id: dto.client_copy_id, received_at:)
         return replayed(actor, dto) if recorded == :duplicate
 
-        settle(recorded, exercise, received_at)
+        medal = settle(recorded, exercise, received_at)
+        log_completion(actor, recorded, medal)
         synced(recorded, already: false)
       end
 
@@ -145,8 +152,27 @@ module UseCases
         score = session.score_percent
         attempts = @sessions.attempts(session_id: session.id)
         treated = attempts.any? { !it.unanswered } || exercise.questions.any? { it.kind::INPUT == :none }
-        award(session, Entities::Assessment::Grading.session_medal(score, treated:), now)
+        medal = Entities::Assessment::Grading.session_medal(score, treated:)
+        award(session, medal, now)
         settle_gap(session, exercise.essential_id, score, now, treated:)
+        medal
+      end
+
+      # Les mêmes événements que la clôture en ligne, au moment où l'élève a rendu la copie (jour d'Abidjan du travail, pas de la réception).
+      # Clé done:<séance> : une copie rejouée ne passe plus ici (already_synced) et, si elle y passait, ne doublerait rien.
+      # Durée = rendu − début de la copie, bornés par la fenêtre du paquet.
+      def log_completion(actor, session, medal)
+        return unless @event_log
+
+        classroom_id = @memberships.primary_for(student_id: actor.user_id)&.classroom_id
+        @event_log.record(event: Entities::Analytics::Event.new(
+          name: "exercise_completed", user_id: actor.user_id, role: "student", school_id: actor.school_id, classroom_id:, occurred_at: session.completed_at,
+          dedup_key: "done:#{session.public_id}",
+          properties: { exercise_id: session.exercise_id, medal: medal&.to_s, score: session.score_percent.to_f,
+                        duration_s: [ (session.completed_at - session.started_at).to_i, 0 ].max, assigned: !session.classroom_assignment_id.nil? }
+        ))
+        @event_log.record(event: Entities::Analytics::Event.active_day(user_id: actor.user_id, role: "student", school_id: actor.school_id,
+                                                                       classroom_id:, at: session.completed_at))
       end
 
       def award(session, level, now)

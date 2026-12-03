@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_25_100100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_090300) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -70,6 +70,59 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_100100) do
     t.bigint "blob_id", null: false
     t.string "variation_digest", null: false
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
+
+  create_table "analytics_daily_counts", force: :cascade do |t|
+    t.date "day", null: false
+    t.string "name", limit: 32, null: false
+    t.string "role", limit: 16
+    t.bigint "school_id"
+    t.bigint "classroom_id"
+    t.string "source", limit: 24
+    t.integer "events", default: 0, null: false
+    t.integer "users", default: 0, null: false
+    t.index ["day", "name", "role", "school_id", "classroom_id", "source"], name: "index_analytics_daily_counts_on_key", unique: true, nulls_not_distinct: true
+    t.index ["name", "day"], name: "index_analytics_daily_counts_on_name_and_day"
+  end
+
+  create_table "analytics_events", force: :cascade do |t|
+    t.string "name", limit: 32, null: false
+    t.bigint "user_id"
+    t.uuid "visitor_id"
+    t.string "role", limit: 16
+    t.bigint "school_id"
+    t.bigint "classroom_id"
+    t.datetime "occurred_at", null: false
+    t.date "occurred_on", null: false
+    t.jsonb "properties", default: {}, null: false
+    t.string "dedup_key", limit: 80
+    t.boolean "backfilled", default: false, null: false
+    t.index ["name", "dedup_key"], name: "index_analytics_events_on_name_and_dedup_key", unique: true, where: "(dedup_key IS NOT NULL)"
+    t.index ["name", "occurred_on"], name: "index_analytics_events_on_name_and_occurred_on"
+    t.index ["occurred_at"], name: "index_analytics_events_on_occurred_at", using: :brin
+    t.index ["user_id", "name", "occurred_on"], name: "index_analytics_events_on_user_id_and_name_and_occurred_on", where: "(user_id IS NOT NULL)"
+    t.check_constraint "name::text = ANY (ARRAY['visit_landed'::character varying, 'signup_started'::character varying, 'signup_completed'::character varying, 'classroom_joined'::character varying, 'login_succeeded'::character varying, 'lesson_read'::character varying, 'exercise_started'::character varying, 'exercise_completed'::character varying, 'class_created'::character varying, 'assignment_created'::character varying, 'active_day'::character varying, 'app_opened'::character varying, 'pwa_installed'::character varying, 'push_sent'::character varying, 'push_opened'::character varying, 'share_clicked'::character varying, 'invite_opened'::character varying, 'referral_signup'::character varying, 'card_activated'::character varying, 'card_cancelled'::character varying, 'remittance_recorded'::character varying]::text[])", name: "analytics_events_name_values"
+    t.check_constraint "role IS NULL OR (role::text = ANY (ARRAY['student'::character varying, 'teacher'::character varying, 'school_admin'::character varying, 'team'::character varying]::text[]))", name: "analytics_events_role_values"
+  end
+
+  create_table "analytics_student_facts", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "school_id"
+    t.bigint "classroom_id"
+    t.date "signed_up_on", null: false
+    t.datetime "signed_up_at", null: false
+    t.date "first_lesson_on"
+    t.date "first_exercise_on"
+    t.boolean "activated", default: false, null: false
+    t.boolean "active_week_2", default: false, null: false
+    t.boolean "active_day_7", default: false, null: false
+    t.date "card_activated_on"
+    t.date "last_active_on"
+    t.integer "active_offsets", default: [], null: false, array: true
+    t.integer "active_weeks", default: [], null: false, array: true
+    t.index ["school_id", "signed_up_on"], name: "index_analytics_student_facts_on_school_id_and_signed_up_on"
+    t.index ["signed_up_on"], name: "index_analytics_student_facts_on_signed_up_on"
+    t.index ["user_id"], name: "index_analytics_student_facts_on_user_id", unique: true
   end
 
   create_table "answers", force: :cascade do |t|
@@ -592,6 +645,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_100100) do
     t.check_constraint "subject_id IS NULL OR essential_id IS NULL", name: "exercises_subject_without_essential"
   end
 
+  create_table "growth_visits", force: :cascade do |t|
+    t.string "source", limit: 24, null: false
+    t.string "campaign", limit: 64
+    t.bigint "student_id"
+    t.datetime "created_at", null: false
+    t.index ["created_at"], name: "index_growth_visits_on_created_at"
+    t.index ["student_id"], name: "index_growth_visits_on_student_id", unique: true
+  end
+
   create_table "import_reports", force: :cascade do |t|
     t.string "public_id", limit: 14, null: false
     t.string "kind", null: false
@@ -666,6 +728,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_100100) do
     t.index ["source_session_id"], name: "index_knowledge_gaps_on_source_session_id"
     t.index ["student_id", "essential_id"], name: "index_knowledge_gaps_one_pending", unique: true, where: "((status)::text = 'pending'::text)"
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'remediated'::character varying, 'self_corrected'::character varying]::text[])", name: "knowledge_gaps_status_values"
+  end
+
+  create_table "known_device_accounts", force: :cascade do |t|
+    t.bigint "known_device_id", null: false
+    t.bigint "user_id", null: false
+    t.string "public_id", limit: 14, null: false
+    t.datetime "last_used_at", null: false
+    t.datetime "created_at", null: false
+    t.index ["known_device_id", "user_id"], name: "index_known_device_accounts_on_known_device_id_and_user_id", unique: true
+    t.index ["last_used_at"], name: "index_known_device_accounts_on_last_used_at"
+    t.index ["public_id"], name: "index_known_device_accounts_on_public_id", unique: true
+    t.index ["user_id"], name: "index_known_device_accounts_on_user_id"
+  end
+
+  create_table "known_devices", force: :cascade do |t|
+    t.string "token_digest", limit: 64, null: false
+    t.datetime "created_at", null: false
+    t.index ["token_digest"], name: "index_known_devices_on_token_digest", unique: true
   end
 
   create_table "level_series", force: :cascade do |t|
@@ -847,7 +927,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_100100) do
     t.datetime "changed_at", null: false
     t.index ["changed_at"], name: "index_push_motive_setting_changes_on_changed_at"
     t.index ["changed_by_id"], name: "index_push_motive_setting_changes_on_changed_by_id"
-    t.check_constraint "motive::text = ANY (ARRAY['quiz_prep'::character varying, 'assignment_due'::character varying, 'assignment_new'::character varying]::text[])", name: "push_motive_setting_changes_motive_check"
+    t.check_constraint "motive::text = ANY (ARRAY['quiz_prep'::character varying, 'assignment_due'::character varying, 'assignment_new'::character varying, 'announcement'::character varying, 'unfinished'::character varying, 'result'::character varying, 'inactive'::character varying]::text[])", name: "push_motive_setting_changes_motive_check"
   end
 
   create_table "push_motive_settings", force: :cascade do |t|
@@ -857,7 +937,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_100100) do
     t.datetime "updated_at", null: false
     t.index ["motive"], name: "index_push_motive_settings_on_motive", unique: true
     t.index ["updated_by_id"], name: "index_push_motive_settings_on_updated_by_id"
-    t.check_constraint "motive::text = ANY (ARRAY['quiz_prep'::character varying, 'assignment_due'::character varying, 'assignment_new'::character varying]::text[])", name: "push_motive_settings_motive_check"
+    t.check_constraint "motive::text = ANY (ARRAY['quiz_prep'::character varying, 'assignment_due'::character varying, 'assignment_new'::character varying, 'announcement'::character varying, 'unfinished'::character varying, 'result'::character varying, 'inactive'::character varying]::text[])", name: "push_motive_settings_motive_check"
   end
 
   create_table "push_preferences", force: :cascade do |t|
@@ -1347,6 +1427,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_100100) do
     t.datetime "updated_at", null: false
     t.datetime "app_opened_at"
     t.datetime "android_opened_at"
+    t.string "origin_source", limit: 24
+    t.string "origin_campaign", limit: 64
+    t.uuid "origin_visitor_id"
+    t.datetime "origin_seen_at"
     t.index "translate(lower((((first_name)::text || ' '::text) || (last_name)::text)), 'àâäçéèêëîïôöùûüÿÀÂÄÇÉÈÊËÎÏÔÖÙÛÜŸ'::text, 'aaaceeeeiioouuuyaaaceeeeiioouuuy'::text) gin_trgm_ops", name: "index_users_on_searchable_full_name", using: :gin
     t.index "translate(lower((((last_name)::text || ' '::text) || (first_name)::text)), 'àâäçéèêëîïôöùûüÿÀÂÄÇÉÈÊËÎÏÔÖÙÛÜŸ'::text, 'aaaceeeeiioouuuyaaaceeeeiioouuuy'::text) gin_trgm_ops", name: "index_users_on_searchable_reversed_name", using: :gin
     t.index ["contact"], name: "index_users_on_contact", unique: true, where: "(contact IS NOT NULL)"
@@ -1429,6 +1513,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_100100) do
   add_foreign_key "exercises", "essentials", on_delete: :restrict
   add_foreign_key "exercises", "subjects", on_delete: :restrict
   add_foreign_key "exercises", "users", column: "author_id", on_delete: :restrict
+  add_foreign_key "growth_visits", "users", column: "student_id", on_delete: :nullify
   add_foreign_key "import_reports", "users", column: "imported_by_id", on_delete: :restrict
   add_foreign_key "invitations", "schools", on_delete: :restrict
   add_foreign_key "invitations", "users", column: "accepted_user_id", on_delete: :restrict
@@ -1437,6 +1522,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_100100) do
   add_foreign_key "knowledge_gaps", "exercise_sessions", column: "resolved_by_session_id", on_delete: :restrict
   add_foreign_key "knowledge_gaps", "exercise_sessions", column: "source_session_id", on_delete: :restrict
   add_foreign_key "knowledge_gaps", "users", column: "student_id", on_delete: :restrict
+  add_foreign_key "known_device_accounts", "known_devices", on_delete: :cascade
+  add_foreign_key "known_device_accounts", "users", on_delete: :cascade
   add_foreign_key "level_series", "levels", on_delete: :restrict
   add_foreign_key "level_series", "series", on_delete: :restrict
   add_foreign_key "login_attempts", "users", on_delete: :cascade

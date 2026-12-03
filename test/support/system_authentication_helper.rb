@@ -8,7 +8,8 @@ module SystemAuthenticationHelper
   SIGN_IN_WAIT = 20
 
   def sign_in_as(user, pin: "2468")
-    visit new_session_path
+    # fresh=1: a browser that already signed in shows « Bonjour <prénom> » (appareil reconnu), not the number step.
+    visit new_session_path(fresh: 1)
     enter_credentials(user.contact, pin)
     assert_no_selector "#session-pin-form", wait: SIGN_IN_WAIT
     return unless user.respond_to?(:totp_secret)
@@ -22,7 +23,12 @@ module SystemAuthenticationHelper
   # §3.6). A number kept from before (30 min) opens /login on the PIN step: « Ce n'est pas mon numéro » brings the number
   # field back first.
   def enter_credentials(contact, pin)
-    stage = find("#session-form, #session-pin-form", match: :first, wait: SIGN_IN_WAIT)
+    stage = find("#session-form, #session-pin-form, #session-known-form", match: :first, wait: SIGN_IN_WAIT)
+    # A remembered browser opens on « Bonjour <prénom> » (appareil reconnu): « Utiliser un autre numéro » gives the number step.
+    if stage[:id] == "session-known-form"
+      visit new_session_path(fresh: 1)
+      stage = find("#session-form", wait: SIGN_IN_WAIT)
+    end
     click_on I18n.t("identity.sessions.new.not_my_number") if stage[:id] == "session-pin-form"
     fill_in "session[contact]", with: contact
     click_on I18n.t("identity.sessions.new.continue")

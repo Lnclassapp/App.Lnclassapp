@@ -24,4 +24,13 @@ class RecurringTasksTest < ActiveSupport::TestCase
 
     assert_equal({ class: "Identity::EraseAuditIpsJob", queue: "default", schedule: "every day at 4:30am" }, task)
   end
+
+  # ADR-0147, amendement du 2026-11-27 (II) : un seul passage, toutes les 15 minutes ; plus de passage de 12 h 20.
+  test "the push pass runs every 15 minutes, with no extra pass" do
+    tasks = Rails.application.config_for(:recurring, env: "production")
+
+    assert_equal({ class: "Communication::DeliverPushNotificationsJob", queue: "default", schedule: "every 15 minutes" },
+                 tasks.fetch(:deliver_push_notifications))
+    assert_equal [ :deliver_push_notifications ], tasks.select { |_, task| task[:class] == "Communication::DeliverPushNotificationsJob" }.keys
+  end
 end

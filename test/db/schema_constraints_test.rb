@@ -93,10 +93,13 @@ class SchemaConstraintsTest < ActiveSupport::TestCase
   ESSENTIAL_CASCADES = %w[essential_reads].freeze
   # ADR-XXXX (envois de notifications) §4.1 : les destinataires figés partent avec leur validation et avec l'élève (anonymisation).
   PUSH_APPROVAL_CASCADES = %w[push_approval_recipients].freeze
+  # ADR appareil-reconnu : purger un appareil supprime ses comptes ; supprimer un utilisateur supprime ses liens appareil.
+  KNOWN_DEVICE_CASCADES = %w[known_device_accounts].freeze
   # ADR-0094 §4.1 : the current school of a session is only a display choice; a deleted school puts it back on the primary.
   # ADR-0146 §4.1 : une session supprimée ou expirée garde l'abonnement, qui perd seulement sa session.
   # signup_attributions.inviter_id: the attribution outlives the inviter's deletion (ADR attribution-des-inscriptions-eleves).
-  NULLIFIES = [ %w[sessions current_school_id], %w[push_subscriptions session_id], %w[signup_attributions inviter_id] ].freeze
+  NULLIFIES = [ %w[sessions current_school_id], %w[push_subscriptions session_id], %w[signup_attributions inviter_id],
+                %w[growth_visits student_id] ].freeze  # visite anonyme d'abord : la ligne survit à l'effacement du compte (mesure)
   FRAMEWORK_TABLES = /\A(active_storage_|action_text_|solid_(queue|cache|cable)_|schema_migrations|ar_internal_metadata)/
 
   def connection = ActiveRecord::Base.connection
@@ -592,6 +595,7 @@ class SchemaConstraintsTest < ActiveSupport::TestCase
                   (MESSAGE_CASCADES.include?(table) && foreign_key.to_table == "messages") ||
                   (ESSENTIAL_CASCADES.include?(table) && foreign_key.to_table == "essentials") ||
                   (PUSH_APPROVAL_CASCADES.include?(table) && %w[users push_approvals].include?(foreign_key.to_table)) ||
+                  (KNOWN_DEVICE_CASCADES.include?(table) && %w[users known_devices].include?(foreign_key.to_table)) ||
                   (INVITE_CODE_CASCADES.include?(table) && foreign_key.column == "student_id") ||
                   (CRM_CASCADES.include?(table) && foreign_key.to_table == "schools")
         expected = cascade ? :cascade : :restrict
@@ -605,6 +609,9 @@ class SchemaConstraintsTest < ActiveSupport::TestCase
   test "every person column references users" do
     application_tables.each do |table|
       connection.columns(table).map(&:name).grep(/\A(author|student|teacher|actor|user|\w+_by|accepted_user)_id\z/).each do |column|
+        next if table == "analytics_student_facts" && column == "user_id" # agrégat du journal : survit comme lui à la suppression du compte (ADR journal d'événements §4.6)
+        next if table == "analytics_events" && column == "user_id" # journal volontairement sans clé étrangère : il survit à la suppression du compte (ADR journal d'événements)
+
         assert_equal "users", connection.foreign_keys(table).find { |foreign_key| foreign_key.column == column }&.to_table, "#{table}.#{column}"
       end
     end

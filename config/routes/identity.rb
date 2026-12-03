@@ -10,6 +10,8 @@ namespace :identity do
   resource :second_factor_enrollment, only: %i[new create], path: "second-factor/enrollment"
   resource :pin_reset, only: %i[new create], path: "pin-reset"
 end
+# ADR-XXXX §4.6 : « Oublier cet appareil », le compte affiché seul (public_id opaque) ; contrôleur au Lot B.
+resources :known_device_accounts, only: :destroy, param: :public_id, controller: "identity/known_device_accounts"
 get "account/pending", to: "identity/pending_accounts#show", as: :pending_account
 # ADR-0071, ADR-0083 §4.3 : un enseignant sans établissement (retiré, demande refusée) choisit DRENA puis établissement.
 post "account/pending/school", to: "identity/pending_school_joins#create", as: :pending_school_join

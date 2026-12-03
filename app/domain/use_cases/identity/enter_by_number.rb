@@ -10,9 +10,9 @@ module UseCases
       # ADR-0141 : sur un numéro inscrit, le refus nomme le code, pas le couple.
       WRONG_PIN = { pin: [ :wrong_pin ] }.freeze
 
-      def initialize(users:, login_attempts:, sessions:, audit_log:, digest_key:, clock:)
+      def initialize(users:, login_attempts:, sessions:, audit_log:, digest_key:, clock:, event_log: nil)
         @users = users
-        @authenticate = Authenticate.new(users:, login_attempts:, sessions:, audit_log:, digest_key:, clock:)
+        @authenticate = Authenticate.new(users:, login_attempts:, sessions:, audit_log:, digest_key:, clock:, event_log:)
       end
 
       # dto : Dtos::Identity::NumberEntryInput (ou StudentEntryInput) ; creates : false à /login, qui ne crée pas de compte.

@@ -4,13 +4,15 @@
 get "teams", to: "teams/homes#show", as: :team_home # gelé
 # ADR-0062, UDR-0049 : le pilotage, nom de route gelé par l'UDR-0006 (entrée « Pilotage » de la navigation équipe).
 get "teams/dashboard", to: "teams/dashboards#show", as: :team_dashboard
+# Chantier dashboard-aarrr (ADR XXXX journal d'événements, UDR XXXX tableau de bord AARRR) : l'écran AARRR garde cette adresse ;
+# ses cadres Turbo paresseux (cohortes, « Voir plus » du tableau par établissement) ; contrôleurs : Lot G, aucun lot ne touche ce fichier.
+get "teams/dashboard/cohorts", to: "teams/dashboards#cohorts", as: :team_dashboard_cohorts
+get "teams/dashboard/schools", to: "teams/dashboards#schools", as: :team_dashboard_schools
 # UDR-0068 §3.4 : le Référentiel quitte l'accueil pour sa page, atteinte par la carte « Configuration » et le menu « Plus ».
 get "teams/referential", to: "teams/referentials#show", as: :teams_referential
 # Chantier parametrage-notifications (ADR XXXX, UDR XXXX) : la page « Notifications » de l'équipe. Contrôleurs : Lots B et C.
 get "teams/notifications", to: "teams/push_settings#show", as: :teams_push_settings
-get "teams/notifications/plan", to: "teams/push_plans#show", as: :teams_push_plan
 patch "teams/notifications/motives/:motive", to: "teams/push_motive_settings#update", as: :teams_push_motive_setting
-post "teams/notifications/approvals", to: "teams/push_approvals#create", as: :teams_push_approvals
 
 # Noms sans préfixe, attendus par la navigation du shell (schools_path).
 scope "teams", module: "teams" do

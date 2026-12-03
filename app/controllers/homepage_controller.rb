@@ -1,6 +1,6 @@
 # 🌐 DELIVERY · HomepageController
 # Rôle : sert la page d'accueil publique et ses matières publiées ; une personne connectée est envoyée vers son accueil, l'ouverture de l'app datée
-# ADR  : 0001, 0050, 0082, 0084, 0086, 0099 · UDR : 0059, 0113 (§3.9)
+# ADR  : 0001, 0050, 0082, 0084, 0086, 0099, XXXX journal d'événements (app_opened) · UDR : 0059, 0113 (§3.9)
 class HomepageController < ApplicationController
   allow_unauthenticated_access
 
@@ -35,7 +35,8 @@ class HomepageController < ApplicationController
   def record_app_open(channel)
     UseCases::Identity::RecordAppOpen.new(
       users: Repositories::Identity::UserRepository.new, policy: Policies::Identity::RecordAppOpenPolicy.new,
-      clock: Time.zone, reporter: Rails.error, recoverable: ActiveRecord::ActiveRecordError
+      clock: Time.zone, reporter: Rails.error, recoverable: ActiveRecord::ActiveRecordError,
+      event_log: Repositories::Analytics::EventLogRepository.new
     ).call(actor: current_actor, channel:)
   end
 end

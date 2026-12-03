@@ -38,6 +38,14 @@ class Identity::StudentEntriesControllerTest < ActionDispatch::IntegrationTest
     assert_select "dialog#role-modal-student-entry", 0
   end
 
+  test "un inscrit qui entre par son numéro puis son code écrit login_succeeded" do
+    student = create_student(contact: "0701020304", classroom: @classroom)
+
+    enter(contact: "0701020304", pin: "2468")
+
+    assert_equal [ student.id ], Orm::AnalyticsEvent.where(name: "login_succeeded").pluck(:user_id)
+  end
+
   test "CA-1 : l'entrée montre le numéro seul, rien d'autre" do
     get new_student_entry_path
 

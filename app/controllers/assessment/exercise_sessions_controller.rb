@@ -51,7 +51,7 @@ module Assessment
         gaps: Repositories::Assessment::KnowledgeGapRepository.new, memberships: Repositories::Classroom::MembershipRepository.new,
         assignments: Repositories::Classroom::AssignmentRepository.new, policy: Policies::Assessment::StartSessionPolicy.new,
         transaction: Repositories::Shared::Transaction.new, clock: Time.zone,
-        access: Queries::Billing::StudentAccessQuery.new
+        access: Queries::Billing::StudentAccessQuery.new, event_log: Repositories::Analytics::EventLogRepository.new
       )
     end
   end

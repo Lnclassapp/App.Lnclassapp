@@ -6,9 +6,10 @@ module UseCases
     class CancelCard
       REASON_MAX = 200
 
-      def initialize(cards:, audit_log:, transaction:, policy:, clock:)
+      def initialize(cards:, audit_log:, event_log:, transaction:, policy:, clock:)
         @cards = cards
         @audit_log = audit_log
+        @event_log = event_log
         @transaction = transaction
         @policy = policy
         @clock = clock
@@ -38,7 +39,18 @@ module UseCases
 
         @audit_log.record(action: "billing.card_cancelled", actor_id: actor.user_id, at:, subject_type: "ActivationCard",
                           subject_id: card.id, metadata: { serial: card.serial, reason:, relay_point_id: card.relay_point_id })
+        record_event(actor, card, at)
         cancelled
+      end
+
+      # Seulement si la carte était activée : une carte jamais activée n'a pas compté dans le revenu.
+      def record_event(actor, card, at)
+        return unless card.activated?
+
+        @event_log.record(event: Entities::Analytics::Event.new(
+          name: "card_cancelled", user_id: actor.user_id, role: "team", school_id: card.school_id, occurred_at: at,
+          dedup_key: "card:#{card.public_id}:off", properties: { price_xof: card.price_xof }
+        ))
       end
     end
   end

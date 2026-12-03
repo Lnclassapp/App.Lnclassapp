@@ -209,7 +209,7 @@ class Identity::SignInTest < ApplicationSystemTestCase
 
   # The code leaves by itself at the sixth digit (UDR-0054 §3.6): no click on « Vérifier », which may be gone already.
   def sign_in_with_second_factor(member)
-    visit new_session_path
+    visit new_session_path(fresh: 1) # the browser remembers the student: « Utiliser un autre numéro »
     enter_number member.contact
     tap_pin "2468", wait: SIGN_IN_WAIT
     fill_in "second_factor[code]", with: ROTP::TOTP.new(member.totp_secret).now, wait: SIGN_IN_WAIT

@@ -42,7 +42,7 @@ module UseCases
         @cards = FakeCards.new(card: (card(state:) unless no_card), subscribed_until:)
         @audit = FakeAuditLog.new
         @transaction = FakeTransaction.new
-        ActivateCard.new(cards: @cards, schools: FakeSchools.new(school_id), audit_log: @audit, transaction: @transaction,
+        ActivateCard.new(cards: @cards, schools: FakeSchools.new(school_id), audit_log: @audit, event_log: FakeEventLog.new, transaction: @transaction,
                          policy: Policies::Billing::ActivateCardPolicy.new, clock: Clock.new(NOW))
                     .call(actor:, raw_code: raw)
       end

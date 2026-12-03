@@ -1,27 +1,17 @@
 # 🌐 DELIVERY · Teams::GrowthController
-# Rôle : page « Croissance » de l'équipe : entonnoir AARRR des élèves, k enseignant, partages, cycle viral, parrains, classement, attente
-# ADR  : 0028, 0049, 0062, 0063 · UDR : 0006, 0018, 0050, 0175 · ne touche pas /teams/dashboard (pilotage-equipe)
+# Rôle : l'ancienne page « Croissance » redirige vers le tableau de bord AARRR, avec la période (7, 30 ou 90 jours)
+# ADR  : XXXX (journal d'événements) · UDR : XXXX (tableau de bord AARRR) ; l'ancien code et ses vues partent au Lot I
 module Teams
   class GrowthController < BaseController
-    PERIODS = [ 7, 30, 90 ].freeze
-    DEFAULT_PERIOD = 30
+    PERIODS = { "7" => "7d", "30" => "30d", "90" => "90d" }.freeze
 
     def show
-      render_result Policies::Identity::ReadGrowthPolicy.new.call(actor: current_actor), success: lambda { |_|
-        @period = period
-        to = Time.current
-        @metrics = Queries::Identity::GrowthMetricsQuery.new.call(from: to - @period.days, to:)
-        @funnel = Queries::Identity::StudentFunnelQuery.new.call(from: to - @period.days, to:, now: to)
-        @signup_k = Queries::Classroom::SignupKFactorQuery.new.call(from: to - @period.days, to:)
-      }
+      key = params[:period].is_a?(String) ? PERIODS[params[:period]] : nil
+      redirect_to key ? team_dashboard_path(period: key) : team_dashboard_path
     end
 
     private
 
-    # Lu en texte : un tableau ou un hash (period[]=7) vaut la période par défaut.
-    def period
-      days = params[:period].is_a?(String) ? params[:period].to_i : DEFAULT_PERIOD
-      PERIODS.include?(days) ? days : DEFAULT_PERIOD
-    end
+    def render_forbidden = render_not_found
   end
 end

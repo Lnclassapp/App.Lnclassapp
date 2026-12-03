@@ -25,6 +25,7 @@ module NavigationHelper
                [ :classroom, :student_classroom_path, "academic-cap" ] ],
     teacher: [ [ :home, :teacher_home_path, "home" ], [ :classrooms, :teacher_classrooms_path, "user-group" ],
                [ :courses, :courses_path, "book-open" ] ],
+    # UDR-XXXX (tableau de bord AARRR) : « Tableau de bord » remplace « Pilotage », même adresse.
     # UDR-0068 §3.1 : Imports passe dans la liste secondaire (2e carte, menu « Plus »).
     team: [ [ :home, :team_home_path, "home" ], [ :courses, :courses_path, "book-open" ],
             [ :schools, :schools_path, "building-library" ], [ :dashboard, :team_dashboard_path, "chart-bar" ] ],

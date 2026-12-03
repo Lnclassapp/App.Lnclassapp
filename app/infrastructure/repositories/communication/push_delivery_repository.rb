@@ -37,6 +37,11 @@ module Repositories
         Orm::Communication::PushDelivery.where(user_id:, status: "delivered", sent_at: on_date.in_time_zone("UTC").all_day).count
       end
 
+      def find_delivered(user_id:, object_key:)
+        row = Orm::Communication::PushDelivery.where(user_id:, object_key:, status: "delivered").pick(:id, :motive)
+        row && { id: row[0], motive: row[1] }
+      end
+
       def purge_before(before:) = Orm::Communication::PushDelivery.where(sent_at: ...before).delete_all
     end
   end

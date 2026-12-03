@@ -1,0 +1,86 @@
+<%# 🌐 UI · teams/growth/_activity — filtres et tableau d'activité des élèves de la page Croissance %>
+<%# Rôle : lecture seule (Queries::Identity::GrowthActivityQuery) ; filtres sans débordement à 390 px %>
+<%# ADR  : 0063 · UDR : 0175 %>
+<% filters = { period: @period, source: @source, campaign: @campaign.presence,
+               from: @custom_dates&.first&.iso8601, to: @custom_dates&.last&.iso8601 }.compact %>
+<section class="mb-5 space-y-5" aria-label="<%= t(".title") %>">
+  <%= ui_card title: t(".title") do %>
+    <%= form_with url: teams_growth_path, method: :get, class: "flex flex-wrap items-end gap-3" do |f| %>
+      <%= f.hidden_field :period, value: @period %>
+      <% %i[from to].each_with_index do |key, i| %>
+        <label class="grid min-w-0 max-w-full gap-1 text-sm"><%= t(".filters.#{key}") %>
+          <%= f.date_field key, value: @custom_dates&.fetch(i), max: Date.current.iso8601, class: "min-h-tap w-full min-w-0 rounded-ln border border-line-strong px-3" %>
+        </label>
+      <% end %>
+      <label class="grid min-w-0 max-w-full gap-1 text-sm"><%= t(".filters.source") %>
+        <%= f.select :source, (%w[all] + Orm::GrowthVisit::SOURCES + %w[unknown]).map { |s| [ t(".sources.#{s}"), s ] }, { selected: @source }, class: "min-h-tap w-full min-w-0 rounded-ln border border-line-strong px-3" %>
+      </label>
+      <label class="grid min-w-0 max-w-full gap-1 text-sm"><%= t(".filters.campaign") %>
+        <%= f.text_field :campaign, value: @campaign, maxlength: 64, placeholder: "bac_tiassale", class: "min-h-tap w-full min-w-0 rounded-ln border border-line-strong px-3" %>
+      </label>
+      <%= f.submit t(".filters.apply"), class: "min-h-tap rounded-full bg-brand px-4 text-on-brand" %>
+    <% end %>
+    <% if @invalid_dates %><p role="alert" class="mt-2 text-sm text-error"><%= t(".invalid") %></p><% end %>
+    <p class="mt-3 text-sm text-mute"><%= t(".scope") %></p>
+  <% end %>
+
+  <%= ui_card title: t(".actions") do %>
+    <table class="w-full text-left text-sm">
+      <thead><tr><th scope="col"><%= t(".event") %></th><th scope="col" class="text-right"><%= t(".volume") %></th><th scope="col" class="text-right"><%= t(".learners") %></th></tr></thead>
+      <tbody class="divide-y divide-line">
+        <% %w[signup read start complete].each do |kind| %>
+          <% row = @activity.fetch(:events).fetch(kind, {}) %>
+          <tr><th scope="row" class="py-2 font-medium"><%= t(".kinds.#{kind}") %></th>
+            <% %w[events learners].each do |key| %><td class="text-right tabular-nums"><% if key == "learners" && row.fetch(key, 0).to_i.positive? %>
+                <%= link_to row.fetch(key), teams_growth_path(**filters, event: kind, anchor: "growth-contacts"),
+                            class: "font-medium text-brand-strong underline", aria: { label: t(".view_contacts", event: t(".kinds.#{kind}")) } %>
+              <% else %><%= row.fetch(key, 0) %><% end %></td><% end %>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% end %>
+
+  <% if @contacts %>
+    <% content_for :head do %><meta name="turbo-cache-control" content="no-cache"><% end %>
+    <div id="growth-contacts" data-turbo-temporary>
+      <%= ui_card title: t(".contacts", event: t(".kinds.#{@event}")) do %>
+        <p class="mb-3 text-sm text-mute"><%= t(".contact_note") %></p>
+        <ul class="divide-y divide-line">
+          <% @contacts.each do |person| %>
+            <li class="flex flex-wrap items-center justify-between gap-2 py-2">
+              <span><%= [person.fetch("first_name"), person.fetch("last_name")].join(" ") %></span>
+              <% if (contact = person.fetch("contact")).present? %>
+                <%= link_to t(".call", number: contact.scan(/../).join(" ")), "tel:+225#{contact}", class: "inline-flex min-h-tap items-center font-medium text-brand-strong underline" %>
+              <% else %><span class="text-mute"><%= t(".no_number") %></span><% end %>
+            </li>
+          <% end %>
+        </ul>
+        <% if @next_cursor %><%= link_to t(".next"), teams_growth_path(**filters, event: @event, after_id: @next_cursor, anchor: "growth-contacts"), class: "text-brand-strong underline" %><% end %>
+        <%= link_to t(".close"), teams_growth_path(**filters), class: "ml-2 text-brand-strong underline" %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <%= ui_card title: t(".channels") do %>
+    <p class="mb-3 text-sm text-mute"><%= t(".definitions") %></p>
+    <% if @activity.fetch(:channels).empty? %>
+      <p><%= t(".empty") %></p>
+    <% else %>
+      <div class="overflow-x-auto"><table class="w-full text-left text-sm">
+        <thead><tr><th scope="col"><%= t(".filters.source") %></th>
+          <% %w[visits signups activation].each do |key| %><th scope="col" class="text-right"><%= t(".#{key}") %></th><% end %>
+        </tr></thead>
+        <tbody class="divide-y divide-line">
+          <% @activity.fetch(:channels).each do |row| %>
+            <tr><th scope="row" class="py-2 font-medium"><%= t(".sources.#{row.fetch("source")}") %></th>
+              <td class="text-right tabular-nums"><%= row.fetch("visits") %></td>
+              <td class="text-right tabular-nums"><%= row.fetch("signups") %></td>
+              <td class="text-right tabular-nums"><%= row.fetch("eligible").to_i.zero? ? "—" : "#{row.fetch("activated")} / #{row.fetch("eligible")}" %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table></div>
+    <% end %>
+  <% end %>
+</section>

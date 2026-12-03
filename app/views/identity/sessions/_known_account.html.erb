@@ -1,0 +1,62 @@
+<%# 🌐 UI · identity/sessions/_known_account — « Bonjour <prénom> » : l'écran d'un appareil reconnu, le code seul (jamais le numéro entier dans la page) %>
+<%# Rôle : avatar, prénom, numéro masqué, 4 cases (shared/pin_pad), « J'ai oublié mon code », « Changer de compte » (<details> natif), « Oublier cet appareil » ; commun à /login, /student (au « tu ») et /teacher %>
+<%# ADR  : XXXX appareil reconnu (§4.4, §4.5) · UDR : XXXX écran appareil reconnu (§3.1 à §3.4), 0189-connexion-numero-d-abord (§3.6) %>
+<%# locals: (account:, others:, form:, action_url:, page_url:, fresh_url:, student: false) -%>
+<% scope = "identity.sessions.known_account" %>
+<% link_class = "inline-flex min-h-tap items-center font-medium text-brand-strong underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-brand" %>
+<%= ui_card heading: :h1, padding: :lg do %>
+  <div class="flex flex-col items-center gap-4 text-center">
+    <span class="grid size-16 place-items-center rounded-full bg-brand-soft text-2xl font-medium text-brand-strong" aria-hidden="true"><%= account.initial %></span>
+    <h1 id="known-greeting" class="text-2xl font-medium text-ink"><%= t("#{scope}.greeting", first_name: account.first_name) %></h1>
+    <p class="text-mute"><%= t(student ? "#{scope}.lead_student" : "#{scope}.lead") %></p>
+    <% if account.masked_contact %>
+      <p id="known-masked-number" class="font-mono tracking-wide text-ink"
+         aria-label="<%= t("#{scope}.masked_number_label", last_two: account.masked_contact.last(2)) %>"><%= account.masked_contact %></p>
+    <% end %>
+  </div>
+
+  <%= form_with model: form, scope: :session, url: action_url, id: "session-known-form", class: "mt-4 space-y-4",
+                data: { controller: "identity--pin-pad" } do |f| %>
+    <% if form.errors[:base].any? %>
+      <div id="session-alert" role="alert" class="flex items-start gap-2 rounded-ln bg-error-soft px-4 py-3 text-sm font-medium text-error">
+        <%= ui_icon "exclamation-circle", variant: :mini, size: :sm, class: "mt-0.5 shrink-0" %>
+        <p><%= form.errors[:base].to_sentence %></p>
+      </div>
+    <% end %>
+    <%= hidden_field_tag "session[device_account]", account.public_id, id: nil %>
+    <% field = capture do %>
+      <%= ui_field f, :pin, as: :password, reveal: true, required: true, maxlength: 4, inputmode: "numeric", autocomplete: "current-password",
+                   placeholder: "****", autofocus: true, data: { identity__pin_pad_target: "field" } %>
+    <% end %>
+    <%= render "shared/pin_pad", prefix: "session-known", field:, error: form.errors.messages_for(:pin).first %>
+    <%= ui_button t("identity.sessions.new.submit"), type: :submit, variant: :primary, full: true, id: "session-known-submit",
+                  data: { turbo_submits_with: t("identity.sessions.new.submitting"), identity__pin_pad_target: "submit" } %>
+  <% end %>
+
+  <div class="mt-4 flex flex-col items-center gap-4">
+    <%= link_to t("#{scope}.forgot_pin"), new_identity_pin_reset_path, id: "known-forgot-pin", class: link_class %>
+
+    <details id="known-switch" class="w-full">
+      <summary class="flex min-h-tap cursor-pointer items-center justify-center font-medium text-brand-strong focus-visible:outline-2 focus-visible:outline-brand"><%= t("#{scope}.switch") %></summary>
+      <ul class="mt-2 flex flex-col gap-2">
+        <% others.each do |other| %>
+          <li>
+            <%= button_to page_url, method: :get, params: { account: other.public_id }, class: "flex min-h-tap w-full items-center gap-3 rounded-ln bg-paper px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-brand",
+                          form_class: "w-full", "aria-label": t("#{scope}.switch_to", first_name: other.first_name) do %>
+              <span class="grid size-10 shrink-0 place-items-center rounded-full bg-brand-soft font-medium text-brand-strong" aria-hidden="true"><%= other.initial %></span>
+              <span class="min-w-0">
+                <span class="block font-medium text-ink"><%= other.first_name %></span>
+                <span class="block font-mono text-sm tracking-wide text-mute"><%= other.masked_contact %></span>
+              </span>
+            <% end %>
+          </li>
+        <% end %>
+        <li><%= link_to t("#{scope}.other_number"), fresh_url, id: "known-other-number", class: "#{link_class} w-full justify-center", data: { turbo_prefetch: false } %></li>
+      </ul>
+    </details>
+
+    <%= button_to t("#{scope}.forget"), main_app.known_device_account_path(account.public_id), method: :delete, id: "known-forget",
+                  form: { data: { turbo_confirm: t("#{scope}.forget_confirm") } },
+                  class: "inline-flex min-h-tap items-center text-sm text-mute underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-brand" %>
+  </div>
+<% end %>

@@ -1,11 +1,11 @@
 # 🧠 DOMAINE · UseCases::School::VouchForTeacher
 # Rôle : un enseignant actif du même établissement se porte garant d'un collègue en attente : rattaché aussitôt, il devient son parrain
-# ADR  : 0026, 0028, 0063, 0103 · UDR : 0050
+# ADR  : 0026, 0028, 0063, 0103, XXXX (journal d'événements) · UDR : 0050
 module UseCases
   module School
     class VouchForTeacher
       # teacher_materials : Ports::Identity::TeacherMaterialRepositoryPort ; le rattaché reçoit sa dernière liste (ADR-0103 §4.4).
-      def initialize(join_requests:, schools:, referrals:, audit_log:, policy:, transaction:, clock:, teacher_materials:)
+      def initialize(join_requests:, schools:, referrals:, audit_log:, policy:, transaction:, clock:, teacher_materials:, event_log:)
         @join_requests = join_requests
         @teacher_materials = teacher_materials
         @schools = schools
@@ -14,6 +14,7 @@ module UseCases
         @policy = policy
         @transaction = transaction
         @clock = clock
+        @event_log = event_log
       end
 
       # Hors de son établissement, la demande n'existe pas pour l'acteur : :not_found, comme une demande inconnue (ADR-0028).
@@ -41,11 +42,20 @@ module UseCases
 
       # Un filleul déjà parrainé (par un lien) garde son parrain : le refus du parrainage n'annule pas la validation.
       def sponsor(actor, request, now)
-        @referrals.record_referral(referrer_id: actor.user_id, referee_id: request.teacher_id, school_id: request.school_id,
-                                   source: "sponsor", at: now)
+        recorded = @referrals.record_referral(referrer_id: actor.user_id, referee_id: request.teacher_id, school_id: request.school_id,
+                                              source: "sponsor", at: now)
+        log_referral(request, now) if recorded.success?
         @audit_log.record(action: "school.changed", actor_id: actor.user_id, at: now, subject_type: "School",
                           subject_id: request.school_id,
                           metadata: { change: "join_request_vouched", join_request: request.public_id, teacher_id: request.teacher_id })
+      end
+
+      # Le filleul est l'utilisateur du fait (clé referral:<filleul>). Le journal ne fait jamais échouer la validation.
+      def log_referral(request, now)
+        @event_log.record(event: Entities::Analytics::Event.new(
+          name: "referral_signup", user_id: request.teacher_id, role: "teacher", school_id: request.school_id, occurred_at: now,
+          dedup_key: "referral:#{request.teacher_id}", properties: { source: "sponsor", inviter_role: "teacher" }
+        ))
       end
     end
   end

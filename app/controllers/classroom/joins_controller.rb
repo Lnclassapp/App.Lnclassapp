@@ -1,6 +1,6 @@
 # 🌐 DELIVERY · Classroom::JoinsController
 # Rôle : /c/<jeton> ouvre au visiteur l'entrée élève (numéro et code secret), puis l'inscription la classe déjà choisie ; à l'élève sans classe, la carte ; tout autre paramètre (ancien code compris), la voie standard avec l'alerte
-# ADR  : 0026, 0028, 0040, 0041, 0050, 0085 (§4.7), 0088, 0095, 0141-entree-eleve-revele-un-numero-inscrit, attribution-des-inscriptions-eleves · UDR : 0081, 0083, 0102, 0176-entree-eleve-unique (§3.4)
+# ADR  : 0026, 0028, 0040, 0041, 0050, 0085 (§4.7), 0088, 0095, 0141-entree-eleve-revele-un-numero-inscrit, attribution-des-inscriptions-eleves, attribution-premier-contact · UDR : 0081, 0083, 0102, 0176-entree-eleve-unique (§3.4)
 module Classroom
   class JoinsController < ApplicationController
     include StudentEntrySession
@@ -32,6 +32,7 @@ module Classroom
       end
 
       remember_attribution
+      record_arrival_events
       return render_visitor_page unless current_actor || @link_full
 
       @form = Dtos::Classroom::StudentRegistrationInput.new(link_token:)
@@ -74,6 +75,15 @@ module Classroom
 
       session[ATTRIBUTION_KEY] = { "link_token" => link_token, "s" => incoming.arrival_source, "i" => incoming.invite_code,
                                    "at" => Time.current.to_i }
+    end
+
+    # Le visiteur ouvre le lien d'une classe (ou son QR, ou le code d'un camarade) : une invitation ouverte, et le début de son inscription.
+    def record_arrival_events
+      return if current_actor
+
+      kind = params[:i].present? ? "student_code" : (params[:s] == "qr" ? "qr" : "class_link")
+      record_invite_opened(kind:, token: link_token)
+      record_signup_started(role: "student", flow: "class_link")
     end
 
     def kept_attribution
@@ -148,7 +158,8 @@ module Classroom
       UseCases::Classroom::JoinAsStudent.new(
         classrooms: Repositories::Classroom::ClassroomRepository.new, schools: Repositories::School::SchoolRepository.new,
         taxonomy: Repositories::Catalog::TaxonomyRepository.new, memberships: Repositories::Classroom::MembershipRepository.new,
-        policy: Policies::Classroom::JoinPolicy.new, transaction: Repositories::Shared::Transaction.new, clock: Time.zone
+        policy: Policies::Classroom::JoinPolicy.new, transaction: Repositories::Shared::Transaction.new, clock: Time.zone,
+        event_log: Repositories::Analytics::EventLogRepository.new
       )
     end
   end

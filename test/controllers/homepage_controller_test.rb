@@ -208,7 +208,8 @@ class HomepageControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "CA-10: a visitor opening « /?source=app » sees the public home page, and nothing is written" do
-    assert_no_queries_match(/\A\s*(UPDATE|INSERT|DELETE)/i) { get root_path(source: "app") }
+    # La visite publique (growth_visits et son visit_landed du journal des événements, concern d'arrivée) s'écrit toujours : seule l'ouverture de l'app ne doit rien dater.
+    assert_no_queries_match(/\A\s*(UPDATE|INSERT\s+INTO\s+"(?!growth_visits|analytics_events)|DELETE)/i) { get root_path(source: "app") }
 
     assert_response :success
     assert_select "h1", text: /chap chap/

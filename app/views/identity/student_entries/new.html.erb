@@ -33,7 +33,11 @@
           </div>
         <% end %>
 
-        <% if @stage == :pin %>
+        <% if @stage == :known %>
+          <%# Appareil reconnu : le partiel de /login, au « tu » ; le code part vers cette entrée (session[device_account]). %>
+          <%= render "identity/sessions/known_account", account: @known_account, others: @known_others, form: @form, action_url: student_entries_path,
+                                                        page_url: new_student_entry_path, fresh_url: new_student_entry_path(fresh: 1), student: true %>
+        <% elsif @stage == :pin %>
           <%= ui_card title: t("#{scope}.pin_title"), heading: :h1, padding: :lg do %>
             <%= form_with model: @form, scope: :student_entry, url: student_entries_path, id: "student-entry-pin-form", class: "space-y-5",
                           data: { controller: "identity--pin-pad" } do |form| %>

@@ -66,6 +66,7 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`annonces-v2`](annonces-v2/memo.md) | livré en PR | feature | 2026-10-05 | Annonces, deuxième version — saisie guidée, illustrations de l'équipe, trois annonces visibles, thèmes de couleur |
 | [`annuaire-equipe`](annuaire-equipe/memo.md) | décision | feature | 2026-09-28 | Annuaire de l'équipe (« Comptes ») |
 | [`app-android`](app-android/memo.md) | app élèves exécutée | feature | 2026-09-30 | App Android pour élèves et enseignants |
+| [`appareil-reconnu`](appareil-reconnu/memo.md) | planifié | feature | 2026-12-02 | Appareil reconnu : le code seul pour se reconnecter |
 | [`archivage-classes`](archivage-classes/memo.md) | livré | feature | 2026-10-09 | Archiver une classe |
 | [`assignation-catalogue-modale-jours`](assignation-catalogue-modale-jours/memo.md) | livré | bugfix | 2026-11-12 | Une modale chargée juste après la fermeture d'une autre n'arrive jamais |
 | [`audit-500-et-messages`](audit-500-et-messages/memo.md) | en cours | bugfix | 2026-11-08 | Audit : 500 évitables et messages trompeurs |
@@ -161,11 +162,13 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`crm-ecoles`](crm-ecoles/memo.md) | planifié | feature | 2026-11-04 | CRM des écoles |
 | [`croissance-parrainage`](croissance-parrainage/memo.md) | livré | feature | 2026-09-28 | Croissance par parrainage entre enseignants, démarrage à froid et mesure du k-factor |
 | [`cycles-en-radio`](cycles-en-radio/memo.md) | livré | feature | 2026-09-28 | Cycles en boutons radio |
+| [`dashboard-aarrr`](dashboard-aarrr/memo.md) | planifié | feature | 2026-12-02 | Tableau de bord AARRR : un écran de pilotage unique, nourri par un journal d'événements |
 | [`demarrage-develop`](demarrage-develop/memo.md) | en cours | optimisation | 2026-11-21 | Démarrage de Develop et Staging en moins de 2 minutes |
 | [`deploiement-continu-hostinger`](deploiement-continu-hostinger/memo.md) | planifié | feature | 2026-11-21 | Déploiement continu GitHub → VPS Hostinger |
 | [`deploiement-seeds-variantes`](deploiement-seeds-variantes/memo.md) | livré | bugfix | 2026-09-29 | Seeds joués deux fois au déploiement, `image_processing` réclamé au démarrage |
 | [`dette-contrats-ports-et-injection`](dette-contrats-ports-et-injection/memo.md) | abandonné | refactoring | 2026-09-18 | Contrats de ports et injection de dépendances non respectés |
 | [`dettes-reorganisation`](dettes-reorganisation/memo.md) | livré | bugfix | 2026-10-04 | Dettes du chantier « réorganisation équipe / enseignant » |
+| [`develop-rouge`](develop-rouge/memo.md) | en cours | bugfix | 2026-12-02 | Develop rouge après la croissance (#737) |
 | [`develop-rouge-medailles`](develop-rouge-medailles/memo.md) | livré | bugfix | 2026-11-09 | Develop rouge après les médailles |
 | [`dockerfile-docker-hub-429`](dockerfile-docker-hub-429/memo.md) | en cours | bugfix | 2026-10-09 | Dockerfile et limite de Docker Hub (429) |
 | [`ecrans-direction-lents`](ecrans-direction-lents/memo.md) | livré | optimisation | 2026-10-04 | Écrans de la direction dans leur budget |
@@ -179,6 +182,7 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`entree-eleve-unifiee`](entree-eleve-unifiee/memo.md) | livré | feature | 2026-11-20 | Une seule entrée pour l'élève : numéro et code secret |
 | [`entree-et-accueil-eleve-allegees`](entree-et-accueil-eleve-allegees/memo.md) | planifié | feature | 2026-11-21 | Entrée et accueil de l'élève allégés |
 | [`environnements-de-pr`](environnements-de-pr/memo.md) | livré | feature | 2026-10-21 | Environnements de PR sur Railway |
+| [`envoi-immediat-notifications`](envoi-immediat-notifications/memo.md) | planifié | feature | 2026-11-27 | Notifications envoyées dès l'événement |
 | [`epuration-contenus`](epuration-contenus/memo.md) | livré | feature | — | Épuration des en-têtes de contenu et « Tout publier » |
 | [`espace-direction`](espace-direction/memo.md) | exécution | feature | 2026-10-16 | Espace direction, ce qui reste de la V2 |
 | [`espace-direction-simple`](espace-direction-simple/memo.md) | planifié | feature | 2026-09-28 | Espace direction, version simple |
@@ -244,6 +248,7 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`mise-a-jour-en-direct`](mise-a-jour-en-direct/memo.md) | cadrage | feature | 2026-09-30 | Mise à jour en direct |
 | [`modales-sans-js`](modales-sans-js/memo.md) | livré | bugfix | 2026-09-28 | Une modale servie ouverte reste invisible sans JavaScript |
 | [`mode-sombre`](mode-sombre/memo.md) | livré | feature | 2026-10-03 | Mode sombre de l'application |
+| [`mp-fiches-invitees`](mp-fiches-invitees/memo.md) | en revue | feature | 2026-12-03 | Fiches de révision en invité |
 | [`multi-etablissements-enseignant`](multi-etablissements-enseignant/memo.md) | PR prête | feature | 2026-10-16 | Un enseignant dans plusieurs établissements |
 | [`mvp-teacher-student`](mvp-teacher-student/memo.md) | replanifié élève d'abord | feature | 2026-10-22 | MVP Lnclass Teacher & Student — pilote du 27 octobre |
 | [`note-sur-20-partout`](note-sur-20-partout/memo.md) | PR prête | feature | 2026-10-19 | La note sur 20 décide partout |
@@ -319,6 +324,7 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`tests-correction-alignes`](tests-correction-alignes/memo.md) | livré | bugfix | 2026-10-29 | Dix tests d'intégration de l'évaluation, rouges sur Develop |
 | [`tests-instables`](tests-instables/memo.md) | livré | bugfix | 2026-09-28 | Trois tests instables sous CI bloquée |
 | [`tests-instables-cache-blog`](tests-instables-cache-blog/memo.md) | livré | bugfix | 2026-10-08 | Tests instables : cache de l'accueil de la direction et texte alternatif du blog |
+| [`tests-instables-crm-journal`](tests-instables-crm-journal/memo.md) | livré | bugfix | 2026-12-03 | Journal CRM vide en suite complète |
 | [`tests-numero-connexion`](tests-numero-connexion/memo.md) | livré | bugfix | 2026-10-15 | Tests système alignés sur le numéro en chiffres de la connexion |
 | [`tests-systeme-develop`](tests-systeme-develop/memo.md) | livré | bugfix | 2026-10-04 | Tests système en retard sur Develop |
 | [`tests-toast-masque-clic`](tests-toast-masque-clic/memo.md) | livré | bugfix | 2026-10-15 | Un toast ne masque plus le clic suivant dans les tests système |
