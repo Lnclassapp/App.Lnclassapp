@@ -1,3 +1,6 @@
+# 🔌 INFRA · Orm::GrowthVisit
+# Rôle : table growth_visits, une visite attribuée à une source d'acquisition
+# ADR  : 0063
 module Orm
   class GrowthVisit < ApplicationRecord
     self.table_name = "growth_visits"

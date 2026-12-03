@@ -1,3 +1,6 @@
+# 🌐 DELIVERY · GrowthArrival
+# Rôle : note l'arrivée d'une visite (source, page d'atterrissage) pour la croissance
+# ADR  : 0063
 module GrowthArrival
   extend ActiveSupport::Concern
 
