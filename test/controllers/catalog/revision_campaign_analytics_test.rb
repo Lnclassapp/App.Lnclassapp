@@ -37,6 +37,18 @@ class Catalog::RevisionCampaignAnalyticsTest < ActionDispatch::IntegrationTest
     assert_not_includes events.pluck(:properties).to_json, "0701020304"
   end
 
+  # Turbo précharge un lien au survol (au toucher sur téléphone) avec Sec-Purpose: prefetch, que la mesure ignore ; le clic
+  # réutilise ensuite la page préchargée sans rappeler le serveur. Le lien de la fiche imprimable n'est donc jamais préchargé.
+  test "the printable sheet link is never prefetched, so opening it is measured" do
+    get "/r1", params: { src: "tiktok" }
+    digest = css_select("input[name=digest]").first["value"]
+    attempt = css_select("input[name=revision_attempt]").first["value"]
+    post revision_campaign_practice_path("r1"), params: { digest:, revision_attempt: attempt, answers: { "0" => { blanks: { "0" => "4,8" } } } }
+    post revision_campaign_contact_path("r1"), params: { phone: "0701020304" }
+
+    assert_select "a[href='#{revision_campaign_print_path('r1')}'][data-turbo-prefetch='false']"
+  end
+
   test "a contact posted from an older tab and its printable sheet keep that tab's source" do
     get "/r1", params: { src: "tiktok" }
     digest = css_select("input[name=digest]").first["value"]

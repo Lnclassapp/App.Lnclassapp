@@ -29,6 +29,8 @@ L’équipe choisit une adresse courte lors de la préparation de la campagne. E
 
 - Lot 0 : les moteurs turbo-rails ajoutent des routes à un segment (`/refresh_historical_location`…) **après** celles de l'application. L'alias à la racine reste la dernière route de l'application ; son segment exclut les chemins réservés dès la reconnaissance de la route (`RevisionShortPath::ROUTE`), et sa contrainte ne répond que si l'adresse existe en base.
 - Lot 0 : une leçon réécrite à l'import ou supprimée efface ses notions ; une clé étrangère simple vers `essentials` aurait fait échouer l'import et la suppression.
+- Phase 5 : Turbo précharge un lien au survol (au toucher sur téléphone) avec `Sec-Purpose: prefetch`, que la mesure ignore à juste titre ; le clic réutilise ensuite la page préchargée sans rappeler le serveur. Un lien `GET` dont l'ouverture est mesurée porte donc `data-turbo-prefetch="false"`. Les liens du groupe y échappaient déjà (`data-turbo="false"`) ; celui de la fiche imprimable non.
+- Phase 5 : un navigateur de test sans interface s'annonce `HeadlessChrome`, exclu comme robot (`GrowthArrival::ROBOT_AGENT`). Une recette de la mesure se joue avec l'agent d'un vrai téléphone, sinon le rapport reste vide par construction.
 
 Le tableau de bord AARRR de `Develop` fournit un journal serveur et une attribution de premier contact. Le pilote utilise ce journal et ajoute l’attribution de la visite courante pour expliquer les retours depuis WhatsApp.
 
@@ -56,3 +58,13 @@ La liste utilise l’audience actuelle du catalogue et n’affiche que les leço
 - Lot 0, revues (sécurité, échecs silencieux, tests) : aucun constat bloquant. Corrigés : l'alias à la racine ne répond que pour une campagne publiée (une campagne en préparation ou fermée donne la même page introuvable qu'une adresse inconnue) ; le refus « adresse déjà publiée » s'affiche sur l'adresse figée ; tests ajoutés pour la publication refusée hors équipe, le renommage vers une adresse prise ou réservée, la date de première publication gardée à la réouverture, la réouverture d'une notion retirée, le lien WhatsApp vide ou inchangé.
 
 Le contrôle de la PR documentaire porte sur les fichiers Markdown, les liens, les index et l’alignement avec `Develop`. Les preuves de recette appartiennent aux futurs lots d’implémentation.
+
+### Phase 5 · Contradiction empirique (2026-12-03)
+
+Jouée sur `Develop` après la fusion de #755 et #758, serveur local, jeu de recette (notion à deux questions, campagne publiée, campagne en préparation, élève de 3ème, membre de l'équipe), téléphone 390 px et ordinateur.
+
+- Tests du chantier : 271 tests et 2 tests système verts.
+- Parcours invité (CA-01, CA-03, CA-05, CA-06, CA-07, CA-12) : fiche `noindex`, questions sans corrigé ni champ de numéro avant la correction ; corrigé puis liens du groupe `result` et `sheet` ; numéro invalide refusé avec message, corrigé gardé ; confirmation puis fiche imprimable ; fiche imprimable introuvable sans parcours ; lien du groupe en redirection 302 vers WhatsApp pour chaque emplacement ; campagne en préparation introuvable ; 31ᵉ correction de la minute refusée avec « Trop de tentatives » ; 6ᵉ demande de fiche de l'heure refusée avec le même message.
+- Entrée élève (CA-10) : « Plus » puis « Fiches de révision » sur téléphone, menu latéral sur ordinateur, liste des fiches du niveau.
+- Mesure (CA-09, CA-11) : arrivées, fiches ouvertes, tentatives, corrections, demandes de fiche et clics par emplacement remontent au rapport « Croissance · Fiches de révision » ; registre des contacts introuvable pour un élève, connexion demandée sans compte.
+- **Défaut trouvé et corrigé** : l'ouverture de la fiche imprimable n'était jamais mesurée après un vrai clic (préchargement Turbo, voir « Ce qu'on a appris »). Test d'abord (`revision_campaign_analytics_test.rb`), puis `data-turbo-prefetch="false"` sur le lien ; vérifié dans le navigateur : une requête normale, un fait `revision_pdf_requested`.
