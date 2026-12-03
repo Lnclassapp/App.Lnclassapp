@@ -56,10 +56,13 @@ class RoleHomesTest < ApplicationSystemTestCase
     within("#student_menu") { click_button tn(:sign_out) }
 
     assert_current_path root_path
-    # Téléphone partagé (ADR-0133 §4.2) : le retour arrière ne réaffiche aucune page de l'élève.
+    # Téléphone partagé (ADR-0133 §4.2) : le retour arrière ne réaffiche aucune page de l'élève. Il mène à la connexion,
+    # rendue par le serveur : sur cet appareil reconnu, « Bonjour <prénom> » y est voulu (ADR-0149 §4, §7) ; le nom de
+    # famille, que seules les pages de l'élève portent, n'y est jamais (ADR-0149 §4).
     page.go_back
     assert_no_selector "#student_menu"
-    assert_no_text "Aya"
+    assert_selector "#known-greeting", text: "Aya"
+    assert_no_text "Koné"
     visit student_home_path
     assert_current_path new_session_path
   end
