@@ -32,6 +32,14 @@ module Repositories
         assert_equal 1, find(digest: "c" * 64).accounts.size
       end
 
+      test "an unknown digest gives no number and forgets nothing" do
+        remember create_student
+
+        assert_nil @repository.contact_for(token_digest: "e" * 64, public_id: "AcCoUnT0000001", at: @now)
+        assert_equal 0, @repository.forget(token_digest: "e" * 64, public_id: "AcCoUnT0000001")
+        assert_equal 1, Orm::Identity::KnownDeviceAccount.count
+      end
+
       test "an unknown digest finds nothing" do
         assert_nil find
       end

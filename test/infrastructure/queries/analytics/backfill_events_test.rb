@@ -142,6 +142,24 @@ module Queries
         assert_includes Orm::AnalyticsDailyCount.distinct.pluck(:day), Date.new(2026, 3, 1)
       end
 
+      test "an assignment given by a school admin is logged without an active day for them" do
+        admin = create_school_admin(school: @classroom.school)
+        create_assignment(classroom: @classroom, by: admin, batch_public_id: "Batch000000002", assigned_at: AT)
+
+        backfill
+
+        assert_equal 1, events("assignment_created").count
+        assert_empty key_of("active_day").grep(/:#{admin.id}:/)
+      end
+
+      test "each batch is reported with its source, its last id and the events written so far" do
+        reports = []
+
+        BackfillEvents.new(batch_size: 2).call(only: %w[users], on_batch: ->(*report) { reports << report })
+
+        assert_equal [ [ "users", @student.id, 1 ] ], reports
+      end
+
       test "a run can be limited to some sources and resumed after an id" do
         backfill(only: %w[users])
 

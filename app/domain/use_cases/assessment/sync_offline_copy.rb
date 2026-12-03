@@ -168,7 +168,7 @@ module UseCases
         @event_log.record(event: Entities::Analytics::Event.new(
           name: "exercise_completed", user_id: actor.user_id, role: "student", school_id: actor.school_id, classroom_id:, occurred_at: session.completed_at,
           dedup_key: "done:#{session.public_id}",
-          properties: { exercise_id: session.exercise_id, medal: medal&.to_s, score: session.score_percent&.to_f,
+          properties: { exercise_id: session.exercise_id, medal: medal&.to_s, score: session.score_percent.to_f,
                         duration_s: [ (session.completed_at - session.started_at).to_i, 0 ].max, assigned: !session.classroom_assignment_id.nil? }
         ))
         @event_log.record(event: Entities::Analytics::Event.active_day(user_id: actor.user_id, role: "student", school_id: actor.school_id,

@@ -184,6 +184,48 @@ class Teams::DashboardsControllerTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame#funnel_by_class table caption.sr-only"
   end
 
+  test "a step of the funnel filtered by school and classroom keeps the classes of that classroom" do
+    seed_activity
+    sign_in_as @member
+
+    get team_dashboard_path(step: "signups", school: @school.public_id, classroom: @classroom.public_id),
+        headers: { "Turbo-Frame" => "funnel_by_class" }
+
+    assert_response :success
+    assert_select "turbo-frame#funnel_by_class table tbody tr", text: /Tle D 1/
+  end
+
+  test "the cohorts frame reads a valid Jn step and the schools frame a valid sort" do
+    seed_activity
+    sign_in_as @member
+
+    get team_dashboard_cohorts_path(grain: "nth", n: "2"), headers: { "Turbo-Frame" => "cohorts_frame" }
+    assert_response :success
+
+    get team_dashboard_schools_path(sort: "signups"), headers: { "Turbo-Frame" => "schools_more" }
+    assert_response :success
+    assert_select "turbo-frame#schools_more table tbody tr", text: /Lycée Classique d'Abidjan/
+  end
+
+  test "a frame whose read fails is replaced by the error of that frame alone" do
+    sign_in_as @member
+    broken = Object.new
+    def broken.method_missing(*) = raise(ActiveRecord::StatementInvalid, "boom")
+    def broken.respond_to_missing?(*) = true
+
+    repository = Repositories::Analytics::AarrrReadRepository
+    repository.singleton_class.send(:define_method, :new) { |*| broken }
+    begin
+      get team_dashboard_cohorts_path(grain: "day"), headers: { "Turbo-Frame" => "cohorts_frame" }
+    ensure
+      repository.singleton_class.send(:remove_method, :new)
+    end
+
+    assert_response :internal_server_error
+    assert_select "turbo-frame#cohorts_frame [role=alert]", text: /#{Regexp.escape(tl("error.message"))}/
+    assert_select "form#aarrr_filters", 0
+  end
+
   test "the cohorts frame reads the grain and ignores an invalid step" do
     seed_activity
     sign_in_as @member
