@@ -1,11 +1,12 @@
 # 🌐 DELIVERY · Classroom::TeacherHomesController
 # Rôle : accueil enseignant (TR-05) : classes, cours, annonces, « Cette semaine » et Historique, « Inviter » ; sans école : l'écran de sortie
-# ADR  : 0026, 0030, 0040, 0063, 0078, 0094 · UDR : 0006, 0026, 0050, 0077, 0098, écrans enseignant §3.3
+# ADR  : 0026, 0030, 0040, 0063, 0078, 0094, hors-connexion (§4.1, §4.6) · UDR : 0006, 0026, 0050, 0077, 0098, écrans enseignant §3.3
 module Classroom
   class TeacherHomesController < AuthenticatedController
     include ColleagueInvitation
 
     allow_roles :teacher
+    keep_offline only: :show # hors-connexion §4.1, Lot E : l'accueil déjà ouvert s'affiche au lancement de l'app (chantier demarrage-app) et sans réseau
 
     # HomeDestination tranche : l'écran de sortie, qui ne redirige jamais ici (TR-02) ; sans classe, l'accueil porte « Ajoutez vos classes ».
     def show
