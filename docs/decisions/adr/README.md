@@ -159,6 +159,9 @@ Le format de référence est [`TEMPLATE.md`](./TEMPLATE.md). Les décisions d'**
 | [0147](./0147-envois-de-notifications-regles-par-l-equipe.md) | Notifications réglées et validées par l'équipe | Accepté | 2026-11-25 | La tâche d'envoi du chantier notifications-push envoie seule les six motifs ; le porteur veut que l'équipe décide de ce qui part et qu'aucun élève ne reçoive plus d'une notification par jour. |
 | [0148](./0148-connexion-revele-un-numero-inscrit.md) | Connexion « numéro d'abord » : un numéro inscrit se révèle, tout rôle | Accepté | 2026-11-26 | /login gardait un message unique ; le parcours « numéro d'abord » doit dire si un numéro a un compte, pour tout rôle, sans affaiblir la protection du code |
 | [0149](./0149-appareil-reconnu.md) | Appareil reconnu, jeton d'appareil | Accepté | 2026-12-02 | Comment éviter de retaper son numéro sur un appareil connu sans affaiblir la connexion par code |
+| [0150](./0150-attribution-premier-contact.md) | Attribution au premier contact (cookie signé longue durée, puis compte) | Proposé | 2026-12-02 | une inscription faite plus de 30 minutes après l'arrivée perd sa source |
+| [0151](./0151-journal-evenements-analytics.md) | Journal d'événements d'usage (contexte analytics) et agrégats quotidiens | Proposé | 2026-12-02 | les indicateurs AARRR sont reconstruits à la lecture depuis les tables métier et ce qui n'est pas une ligne métier n'est pas mesuré |
+| [0152](./0152-mp-fiches-invitees.md) | Fiches de révision en invité | Proposé | 2026-12-03 | Comment partager un entraînement et mesurer son parcours avant inscription ? |
 <!-- index:end -->
 
 ---

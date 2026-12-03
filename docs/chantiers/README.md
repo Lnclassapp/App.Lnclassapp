@@ -248,6 +248,7 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`mise-a-jour-en-direct`](mise-a-jour-en-direct/memo.md) | cadrage | feature | 2026-09-30 | Mise à jour en direct |
 | [`modales-sans-js`](modales-sans-js/memo.md) | livré | bugfix | 2026-09-28 | Une modale servie ouverte reste invisible sans JavaScript |
 | [`mode-sombre`](mode-sombre/memo.md) | livré | feature | 2026-10-03 | Mode sombre de l'application |
+| [`mp-fiches-invitees`](mp-fiches-invitees/memo.md) | en revue | feature | 2026-12-03 | Fiches de révision en invité |
 | [`multi-etablissements-enseignant`](multi-etablissements-enseignant/memo.md) | PR prête | feature | 2026-10-16 | Un enseignant dans plusieurs établissements |
 | [`mvp-teacher-student`](mvp-teacher-student/memo.md) | replanifié élève d'abord | feature | 2026-10-22 | MVP Lnclass Teacher & Student — pilote du 27 octobre |
 | [`note-sur-20-partout`](note-sur-20-partout/memo.md) | PR prête | feature | 2026-10-19 | La note sur 20 décide partout |
