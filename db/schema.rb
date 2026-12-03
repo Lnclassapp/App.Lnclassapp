@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_161000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_172200) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -101,7 +101,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_161000) do
     t.index ["name", "occurred_on"], name: "index_analytics_events_on_name_and_occurred_on"
     t.index ["occurred_at"], name: "index_analytics_events_on_occurred_at", using: :brin
     t.index ["user_id", "name", "occurred_on"], name: "index_analytics_events_on_user_id_and_name_and_occurred_on", where: "(user_id IS NOT NULL)"
-    t.check_constraint "name::text = ANY (ARRAY['visit_landed'::character varying, 'signup_started'::character varying, 'signup_completed'::character varying, 'classroom_joined'::character varying, 'login_succeeded'::character varying, 'lesson_read'::character varying, 'exercise_started'::character varying, 'exercise_completed'::character varying, 'class_created'::character varying, 'assignment_created'::character varying, 'active_day'::character varying, 'app_opened'::character varying, 'pwa_installed'::character varying, 'push_sent'::character varying, 'push_opened'::character varying, 'share_clicked'::character varying, 'invite_opened'::character varying, 'referral_signup'::character varying, 'card_activated'::character varying, 'card_cancelled'::character varying, 'remittance_recorded'::character varying]::text[])", name: "analytics_events_name_values"
+    t.index ["visitor_id", "occurred_at", "id"], name: "index_analytics_events_revision_visitor", where: "((name)::text = 'revision_sheet_opened'::text)"
+    t.check_constraint "name::text = ANY (ARRAY['visit_landed'::character varying::text, 'signup_started'::character varying::text, 'signup_completed'::character varying::text, 'classroom_joined'::character varying::text, 'login_succeeded'::character varying::text, 'lesson_read'::character varying::text, 'exercise_started'::character varying::text, 'exercise_completed'::character varying::text, 'class_created'::character varying::text, 'assignment_created'::character varying::text, 'active_day'::character varying::text, 'app_opened'::character varying::text, 'pwa_installed'::character varying::text, 'push_sent'::character varying::text, 'push_opened'::character varying::text, 'share_clicked'::character varying::text, 'invite_opened'::character varying::text, 'referral_signup'::character varying::text, 'card_activated'::character varying::text, 'card_cancelled'::character varying::text, 'remittance_recorded'::character varying::text, 'revision_sheet_opened'::character varying::text, 'notion_practice_started'::character varying::text, 'notion_practice_completed'::character varying::text, 'revision_contact_submitted'::character varying::text, 'revision_pdf_requested'::character varying::text, 'whatsapp_group_clicked'::character varying::text])", name: "analytics_events_name_values"
     t.check_constraint "role IS NULL OR (role::text = ANY (ARRAY['student'::character varying, 'teacher'::character varying, 'school_admin'::character varying, 'team'::character varying]::text[]))", name: "analytics_events_role_values"
   end
 

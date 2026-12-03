@@ -38,6 +38,14 @@ La fiche invitée et le corrigé réutilisent le contenu et le correcteur du cat
 
 Le lot C pourra brancher la mesure après le rendu de la notion publiée, à la première interaction avec une réponse, après une correction réussie, après l’enregistrement du contact et à l’ouverture de la fiche imprimable. Les clics sur le lien de groupe passent tous par le résolveur du lot 0, avec les origines `sheet`, `result` et `print`. L’identifiant de visite et la déduplication relèvent de la mesure.
 
+## Lot C · Croissance des fiches invitées
+
+Le tableau AARRR donne accès au rapport « Croissance · Fiches de révision » et à un registre équipe séparé pour les contacts. Les filtres du rapport portent sur la période, la source de la visite courante, la campagne Lnclass, la notion et la publication (paramètre `utm_content`). Le registre applique les filtres de période, campagne et notion. La source reste une dimension des événements, indépendamment du numéro collecté.
+
+Une visite de campagne correspond à un visiteur, une fenêtre de 30 minutes et un lien de campagne. Un jeton de tentative signé préserve le même comptage lors d’un renvoi de la réponse. Après une correction, un nouvel essai peut compter une nouvelle tentative. Le rapport compte les visiteurs distincts pour l’arrivée et la fiche, les tentatives pour l’entraînement et les clics par emplacement de sortie. Une demande d’impression reste une étape du parcours et n’ajoute pas de visite. Un clic WhatsApp mesure la redirection vers le groupe. Le retour est mesuré lorsque le même navigateur, revenu par WhatsApp, termine une notion différente de la fiche ouverte précédemment.
+
+Les jetons de formulaire gardent la source du bon onglet pour la correction et la demande de fiche. Les liens de groupe restent partageables sans identifiant de visiteur. Si deux onglets du même navigateur ouvrent la même campagne depuis des sources différentes, le clic du lien de groupe utilise le dernier parcours connu pour cette campagne.
+
 ## Preuves
 
 - Lot 0 (`feature/mp-fiches-invitees-lot-0`) : CA-02, CA-06 (lien d'action, redirection temporaire `no-store`), CA-07, CA-08, CA-11 couverts par `test/controllers/teams/revision_campaigns_controller_test.rb`, `test/controllers/catalog/revision_campaigns_controller_test.rb`, `test/routing/revision_campaign_routes_test.rb` (test de garde des chemins réservés) et les tests d'entités. L'enregistrement de l'emplacement du clic (CA-06) revient au lot C.

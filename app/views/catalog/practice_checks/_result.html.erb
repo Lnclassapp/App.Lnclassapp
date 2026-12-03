@@ -4,6 +4,12 @@
 <% scope = "catalog.revision_sheets.practice" %>
 <% frame = "practice_#{notion_slug}" %>
 <% campaign_path = local_assigns[:campaign_path] %>
+<% revision_attempt = local_assigns[:revision_attempt] %>
+<% practice_data = { turbo_frame: frame } %>
+<% if campaign_path && revision_attempt %>
+  <% practice_data.merge!(controller: "catalog--revision-practice", action: "input->catalog--revision-practice#start change->catalog--revision-practice#start",
+                           catalog__revision_practice_url_value: revision_campaign_start_path(campaign_path)) %>
+<% end %>
 <% anchor = campaign_path ? revision_campaign_path(campaign_path, anchor: "notion-#{notion_slug}") : course_path(course_slug, anchor: "notion-#{notion_slug}") %>
 <% check_path = campaign_path ? revision_campaign_practice_path(campaign_path) : practice_check_path(course_slug:, slug: notion_slug) %>
 <%# Le frame remplacé n'a pas de contrôleur de formules au-dessus de lui à reconnecter : le sien rend celles de la réponse. %>
@@ -13,9 +19,10 @@
     <p><%= link_to t("#{scope}.reload"), anchor, class: "sheet-button", data: { turbo_frame: "_top" } %></p>
   <% else %>
     <% only_written = practice.questions.none? { |question| %w[written notebook].exclude?(question.kind_name) } %>
-    <%= form_with url: check_path, method: :post, data: { turbo_frame: frame },
+    <%= form_with url: check_path, method: :post, data: practice_data,
                   html: { "aria-labelledby": title_id } do %>
       <%= hidden_field_tag :digest, practice.digest, id: nil %>
+      <%= hidden_field_tag :revision_attempt, revision_attempt, id: nil if revision_attempt %>
       <% if state == :rate_limited %>
         <p class="sheet-verdict" data-verdict="wrong" role="alert"><%= t(campaign_path ? "catalog.revision_campaigns.contact.too_many" : "#{scope}.rate_limited") %></p>
       <% end %>
@@ -57,7 +64,7 @@
     <% if campaign_path && check %>
       <%= ui_button t("catalog.revision_campaigns.show.join_group"), href: revision_campaign_group_path(campaign_path, from: "result"),
                     variant: :secondary, icon: "user-group", rel: "nofollow", data: { turbo: false } %>
-      <%= render "catalog/revision_campaigns/contact", campaign_path: %>
+      <%= render "catalog/revision_campaigns/contact", campaign_path:, revision_contact: local_assigns[:revision_contact] %>
     <% end %>
   <% end %>
 <% end %>

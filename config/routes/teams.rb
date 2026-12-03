@@ -4,6 +4,8 @@
 get "teams", to: "teams/homes#show", as: :team_home # gelé
 # ADR-0062, UDR-0049 : le pilotage, nom de route gelé par l'UDR-0006 (entrée « Pilotage » de la navigation équipe).
 get "teams/dashboard", to: "teams/dashboards#show", as: :team_dashboard
+get "teams/dashboard/fiches", to: "teams/revision_reports#show", as: :teams_revision_report
+get "teams/dashboard/fiches/contacts", to: "teams/revision_reports#contacts", as: :contacts_teams_revision_report
 # Chantier dashboard-aarrr (ADR XXXX journal d'événements, UDR XXXX tableau de bord AARRR) : l'écran AARRR garde cette adresse ;
 # ses cadres Turbo paresseux (cohortes, « Voir plus » du tableau par établissement) ; contrôleurs : Lot G, aucun lot ne touche ce fichier.
 get "teams/dashboard/cohorts", to: "teams/dashboards#cohorts", as: :team_dashboard_cohorts

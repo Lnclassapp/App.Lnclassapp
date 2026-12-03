@@ -1,0 +1,25 @@
+<%# 🌐 UI · teams/revision_reports/contacts %>
+<%# Rôle : registre de contacts fourni après une demande de fiche, uniquement dans l'espace équipe. %>
+<%# UDR : 0191 · ADR : 0152 %>
+<% page_title t(".title") %>
+<% content_for :nav_key, "dashboard" %>
+<% content_for :head do %><meta name="turbo-cache-control" content="no-cache"><% end %>
+<section class="space-y-5">
+  <h1 class="font-display text-2xl font-medium text-ink"><%= t(".title") %></h1>
+  <%= render "filters", destination: contacts_teams_revision_report_path %>
+  <% if @contacts.empty? %>
+    <%= ui_empty_state title: t(".empty") %>
+  <% else %>
+    <ul id="revision-contacts" class="divide-y divide-line rounded-card border border-line bg-white">
+      <% @contacts.each do |phone, short_path, created_at| %>
+        <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+          <%= link_to phone, "tel:+225#{phone}", class: "inline-flex min-h-tap items-center text-brand-strong underline" %>
+          <span class="text-sm text-mute"><%= short_path %> · <%= l(created_at, format: :short) %></span>
+        </li>
+      <% end %>
+    </ul>
+    <%= ui_pagination page: @page, pages: @pages %>
+  <% end %>
+  <%= link_to t(".back"), teams_revision_report_path(period: @period, campaign: @campaign&.public_id, notion: @notion&.slug),
+              class: "text-brand-strong underline" %>
+</section>

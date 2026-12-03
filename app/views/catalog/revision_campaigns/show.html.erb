@@ -13,12 +13,12 @@
     <h1 class="mt-1 font-display text-3xl leading-tight font-medium text-balance text-ink"><%= @campaign.notion_name %></h1>
     <% if @sheet %>
       <div class="mt-6">
-        <%= render "catalog/revision_sheets/sheet", sheet: @sheet, guest_practice: { campaign_path: @campaign.short_path, **(@guest_practice || {}) } %>
+        <%= render "catalog/revision_sheets/sheet", sheet: @sheet, guest_practice: { campaign_path: @campaign.short_path, revision_attempt: @revision_attempt, **(@guest_practice || {}) } %>
       </div>
     <% end %>
     <div class="mt-8 border-t border-line pt-5">
       <%= ui_button t(".join_group"), href: revision_campaign_group_path(@campaign.short_path, from: "sheet"), variant: :secondary,
-                                      icon: "user-group", rel: "nofollow" %>
+                                      icon: "user-group", rel: "nofollow", data: { turbo: false } %>
     </div>
   </main>
 </div>

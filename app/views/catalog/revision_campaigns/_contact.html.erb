@@ -4,6 +4,7 @@
 <%= turbo_frame_tag "revision_contact_#{campaign_path}" do %>
   <%= form_with url: revision_campaign_contact_path(campaign_path), class: "mt-4 space-y-2",
                 data: { turbo_frame: "revision_contact_#{campaign_path}" } do %>
+    <%= hidden_field_tag :revision_contact, local_assigns[:revision_contact], id: nil if local_assigns[:revision_contact] %>
     <%= label_tag :revision_phone, t("catalog.revision_campaigns.contact.phone"), class: "block font-medium" %>
     <%= telephone_field_tag :phone, local_assigns[:phone], id: "revision_phone", required: true, autocomplete: "tel", maxlength: 24,
                             class: "sheet-input", aria: { invalid: local_assigns[:error].present?, describedby: ("revision_phone_error" if local_assigns[:error]) } %>

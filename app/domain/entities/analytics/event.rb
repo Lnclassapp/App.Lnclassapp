@@ -9,8 +9,11 @@ module Entities
       MAX_DEDUP_KEY = 80
 
       # Nom → propriétés autorisées (ADR §4.3). Fermé : un nouveau fait demande une décision et une migration du CHECK.
+      REVISION_CONTEXT = %w[campaign_id notion_id journey_id source campaign publication].freeze
+      REVISION_EVENTS = %w[revision_sheet_opened notion_practice_started notion_practice_completed revision_contact_submitted
+                           revision_pdf_requested whatsapp_group_clicked].freeze
       ALLOWED_PROPERTIES = {
-        "visit_landed" => %w[source campaign page],
+        "visit_landed" => %w[page] + REVISION_CONTEXT,
         "signup_started" => %w[source flow],
         "signup_completed" => %w[source campaign flow],
         "classroom_joined" => %w[source],
@@ -30,7 +33,13 @@ module Entities
         "referral_signup" => %w[source inviter_role],
         "card_activated" => %w[price_xof],
         "card_cancelled" => %w[price_xof],
-        "remittance_recorded" => %w[amount_xof]
+        "remittance_recorded" => %w[amount_xof],
+        "revision_sheet_opened" => REVISION_CONTEXT,
+        "notion_practice_started" => REVISION_CONTEXT + %w[attempt_id],
+        "notion_practice_completed" => REVISION_CONTEXT + %w[attempt_id],
+        "revision_contact_submitted" => REVISION_CONTEXT,
+        "revision_pdf_requested" => REVISION_CONTEXT,
+        "whatsapp_group_clicked" => REVISION_CONTEXT + %w[placement destination_id]
       }.each_value(&:freeze).freeze
 
       NAMES = ALLOWED_PROPERTIES.keys.freeze

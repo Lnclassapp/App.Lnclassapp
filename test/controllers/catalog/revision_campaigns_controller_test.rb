@@ -38,7 +38,7 @@ class Catalog::RevisionCampaignsControllerTest < ActionDispatch::IntegrationTest
     get "/r1", params: { src: "tiktok", utm_campaign: "fractions_3e" }
 
     event = Orm::AnalyticsEvent.where(name: "visit_landed").sole
-    assert_equal({ "source" => "tiktok", "campaign" => "fractions_3e", "page" => "catalog/revision_campaigns#show" }, event.properties)
+    assert_equal({ "source" => "tiktok", "campaign" => "fractions_3e", "page" => "catalog/revision_campaigns#show" }, event.properties.slice("source", "campaign", "page"))
   end
 
   test "an unknown single segment is not found, and an application route always wins" do
