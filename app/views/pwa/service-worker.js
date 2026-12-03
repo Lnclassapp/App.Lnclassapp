@@ -1,6 +1,6 @@
-// ⚡ FRONT · pwa/service-worker — réseau d'abord ; garde les pages que le serveur marque « Lnclass-Offline: keep », par clé d'appareil
-// Rôle : page « Pas de connexion », assets digérés, pages de compte déjà ouvertes (60 par clé, 30 jours) servies si le réseau échoue ; oubli de la clé (forget) ; notifications Web Push (push, notificationclick)
-// ADR  : hors-connexion pages ouvertes et copies synchronisées (§4.2, §4.3, menace P1, P2, P3, P6), 0082 (§4.2 amendé), 0049, 0076, 0146 (§4.4), XXXX journal d'événements (§4.3 : push_opened)
+// ⚡ FRONT · pwa/service-worker — réseau d'abord ; garde les pages que le serveur marque « Lnclass-Offline: keep », par clé d'appareil ; lancement de l'app sans attendre le serveur
+// Rôle : page « Pas de connexion », assets digérés, pages de compte déjà ouvertes (60 par clé, 30 jours) servies si le réseau échoue ; au lancement (« /?source=app »), droit à l'accueil retenu du compte, et sa page gardée servie tout de suite ; oubli de la clé (forget) ; notifications Web Push (push, notificationclick)
+// ADR  : hors-connexion pages ouvertes et copies synchronisées (§4.2, §4.3, amendement demarrage-app, menace P1, P2, P3, P6), 0082 (§4.2 amendé, §4.3), 0049, 0076, 0146 (§4.4), XXXX journal d'événements (§4.3 : push_opened)
 // <N> augmente à chaque modification de public/offline.html ou de public/offline.css (ADR-0082 §4.2).
 const CACHE = "lnclass-offline-v3"
 const ASSETS = "lnclass-assets-v1"
@@ -10,6 +10,11 @@ const OFFLINE_FILES = ["/offline.html", "/offline.css", "/icon-192.png"]
 const KEEP_HEADER = "Lnclass-Offline"
 const SAVED_AT = "X-Lnclass-Saved-At"
 const KEY_URL = "/__lnclass/key"
+const HOME_URL = "/__lnclass/home"
+// Chantier demarrage-app : l'icône ouvre « /?source=app » (manifest) ; le paramètre suit le lancement jusqu'à l'accueil, où le serveur date l'ouverture.
+const LAUNCH_PARAM = "source"
+const LAUNCH_SOURCE = "app"
+const LAUNCH_SERVED = "lnclass-launch-served"
 const KEY_PATTERN = /^[0-9a-f]{16}$/
 const PAGE_KEY = /<meta name="lnclass-offline-key" content="([0-9a-f]{16})"/
 const DIGESTED_ASSET = /^\/assets\/.+-(?:[0-9a-f]{7,}|[A-Za-z0-9]{8}\.digested)\.[a-z0-9]+$/ // Propshaft (-<hex>.ext) et chunks esbuild déjà digérés (-<HASH>.digested.js)
@@ -60,8 +65,62 @@ self.addEventListener("fetch", (event) => {
   // Un frame Turbo rend un morceau de page : jamais gardé ni servi à la place de la page entière.
   if (!wantsHtml(request) || request.headers.get("Turbo-Frame")) return
 
+  if (request.mode === "navigate" && url.searchParams.get(LAUNCH_PARAM) === LAUNCH_SOURCE) {
+    return event.respondWith(url.pathname === "/" ? launch(event) : launchHome(event, url))
+  }
   event.respondWith(networkFirst(event))
 })
+
+// Chantier demarrage-app, point 2 : l'icône ouvre « / », que le serveur renvoie vers l'accueil du compte (un aller-retour de plus).
+// L'accueil où ce renvoi a mené la dernière fois est retenu sous la clé : le lancement suivant y va directement, par une
+// redirection faite ici, sans réseau. Sans clé ni accueil retenu, « / » part au serveur, et son renvoi est retenu.
+async function launch(event) {
+  const key = await loadKey()
+  const home = key && (await loadHome(key))
+  if (home) return Response.redirect(new URL(`${home}?${LAUNCH_PARAM}=${LAUNCH_SOURCE}`, self.location.origin).href, 302)
+
+  const response = await networkFirst(event)
+  event.waitUntil(rememberHome(key, response).catch((error) => console.error("lnclass: accueil non retenu", error)))
+  return response
+}
+
+// Point 1 : l'accueil gardé sous la clé courante est servi tout de suite, marqué « lnclass-launch-served » ; la page se
+// recharge alors elle-même au serveur (offline-launch), qui date l'ouverture. Sans page gardée : réseau d'abord ; un
+// renvoi du serveur (rôle changé, compte en attente) déplace l'accueil retenu.
+async function launchHome(event, url) {
+  const key = await loadKey()
+  const hit = key && (await cachedPage(event.request, LAUNCH_SERVED))
+  if (hit) return hit
+
+  const response = await networkFirst(event)
+  if (response.redirected) event.waitUntil(rememberHome(key, response).catch((error) => console.error("lnclass: accueil non retenu", error)))
+  return response
+}
+
+// L'accueil retenu est le chemin où a fini un lancement redirigé, sur la même origine, hors de « / », sous la clé encore
+// courante. Une réponse non redirigée (page publique d'un visiteur) efface l'accueil retenu.
+async function rememberHome(key, response) {
+  if (!key || !stillCurrent(key)) return
+
+  const state = await caches.open(STATE)
+  const target = response.redirected && response.url ? new URL(response.url) : null
+  if (!target || target.origin !== self.location.origin || target.pathname === "/") return state.delete(`${HOME_URL}/${key}`)
+
+  await state.put(`${HOME_URL}/${key}`, new Response(target.pathname))
+}
+
+async function loadHome(key) {
+  const stored = await (await caches.open(STATE)).match(`${HOME_URL}/${key}`)
+  const home = stored ? await stored.text() : null
+  return home && home.startsWith("/") && !home.startsWith("//") ? home : null
+}
+
+// Une page est gardée et cherchée sans le paramètre de lancement : « /student?source=app » est « /student ».
+function pageUrl(value) {
+  const url = new URL(value)
+  url.searchParams.delete(LAUNCH_PARAM)
+  return url.href
+}
 
 // Navigation ou visite Turbo (un fetch) : les deux demandent du HTML.
 function wantsHtml(request) {
@@ -94,6 +153,7 @@ async function forget(requested) {
   const state = await caches.open(STATE)
   const stored = await state.match(KEY_URL)
   if (wasCurrent || (stored && (await stored.text()) === key)) await state.delete(KEY_URL)
+  await state.delete(`${HOME_URL}/${key}`)
   await caches.delete(PAGES_PREFIX + key)
 }
 
@@ -128,7 +188,7 @@ async function keepPage(request, response) {
   if (!stillCurrent(key)) return caches.delete(PAGES_PREFIX + key)
 
   const headers = { "Content-Type": response.headers.get("Content-Type") || "text/html; charset=utf-8", [SAVED_AT]: new Date().toISOString() }
-  await cache.put(request.url, new Response(body, { status: 200, headers }))
+  await cache.put(pageUrl(request.url), new Response(body, { status: 200, headers }))
   if (!stillCurrent(key)) return caches.delete(PAGES_PREFIX + key)
 
   await trim(cache, MAX_PAGES)
@@ -153,25 +213,27 @@ function askPersistence() {
   Promise.resolve(self.navigator?.storage?.persist?.()).catch(() => {})
 }
 
-async function cachedPage(request) {
+// `marker` : « lnclass-offline-served » (réseau en échec : bandeau « Hors ligne ») ou « lnclass-launch-served » (lancement de l'app).
+async function cachedPage(request, marker = "lnclass-offline-served") {
   const key = await loadKey()
   if (!key || !(await caches.has(PAGES_PREFIX + key))) return null
 
   const cache = await caches.open(PAGES_PREFIX + key)
-  const hit = await cache.match(request.url)
+  const url = pageUrl(request.url)
+  const hit = await cache.match(url)
   if (!hit) return null
 
   const savedAt = Date.parse(hit.headers.get(SAVED_AT))
   if (Number.isNaN(savedAt) || Date.now() - savedAt > MAX_AGE_MS) {
-    await cache.delete(request.url)
+    await cache.delete(url)
     return null
   }
-  return served(hit, new Date(savedAt).toISOString())
+  return served(hit, new Date(savedAt).toISOString(), marker)
 }
 
-// La page dit elle-même qu'elle vient du cache (bandeau « Hors ligne ») par une meta posée juste après <head>.
-async function served(hit, savedAt) {
-  const meta = `<meta name="lnclass-offline-served" content="${savedAt}">`
+// La page dit elle-même qu'elle vient du cache, et pourquoi, par une meta posée juste après <head>.
+async function served(hit, savedAt, marker) {
+  const meta = `<meta name="${marker}" content="${savedAt}">`
   const html = await hit.text()
   const body = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (head) => head + meta) : meta + html
   return new Response(body, { status: 200, headers: { "Content-Type": hit.headers.get("Content-Type") || "text/html; charset=utf-8" } })

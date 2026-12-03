@@ -88,7 +88,7 @@ La page « Pas de connexion » est un fichier **statique** de `public/` : elle n
 - Colonne `users.app_opened_at` (`datetime`, nulle, sans index : on ne la lit qu'agrégée, dans la requête du pilotage).
 - Port `Ports::Identity::UserRepositoryPort#mark_app_opened(user_id:, at:)` → `true`.
 - Use case `UseCases::Identity::RecordAppOpen(actor:)` : pose `app_opened_at` à l'heure du serveur (horloge injectée). Policy `Policies::Identity::RecordAppOpenPolicy` (ADR-0028, une policy par use case ; corrigé à l'exécution, la première version disait « aucune policy propre ») : seuls un élève ou un enseignant connectés marquent leur propre compte, les seuls rôles que compte le pilotage ; tout autre acteur est refusé sans rien écrire, sans erreur. Une erreur d'écriture n'empêche jamais la redirection vers l'accueil : elle est signalée (`Rails.error`), pas avalée en silence.
-- `HomepageController#index` l'appelle quand `params[:source] == "app"` et qu'un compte est connecté, puis redirige vers l'accueil comme aujourd'hui. Toute autre valeur de `source` est ignorée.
+- `HomepageController#index` l'appelle quand `params[:source] == "app"` et qu'un compte est connecté, puis redirige vers l'accueil comme aujourd'hui. Toute autre valeur de `source` est ignorée. *Amendé le 2026-12-03 (ADR-0133 §4.7, chantier `demarrage-app`) : l'appel est fait par `RecordsAppOpen` sur toute page HTML d'un compte connecté qui porte le paramètre, car le programme d'arrière-plan ouvre directement l'accueil retenu.*
 - `AnonymizeUser` remet `app_opened_at` à `NULL` (ADR-0036 : on ne garde pas de trace d'usage d'un compte anonymisé).
 
 ### 4.4 Indicateur du pilotage (amende l'ADR-0062)
