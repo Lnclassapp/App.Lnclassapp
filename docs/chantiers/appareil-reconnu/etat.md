@@ -18,7 +18,7 @@
 Prises :
 
 - 2026-12-02 · tous les rôles (sauf exclusion de sécurité), 3 comptes par appareil, « Déconnexion » garde, « Oublier » efface, 4 cases, empreinte hors chantier — par le porteur
-- 2026-12-02 · jeton aléatoire haché, cookie HttpOnly/Secure/Lax, révocation code/numéro/récupération/oubli/90 jours — par l'orchestrateur (ADR-XXXX-appareil-reconnu)
+- 2026-12-02 · jeton aléatoire haché, cookie HttpOnly/Secure/Lax, révocation code/numéro/récupération/oubli/90 jours — par l'orchestrateur (ADR-0149)
 
 Ouvertes : `script/docs/a_trancher` (second facteur de la direction ; Develop rouge hors chantier).
 

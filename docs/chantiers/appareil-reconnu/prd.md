@@ -135,8 +135,8 @@ Scénario: un compte d'un autre appareil n'est pas sélectionnable
 
 ## 6. Décisions rattachées
 
-- ADR-XXXX-appareil-reconnu — jeton d'appareil, stockage, révocation
-- UDR-XXXX-ecran-appareil-reconnu — écran « Bonjour <prénom> », changer de compte, oublier
+- ADR-0149 — jeton d'appareil, stockage, révocation
+- UDR-0190 — écran « Bonjour <prénom> », changer de compte, oublier
 
 ## 7. Mesures
 

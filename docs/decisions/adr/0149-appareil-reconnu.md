@@ -1,4 +1,4 @@
-# ADR-XXXX : Un appareil reconnu retient jusqu'à 3 comptes par un jeton aléatoire, jamais par le numéro
+# ADR-0149 : Un appareil reconnu retient jusqu'à 3 comptes par un jeton aléatoire, jamais par le numéro
 <!-- index
 titre: Appareil reconnu, jeton d'appareil
 statut: Accepté

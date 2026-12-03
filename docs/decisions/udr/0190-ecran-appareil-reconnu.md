@@ -1,8 +1,8 @@
-# UDR-XXXX : Écran « Bonjour <prénom> » sur un appareil reconnu
+# UDR-0190 : Écran « Bonjour <prénom> » sur un appareil reconnu
 <!-- index
 titre: Écran appareil reconnu
 statut: Accepté
-adr-lie: [XXXX](../adr/XXXX-appareil-reconnu.md)
+adr-lie: [0149](../adr/0149-appareil-reconnu.md)
 problematique: Comment se reconnecter avec le seul code sur un appareil qui retient jusqu'à 3 comptes
 -->
 
@@ -11,7 +11,7 @@ problematique: Comment se reconnecter avec le seul code sur un appareil qui reti
 | **Statut** | Accepté |
 | **Date** | 2026-12-02 |
 | **Chantier** | `docs/chantiers/appareil-reconnu` |
-| **ADR lié** | ADR-XXXX-appareil-reconnu |
+| **ADR lié** | ADR-0149 |
 | **Remplacé par** | — |
 
 ---

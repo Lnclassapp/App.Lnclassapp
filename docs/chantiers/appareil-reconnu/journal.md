@@ -6,7 +6,7 @@
 
 | Date | Décision | Pourquoi | Promue en ADR ? |
 |---|---|---|---|
-| 2026-12-02 | Jeton d'appareil aléatoire, haché en base, comptes retenus côté serveur | Rien d'identifiant dans le navigateur ; révocation par suppression de ligne | ADR-XXXX-appareil-reconnu |
+| 2026-12-02 | Jeton d'appareil aléatoire, haché en base, comptes retenus côté serveur | Rien d'identifiant dans le navigateur ; révocation par suppression de ligne | ADR-0149 |
 
 ## À trancher
 
