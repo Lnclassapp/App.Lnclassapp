@@ -39,6 +39,13 @@ module UseCases
         assert_empty @event_log.events
       end
 
+      test "un partage que le dépôt refuse n'écrit rien dans le journal" do
+        @referrals.define_singleton_method(:record_share) { |**| Shared::Result.failure(:invalid) }
+
+        assert_equal :invalid, record.code
+        assert_empty @event_log.events
+      end
+
       test "un journal qui échoue ne fait pas échouer le partage" do
         @event_log.fail_next!
 

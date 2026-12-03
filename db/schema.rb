@@ -81,7 +81,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_090300) do
     t.string "source", limit: 24
     t.integer "events", default: 0, null: false
     t.integer "users", default: 0, null: false
-    t.index ["day", "name", "role", "school_id", "classroom_id", "source"], name: "index_analytics_daily_counts_on_key", unique: true
+    t.index ["day", "name", "role", "school_id", "classroom_id", "source"], name: "index_analytics_daily_counts_on_key", unique: true, nulls_not_distinct: true
     t.index ["name", "day"], name: "index_analytics_daily_counts_on_name_and_day"
   end
 

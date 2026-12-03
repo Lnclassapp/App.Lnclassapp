@@ -80,15 +80,13 @@ module GrowthArrival
     origin = @origin || readable_origin
     return unless origin
 
-    { source: origin["s"], campaign: origin["c"], visitor_id: origin["v"], seen_at: origin_date(origin["t"])&.in_time_zone("UTC") }
+    { source: origin["s"], campaign: origin["c"], visitor_id: origin["v"], seen_at: origin_date(origin["t"]).in_time_zone("UTC") }
   end
 
-  # Fait d'arrivée écrit par un contrôleur (signup_started, invite_opened) ; sans origine lisible (robot, connecté), rien.
+  # Fait d'arrivée de la visite en cours (visit_landed, signup_started, invite_opened) : l'appelant s'assure que @origin existe
+  # (robot, connecté : pas d'origine, rien n'est écrit). Une origine lue (readable_origin) a toujours une date valide.
   def record_origin_event(name, dedup_key:, properties: {}, role: nil)
-    origin = @origin || (readable_origin if request.get? || request.head?)
-    return unless origin
-
-    event = Entities::Analytics::Event.new(name:, visitor_id: origin["v"], role:, occurred_at: Time.current, dedup_key:, properties:)
+    event = Entities::Analytics::Event.new(name:, visitor_id: @origin["v"], role:, occurred_at: Time.current, dedup_key:, properties:)
     Repositories::Analytics::EventLogRepository.new.record(event:)
   end
 

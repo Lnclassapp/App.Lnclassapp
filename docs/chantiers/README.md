@@ -248,6 +248,7 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`mise-a-jour-en-direct`](mise-a-jour-en-direct/memo.md) | cadrage | feature | 2026-09-30 | Mise à jour en direct |
 | [`modales-sans-js`](modales-sans-js/memo.md) | livré | bugfix | 2026-09-28 | Une modale servie ouverte reste invisible sans JavaScript |
 | [`mode-sombre`](mode-sombre/memo.md) | livré | feature | 2026-10-03 | Mode sombre de l'application |
+| [`mp-fiches-invitees`](mp-fiches-invitees/memo.md) | en revue | feature | 2026-12-03 | Fiches de révision en invité |
 | [`multi-etablissements-enseignant`](multi-etablissements-enseignant/memo.md) | PR prête | feature | 2026-10-16 | Un enseignant dans plusieurs établissements |
 | [`mvp-teacher-student`](mvp-teacher-student/memo.md) | replanifié élève d'abord | feature | 2026-10-22 | MVP Lnclass Teacher & Student — pilote du 27 octobre |
 | [`note-sur-20-partout`](note-sur-20-partout/memo.md) | PR prête | feature | 2026-10-19 | La note sur 20 décide partout |
@@ -323,6 +324,7 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`tests-correction-alignes`](tests-correction-alignes/memo.md) | livré | bugfix | 2026-10-29 | Dix tests d'intégration de l'évaluation, rouges sur Develop |
 | [`tests-instables`](tests-instables/memo.md) | livré | bugfix | 2026-09-28 | Trois tests instables sous CI bloquée |
 | [`tests-instables-cache-blog`](tests-instables-cache-blog/memo.md) | livré | bugfix | 2026-10-08 | Tests instables : cache de l'accueil de la direction et texte alternatif du blog |
+| [`tests-instables-crm-journal`](tests-instables-crm-journal/memo.md) | livré | bugfix | 2026-12-03 | Journal CRM vide en suite complète |
 | [`tests-numero-connexion`](tests-numero-connexion/memo.md) | livré | bugfix | 2026-10-15 | Tests système alignés sur le numéro en chiffres de la connexion |
 | [`tests-systeme-develop`](tests-systeme-develop/memo.md) | livré | bugfix | 2026-10-04 | Tests système en retard sur Develop |
 | [`tests-toast-masque-clic`](tests-toast-masque-clic/memo.md) | livré | bugfix | 2026-10-15 | Un toast ne masque plus le clic suivant dans les tests système |

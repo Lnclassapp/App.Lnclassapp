@@ -1,4 +1,4 @@
-# ADR-XXXX : Les faits d'usage s'écrivent dans un journal d'événements serveur, lu par des agrégats quotidiens
+# ADR-0151 : Les faits d'usage s'écrivent dans un journal d'événements serveur, lu par des agrégats quotidiens
 <!-- index
 titre: Journal d'événements d'usage (contexte analytics) et agrégats quotidiens
 statut: Proposé
@@ -54,7 +54,7 @@ Le porteur refuse tout outil externe (ADR-0049 reste en vigueur : aucun script t
 | `id` | bigint | |
 | `name` | varchar(32), NOT NULL | CHECK dans la liste des 21 noms (§4.3) |
 | `user_id` | bigint, NULL | id interne ; NULL pour une visite anonyme ; **pas de clé étrangère** (le journal survit à la suppression) |
-| `visitor_id` | uuid, NULL | identifiant aléatoire du cookie d'origine (ADR-XXXX-attribution-premier-contact) |
+| `visitor_id` | uuid, NULL | identifiant aléatoire du cookie d'origine (ADR-0150) |
 | `role` | varchar(16), NULL | student, teacher, school_admin, team, NULL (anonyme) |
 | `school_id`, `classroom_id` | bigint, NULL | contexte du fait, pas rattachement principal ; pas de clé étrangère |
 | `occurred_at` | timestamptz, NOT NULL | |

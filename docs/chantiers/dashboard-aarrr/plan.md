@@ -127,7 +127,7 @@ Migrations en deux temps ([conventions §7](../../guide/conventions.md#7-ce-qui-
                      `app/helpers/teams/aarrr_helper.rb` · `config/locales/analytics/dashboard.fr.yml`
 - **Dépend de**    : Lot F
 - **Test associé** : `test/controllers/teams/dashboards_controller_test.rb` *(accès : équipe oui ; direction, enseignant, élève, parent → 404 ; redirections)* · `test/system/teams/aarrr_dashboard_test.rb` *(parcours nominal + période sans données)*
-- **Done quand**   : conforme à UDR-XXXX-tableau-de-bord-aarrr ; changer la période ne recharge que `aarrr_content` ; `/teams/growth` redirige avec la période ; captures à 390 px et ordinateur envoyées au porteur
+- **Done quand**   : conforme à UDR-0192 ; changer la période ne recharge que `aarrr_content` ; `/teams/growth` redirige avec la période ; captures à 390 px et ordinateur envoyées au porteur
 
 ## Lot H — Reprise de l'historique
 
@@ -161,7 +161,7 @@ Migrations en deux temps ([conventions §7](../../guide/conventions.md#7-ce-qui-
 
 Le Lot F calcule « Actifs de J8 à J14 » sur `active_day` (J8 à J14) ; le Lot E/F compte le revenu au mois d'`card_activated`.
 
-Détail et justification : ADR-XXXX-journal-evenements-analytics §4.5.
+Détail et justification : ADR-0151 §4.5.
 
 ## Décisions
 

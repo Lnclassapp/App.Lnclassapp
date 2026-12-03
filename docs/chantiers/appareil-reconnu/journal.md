@@ -46,6 +46,7 @@ Les impasses, les hypothèses fausses, le temps perdu et sa cause. **Cette secti
 - Lot B : `KnownDeviceEntry` (concern) porte l'écran reconnu pour `/login`, `/teacher` (hérite) et `/student` ; `/student` poste `session[device_account]` vers `/student`, pour que l'échec reste au « tu ».
 - Lot B : le jeton falsifié (non signé) se lit `nil` : le cookie brut est testé pour être effacé.
 - Piège : le test pare-feu `rate_limit` partage `Rails.cache` (memory_store) entre requêtes d'un test ; `Rails.cache.clear` en `setup`.
+- Après fusion (2026-12-03) : `test/system/role_homes_test.rb:52` échouait sur Develop. Après « Se déconnecter » puis retour arrière, la page privée rechargée renvoie vers `/login`, rendu frais par le serveur (`no-store`) : l'écran reconnu y dit « Bonjour Aya ». C'est voulu (ADR-0149 §4, §7 ; PRD, scénario « déconnexion garde l'appareil ») et ne contredit pas ADR-0133 §4.2, qui interdit de réafficher une page de l'élève, ni le PRD (« pas de prénom réaffiché depuis le cache ») : rien ne sort du cache. L'assertion `assert_no_text "Aya"` datait d'avant l'écran reconnu ; elle devient : `#student_menu` absent, `#known-greeting` présent, et aucun nom de famille (porté par « Mon compte », jamais par l'écran reconnu). Aucun changement de comportement.
 
 ## Dette laissée derrière
 

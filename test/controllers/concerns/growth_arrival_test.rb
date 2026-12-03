@@ -81,6 +81,27 @@ class GrowthArrivalTest < ActionDispatch::IntegrationTest
     assert_equal 2, visits.count
   end
 
+  def signed_origin(value) = ActionDispatch::TestRequest.create.cookie_jar.tap { it.signed[:lnc_origin] = { value: } }[:lnc_origin]
+
+  test "a forged or unreadable origin cookie is replaced by a fresh origin, never trusted" do
+    valid = { "v" => SecureRandom.uuid, "s" => "whatsapp", "c" => nil, "t" => "2026-03-01" }
+    [ valid.merge("v" => "not-a-uuid"), valid.merge("t" => 20_260_301), valid.merge("t" => "2026-02-31") ].each do |forged|
+      cookies["lnc_origin"] = signed_origin(forged)
+
+      get root_path(utm_source: "facebook")
+
+      assert_equal "facebook", visits.order(:id).last.properties["source"]
+      assert_not_equal forged["v"], visits.order(:id).last.visitor_id
+    end
+  end
+
+  test "a declared robot opening a signup page or an invitation link writes no arrival fact" do
+    get new_student_entry_path, headers: { "User-Agent" => BOT }
+    get teacher_invite_link_path("0a1b2c3d4e5f"), headers: { "User-Agent" => BOT }
+
+    assert_equal 0, Orm::AnalyticsEvent.where(name: %w[signup_started invite_opened]).count
+  end
+
   test "a declared robot writes nothing and gets no cookie" do
     get root_path(utm_source: "whatsapp"), headers: { "User-Agent" => BOT }
 

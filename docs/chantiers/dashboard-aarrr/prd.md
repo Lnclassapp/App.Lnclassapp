@@ -137,9 +137,9 @@ Alors chaque fait historique a exactement un événement, marqué comme repris
 
 ## 6. Décisions rattachées
 
-- ADR-XXXX-journal-evenements-analytics — journal d'événements serveur, contexte `analytics`, agrégats quotidiens
-- ADR-XXXX-attribution-premier-contact — origine de la première visite gardée (cookie signé au plafond navigateur, puis sur le compte)
-- UDR-XXXX-tableau-de-bord-aarrr — écran AARRR de l'équipe
+- ADR-0151 — journal d'événements serveur, contexte `analytics`, agrégats quotidiens
+- ADR-0150 — origine de la première visite gardée (cookie signé au plafond navigateur, puis sur le compte)
+- UDR-0192 — écran AARRR de l'équipe
 
 ## 7. Mesures
 

@@ -1,8 +1,8 @@
-# UDR-XXXX : Tableau de bord AARRR de l'équipe — un écran, cinq tuiles, un entonnoir, des cohortes
+# UDR-0192 : Tableau de bord AARRR de l'équipe — un écran, cinq tuiles, un entonnoir, des cohortes
 <!-- index
 titre: Tableau de bord AARRR de l'équipe
 statut: Proposé
-adr-lie: [XXXX](../adr/XXXX-journal-evenements-analytics.md)
+adr-lie: [0151](../adr/0151-journal-evenements-analytics.md)
 problematique: deux écrans d'analyse qui se recouvrent ne disent pas à quel étage on perd les élèves
 -->
 
@@ -11,7 +11,7 @@ problematique: deux écrans d'analyse qui se recouvrent ne disent pas à quel é
 | **Statut** | Proposé |
 | **Date** | 2026-12-02 |
 | **Chantier** | `docs/chantiers/dashboard-aarrr` |
-| **ADR lié** | ADR-XXXX-journal-evenements-analytics, ADR-XXXX-attribution-premier-contact |
+| **ADR lié** | ADR-0151, ADR-0150 |
 | **Remplacé par** | — |
 
 ---
