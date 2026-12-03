@@ -50,10 +50,10 @@ module Entities
       end
 
       def call(notion:, digest:, responses:)
-        return Shared::Result.failure(:conflict, errors: { base: [ :changed ] }) unless notion.practice.digest == digest
+        return ::Shared::Result.failure(:conflict, errors: { base: [ :changed ] }) unless notion.practice.digest == digest
 
         results = notion.practice.questions.map { |question| judge(question, notion.practice.digest, input_for(responses, question)) }
-        Shared::Result.success(Check.new(questions: results, status: status_of(results), practice: self.class.shown(notion.practice), notion_name: notion.name))
+        ::Shared::Result.success(Check.new(questions: results, status: status_of(results), practice: self.class.shown(notion.practice), notion_name: notion.name))
       end
 
       # Relit le corrigé déjà débloqué, sans juger une nouvelle réponse.
