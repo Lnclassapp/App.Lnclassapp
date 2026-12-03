@@ -207,4 +207,47 @@ class Teams::GrowthControllerTest < ActionDispatch::IntegrationTest
     get teams_growth_path(event: "signup")
     assert_select "a[href^='tel:']", count: 0
   end
+
+  test "an invalid or reversed custom period falls back to the default window with a visible alert" do
+    sign_in_as create_team_member
+
+    [ { from: "n'importe quoi", to: Date.current.iso8601 }, { from: Date.current.iso8601, to: 3.days.ago.to_date.iso8601 } ].each do |dates|
+      get teams_growth_path(**dates)
+
+      assert_response :success
+      assert_select "p[role=alert]", text: I18n.t("teams.growth.activity.invalid")
+    end
+  end
+
+  test "a known source and a campaign filter the activity, and a trimmed campaign is capped at 64 characters" do
+    sign_in_as @member
+
+    get teams_growth_path(source: "tiktok", campaign: "  #{'a' * 80}  ")
+
+    assert_response :success
+    assert_select "select[name=source] option[selected][value=tiktok]"
+    assert_select "input[name=campaign][value='#{'a' * 64}']"
+  end
+
+  test "the phone list pages by 25 and offers the next page" do
+    classroom = create_classroom
+    26.times { create_student(classroom:, created_at: 1.day.ago) }
+    sign_in_as @member
+
+    get teams_growth_path(event: "signup")
+
+    assert_select "#growth-contacts a[href^='tel:']", count: 25
+    assert_select "#growth-contacts a[href*='after_id=']"
+  end
+
+  test "a reader without the right to see contacts gets the page without the phone list" do
+    create_student(classroom: create_classroom, created_at: 1.day.ago)
+    sign_in_as @member
+    denied = Shared::Result.success(Policies::Identity::ReadUserPolicy::Access.new(show_contact: false))
+
+    stub_any_instance(Policies::Identity::ReadUserPolicy, :call, ->(**) { denied }) { get teams_growth_path(event: "signup") }
+
+    assert_response :success
+    assert_select "#growth-contacts", count: 0
+  end
 end

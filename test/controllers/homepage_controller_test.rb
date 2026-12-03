@@ -207,8 +207,9 @@ class HomepageControllerTest < ActionDispatch::IntegrationTest
     assert_equal opened_at, student.reload.app_opened_at
   end
 
-  test "CA-10: a visitor opening « /?source=app » sees the public home page, and nothing is written" do
-    assert_no_queries_match(/\A\s*(UPDATE|INSERT|DELETE)/i) { get root_path(source: "app") }
+  test "CA-10: a visitor opening « /?source=app » sees the public home page, and no account is written" do
+    # La seule écriture permise est la visite anonyme de la croissance (ADR-0063) ; aucun compte n'est touché.
+    assert_no_queries_match(/\A\s*(UPDATE|INSERT INTO "(?!growth_visits)|DELETE)/i) { get root_path(source: "app") }
 
     assert_response :success
     assert_select "h1", text: /chap chap/
