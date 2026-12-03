@@ -88,3 +88,6 @@ Ce qu'on a consciemment choisi de ne pas faire, et ce qu'il faudra reprendre.
 ## Décisions du porteur (2026-12-02, suite)
 - Effacement par utilisateur : même règle que le journal ; l'effacement du journal `analytics_events` et des faits `analytics_student_facts` sera traité ensemble dans un chantier séparé, plus tard.
 - Vitesse : ~950 ms à froid (somme des quatre blocs) suffit pour l'instant, pas de nouveau lot. À faire plus tard si besoin : agrégats par cohorte et par jour.
+
+## Reprise de Croissance (#737) — à trancher
+- [ ] Develop (#737) a ajouté à l'ancien écran Croissance 4 comportements testés, sans équivalent dans `/teams/dashboard` : période personnalisée invalide ou inversée (retour à la fenêtre par défaut avec alerte), filtre par source et par campagne (64 caractères), liste de contacts appelables paginée par 25, masquage de cette liste sans droit sur les contacts. Le test `teams/growth_controller_test.rb` est supprimé avec la redirection. Option prudente : l'ancien code reste en place jusqu'au Lot I (non lancé) ; à décider avant le Lot I s'ils sont repris dans le tableau de bord.
