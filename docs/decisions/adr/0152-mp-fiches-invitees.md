@@ -1,4 +1,4 @@
-# ADR-XXXX — Ouvrir une sélection de notions en invité
+# ADR-0152 — Ouvrir une sélection de notions en invité
 <!-- index
 titre: Fiches de révision en invité
 statut: Proposé
@@ -34,7 +34,7 @@ Chaque campagne possède une destination WhatsApp modifiable par l’équipe. To
 
 ### Mesure du parcours
 
-La mesure s’étend au [journal analytics de Develop](XXXX-journal-evenements-analytics.md) et à son écran AARRR. Étendre la liste fermée des noms et propriétés, ainsi que le contrôle en base. Les faits invités n’alimentent ni l’activation scolaire ni les notes. Garder l’attribution de premier contact existante et conserver sur chaque parcours la source, la campagne et la publication de la visite courante. Utiliser les conventions `src` / campagne d’Analytics, avec une correspondance documentée si les liens sont diffusés avec des paramètres UTM.
+La mesure s’étend au [journal analytics de Develop](0151-journal-evenements-analytics.md) et à son écran AARRR. Étendre la liste fermée des noms et propriétés, ainsi que le contrôle en base. Les faits invités n’alimentent ni l’activation scolaire ni les notes. Garder l’attribution de premier contact existante et conserver sur chaque parcours la source, la campagne et la publication de la visite courante. Utiliser les conventions `src` / campagne d’Analytics, avec une correspondance documentée si les liens sont diffusés avec des paramètres UTM.
 
 | Événement | Signal et dédoublonnage |
 |---|---|

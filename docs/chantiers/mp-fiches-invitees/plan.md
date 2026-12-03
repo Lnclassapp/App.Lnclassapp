@@ -17,7 +17,7 @@ Le lot 0 possède les routes et locales d’administration. A possède les route
 
 ## Contribution de l’équipe
 
-1. Lire le [PRD](prd.md), l’[ADR](../../decisions/adr/XXXX-mp-fiches-invitees.md) et l’[UDR](../../decisions/udr/XXXX-mp-parcours-fiche-invitee.md). Proposer les changements de contrat en revue de cette PR.
+1. Lire le [PRD](prd.md), l’[ADR](../../decisions/adr/0152-mp-fiches-invitees.md) et l’[UDR](../../decisions/udr/0191-mp-parcours-fiche-invitee.md). Proposer les changements de contrat en revue de cette PR.
 2. Après validation du cadrage, annoncer le lot pris. Partir du dernier `Develop` dans une branche ou un worktree de lot. Suivre la règle « une PR, un pilote ». L’outil de codage est au choix du membre de l’équipe.
 3. Dans l’outil choisi, fournir les liens vers ce chantier, le [cycle Feature](../../workflows/feature.md), le [contrat de session](../../workflows/contrat-de-session.md), le lot, ses fichiers propriétaires et ses critères. Écrire les tests d’acceptation avant le code. Signaler dans le journal une décision ouverte ou un contrat bloquant.
 4. Exécuter les tests du lot. Pour la PR d’implémentation vers `Develop`, joindre la ligne de preuve de `bin/ci-quiet` et les captures à 390 px et sur ordinateur. Confier la recette nominale et le refus à un membre distinct de l’auteur.

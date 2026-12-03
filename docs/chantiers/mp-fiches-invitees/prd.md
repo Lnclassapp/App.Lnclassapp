@@ -111,7 +111,7 @@ Catalogue pour la fiche et son correcteur, campagne pour la sélection publique,
 
 ## 6. Décisions rattachées
 
-[ADR](../../decisions/adr/XXXX-mp-fiches-invitees.md) · [UDR](../../decisions/udr/XXXX-mp-parcours-fiche-invitee.md)
+[ADR](../../decisions/adr/0152-mp-fiches-invitees.md) · [UDR](../../decisions/udr/0191-mp-parcours-fiche-invitee.md)
 
 ## 7. Mesures
 

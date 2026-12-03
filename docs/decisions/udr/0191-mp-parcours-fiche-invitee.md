@@ -1,9 +1,9 @@
-# UDR-XXXX — Réviser une notion sur mobile depuis une publication
+# UDR-0191 — Réviser une notion sur mobile depuis une publication
 <!-- index
 titre: Révision invitée et groupe WhatsApp
 statut: Proposé
 date: 2026-12-03
-adr-lie: [Fiches invitées](../adr/XXXX-mp-fiches-invitees.md)
+adr-lie: [Fiches invitées](../adr/0152-mp-fiches-invitees.md)
 problematique: Comment tenir la promesse d'un corrigé immédiat et donner accès au groupe ?
 -->
 
