@@ -274,11 +274,18 @@ class Teams::RevisionCampaignsControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1", text: "Les fractions"
   end
 
-  test "an unknown campaign is not found" do
+  test "an unknown campaign is not found, on every team action" do
     sign_in_as @member
 
     get edit_teams_revision_campaign_path("inconnue00000")
-
+    assert_response :not_found
+    patch teams_revision_campaign_path("inconnue00000"), params: { revision_campaign: { short_path: "r9" } }
+    assert_response :not_found
+    patch publish_teams_revision_campaign_path("inconnue00000")
+    assert_response :not_found
+    patch close_teams_revision_campaign_path("inconnue00000")
+    assert_response :not_found
+    patch teams_revision_campaign_whatsapp_destination_path("inconnue00000"), params: { revision_campaign: { whatsapp_url: NEW_INVITE } }
     assert_response :not_found
   end
 end

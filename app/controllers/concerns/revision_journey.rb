@@ -66,9 +66,8 @@ module RevisionJourney
 
   def prefetched_revision? = prefetched_visit? || declared_robot?
 
+  # Les appelants ne mesurent qu'un parcours connu.
   def record_revision_event(name, journey:, key:, **extra)
-    return unless journey
-
     event = Entities::Analytics::Event.new(name:, visitor_id: journey.fetch("visitor_id"), occurred_at: Time.current, dedup_key: key,
                                            properties: revision_event_properties(journey).merge(extra))
     Repositories::Analytics::EventLogRepository.new.record(event:)

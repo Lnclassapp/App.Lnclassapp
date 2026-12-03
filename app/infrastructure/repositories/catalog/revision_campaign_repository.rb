@@ -72,8 +72,8 @@ module Repositories
         Entities::Catalog::RevisionCampaign.new(
           id: record.id, public_id: record.public_id, short_path: record.short_path, status: record.status,
           published_at: record.published_at, essential_id: record.essential_id, notion_name: essential&.name,
-          course_name: course&.name, level_name: course&.level&.name,
-          available: essential&.status == "published" && course&.status == "published" || false,
+          course_name: course&.name, level_name: course&.level&.name, course_slug: course&.slug, notion_slug: essential&.slug,
+          available: essential&.status == "published" && course.status == "published",
           destination_id: destination&.public_id, destination_url: destination&.url
         )
       end
