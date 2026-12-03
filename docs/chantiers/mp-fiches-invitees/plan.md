@@ -6,14 +6,14 @@
 
 | Lot | Couches et fichiers réservés | Dépend de | Test associé et critère de sortie |
 |---|---|---|---|
-| 0 · Ouvrir une campagne | Catalogue et équipe. Configuration de campagne, alias courts, destination WhatsApp, migration, accès et formulaire équipe. | — | CA-02, CA-06, CA-09 à CA-11. L’équipe peut publier une adresse courte, ouvrir ou fermer un pilote et remplacer le groupe. |
-| A · Réviser depuis une vidéo | Routes publiques du catalogue, projection de fiche, correcteur partagé, vues invité, locales et Stimulus du mini-programme. | 0 | CA-01 à CA-06. Un invité obtient le corrigé, peut demander une fiche imprimable et peut ouvrir le groupe. |
-| B · Donner accès depuis Lnclass | Navigation élève, écran du mini-programme et périmètre de visibilité. | A | CA-08. Entrée vérifiée à 390 px et sur ordinateur, avec un élève inclus et un élève exclu. |
-| C · Mesurer et relire | Contexte analytics, points d’instrumentation convenus avec A, rapport du tableau AARRR. | A | CA-07 et CA-09. Parcours dédoublonné, retour WhatsApp mesurable, filtrage et droits vérifiés. |
+| 0 · Ouvrir une campagne | Catalogue et équipe. Configuration de campagne, alias courts, destination WhatsApp, migration, accès et formulaire équipe. | — | CA-02, CA-06, CA-07, CA-08 et CA-11. L’équipe peut publier une adresse courte, ouvrir ou fermer un pilote et remplacer le groupe. |
+| A · Réviser depuis une vidéo | Routes publiques du catalogue, projection de fiche, correcteur partagé, vues invité, locales et Stimulus du mini-programme. | 0 | CA-01 à CA-06 et CA-12. Un invité obtient le corrigé, peut demander une fiche imprimable et peut ouvrir le groupe. |
+| B · Donner accès depuis Lnclass | Navigation élève et écran du mini-programme (mode standard, règles actuelles du catalogue). | A | CA-10. Entrée vérifiée à 390 px et sur ordinateur, avec un élève qui a des fiches et un élève à qui le catalogue n’en ouvre aucune. |
+| C · Mesurer et relire | Contexte analytics, points d’instrumentation convenus avec A, rapport du tableau AARRR. | A | CA-09 et CA-11. Parcours dédoublonné, retour WhatsApp mesurable, filtrage et droits vérifiés. |
 
 ## Vérification de collision
 
-Le lot 0 possède les routes et locales d’administration. A possède les routes publiques et les vues de consultation. B possède le menu de l’élève. C possède les fichiers analytics et le rapport. Définir les appels d’instrumentation avant A. Si un fichier doit être modifié à la fois par A et C, l’intégration dans ce fichier appartient à C après A. Les migrations et leurs écritures de schéma sont séquencées.
+Le lot 0 possède les routes et locales d’administration. A possède les routes publiques et les vues de consultation. B possède le menu de l’élève. C possède les fichiers analytics et le rapport. Définir les appels d’instrumentation avant A. Si un fichier doit être modifié à la fois par A et C, l’intégration dans ce fichier appartient à C après A. Les migrations et leurs écritures de schéma sont séquencées. Le lot 0 ajoute la dernière route des alias et le test de garde des chemins réservés (ADR, adresse de publication).
 
 ## Contribution de l’équipe
 
@@ -25,4 +25,4 @@ Le lot 0 possède les routes et locales d’administration. A possède les route
 ## Décisions ouvertes
 
 - Première leçon, notions et invitations du lancement. L’équipe renseigne ces paramètres au moment de la recette.
-- Autorisation de lecture des contacts et format de remise de la fiche. Voir le [journal](journal.md).
+- Aucune autre : lecture des contacts et format de remise tranchés le 2026-12-03 (voir le [journal](journal.md)).

@@ -10,7 +10,7 @@ La promesse de la publication est « Fais l’exercice et découvre ton corrigé
 |---|---|
 | Visiteur, y compris élève déjà inscrit | Ouvrir une campagne active, répondre, consulter sa correction, demander la fiche et choisir son groupe. |
 | Équipe | Choisir les notions, publier l’adresse courte et remplacer le lien d’invitation WhatsApp et lire les mesures depuis l'espace Croissance. |
-| Élève connecté | Retrouver les fiches de son périmètre pilote depuis « Plus » sur mobile et le menu latéral sur ordinateur. |
+| Élève connecté (mode standard) | Retrouver les fiches depuis « Plus » sur mobile et le menu latéral sur ordinateur, selon les règles actuelles du catalogue (niveau, série, abonnement), avec l'inscription et la connexion normales. |
 | Autres rôles | Utiliser l'entrée publique dans les mêmes conditions qu'un visiteur. |
 
 ## 3. Parcours utilisateur
@@ -65,7 +65,7 @@ Quand un visiteur utilise l’action « Rejoindre le groupe » depuis une fiche 
 Alors le clic redirige vers le nouveau groupe
 Et l’adresse courte de la fiche ouvre toujours la même notion.
 
-# CA-10 · Adresse courte
+# CA-07 · Adresse courte
 Étant donné une campagne en préparation
 Quand l’équipe accepte l’adresse automatique ou saisit un chemin libre et publie
 Alors l’adresse courte ouvre la notion prévue en invité
@@ -74,29 +74,35 @@ Et les paramètres d’attribution de la publication sont conservés.
 Quand l’équipe essaie de l’enregistrer
 Alors l’interface signale le conflit et conserve l’adresse de la campagne existante.
 
-# CA-11 · Invitation invalide
+# CA-08 · Invitation invalide
 Étant donné une campagne avec un groupe actif
 Quand l’équipe soumet une invitation WhatsApp mal formée
 Alors l’interface signale l’erreur et l’invitation précédente reste en service.
 
-# CA-07 · Tableau de bord
+# CA-09 · Tableau de bord
 Étant donné plusieurs essais et un double envoi du même essai
 Quand l’équipe consulte les résultats du pilote
 Alors elle voit les visiteurs uniques et les essais distincts selon la période et la campagne
 Et elle distingue les clics de la fiche et du résultat d’exercice.
 
-# CA-08 · Entrée élève
-Étant donné un élève connecté appartenant au périmètre pilote
+# CA-10 · Entrée élève (mode standard)
+Étant donné un élève connecté
 Quand il ouvre « Fiches de révision » depuis son accueil
-Alors il voit les fiches publiées accessibles à son niveau, sa série et son périmètre.
-Étant donné un élève hors de ce périmètre
-Quand il ouvre l’accueil
-Alors l’entrée du pilote est masquée.
+Alors il voit les fiches publiées que le catalogue lui ouvre déjà (niveau, série, abonnement).
+Étant donné un élève à qui le catalogue n'ouvre aucune fiche publiée
+Quand il ouvre « Fiches de révision »
+Alors un état vide explicite s'affiche.
 
-# CA-09 · Accès équipe
+# CA-11 · Accès équipe
 Étant donné un acteur extérieur à l’équipe
 Quand il ouvre les adresses d’administration ou de reporting du pilote
 Alors l’accès est refusé.
+
+# CA-12 · Trop d'envois
+Étant donné une adresse qui a déjà envoyé 30 corrections dans la minute, ou 5 demandes de fiche dans l'heure
+Quand elle en envoie une de plus
+Alors la page répond « Trop de tentatives » (429)
+Et le corrigé déjà obtenu reste affiché.
 ```
 
 ## 5. Modélisation préliminaire
