@@ -27,7 +27,7 @@ L'état vit dans `docs/chantiers/<slug>/etat.md` (le chantier ou le programme or
 - **Où on en est** : la vague, en une ligne.
 - **Les lots** : responsable, session, branche, PR de chantier, SHA de tête vérifié, état, y compris la réservation avant dispatch.
 - **Les décisions** : prises (avec leur date et qui), et ouvertes (renvoi à `## À trancher` des journaux, pas de copie).
-- **La prochaine action**, et le **prompt de reprise** à coller tel quel dans la session suivante.
+- **Le relais** : lot, PR, SHA vérifié, preuve, prochaine action, responsable et blocage éventuel.
 
 Règles :
 
@@ -52,6 +52,6 @@ Ne sont jamais de routine : une PR vers `Staging` ou `main`, une PR qui touche d
 
 ## 4. Fin de session
 
-1. `etat.md` à jour (lots, PR, SHA, décisions, prochaine action, prompt de reprise).
+1. `etat.md` à jour (lots, PR, SHA, décisions, relais).
 2. Un commit, poussé (documentation seule : commit direct sur `Develop` permis par `CLAUDE.md`).
 3. Le dernier message au porteur tient en trois lignes : ce qui est fusionné, ce qui tourne, la prochaine action. Pas de question (contrat de session) : les décisions ouvertes sont dans les journaux, la boîte de 12 h les relève.
