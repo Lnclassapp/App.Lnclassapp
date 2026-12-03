@@ -35,7 +35,7 @@ class OfflineKeyTest < ActionDispatch::IntegrationTest
     sign_in_as(create_student)
     get student_home_path
 
-    assert_select "div[hidden][data-controller='offline-session offline-sync']"
+    assert_select "div[hidden][data-controller='offline-session offline-sync offline-launch']"
     assert_select "div#offline_status[hidden][role='status'][data-controller='offline-status']"
   end
 end

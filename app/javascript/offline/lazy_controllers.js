@@ -6,7 +6,7 @@ import { Controller } from "@hotwired/stimulus"
 // Même nom que STIMULUS_CONTROLLER_KEY de controller_base.js, qui n'est pas importé ici pour rester hors du point d'entrée.
 const STIMULUS_CONTROLLER_KEY = "__lnclassStimulusController"
 
-export const OFFLINE_IDENTIFIERS = [ "offline-copy", "offline-queue", "offline-session", "offline-start", "offline-status", "offline-sync" ]
+export const OFFLINE_IDENTIFIERS = [ "offline-copy", "offline-launch", "offline-queue", "offline-session", "offline-start", "offline-status", "offline-sync" ]
 
 let loading = null
 
