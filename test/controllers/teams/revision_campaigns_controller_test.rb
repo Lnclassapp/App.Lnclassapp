@@ -274,18 +274,6 @@ class Teams::RevisionCampaignsControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1", text: "Les fractions"
   end
 
-  test "missing campaigns cannot be renamed, published or assigned a group" do
-    sign_in_as @member
-    public_id = SecureRandom.uuid
-
-    patch teams_revision_campaign_path(public_id), params: campaign_params(short_path: "r100")
-    assert_response :not_found
-    patch publish_teams_revision_campaign_path(public_id)
-    assert_response :not_found
-    patch teams_revision_campaign_whatsapp_destination_path(public_id), params: campaign_params(whatsapp_url: NEW_INVITE)
-    assert_response :not_found
-  end
-
   test "the creation form requires a WhatsApp invitation" do
     sign_in_as @member
 
@@ -307,11 +295,19 @@ class Teams::RevisionCampaignsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "r21", campaign.reload.short_path
   end
 
-  test "an unknown campaign is not found" do
+  test "an unknown campaign is not found on every team action" do
     sign_in_as @member
+    public_id = SecureRandom.uuid
 
-    get edit_teams_revision_campaign_path("inconnue00000")
-
+    get edit_teams_revision_campaign_path(public_id)
+    assert_response :not_found
+    patch teams_revision_campaign_path(public_id), params: campaign_params(short_path: "r100")
+    assert_response :not_found
+    patch publish_teams_revision_campaign_path(public_id)
+    assert_response :not_found
+    patch close_teams_revision_campaign_path(public_id)
+    assert_response :not_found
+    patch teams_revision_campaign_whatsapp_destination_path(public_id), params: campaign_params(whatsapp_url: NEW_INVITE)
     assert_response :not_found
   end
 end
