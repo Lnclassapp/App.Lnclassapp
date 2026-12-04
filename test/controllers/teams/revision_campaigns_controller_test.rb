@@ -274,18 +274,40 @@ class Teams::RevisionCampaignsControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1", text: "Les fractions"
   end
 
-  test "an unknown campaign is not found, on every team action" do
+  test "the creation form requires a WhatsApp invitation" do
     sign_in_as @member
 
-    get edit_teams_revision_campaign_path("inconnue00000")
+    assert_no_difference -> { Orm::RevisionCampaign.count } do
+      post teams_revision_campaigns_path, params: campaign_params(whatsapp_url: "")
+    end
+
+    assert_response :unprocessable_entity
+    assert_select "#revision_campaign_whatsapp_url_error", text: error_message(:whatsapp_url, :blank)
+  end
+
+  test "resubmitting the same normalized address keeps the draft unchanged" do
+    sign_in_as @member
+    campaign = create_revision_campaign(status: "draft", short_path: "r21")
+
+    patch teams_revision_campaign_path(campaign), params: campaign_params(short_path: " R21 ")
+
+    assert_redirected_to edit_teams_revision_campaign_path(campaign)
+    assert_equal "r21", campaign.reload.short_path
+  end
+
+  test "an unknown campaign is not found on every team action" do
+    sign_in_as @member
+    public_id = SecureRandom.uuid
+
+    get edit_teams_revision_campaign_path(public_id)
     assert_response :not_found
-    patch teams_revision_campaign_path("inconnue00000"), params: { revision_campaign: { short_path: "r9" } }
+    patch teams_revision_campaign_path(public_id), params: campaign_params(short_path: "r100")
     assert_response :not_found
-    patch publish_teams_revision_campaign_path("inconnue00000")
+    patch publish_teams_revision_campaign_path(public_id)
     assert_response :not_found
-    patch close_teams_revision_campaign_path("inconnue00000")
+    patch close_teams_revision_campaign_path(public_id)
     assert_response :not_found
-    patch teams_revision_campaign_whatsapp_destination_path("inconnue00000"), params: { revision_campaign: { whatsapp_url: NEW_INVITE } }
+    patch teams_revision_campaign_whatsapp_destination_path(public_id), params: campaign_params(whatsapp_url: NEW_INVITE)
     assert_response :not_found
   end
 end

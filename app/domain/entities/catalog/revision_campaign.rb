@@ -3,11 +3,9 @@
 # ADR  : 0152
 module Entities
   module Catalog
-    # available : la notion et sa leçon sont publiées. course_slug / notion_slug : leurs adresses, pour lire la fiche.
-    # destination_id / destination_url : le groupe WhatsApp servi.
+    # available : la notion et sa leçon sont publiées. destination_id / destination_url : le groupe WhatsApp servi.
     RevisionCampaign = Data.define(:id, :public_id, :short_path, :status, :published_at, :essential_id, :notion_name,
-                                   :course_name, :level_name, :course_slug, :notion_slug, :available, :destination_id,
-                                   :destination_url) do
+                                   :course_name, :level_name, :available, :destination_id, :destination_url) do
       def active? = status == "active"
       def draft? = status == "draft"
       # Une adresse publiée une fois reste celle de la campagne.

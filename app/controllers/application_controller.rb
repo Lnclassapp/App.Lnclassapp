@@ -1,6 +1,6 @@
 # 🌐 DELIVERY · ApplicationController
 # Rôle : contrôleur parent ; authentifie par défaut, traduit les résultats, signale un navigateur ancien, ferme aux moteurs tout hôte hors production, reconnaît l'app Android
-# ADR  : 0026, 0031, 0050, 0051, 0074 (amendement du 2026-10-07), 0084, 0086, hors-connexion (OfflineKeepable), 0082 §4.3 (RecordsAppOpen)
+# ADR  : 0026, 0031, 0050, 0051, 0074 (amendement du 2026-10-07), 0084, 0086, hors-connexion (OfflineKeepable), 0082 §4.3 (RecordsAppOpen), toast-bienvenue-classe-intermittent (PrefetchReadsSession)
 class ApplicationController < ActionController::Base
   include Authentication
   include GrowthArrival
@@ -8,6 +8,7 @@ class ApplicationController < ActionController::Base
   include SecretResponse
   include OfflineKeepable
   include RecordsAppOpen
+  include PrefetchReadsSession
 
   # ADR-0051 : Tailwind v4 floor, never blocking — an old browser gets the page and a banner.
   SUPPORTED_BROWSERS = { chrome: 111, safari: 16.4, firefox: 128, ie: false }.freeze

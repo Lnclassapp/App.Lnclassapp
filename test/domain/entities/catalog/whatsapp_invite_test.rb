@@ -16,7 +16,8 @@ module Entities
         [ "http://chat.whatsapp.com/#{CODE}", "https://chat.whatsapp.com.evil.com/#{CODE}", "https://evil.com/chat.whatsapp.com/#{CODE}",
           "https://wa.me/2250700000000", "https://user@chat.whatsapp.com/#{CODE}", "https://chat.whatsapp.com:8443/#{CODE}",
           "https://chat.whatsapp.com/", "https://chat.whatsapp.com/ab", "https://chat.whatsapp.com/#{CODE}/extra",
-          "javascript:alert(1)", "chat.whatsapp.com/#{CODE}", "https:#{CODE}", "https://chat.whatsapp.com/a b", "", nil ].each do |value|
+          "javascript:alert(1)", "chat.whatsapp.com/#{CODE}", "https://chat.whatsapp.com/[invalid]", "https://chat.whatsapp.com/a b",
+          "https:/#{CODE}", "https:#{CODE}", "", nil ].each do |value|
           assert_nil WhatsappInvite.normalize(value), value.inspect
         end
       end
