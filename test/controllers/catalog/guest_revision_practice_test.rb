@@ -125,9 +125,11 @@ class Catalog::GuestRevisionPracticeTest < ActionDispatch::IntegrationTest
     submit(digest_from_page)
 
     assert_no_difference -> { Orm::RevisionCampaignContact.count } do
-      post revision_campaign_contact_path("r1"), params: { phone: [ "0701020304" ] }
-      assert_response :unprocessable_entity
-      assert_select "#revision_phone_error"
+      [ [ "0701020304" ], "0701020304#{' ' * 20}" ].each do |phone|
+        post revision_campaign_contact_path("r1"), params: { phone: }
+        assert_response :unprocessable_entity
+        assert_select "#revision_phone_error"
+      end
     end
   end
 

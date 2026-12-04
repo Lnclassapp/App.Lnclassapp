@@ -22,13 +22,16 @@ class UseCases::Catalog::RevisionCampaignRejectionsTest < ActiveSupport::TestCas
       [ UseCases::Catalog::UpdateRevisionCampaignPath.new(campaigns: nil, policy: @policy), { public_id: "missing", short_path: "r2" } ]
     ]
 
-    commands.each { |command, args| assert_equal :forbidden, command.call(actor: @student, **args).code }
+    [ @student, nil ].each do |actor|
+      commands.each { |command, args| assert_equal :forbidden, command.call(actor:, **args).code }
+    end
   end
 
   test "a status outside the campaign transitions is rejected" do
     status = UseCases::Catalog::ChangeRevisionCampaignStatus.new(campaigns: @campaigns, policy: @policy, clock: Time.zone)
 
-    assert_raises(ArgumentError) { status.call(actor: @team, public_id: "missing", status: "archived") }
+    error = assert_raises(ArgumentError) { status.call(actor: @team, public_id: "missing", status: "archived") }
+    assert_match(/état inconnu/, error.message)
   end
 
   test "a malformed address and an active campaign without a destination are both not found" do

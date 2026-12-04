@@ -71,6 +71,8 @@ class Teams::RevisionReportsControllerTest < ActionDispatch::IntegrationTest
     other = create_revision_campaign
     Orm::RevisionCampaignContact.create!(revision_campaign: campaign, phone: "0701020304")
     Orm::RevisionCampaignContact.create!(revision_campaign: other, phone: "0701020305")
+    last_year = Entities::School::ReportingPeriod.school_year_start(Date.current) - 1
+    Orm::RevisionCampaignContact.create!(revision_campaign: campaign, phone: "0701020306", created_at: last_year.noon)
     sign_in_as create_team_member
 
     get contacts_teams_revision_report_path
@@ -82,6 +84,7 @@ class Teams::RevisionReportsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "a[href='tel:+2250701020304']"
     assert_select "a[href='tel:+2250701020305']", count: 0
+    assert_select "a[href='tel:+2250701020306']", count: 0
   end
 
   private
