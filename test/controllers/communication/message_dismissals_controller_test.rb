@@ -169,6 +169,20 @@ module Communication
       assert_redirected_to teacher_home_path
     end
 
+    test "ux-compte-enseignant Lot A — a teacher cannot hide another school's announcement nor one addressed to classrooms" do
+      teacher = create_teacher(school: @lauriers)
+      elsewhere = create_message(author: create_school_admin(school: create_school(name: "Collège Ailleurs")), audience: "teachers",
+                                 school: Orm::School.where.not(id: @lauriers.id).last)
+      sign_in_as teacher
+
+      [ elsewhere, @fiches ].each do |message|
+        post path(message), as: :turbo_stream
+
+        assert_response :forbidden
+        assert_not Orm::MessageDismissal.exists?(message:, user: teacher)
+      end
+    end
+
     test "a direction and the team receive 403" do
       [ create_school_admin(school: @lauriers), create_team_member ].each do |user|
         sign_in_as user
