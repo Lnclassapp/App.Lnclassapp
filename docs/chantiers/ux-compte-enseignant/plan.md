@@ -65,6 +65,8 @@ Lot A Accueil (validé) → Lot B Classe → Lot C Suivi d'un devoir → Lot D C
 
 Maquette à faire et à valider avant lancement (consigne du porteur).
 
+Déjà au lot E (retouche, décision du porteur du 2026-12-05) : retirer le code que l'accueil n'utilise plus depuis le lot A (`TeacherFollowUpsQuery#history` sur 30 jours, calcul des médailles de l'accueil, partials devenues orphelines) **et les tests qui leur sont liés**. Vérifier avant suppression qu'aucun autre écran ne s'en sert.
+
 ## Décisions ouvertes
 
 - [x] Croix des annonces sur l'accueil enseignant (UDR-0077 §3.1 la refusait) — le porteur a validé la maquette qui la montre, après signalement du conflit : on la met et l'UDR du lot amende UDR-0077 §3.1.
