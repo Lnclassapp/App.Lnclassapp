@@ -201,6 +201,7 @@ Le format de référence est [`TEMPLATE.md`](./TEMPLATE.md). Les décisions d'**
 | [0190](./0190-ecran-appareil-reconnu.md) | Écran appareil reconnu | Accepté | 2026-12-02 | [0149](../adr/0149-appareil-reconnu.md) | Comment se reconnecter avec le seul code sur un appareil qui retient jusqu'à 3 comptes |
 | [0191](./0191-mp-parcours-fiche-invitee.md) | Révision invitée et groupe WhatsApp | Proposé | 2026-12-03 | [Fiches invitées](../adr/0152-mp-fiches-invitees.md) | Comment tenir la promesse d'un corrigé immédiat et donner accès au groupe ? |
 | [0192](./0192-tableau-de-bord-aarrr.md) | Tableau de bord AARRR de l'équipe | Proposé | 2026-12-02 | [0151](../adr/0151-journal-evenements-analytics.md) | deux écrans d'analyse qui se recouvrent ne disent pas à quel étage on perd les élèves |
+| [0193](./0193-accueil-enseignant-wave.md) | Accueil enseignant style Wave : classes, fiches de cours, annonces, historique de la semaine | Accepté *(porteur, 2026-12-05)* | 2026-12-05 | [0078](../adr/0078-annonces-trois-auteurs-classes-et-ecran-dedie.md) | L'accueil enseignant suit les règles de l'élève (une chose de valeur, listes plates, 3 puis « Voir plus (n) », cartes blanches sur fond gris) ; « Cette semaine » et les médailles disparaissent, les annonces gardent leur croix. |
 <!-- index:end -->
 
 ---

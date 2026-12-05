@@ -9,23 +9,15 @@ fr:
         # UDR accueil-enseignant-actions §3.2 : le titre visible au-dessus des ronds.
         courses_title: "Fiches de cours"
         courses_title_material: "Fiches de cours · %{material}"
-      # UDR enseignant §3.3 : « Cette semaine » ; le titre ne se lit que par les lecteurs d'écran.
-      follow_ups:
-        title: "Cette semaine"
-        due: "%{classroom} · à rendre %{date}"
-        no_due: "%{classroom} · sans date limite"
-        done:
-          one: "%{done} / %{count} fait"
-          other: "%{done} / %{count} faits"
-        pending: "%{count} pas encore"
-        late: "%{count} en retard"
-      # UDR enseignant §3.3 : « Historique », absent sans ligne ; répartition des médailles à droite.
+      # ux-compte-enseignant, Lot A : « Historique » = les devoirs de la semaine ; « 6/12 » sur « faits », « N en retard », absent sans ligne.
       history:
         title: "Historique"
-        today: "Aujourd'hui"
-        yesterday: "Hier"
-        line: "%{classroom} · %{done}"
-        medals_label: "Médailles de la classe pour ce devoir"
+        due: "%{classroom} · à rendre %{date}"
+        no_due: "%{classroom} · sans date limite"
+        late: "%{count} en retard"
+        done_label:
+          one: "fait"
+          other: "faits"
       choose_materials:
         title: "Choisissez vos matières"
         description: "Vos cours et vos exercices à suivre dépendent des matières que vous enseignez dans cet établissement."
@@ -38,26 +30,17 @@ fr:
         invite: "Inviter"
         # UDR-0079 §3.7 : la bulle ouvre WhatsApp ; l'espace en tête sépare le suffixe du libellé lu « Inviter ».
         invite_sr: " sur WhatsApp"
-      # UDR accueil-enseignant-actions §3.1 : « À suivre », une ligne par classe ; les autres se déplient dessous.
+      # ux-compte-enseignant, Lot A : « Mes classes », une ligne par classe (« 11 devoirs en retard », « 40/40 » sur « élèves en retard »).
       to_follow:
-        title: "À suivre"
         title_all: "Mes classes"
-        late_students:
-          one: "1 élève en retard sur %{assignments}"
-          other: "%{count} élèves en retard sur %{assignments}"
-        late_assignments:
-          one: "1 exercice"
-          other: "%{count} exercices"
-        assignments:
-          one: "1 exercice en cours"
-          other: "%{count} exercices en cours"
+        late_assignments_detail:
+          one: "1 devoir en retard"
+          other: "%{count} devoirs en retard"
+        late_students_label: "élèves en retard"
         students:
           zero: "Aucun élève"
           one: "1 élève"
           other: "%{count} élèves"
-        others:
-          one: "Voir mon autre classe"
-          other: "Voir mes %{count} autres classes"
       # UDR enseignant §3.13, accueil-enseignant-actions §3.1 : la dernière ligne des classes, et la carte d'un accueil sans classe.
       add_classroom_card:
         action: "+ Ajouter une classe"

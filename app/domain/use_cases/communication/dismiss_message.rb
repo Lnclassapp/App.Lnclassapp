@@ -1,5 +1,5 @@
 # 🧠 DOMAINE · UseCases::Communication::DismissMessage
-# Rôle : un élève masque une annonce qu'il lit, sur tous ses appareils ; une annonce officielle ou illisible est refusée
+# Rôle : un élève ou un enseignant masque une annonce qu'il lit, sur tous ses appareils ; une annonce officielle ou illisible est refusée
 # ADR  : 0028, 0045, 0078 (§4.2) · UDR : 0071 (§3.5)
 module UseCases
   module Communication
