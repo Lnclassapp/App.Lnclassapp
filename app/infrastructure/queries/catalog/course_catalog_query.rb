@@ -17,6 +17,9 @@ module Queries
       # Chantier politique-cache, lot E4 (UDR-0013, amendement du 2026-10-05) : le catalogue se lit par pages de PER_PAGE
       # cartes, les suivantes chargées au défilement. 24 tient en lignes pleines sur 1, 2 ou 3 colonnes.
       PER_PAGE = 24
+      # ux-compte-enseignant, Lot D : l'enseignant lit toutes les leçons de sa matière d'un coup, en tuiles groupées par niveau
+      # (un titre de niveau ne se coupe pas entre deux pages) ; une matière en compte quelques dizaines.
+      TEACHER_PER_PAGE = 200
       # material_counts : { slug de matière => nombre de cours } sur toute la recherche, pas seulement la page (titres des
       # groupes de l'élève, UDR-0085 §3.2, et de l'enseignant de plusieurs matières, UDR-0126 §3.1) ; {} sinon.
       Page = Data.define(:rows, :total_count, :page, :pages, :material_counts)
@@ -43,16 +46,16 @@ module Queries
       # Deux requêtes : le compte, puis les cartes de la page. L'élève : les comptes par matière (qui donnent le total), les
       # cartes, puis l'avancement des cours de la page (une requête, sans requête par carte). with_essentials (élève, Lot O5) :
       # une requête de plus pour les fiches de toutes les leçons de la page et leur marque « à revoir ». → Page
-      def call(actor:, page: 1, group_by_material: false, with_essentials: false, **filters)
+      def call(actor:, page: 1, group_by_material: false, with_essentials: false, per_page: PER_PAGE, **filters)
         scope = filtered(actor:, **filters)
         student_id = actor.user_id if actor.student?
         grouped = student_id || group_by_material
         material_counts = grouped ? scope.group("materials.slug").count : {}
         total_count = grouped ? material_counts.values.sum : scope.count
-        pages = [ total_count.fdiv(PER_PAGE).ceil, 1 ].max
+        pages = [ total_count.fdiv(per_page).ceil, 1 ].max
         page = page.to_s.to_i.clamp(1, pages)
         order = order_for(student_id:, group_by_material:)
-        rows = scope.order(*order).offset((page - 1) * PER_PAGE).limit(PER_PAGE).pluck("courses.id", *COLUMNS)
+        rows = scope.order(*order).offset((page - 1) * per_page).limit(per_page).pluck("courses.id", *COLUMNS)
         progress = student_id ? progress_by_course(student_id, rows.map(&:first)) : {}
         with_essentials ||= actor.teacher?
         essentials = with_essentials ? essentials_by_course(rows.map(&:first), student_id:) : {}
