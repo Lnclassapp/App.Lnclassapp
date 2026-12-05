@@ -142,17 +142,22 @@ class Classroom::ClassroomPageTest < ApplicationSystemTestCase
     assert_current_path classroom_assignment_path(@classroom.public_id, assignment.public_id)
     assert_selector "h1", text: "Phases de la mitose"
     # rapports-de-classe, Lot C (UDR-0109 §3.1) : chaque nom mène à la fiche de l'élève dans la classe.
-    within "#comprehension_panel" do
-      assert_selector "li", count: 2
-      assert_link "Koffi Yao", href: classroom_student_path(@classroom.public_id, @koffi.public_id)
-      assert_selector "li", text: /Koffi Yao\s+Fait le 9 oct\./
+    # ux-compte-enseignant, Lot C : « Pas encore faits » s'ouvre d'abord ; « Faits » donne les autres, chacun avec son lien.
+    within "#comprehension_students" do
+      assert_selector "li", count: 1
       # ADR-0079 §4.8 : Awa n'a pas encore fait l'exercice ; elle est nommée pour être relancée, « En retard » la date passée.
       assert_link "Awa Bamba", href: classroom_student_path(@classroom.public_id, @awa.public_id)
       assert_selector "li", text: /Awa Bamba\s+Pas encore fait\s+En retard/
     end
+    click_on "Faits 1"
+    within "#comprehension_students" do
+      assert_selector "li", count: 1
+      assert_link "Koffi Yao", href: classroom_student_path(@classroom.public_id, @koffi.public_id)
+      assert_selector "li", text: /Koffi Yao\s+Fait le 9 oct\./
+    end
 
     # Le retour mène à la classe, qui n'a plus de bande « Fiches de cours » (les cours s'ouvrent depuis l'accueil et l'onglet Cours).
-    click_on "Tle D 1"
+    find("#inner_back").click
     assert_current_path classroom_path(@classroom.public_id)
     assert_no_selector "#classroom_courses"
   end

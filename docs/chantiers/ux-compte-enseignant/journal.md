@@ -12,6 +12,9 @@
 
 - Accueil, consignes du porteur (2026-12-05) : ordre des sections 1 Classes, 2 Niveaux (fiches de cours), 3 Annonces, 4 Cette semaine (3 devoirs ou exercices de l'enseignant, puis « Voir plus »), 5 Historique (3 devoirs de plus de 8 jours, puis « Voir plus ») ; ancienne barre de navigation gardée ; nouveau format de liste des classes à tester ; médailles retirées. Puis : « Cette semaine » retirée ; « Historique » contient les exercices et devoirs de la semaine (3, puis « Voir plus »). Ordre final : Classes, Niveaux, Annonces, Historique. Puis : carte d'annonce identique à celle de l'élève (carrousel, audio, croix) ; sur téléphone, titres de section masqués (Mes classes, Fiches de cours, Annonces, Historique), gardés sur ordinateur. Maquette : `maquettes/accueil.html`. Validation section par section en cours.
 - Suivi d'un devoir : le porteur ajoute une **remédiation à faire en classe** (exercice ciblé sur les lacunes, avec sa correction, pour que l'enseignant n'ait pas à le préparer). Décisions : exercice tiré de la **banque de la même fiche** (pas d'IA) ; **aucun bouton** (ni projeter, ni assigner).
+- Liste des cours (porteur, 2026-12-05) : au clic sur un niveau de l'accueil (ex. 3e), l'écran n'affiche **que les leçons de ce niveau et de la matière de l'enseignant** (pas de filtres d'autres niveaux). Maquette : `maquettes/cours-niveau.html`.
+- Lot B, points ouverts (porteur, 2026-12-05) : 2 à 6 acceptés ; 7 (un seul ⋮ sur une classe vide) et 8 (« Déclare ta matière pour voir tes devoirs ») corrigés dans #775 ; 1 (accès par l'adresse au devoir d'une autre matière) → lot F.
+- Lot C, test système partagé avec le lot B (`classroom_page_test.rb`) : accepté par le porteur.
 
 - Lot B (Classe), exécution : la liste d'élèves rend tous les élèves du filtre et « Voir plus (n) » les révèle sans requête (la pagination `page=` disparaît) ; « En retard » et « À jour » deviennent des filtres (`state=`) ; l'inscription et les jours de séance passent dans le menu ⋮. UDR : `XXXX-classe-enseignant-wave`.
 
@@ -21,11 +24,17 @@
 |---|---|---|---|
 | 2026-12-05 | Accueil enseignant | `maquettes/accueil.html` v4 (Classes, Niveaux, Annonces comme l'élève, Historique de la semaine ; titres masqués sur téléphone ; ancienne navigation) | UDR-0193 (lot A ; amende UDR-0077 §3.1 pour la croix) |
 | 2026-12-05 | Écran Classe | `maquettes/classe.html` + `classe-menu.html` (en-tête intérieur, inscription dans ⋮, devoirs de ses matières seulement, filtres chiffrés, 3 puis « Voir plus ») | à poser au lot B (règle de lecture des devoirs) |
-| 2026-12-05 | Suivi d'un devoir | `maquettes/devoir.html` (compteurs cohérents, relance, questions les moins réussies, remédiation en classe, élèves filtrés) | à poser au lot C |
+| 2026-12-05 | Suivi d'un devoir | `maquettes/devoir.html` (compteurs cohérents, relance, questions les moins réussies, remédiation en classe, élèves filtrés) | validée, posée au lot C (#776) |
+| 2026-12-05 | Liste des cours | `maquettes/cours.html` + `cours-niveau.html` (tuiles par niveau comme l'élève, « Leçon N », sans « Progression DPFC », un niveau = ses leçons dans la matière de l'enseignant, anciennes icônes de la barre latérale) | à poser au lot D |
 
 ## À trancher
 
 - [x] 2026-12-05 · Croix des annonces sur l'accueil enseignant (UDR-0077 §3.1 la refuse) — maquette avec la croix validée par le porteur après signalement : croix gardée.
+- [x] 2026-12-05 · Lot C · « vise la question N » sur chaque question de la remédiation (maquette) : la banque n'a aucun lien entre une question d'exercice et une question d'un autre devoir ; je n'invente pas ce lien. Option prudente appliquée : la phrase « pourquoi » nomme les questions du devoir à reprendre, les questions proposées sont numérotées. Réversible. — validé par le porteur le 2026-12-05.
+- [x] 2026-12-05 · Lot C · Pastille « 10 min environ » (maquette) : aucune durée n'existe sur un exercice ; pastille omise (« N questions » et « Corrigé détaillé » seulement). Réversible. — validé par le porteur le 2026-12-05.
+- [x] 2026-12-05 · Lot C · « Erreur fréquente » : la fiche porte un seul « piège à éviter » (pas un par question) ; il est affiché une fois, dans l'en-tête de la carte, quand la fiche en a un. Réversible. — validé par le porteur le 2026-12-05.
+- [x] 2026-12-05 · Lot C · Fichier partagé touché : `test/system/classroom/classroom_page_test.rb` (la seule partie « suivi d'un devoir » du parcours : filtre « Faits 1 », bouton retour). Lot B (écran Classe) doit le fusionner à l'identique ; aucun fichier d'app/ de lot A ou B touché. Réversible. — validé par le porteur le 2026-12-05.
+- [x] 2026-12-05 · Lot C · Le paramètre d'adresse du suivi passe de `?badge=` à `?filter=` (pending, done, médailles) ; l'ancien paramètre est ignoré (aucun lien de l'application ne l'utilise). Réversible. — validé par le porteur le 2026-12-05.
 - [x] 2026-12-05 · Lot A, croix des annonces : pour qu'elle fonctionne, `DismissPolicy` et `MessageDismissalsController` acceptent aussi l'enseignant (même route, aucune nouvelle) ; une annonce officielle (direction) reste refusée. Option prudente : seul l'accueil porte la croix, la liste « Annonces » de l'enseignant reste sans croix.
 - [x] 2026-12-05 · Lot A, ligne d'une classe sans retard : détail = effectif (« 12 élèves »), sans valeur à droite ; l'ancien détail « N exercices en cours » est retiré (le plan ne le garde pas). À confirmer par le porteur si les exercices en cours lui manquent. — validé par le porteur le 2026-12-05.
 - [x] 2026-12-05 · Lot A, pastille de classe : sigle sur fond `warning-soft` pour toutes les classes (comme la maquette), pas seulement les classes en retard. — validé par le porteur le 2026-12-05.
@@ -38,3 +47,10 @@
 - [ ] 2026-12-05 · Lot B · Sans devoir, la section est masquée : l'enseignant ne voit plus le lien « Voir les cours » de l'état vide (règle « jamais de section vide »). Le chemin vers les cours reste la barre latérale et l'accueil.
 - [ ] 2026-12-05 · Lot B · Classe sans élève : le bloc d'inscription (partagé avec d'autres écrans) garde son propre menu ⋮ en plus du ⋮ de l'en-tête, ce qui fait deux ⋮ à l'écran. Option prudente : bloc partagé inchangé. À revoir avec le Lot qui touche ce bloc. Corrigé dans la PR : un seul menu ⋮, celui de l'en-tête (« Changer le lien » y est).
 - [ ] 2026-12-05 · Lot B · Un enseignant sans matière déclarée dans l'établissement ne voit aucun devoir dans sa classe (ni retard) : option prudente appliquée, testée. À décider : lui montrer tous les devoirs, ou lui demander de choisir ses matières. Corrigé dans la PR : une seule ligne « Déclare ta matière pour voir tes devoirs » vers son profil.
+
+## 2026-12-05 — Lot C (suivi d'un devoir, remédiation en classe)
+
+- Bugfix : faits + pas encore faits = élèves (une lecture, trois chiffres et la barre) ; plus de case « Pas encore » à 0 ni de grille de médailles : les médailles passent dans une phrase ; `NextStep` gagne `:chase` (des élèves n'ont pas rendu : on relance, on ne félicite pas) ; le bouton « Relancer les M sur WhatsApp » est celui qui existait.
+- Feature : « Remédiation à faire en classe » (`Entities::Assessment::ClassRemediation`, `Queries::Assessment::ClassRemediationQuery`, `RevealAnswersPolicy` avant toute correction). Menace : [`menace-lot-c.md`](menace-lot-c.md). Aucune route, aucune migration, aucune IA, aucun bouton.
+- Filtres des élèves : paramètre `?filter=` (`pending`, `done`, `bronze`, `silver`, `gold`, `diamond`) à la place de `?badge=` ; `Pas encore faits` d'abord s'il en reste, sinon `Faits`.
+- `Detail.class_questions` : les questions lues sur toute la classe, pour trier « les moins réussies » quel que soit le filtre d'élèves.

@@ -1,6 +1,7 @@
-<%# 🌐 UI · assessment/comprehension/_remind_button — « Relancer sur WhatsApp » du rapport d'un devoir %>
+<%# 🌐 UI · assessment/comprehension/_remind_button — « Relancer les M sur WhatsApp » du suivi d'un devoir %>
 <%# Rôle : lien sortant vers wa.me avec le message prêt (devoir, échéance, lien de l'exercice) ; l'enseignant l'envoie lui-même, Lnclass n'envoie rien %>
-<%# ADR  : 0063 · UDR : accueil-enseignant-actions (§3.7) %>
-<%# locals: (remind_url:, class: nil) -%>
-<%= ui_button t("assessment.comprehension.remind.action"), href: remind_url, target: "_blank", rel: "noopener", id: "comprehension_remind",
-                                                          variant: :primary, size: :sm, icon: "chat-bubble-left-right", class: local_assigns[:class] %>
+<%# ADR  : 0063 · UDR : accueil-enseignant-actions (§3.7), ux-compte-enseignant (suivi d'un devoir) %>
+<%# locals: (remind_url:, class: nil, relaunch_count: nil) -%>
+<% label = local_assigns[:relaunch_count] ? t("classroom.assignment_follow_ups.progress.remind", count: relaunch_count) : t("assessment.comprehension.remind.action") %>
+<%= ui_button label, href: remind_url, target: "_blank", rel: "noopener", id: "comprehension_remind",
+                     variant: :primary, size: :sm, icon: "chat-bubble-left-right", class: local_assigns[:class] %>

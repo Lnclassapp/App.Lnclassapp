@@ -34,8 +34,14 @@ module Entities
         assert_equal :watch_decline, step(done: 20, dominant: :acquired, decline: 2)
       end
 
-      test "7. readable, acquired, nobody declining: move on" do
-        assert_equal :move_on, step(done: 5, pending: 1, dominant: :acquired)
+      test "7. readable, acquired, nobody declining and nobody missing: move on" do
+        assert_equal :move_on, step(done: 5, pending: 0, dominant: :acquired)
+      end
+
+      # ux-compte-enseignant, Lot C (bugfix) : on ne félicite pas la classe (« a atteint l'Argent ») quand des élèves n'ont pas rendu.
+      test "8. readable, acquired, but students have not handed in: chase them instead of congratulating the class" do
+        assert_equal :chase, step(done: 5, pending: 1, dominant: :acquired)
+        assert_equal :chase, step(done: 20, pending: 3, dominant: :acquired, decline: 2)
       end
 
       test "the bound of the reading is MIN_DONE_FOR_READING: 4 done is not readable, 5 is" do

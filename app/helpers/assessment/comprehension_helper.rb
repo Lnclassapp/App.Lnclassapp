@@ -60,13 +60,18 @@ module Assessment
     end
     private :revisit_target
 
-    # UDR-0109 §3.1 : le nom d'un élève du suivi mène à sa fiche dans la classe, hors du cadre des catégories (_top). Le suivi
-    # d'une classe archivée répond 404 (ADR-0088, PR 251), comme sa fiche : le lien vise toujours une fiche lisible.
-    # student : répond à display_name et public_id.
-    def comprehension_student_name(student, classroom)
-      link_to student.display_name, classroom_student_path(classroom.public_id, student.public_id), data: { turbo_frame: "_top" },
-              class: "min-w-0 truncate font-normal block -my-1.5 py-2.5 text-ink underline-offset-4 hover:underline " \
-                     "focus-visible:outline-2 focus-visible:outline-brand"
+    # ux-compte-enseignant, Lot C : « 5 en Or, 5 en Bronze », les médailles présentes seulement, la plus haute d'abord ; "" sans médaille.
+    def comprehension_medal_summary(badge_counts)
+      parts = Entities::Assessment::Grading::BADGE_ORDER.reverse.filter_map do |level|
+        count = badge_counts.fetch(level)
+        t("assessment.comprehension.medal_part", count:, level: badge_label(level)) if count.positive?
+      end
+      parts.join(", ")
+    end
+
+    # Les questions du devoir, de la moins à la plus réussie (à égalité, l'ordre de l'énoncé) ; sans tentative, elles n'ont pas de score à lire.
+    def comprehension_weakest_questions(questions)
+      questions.reject { it.rate.nil? }.sort_by { [ it.rate, it.number ] }
     end
 
     def comprehension_badge_class(level, count)
