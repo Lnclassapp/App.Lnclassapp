@@ -16,8 +16,12 @@
 
 | Date | Écran | Variante retenue | UDR |
 |---|---|---|---|
-| 2026-12-05 | Accueil enseignant | `maquettes/accueil.html` v4 (Classes, Niveaux, Annonces comme l'élève, Historique de la semaine ; titres masqués sur téléphone ; ancienne navigation) | à poser au lot A (amende UDR-0077 §3.1 pour la croix) |
+| 2026-12-05 | Accueil enseignant | `maquettes/accueil.html` v4 (Classes, Niveaux, Annonces comme l'élève, Historique de la semaine ; titres masqués sur téléphone ; ancienne navigation) | UDR-XXXX-accueil-enseignant-wave (lot A ; amende UDR-0077 §3.1 pour la croix) |
 
 ## À trancher
 
 - [x] 2026-12-05 · Croix des annonces sur l'accueil enseignant (UDR-0077 §3.1 la refuse) — maquette avec la croix validée par le porteur après signalement : croix gardée.
+- [x] 2026-12-05 · Lot A, croix des annonces : pour qu'elle fonctionne, `DismissPolicy` et `MessageDismissalsController` acceptent aussi l'enseignant (même route, aucune nouvelle) ; une annonce officielle (direction) reste refusée. Option prudente : seul l'accueil porte la croix, la liste « Annonces » de l'enseignant reste sans croix.
+- [ ] 2026-12-05 · Lot A, ligne d'une classe sans retard : détail = effectif (« 12 élèves »), sans valeur à droite ; l'ancien détail « N exercices en cours » est retiré (le plan ne le garde pas). À confirmer par le porteur si les exercices en cours lui manquent.
+- [ ] 2026-12-05 · Lot A, pastille de classe : sigle sur fond `warning-soft` pour toutes les classes (comme la maquette), pas seulement les classes en retard.
+- [ ] 2026-12-05 · Lot A, `TeacherFollowUpsQuery#history` (30 jours) et le calcul des médailles ne servent plus à l'accueil : laissés en place, à retirer par une retouche (hors périmètre du lot).

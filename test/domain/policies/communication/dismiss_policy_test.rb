@@ -2,7 +2,7 @@ require "test_helper"
 
 module Policies
   module Communication
-    # ADR-0078 §4.2: a student hides a message they read, unless it is official (written by a direction). Anyone else, or
+    # ADR-0078 §4.2: a student or a teacher hides a message they read, unless it is official (written by a direction). Anyone else, or
     # an unreadable message, is refused. Without database.
     class DismissPolicyTest < ActiveSupport::TestCase
       def actor(role) = Entities::Identity::Actor.new(user_id: 1, role:, team_role: (role == :team ? "admin" : nil))
@@ -21,8 +21,14 @@ module Policies
         assert_equal :forbidden, call(actor(:student), readable: false).code
       end
 
-      test "a teacher, a direction, the team and a visitor hide nothing" do
-        [ actor(:teacher), actor(:school_admin), actor(:team), nil ].each do |actor|
+      test "ux-compte-enseignant Lot A — a teacher hides a readable announcement too, but not an official one" do
+        assert call(actor(:teacher)).success?
+        assert_equal :forbidden, call(actor(:teacher), author_role: :school_admin).code
+        assert_equal :forbidden, call(actor(:teacher), readable: false).code
+      end
+
+      test "a direction, the team and a visitor hide nothing" do
+        [ actor(:school_admin), actor(:team), nil ].each do |actor|
           assert_equal :forbidden, call(actor).code, actor&.role.inspect
         end
       end

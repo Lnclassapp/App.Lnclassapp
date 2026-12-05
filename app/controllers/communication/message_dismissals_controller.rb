@@ -1,9 +1,9 @@
 # 🌐 DELIVERY · Communication::MessageDismissalsController
-# Rôle : l'élève masque une annonce (croix), puis « Annuler » ou « Réafficher » ; réponse en Turbo Stream, repli HTML par redirection
+# Rôle : l'élève ou l'enseignant masque une annonce (croix), puis « Annuler » ou « Réafficher » ; réponse en Turbo Stream, repli HTML par redirection
 # ADR  : 0045, 0078 (§4.2) · UDR : 0071 (§3.5, §3.6, §3.7)
 module Communication
   class MessageDismissalsController < AuthenticatedController
-    allow_roles :student
+    allow_roles :student, :teacher
 
     def create
       answer dismiss.call(actor: current_actor, public_id: params[:public_id]),
@@ -25,7 +25,7 @@ module Communication
       render_result result, success: lambda { |_|
         respond_to do |format|
           format.turbo_stream { load_announcements }
-          format.html { redirect_back_or_to student_home_path, status: :see_other, flash: toast }
+          format.html { redirect_back_or_to home_path, status: :see_other, flash: toast }
         end
       }
     end
@@ -35,7 +35,7 @@ module Communication
       message = t("communication.dismissal.refused")
       respond_to do |format|
         format.turbo_stream { render turbo_stream: helpers.turbo_stream_toast(message, type: :error), status: :forbidden }
-        format.html { redirect_back_or_to student_home_path, status: :see_other, alert: message }
+        format.html { redirect_back_or_to home_path, status: :see_other, alert: message }
       end
     end
 
@@ -45,6 +45,8 @@ module Communication
       @card = inbox.card(reader:, now:, public_id: params[:public_id])
       @carousel = inbox.carousel(reader:, now:)
     end
+
+    def home_path = current_actor.teacher? ? teacher_home_path : student_home_path
 
     def readable = @readable ||= Queries::Communication::ReadableMessages.new
     def inbox = Queries::Communication::InboxQuery.new(readable:)
