@@ -54,3 +54,8 @@
 - Feature : « Remédiation à faire en classe » (`Entities::Assessment::ClassRemediation`, `Queries::Assessment::ClassRemediationQuery`, `RevealAnswersPolicy` avant toute correction). Menace : [`menace-lot-c.md`](menace-lot-c.md). Aucune route, aucune migration, aucune IA, aucun bouton.
 - Filtres des élèves : paramètre `?filter=` (`pending`, `done`, `bronze`, `silver`, `gold`, `diamond`) à la place de `?badge=` ; `Pas encore faits` d'abord s'il en reste, sinon `Faits`.
 - `Detail.class_questions` : les questions lues sur toute la classe, pour trier « les moins réussies » quel que soit le filtre d'élèves.
+
+## 2026-12-05 — Correctif tests Develop (suite du lot C)
+
+- Suivi d'un devoir : vrai manque de la page. `:inner` retirait la barre latérale que `maquettes/devoir.html` garde ; retiré, et le retour est enveloppé dans un chemin de retour nommé (CA-6). Maquette inchangée.
+- `student_classroom_changes_controller_test` : test resté à l'ancien format. Au nouveau format (trois chiffres faits / pas encore / élèves ; état vide sans chiffres), il prouve toujours ADR-0095 §4.3 : l'ancienne classe perd les résultats, la nouvelle n'en gagne pas.
