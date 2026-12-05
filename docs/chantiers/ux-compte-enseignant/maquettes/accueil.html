@@ -1,0 +1,67 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Accueil enseignant — maquette</title><style>
+@font-face{font-family:"DM Sans";font-weight:100 1000;src:url(a/dm-sans-latin-wght-normal.woff2) format("woff2-variations")}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"DM Sans",system-ui,sans-serif;color:#1f2128;background:#f4f8fb;-webkit-font-smoothing:antialiased}
+.band{background:#ff8a00;height:200px;padding:20px 16px}.bt{display:flex;justify-content:space-between;align-items:center}.bh{display:flex;gap:8px;align-items:center;color:#0b2a40;font-size:16px}.btitle{color:#0b2a40;font-size:18px;font-weight:500;margin-top:28px}
+.av{width:44px;height:44px;border-radius:50%;background:#fff;color:#ff8a00;font-weight:600;display:grid;place-items:center;font-size:15px}
+.help{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center}
+.sheet{position:relative;padding:0 16px 40px;margin-top:-64px}
+.sec{margin-bottom:24px}
+.lab{font-size:14px;font-weight:500;color:#5f6470;padding:0 16px 8px}
+.card{background:#fff;border-radius:20px;overflow:hidden;padding:4px 0}
+.row{display:flex;align-items:center;gap:12px;padding:10px 16px;min-height:56px}
+.row .t{font-size:16px;font-weight:500;line-height:1.25;text-wrap:pretty}
+.row .d{font-size:14px;color:#5f6470;margin-top:2px}
+.row .x{flex:1;min-width:0}
+.row .v{font-size:16px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.row .v small{display:block;font-size:12px;color:#5f6470;font-weight:400}
+.ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;font-size:14px;font-weight:500}
+.cl{background:#fff1dc;color:#8a4a00}
+.ex{background:#e7f0fd;color:#0861e1}
+.more{display:flex;justify-content:center;align-items:center;min-height:48px;color:#0861e1;font-weight:500;font-size:16px;border-top:1px solid #e3eef7}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 4px;padding:16px 8px}
+.grid div{text-align:center;font-size:14px;font-weight:500}
+.circ{width:56px;height:56px;border-radius:50%;margin:0 auto;display:grid;place-items:center;font-size:15px}
+.inv{width:56px;height:56px;border-radius:50%;margin:0 auto 6px;display:grid;place-items:center;background:#fde8ea}
+.inv img{width:30px}
+.c1{background:#e3e9fe}.c2{background:#e3fbe6}.c3{background:#fff8d6}.c4{background:#fde4f2}.c5{background:#efe4fd}.c6{background:#fdeceb}.c7{background:#eeeefb}
+.pill{display:inline-block;font-size:12px;color:#8a4a00;background:#fff1dc;border-radius:99px;padding:1px 8px;margin-left:4px}
+.top,.side{display:none}
+@media(min-width:1024px){
+ .band{display:none}
+ .top{display:flex;justify-content:space-between;align-items:center;height:64px;padding:0 32px;background:#fff;border-top:4px solid #ff8a00;border-bottom:1px solid #e3eef7}
+ .logo{display:flex;gap:10px;align-items:center;font-size:17px}.logo img{width:36px;border-radius:8px}
+ .hl{color:#0861e1;font-size:15px}
+ .wrap{display:flex}
+ .side{display:block;width:280px;flex:none;padding:24px 16px;border-right:1px solid #e3eef7;min-height:calc(100vh - 64px);background:#fff}
+ .me{display:flex;gap:12px;align-items:center;padding:12px;border-radius:20px;background:#f4f8fb;margin-bottom:16px}
+ .me .av{background:#ff8a00;color:#fff}
+ .nav a{display:block;padding:12px 16px;border-radius:12px;font-size:16px;color:#1f2128;text-decoration:none}
+ .nav a.on{background:#e7f0fd;color:#0861e1}
+ .sheet{margin:0 auto;border-radius:0;padding:32px;max-width:900px;flex:1}
+ .grid{grid-template-columns:repeat(8,1fr)}
+ .two{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+}
+
+.an{border-radius:20px;padding:16px;display:flex;gap:12px;background:#e7f0fd;color:#0b2a40}
+.an h3{font-size:16px;font-weight:500}.an p{font-size:14px;margin-top:4px}
+.dots{display:flex;gap:6px;justify-content:center;margin-top:8px}.dots i{width:6px;height:6px;border-radius:50%;background:#c3d8e8}.dots i:first-child{background:#0861e1}
+.lab.m{display:none}
+@media(min-width:1024px){.sheet{margin:0 auto;padding:32px}.lab.m{display:block}
+ .top .r{display:flex;gap:24px;align-items:center}.top .av{background:#ff8a00;color:#fff}
+ .nav a{display:flex;gap:12px;align-items:center}}
+</style></head><body>
+<div class="top"><div class="logo"><img src="a/lnclass.jpeg" alt="">Lnclass</div><div class="r"><span class="hl">ⓘ Besoin d'aide ?</span><div class="av">MT</div></div></div>
+<div class="band"><div class="bt"><div class="av">MT</div><div class="bh"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0b2a40" stroke-width="2" stroke-linecap="round"><path d="M4 14v-2a8 8 0 0116 0v2"/><rect x="2.5" y="13" width="4" height="6" rx="1.5"/><rect x="17.5" y="13" width="4" height="6" rx="1.5"/></svg> Besoin d'aide ?</div></div><div class="btitle">Mes classes</div></div>
+<div class="wrap">
+<aside class="side"><div class="me"><div class="av">MT</div><div><div>Mariam Touré</div><div style="font-size:13px;color:#5f6470">Mathématiques · LMH</div></div></div>
+<nav class="nav"><a class="on">⌂ Accueil</a><a>☷ Classes</a><a>▯ Cours</a></nav></aside>
+<main class="sheet">
+<section class="sec"><h2 class="lab m">Mes classes</h2><div class="card"><div class="row"><span class="ic cl">TD</span><div class="x"><div class="t">Tle D</div><div class="d">11 devoirs en retard</div></div><div class="v">40/40<small>élèves en retard</small></div></div><div class="row"><span class="ic cl">2C</span><div class="x"><div class="t">2nde C</div><div class="d">11 devoirs en retard</div></div><div class="v">12/38<small>élèves en retard</small></div></div><div class="row"><span class="ic cl">3e</span><div class="x"><div class="t">3ème</div><div class="d">11 devoirs en retard</div></div><div class="v">11/35<small>élèves en retard</small></div></div><div class="more">Voir plus (11)</div></div></section>
+<section class="sec"><h2 class="lab">Fiches de cours · Mathématiques</h2><div class="card"><div class="grid"><div><div class="circ c1">6e</div></div><div><div class="circ c2">5e</div></div><div><div class="circ c3">4e</div></div><div><div class="circ c4">3e</div></div><div><div class="circ c5">2de A</div></div><div><div class="circ c6">2de C</div></div><div><div class="circ c7">1re A1</div></div><div><div class="circ c1">1re A2</div></div><div><div class="circ c2">1re C</div></div><div><div class="circ c3">1re D</div></div><div><div class="circ c4">Tle A1</div></div><div><div class="circ c5">Tle A2</div></div><div><div class="circ c6">Tle C</div></div><div><div class="circ c7">Tle D</div></div><div><div class="inv"><img src="a/inviter.svg" alt=""></div>Inviter</div></div></div></section>
+<section class="sec"><h2 class="lab">Annonces</h2><div class="an"><div><h3>Conseils de classe du 1er trimestre</h3><p>Saisissez vos appréciations avant le 12 décembre.</p></div></div><div class="dots"><i></i><i></i></div></section>
+<div class="two">
+<section class="sec"><h2 class="lab">Cette semaine</h2><div class="card"><div class="row"><span class="ic ex">∑</span><div class="x"><div class="t">Développer avec les identités remarquables</div><div class="d">3ème · à rendre jeu. 26 nov. <span class="pill">6 en retard</span></div></div><div class="v">6/12<small>faits</small></div></div><div class="row"><span class="ic ex">∑</span><div class="x"><div class="t">Factoriser une expression</div><div class="d">3ème · à rendre ven. 27 nov.</div></div><div class="v">2/12<small>faits</small></div></div><div class="row"><span class="ic ex">∑</span><div class="x"><div class="t">Équations du second degré</div><div class="d">1ère D · à rendre sam. 28 nov.</div></div><div class="v">9/35<small>faits</small></div></div><div class="more">Voir plus (3)</div></div></section>
+<section class="sec"><h2 class="lab">Historique</h2><div class="card"><div class="row"><span class="ic ex">∑</span><div class="x"><div class="t">Vecteurs égaux dans un parallélogramme</div><div class="d">2nde C · 17 nov.</div></div><div class="v">4/12<small>faits</small></div></div><div class="row"><span class="ic ex">∑</span><div class="x"><div class="t">Lever d'autres formes indéterminées</div><div class="d">Tle D · 10 nov.</div></div><div class="v">13/40<small>faits</small></div></div><div class="row"><span class="ic ex">∑</span><div class="x"><div class="t">Théorème de Thalès</div><div class="d">3ème · 6 nov.</div></div><div class="v">28/35<small>faits</small></div></div><div class="more">Voir plus (3)</div></div></section>
+</div>
+</main></div></body></html>
