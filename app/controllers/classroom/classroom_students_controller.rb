@@ -55,9 +55,9 @@ module Classroom
     def read_roster(public_id)
       @search = params[:q].to_s
       @header = Queries::Classroom::ClassroomHeaderQuery.new.call(public_id:)
-      @page = Integer(params[:page].to_s, 10, exception: false).then { it&.positive? ? it : 1 }
-      @overview = Queries::Classroom::ClassroomOverviewQuery.new.call(public_id:, show_roster: true, search: @search, page: @page,
-                                                                      badge: params[:badge].to_s)
+      @overview = Queries::Classroom::ClassroomOverviewQuery.new.call(public_id:, show_roster: true, search: @search,
+                                                                      badge: params[:badge].to_s, state: params[:state].to_s,
+                                                                      teacher_id: (current_actor.user_id if current_actor.teacher?))
     end
 
     # La direction a sa propre page de classe (ADR-0065) ; l'enseignant et l'équipe, celle-ci.

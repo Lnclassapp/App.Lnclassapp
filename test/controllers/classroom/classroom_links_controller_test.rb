@@ -41,8 +41,10 @@ class Classroom::ClassroomLinksControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_link_block link_url
     assert_select "[id*=join_code]", 0
-    assert_select "#classroom_link button[aria-label='#{I18n.t("#{SCOPE}.more_label")}']"
-    assert_select "#classroom_link [role=menuitem][aria-controls='change-classroom-link']", text: I18n.t("#{SCOPE}.change")
+    # Porteur 2026-12-05 : classe sans élève, un seul menu ⋮ (celui de l'en-tête) porte « Changer le lien ».
+    assert_select "[aria-haspopup=menu]", 1
+    assert_select "#classroom_link button[aria-haspopup=menu]", 0
+    assert_select "[role=menuitem][aria-controls='change-classroom-link']", text: /#{Regexp.escape(I18n.t("#{SCOPE}.change"))}/
     assert_select "dialog#change-classroom-link" do
       assert_select "h2", text: I18n.t("#{SCOPE}.change_title")
       assert_select "form#change-classroom-link-form[action='#{classroom_link_path(@classroom.public_id)}']" \

@@ -477,7 +477,7 @@ class Classroom::StudentClassroomChangesControllerTest < ActionDispatch::Integra
 
     # Maquette 10 : la ligne n'a plus de pastille « Nouveau » ; l'arrivée se lit dans le titre de la liste.
     assert_select "#student_#{@student.public_id}", 1
-    assert_select "h2#classroom_roster_title span", text: I18n.t("#{roster}.new_count", count: 1)
+    assert_select "h2#classroom_roster_title", text: /#{I18n.t("#{roster}.new_count", count: 1)}/
     sign_out
 
     sign_in_as create_school_admin(school: @cocody, first_name: "Aya", last_name: "Brou")
