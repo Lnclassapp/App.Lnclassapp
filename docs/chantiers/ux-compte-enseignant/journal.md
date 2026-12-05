@@ -17,6 +17,7 @@
 | Date | Écran | Variante retenue | UDR |
 |---|---|---|---|
 | 2026-12-05 | Accueil enseignant | `maquettes/accueil.html` v4 (Classes, Niveaux, Annonces comme l'élève, Historique de la semaine ; titres masqués sur téléphone ; ancienne navigation) | à poser au lot A (amende UDR-0077 §3.1 pour la croix) |
+| 2026-12-05 | Écran Classe | `maquettes/classe.html` + `classe-menu.html` (en-tête intérieur, inscription dans ⋮, devoirs de ses matières seulement, filtres chiffrés, 3 puis « Voir plus ») | à poser au lot B (règle de lecture des devoirs) |
 
 ## À trancher
 
