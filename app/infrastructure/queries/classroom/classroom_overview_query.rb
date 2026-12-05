@@ -118,7 +118,7 @@ module Queries
         member_ids = members.pluck(:student_id)
         up_to_date = up_to_date_ids(member_ids, standings, totals)
         scope = state_scope(scope, up_to_date, state_filter) if state_filter
-        { students: students(scope, standings, totals, since, today, up_to_date), badge_filter:, state_filter:,
+        { students: students(scope, standings, totals, since, today, up_to_date, material_ids), badge_filter:, state_filter:,
           students_total: scope.count, not_yet_total: member_ids.count { !standings[it]&.badge },
           **lateness_totals(member_ids.size, up_to_date, totals) }
       end
@@ -186,11 +186,11 @@ module Queries
       end
 
       # En retard d'abord (UDR accueil-enseignant-actions §3.6), puis les nouveaux (UDR-0081 §3.7), puis le nom.
-      def students(scope, standings, totals, since, today, up_to_date)
+      def students(scope, standings, totals, since, today, up_to_date, material_ids)
         scope = scope.order(Arel.sql(Orm::ClassroomStudent.sanitize_sql_array([ LATE_FIRST, up_to_date ]))) unless totals.overdue.zero?
         rows = scope.order(Arel.sql(Orm::ClassroomStudent.sanitize_sql_array([ NEWCOMERS_FIRST, since ])), "users.last_name", "users.first_name")
                     .pluck(*STUDENT_COLUMNS)
-        sessions = last_sessions(rows.map(&:first))
+        sessions = last_sessions(rows.map(&:first), material_ids)
         photos = Queries::Identity::PhotoVersions.for(user_ids: rows.map(&:first))
         practice = self.class.self_practice(today).where(student_id: rows.map(&:first)).group(:student_id).count
 
@@ -209,9 +209,12 @@ module Queries
         Orm::ClassroomStudent.where(classroom_id:, left_at: nil).where("classroom_students.joined_at > ?", since).count
       end
 
-      # { student_id => [score, public_id] } de la dernière session terminée de chaque élève, en une requête.
-      def last_sessions(student_ids)
-        Orm::ExerciseSession.where(student_id: student_ids, status: "completed").order(:student_id, completed_at: :desc)
+      # { student_id => [score, public_id] } de la dernière session terminée de chaque élève, en une requête ; pour un
+      # enseignant (material_ids), parmi les exercices de ses seules matières (UDR classe-enseignant-wave §3.1).
+      def last_sessions(student_ids, material_ids)
+        scope = Orm::ExerciseSession.where(student_id: student_ids, status: "completed")
+        scope = scope.joins(exercise: :course).where(courses: { material_id: material_ids }) if material_ids
+        scope.order(:student_id, completed_at: :desc)
                             .pluck(Arel.sql("DISTINCT ON (student_id) student_id"), :score_percent, :public_id)
                             .to_h { |id, score, public_id| [ id, [ score, public_id ] ] }
       end

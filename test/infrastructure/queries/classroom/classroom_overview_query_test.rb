@@ -433,6 +433,22 @@ module Queries
         assert_equal "", overview(state: "late", badge: "bronze").state_filter.to_s
       end
 
+      test "classe-enseignant-wave : la dernière session d'un élève ne vient que des matières de l'enseignant ; l'équipe voit la dernière de toutes" do
+        maths = create_material(name: "Mathématiques", category: "science")
+        francais = create_material(name: "Français", category: "literature")
+        school = Orm::School.find(@classroom.school_id)
+        teacher = create_teacher(school:, material: maths, classrooms: [ @classroom ])
+        student = create_student(classroom: @classroom)
+        exercise = ->(material) { create_exercise(essential: create_essential(course: create_course(material:))) }
+        mine = create_exercise_session(student:, exercise: exercise.(maths), status: "completed", score_percent: 60, completed_at: 3.days.ago)
+        other = create_exercise_session(student:, exercise: exercise.(francais), status: "completed", score_percent: 90, completed_at: 1.day.ago)
+
+        assert_equal [ 60, mine.public_id ], overview(teacher_id: teacher.id).students.sole.then { [ it.last_score_percent, it.last_session_public_id ] }
+        assert_equal [ 90, other.public_id ], overview.students.sole.then { [ it.last_score_percent, it.last_session_public_id ] }
+        stranger = create_teacher(school:, material: create_material(name: "Histoire"), classrooms: [ @classroom ])
+        assert_nil overview(teacher_id: stranger.id).students.sole.last_session_public_id
+      end
+
       test "classe-enseignant-wave : un enseignant sans matière dans l'établissement ne lit aucun devoir (option prudente)" do
         school = Orm::School.find(@classroom.school_id)
         create_assignment(classroom: @classroom, assignable: create_exercise, due_on: Date.current - 1, assigned_at: 3.days.ago)
