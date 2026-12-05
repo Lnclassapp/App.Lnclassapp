@@ -1,0 +1,37 @@
+<%# 🌐 UI · classroom/assignment_follow_ups/_progress — « Où en est la classe » : faits + pas encore faits = élèves, la barre, la phrase du prochain geste et la relance %>
+<%# Rôle : trois chiffres d'une seule lecture (done, present − done, present) ; plus de case de médaille à 0 : les médailles sont dites dans la phrase ; « Relancer les M sur WhatsApp » seulement s'il reste des élèves %>
+<%# ADR  : 0063, 0079, 0097 (§4.6) · UDR : ux-compte-enseignant (suivi d'un devoir), 0109 (§3.2), accueil-enseignant-actions (§3.7) · la phrase vient du domaine (Entities::Assessment::NextStep), la vue la traduit %>
+<%# locals: (comprehension:, follow_up:, overdue:, remind_url:) -%>
+<% done = comprehension.done %>
+<% present = comprehension.present %>
+<% pending = present - done %>
+<% medals = comprehension_medal_summary(comprehension.badge_counts) %>
+<% step, options = comprehension_next_step(comprehension) %>
+<section id="follow_up_progress" aria-labelledby="follow_up_progress_title">
+  <h2 id="follow_up_progress_title" class="px-4 pb-2 text-sm font-medium text-mute"><%= t("classroom.assignment_follow_ups.progress.title") %></h2>
+  <% if present.zero? %>
+    <%= ui_empty_state title: t("assessment.comprehension.empty.title"), description: t("assessment.comprehension.empty.description"), icon: "chart-pie" %>
+  <% else %>
+    <div class="space-y-4 rounded-card bg-white p-4">
+      <dl class="grid grid-cols-3 text-center">
+        <% [ [ done, "done" ], [ pending, "pending" ], [ present, "students" ] ].each do |count, key| %>
+          <div class="<%= class_names("px-2", "border-l border-line" => key != "done") %>">
+            <dd class="text-2xl font-medium text-ink tabular-nums"><%= count %></dd>
+            <dt class="text-sm text-mute"><%= t("classroom.assignment_follow_ups.progress.#{key}", count:) %></dt>
+          </div>
+        <% end %>
+      </dl>
+      <%= ui_progress done:, total: present, role: :teacher, label: t("classroom.assignment_follow_ups.progress.bar_label") %>
+      <% sentence = [ (if pending.positive?
+                         key = overdue ? "pending_overdue" : "pending_open"
+                         t("classroom.assignment_follow_ups.progress.#{key}", count: pending, date: (l(follow_up.due_on, format: :due_short) if overdue))
+                       end),
+                      (t("classroom.assignment_follow_ups.progress.medals", count: done, medals:) if medals.present?),
+                      (t("assessment.comprehension.next_step.#{step}", **options) unless step.nil? || %i[chase remind].include?(step)) ].compact %>
+      <% if sentence.any? %>
+        <p id="comprehension_next_step" class="text-base text-ink"><span class="sr-only"><%= t("assessment.comprehension.next_step.label") %> · </span><%= sentence.join(" ") %></p>
+      <% end %>
+      <%= render "assessment/comprehension/remind_button", remind_url:, class: "w-full", relaunch_count: pending if remind_url %>
+    </div>
+  <% end %>
+</section>
