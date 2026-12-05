@@ -1,9 +1,10 @@
 <%# 🌐 UI · shared/screens/_group — un groupe de lignes dans une carte blanche arrondie, sous un libellé de section gris %>
 <%# Rôle : rendu avec `layout:` et un bloc de lignes (shared/screens/_row, folded: index >= REVEAL_LIMIT) ; au-delà de 3 lignes, « Voir plus (n) » les révèle sans requête (contrôleur reveal) ; n'est jamais rendu vide %>
-<%# UDR  : 0173 §3 (composants, règles 5 et 8), 0057 R3 · locals: (id:, title:, total:) -%>
+<%# UDR  : 0173 §3 (composants, règles 5 et 8), 0057 R3, ux-compte-enseignant (accueil) · locals: (id:, title:, total:, title_lg_only: false) -%>
+<%# title_lg_only : le titre ne se lit qu'aux lecteurs d'écran sur téléphone, visible dès lg (accueil enseignant). %>
 <% limit = ComponentsHelper::REVEAL_LIMIT %>
 <%= tag.section id: id, "aria-labelledby": "#{id}_title", data: { turbo_prefetch: false } do %>
-  <h2 id="<%= id %>_title" class="px-4 pb-2 text-sm font-semibold text-mute"><%= title %></h2>
+  <h2 id="<%= id %>_title" class="<%= local_assigns.fetch(:title_lg_only, false) ? "sr-only lg:not-sr-only lg:px-4 lg:pb-2 lg:text-sm lg:font-semibold lg:text-mute" : "px-4 pb-2 text-sm font-semibold text-mute" %>"><%= title %></h2>
   <%= tag.div class: "overflow-hidden rounded-card bg-white py-1", data: ui_reveal_data do %>
     <ul><%= yield %></ul>
     <% if total > limit %>

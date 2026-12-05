@@ -1,5 +1,5 @@
 # 🌐 DELIVERY · Classroom::TeacherHomesController
-# Rôle : accueil enseignant (TR-05) : classes, cours, annonces, « Cette semaine » et Historique, « Inviter » ; sans école : l'écran de sortie
+# Rôle : accueil enseignant (TR-05) : classes, cours, annonces, Historique (les devoirs de la semaine), « Inviter » ; sans école : l'écran de sortie
 # ADR  : 0026, 0030, 0040, 0063, 0078, 0094, hors-connexion (§4.1, §4.6) · UDR : 0006, 0026, 0050, 0077, 0098, écrans enseignant §3.3
 module Classroom
   class TeacherHomesController < AuthenticatedController
@@ -15,9 +15,8 @@ module Classroom
       # L'établissement courant seulement (ADR-0094 §4.6) : deux « 6ème 1 » ne se côtoient jamais.
       scope = { teacher_id: current_actor.user_id, school_id: current_actor.school_id }
       @home = Queries::Classroom::TeacherHomeQuery.new.call(**scope)
-      follow_ups = Queries::Classroom::TeacherFollowUpsQuery.new.call(**scope)
-      @follow_ups = follow_ups.week
-      @history = follow_ups.history
+      # ux-compte-enseignant Lot A : l'Historique de l'accueil montre les devoirs de la semaine (« Cette semaine » est retirée).
+      @history = Queries::Classroom::TeacherFollowUpsQuery.new.call(**scope).week
       @announcements = announcements
       @invite = colleague_invite
       # Seul un enseignant qui peut inviter (établissement actif) peut se porter garant : la même condition (ADR-0063).
