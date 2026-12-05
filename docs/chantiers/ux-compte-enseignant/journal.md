@@ -16,7 +16,8 @@
 
 | Date | Écran | Variante retenue | UDR |
 |---|---|---|---|
+| 2026-12-05 | Accueil enseignant | `maquettes/accueil.html` v4 (Classes, Niveaux, Annonces comme l'élève, Historique de la semaine ; titres masqués sur téléphone ; ancienne navigation) | à poser au lot A (amende UDR-0077 §3.1 pour la croix) |
 
 ## À trancher
 
-- Croix des annonces sur l'accueil enseignant : l'UDR-0077 §3.1 la refuse (lecture seule, le masquage est à l'élève). La maquette « identique à l'élève » la montre : à confirmer par le porteur ; sans réponse, le lot 1 garde la carte de l'élève sans la croix.
+- [x] 2026-12-05 · Croix des annonces sur l'accueil enseignant (UDR-0077 §3.1 la refuse) — maquette avec la croix validée par le porteur après signalement : croix gardée.

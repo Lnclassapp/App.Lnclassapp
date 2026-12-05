@@ -1,0 +1,39 @@
+# Plan d'exécution — UI/UX du compte enseignant
+
+> Une maquette validée par le porteur par écran, avant chaque lot. Les lots suivent l'ordre décidé le 2026-12-05.
+
+## Graphe
+
+```
+Lot A Accueil (validé) → Lot B Classe → Lot C Suivi d'un devoir → Lot D Cours → Lot E Retouches restantes
+```
+
+---
+
+## Lot A — Accueil enseignant (`/teachers`)
+
+- **Type**         : feature · branche `feature/ux-enseignant-accueil`
+- **Maquette**     : [`maquettes/accueil.html`](maquettes/accueil.html), validée par le porteur le 2026-12-05 (fait foi ; les données y sont fictives)
+- **Règles**       : skill `ecrans-wave` (mêmes règles que l'élève), composants `app/views/shared/screens/` (`_group`, `_row`, « Voir plus (n) »)
+- **Couche**       : ui + query de lecture si besoin (pas de nouvelle table, pas de migration, pas de route)
+- **Fichiers**     : `app/views/classroom/teacher_homes/` (show, `_to_follow`, `_to_follow_row`, `_history`, `_follow_ups`, `_course_levels`),
+                     `app/infrastructure/queries/classroom/teacher_home_query.rb` et la query de l'historique si l'historique change de fenêtre,
+                     `config/locales/classroom/teacher_homes.fr.yml`, l'ordre `HOME_SECTIONS[:teacher]`, les tests associés
+- **Ce qui change** :
+  1. **Ordre des sections** : Classes, Fiches de cours (niveaux), Annonces, Historique. « Cette semaine » est **retirée**.
+  2. **Classes** : liste plate en carte blanche (`shared/screens/group` + `row`), la classe la plus en retard d'abord ; ligne = pastille (sigle de la classe), nom, détail gris « N devoirs en retard » (ou l'effectif), valeur à droite « 40/40 » + « élèves en retard ». Plus de texte orange. 3 lignes puis « Voir plus (n) », qui déplie aussi « Ajouter une classe ».
+  3. **Fiches de cours** : grille des niveaux dans une carte blanche ; la tuile « Inviter » reste au bout de la grille (comme l'élève).
+  4. **Annonces** : la même carte que l'accueil de l'élève (carrousel, expéditeur et logo, titre, texte, illustration, audio, croix pour masquer).
+  5. **Historique** : les devoirs et exercices de l'enseignant **de la semaine** ; titre en entier (deux lignes au plus, plus de troncature), détail « classe · à rendre <date> » + pastille « N en retard », valeur à droite « 6/12 » + « faits ». **Médailles retirées.** 3 lignes puis « Voir plus (n) ». Section masquée si vide.
+  6. **Téléphone** : titres de section masqués (Mes classes, Fiches de cours, Annonces, Historique), gardés pour les lecteurs d'écran (`sr-only`) ; visibles sur ordinateur.
+  7. **Barre de navigation inchangée** (bandeau orange avec « Besoin d'aide ? » sur téléphone, barre du haut et barre latérale sur ordinateur).
+- **Test associé** : tests de contrôleur/vue de l'accueil enseignant (ordre des sections, « Voir plus (n) », absence de « Cette semaine » et des médailles, historique de la semaine), tests système touchés relancés
+- **Done quand**   : l'accueil du compte enseignant de recette rend la maquette à 390 px et à 1440 px, clair et sombre ; captures envoyées au porteur ; PR prête avec la ligne de preuve `bin/ci-quiet`
+
+## Lots B à E
+
+Maquette à faire et à valider avant lancement (consigne du porteur). Décision déjà prise pour le lot B : l'écran Classe ne montre que les devoirs des matières de l'enseignant.
+
+## Décisions ouvertes
+
+- [x] Croix des annonces sur l'accueil enseignant (UDR-0077 §3.1 la refusait) — le porteur a validé la maquette qui la montre, après signalement du conflit : on la met et l'UDR du lot amende UDR-0077 §3.1.
