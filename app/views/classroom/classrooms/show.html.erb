@@ -10,7 +10,7 @@
 <%# Le sous-titre : l'établissement (le sigle, sinon son nom), l'année, puis les jours de séance de l'enseignant (ou le rappel de les renseigner). %>
 <% session_text = (t(".sessions_on", days: days.map { t("date.day_names")[it] }.to_sentence) if days&.any?) || (t(".sessions_unset") if days) %>
 <% subtitle = [ @overview.school_sigle.presence || @header.school_name, @header.school_year, session_text ].compact_blank.join(" · ") %>
-<% menu = render("menu", classroom: @header, days:, invite: link_shown && !empty_class) %>
+<% menu = render("menu", classroom: @header, days:, invite: link_shown && !empty_class, change_link: link_shown && empty_class) %>
 
 <%# UDR classe-enseignant-wave §3 : fond gris et cartes blanches, comme l'élève ; la barre latérale reste dès lg (l'enseignant n'a pas de barre basse). %>
 <div class="fixed inset-0 -z-10 bg-mist" aria-hidden="true"></div>
@@ -19,10 +19,17 @@
 
   <%# Sans élève, l'inscription reste en tête : l'écran n'est jamais vide. %>
   <% if link_shown && empty_class %>
-    <%= render "link", classroom: @header %>
+    <%= render "link", classroom: @header, menu: false %>
   <% end %>
 
-  <%= render "assignments", classroom: @header, assignments: @overview.assignments %>
+  <%# Sans matière déclarée : une seule ligne vers son profil, au lieu d'un écran sans devoir. %>
+  <% if @overview.no_material %>
+    <%= render layout: "shared/screens/group", locals: { id: "assigned_exercises", title: nil, label: t("classroom.classrooms.show.assignments_label"), total: 1 } do %>
+      <%= render "shared/screens/row", title: t("classroom.classrooms.show.declare_material"), href: profile_materials_path, link_title: true %>
+    <% end %>
+  <% else %>
+    <%= render "assignments", classroom: @header, assignments: @overview.assignments %>
+  <% end %>
 
   <%# UDR-0121 §3.1 : les fiches à revoir, entre les devoirs et les élèves ; absent s'il est vide. %>
   <% if @gaps.present? %>

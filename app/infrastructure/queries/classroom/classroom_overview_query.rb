@@ -17,7 +17,8 @@ module Queries
       # nil sans teacher_id (l'équipe n'a pas de jours, ADR-0072 §4.2).
       # school_sigle : « CSMT », sous le titre de la page (UDR enseignant §3.5) ; nil si l'établissement n'en a pas.
       Overview = Data.define(:students, :students_total, :badge_filter, :state_filter, :late_total, :up_to_date_total,
-                             :not_yet_total, :new_students_count, :session_days, :assignments, :courses, :school_sigle)
+                             :not_yet_total, :new_students_count, :session_days, :assignments, :courses, :school_sigle, :no_material)
+      # no_material : l'enseignant n'a déclaré aucune matière dans l'établissement de la classe (faux pour l'équipe).
       # last_session_public_id : la dernière session terminée, dont l'enseignant ouvre le résultat ; nil sans session.
       # photo_version : nil sans photo (ADR-0060).
       # contact : toujours masqué (« 07 •• •• •• 04 »), pour tout lecteur ; le numéro complet ne quitte pas cette requête
@@ -91,7 +92,8 @@ module Queries
         Overview.new(**roster, new_students_count: (new_students_count(id, since) if show_roster),
                      session_days: (session_days(teacher_id, id) if teacher_id),
                      assignments: assignments(id, show_follow_up, material_ids),
-                     courses: courses(level_id, series_id, material_ids), school_sigle:)
+                     courses: courses(level_id, series_id, material_ids), school_sigle:,
+                     no_material: !material_ids.nil? && material_ids.empty?)
       end
 
       # ADR-0089 §4.2 : une session « fait seul » est terminée, standard (les remédiations restent hors du compte) et sans

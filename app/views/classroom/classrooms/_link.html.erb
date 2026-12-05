@@ -1,16 +1,19 @@
 <%# 🌐 UI · classroom/classrooms/_link — carte « Inscrire vos élèves » : partager sur WhatsApp, copier le lien, changer (menu ⋮, confirmation) %>
 <%# Rôle : l'adresse /c/<jeton> n'est portée que par les boutons, jamais affichée ; le code de la classe (#classroom_code) y est, copiable (il n'est plus sur l'accueil) ; vu par l'enseignant, la direction et l'équipe %>
 <%# ADR  : 0063, 0085 (§4.1) · UDR : enseignant §3.5, 0054 (§3.5), 0081 (§3.6), accueil-enseignant-actions (§3.5) · classroom : public_id, name, link_token, join_code · rendu par qui l'accorde %>
-<%# locals: (classroom:) -%>
+<%# locals: (classroom:, menu: true) -%>
+<%# menu false : classe sans élève, « Changer le lien » est dans le menu ⋮ de l'en-tête (un seul menu à l'écran) ; la fenêtre de confirmation reste ici. %>
 <% url = join_classroom_url(classroom.link_token) %>
 <div id="classroom_link" class="rounded-card border border-line bg-white p-4 shadow-card">
   <div class="flex items-center justify-between gap-2">
     <p id="classroom_link_label" class="font-display text-lg font-medium text-ink"><%= t(".label") %></p>
-    <div class="-my-2 -mr-2">
-      <%= ui_dropdown label: t(".more_label"), id: "classroom-link-menu" do %>
-        <%= ui_dropdown_item t(".change"), dialog: "change-classroom-link", icon: "arrow-path" %>
-      <% end %>
-    </div>
+    <% if local_assigns.fetch(:menu, true) %>
+      <div class="-my-2 -mr-2">
+        <%= ui_dropdown label: t(".more_label"), id: "classroom-link-menu" do %>
+          <%= ui_dropdown_item t(".change"), dialog: "change-classroom-link", icon: "arrow-path" %>
+        <% end %>
+      </div>
+    <% end %>
   </div>
   <p class="mt-1 text-sm text-mute"><%= t(".hint") %></p>
   <% code = Entities::Classroom::JoinCode.display(classroom.join_code) %>

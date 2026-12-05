@@ -16,7 +16,7 @@ module Queries
       def overview(show_roster: true, **) = ClassroomOverviewQuery.new.call(public_id: @classroom.public_id, show_roster:, **)
 
       test "l'aperçu porte les élèves et leurs nouveaux, les jours de séance, les exercices assignés et les cours" do
-        assert_equal %i[students students_total badge_filter state_filter late_total up_to_date_total not_yet_total new_students_count session_days assignments courses school_sigle],
+        assert_equal %i[students students_total badge_filter state_filter late_total up_to_date_total not_yet_total new_students_count session_days assignments courses school_sigle no_material],
                      ClassroomOverviewQuery::Overview.members
       end
 
@@ -454,9 +454,12 @@ module Queries
         create_assignment(classroom: @classroom, assignable: create_exercise, due_on: Date.current - 1, assigned_at: 3.days.ago)
         roster_of(1)
         stranger = create_teacher(school:, material: create_material(name: "Histoire"), classrooms: [ @classroom ])
+        assert_equal false, overview(teacher_id: stranger.id).no_material
+        Orm::TeacherSchoolMaterial.where(teacher_id: stranger.id).delete_all
 
         result = overview(teacher_id: stranger.id)
-        assert_equal [ [], nil ], [ result.assignments, result.late_total ]
+        assert_equal [ [], nil, true ], [ result.assignments, result.late_total, result.no_material ]
+        assert_equal false, overview.no_material
       end
 
       test "CA-8 : sans exercice échu, personne n'est en retard ; sans exercice assigné, pas de chiffres" do

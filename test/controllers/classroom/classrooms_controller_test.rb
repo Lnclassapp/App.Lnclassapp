@@ -380,6 +380,35 @@ class Classroom::ClassroomsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # Porteur 2026-12-05 : classe sans élève = un seul menu ⋮ (celui de l'en-tête), qui porte « Changer le lien ».
+  test "classe sans élève : un seul menu ⋮, celui de l'en-tête, avec « Changer le lien »" do
+    classroom = create_classroom(school: @school, name: "Vide 1")
+    teacher = create_teacher(school: @school, classrooms: [ classroom ])
+    sign_in_as teacher
+
+    get classroom_path(classroom.public_id)
+
+    assert_select "[aria-haspopup=menu]", 1
+    assert_select "[role=menuitem][aria-controls='change-classroom-link']", text: /#{Regexp.escape(I18n.t("classroom.classrooms.link.change"))}/
+    assert_select "#classroom_link button[aria-haspopup=menu]", 0
+    assert_select "#classroom_link"
+  end
+
+  # Porteur 2026-12-05 : sans matière déclarée, une seule ligne mène au profil, pas un écran vide.
+  test "enseignant sans matière déclarée : une ligne « Déclare ta matière » vers son profil, aucun devoir" do
+    classroom = create_classroom(school: @school, name: "Sans matière 1")
+    teacher = create_teacher(school: @school, material: nil, classrooms: [ classroom ])
+    Orm::TeacherSchoolMaterial.where(teacher_id: teacher.id).delete_all
+    create_student(classroom:)
+    create_assignment(classroom:, assignable: create_exercise(title: "Un devoir caché"), by: @teacher)
+    sign_in_as teacher
+
+    get classroom_path(classroom.public_id)
+
+    assert_select "#assigned_exercises a[href='#{profile_materials_path}']", text: /#{Regexp.escape(I18n.t("classroom.classrooms.show.declare_material"))}/
+    assert_no_match(/Un devoir caché/, response.body)
+  end
+
   # EPM-18 : tous deux voient les exercices assignés de l'autre, avec leur matière.
   # UDR classe-enseignant-wave §3.1 (porteur, 2026-12-05) : dans sa classe, l'enseignant ne voit que les devoirs de ses matières.
   test "UDR classe-enseignant-wave : un enseignant de maths ne voit pas le devoir de français de son collègue ; l'équipe voit les deux" do
