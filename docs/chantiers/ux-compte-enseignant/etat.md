@@ -2,13 +2,13 @@
 
 > Tenu par l'orchestrateur ([`docs/workflows/orchestrateur.md`](../../workflows/orchestrateur.md)). Mis à jour une fois, en fin de session ; toute session d'orchestration commence par le lire. Ni secret, ni identifiant.
 
-**Mis à jour le** : 2026-12-05 · **Vague** : cadrage · **Où on en est** : dossier créé, décisions prises ; maquettes à produire et valider avant tout lot.
+**Mis à jour le** : 2026-12-05 · **Vague** : 1 · **Où on en est** : accueil validé et lancé (lot A) ; maquette de l'écran Classe à faire.
 
 ## Lots
 
 | Lot | Responsable · session | Branche | PR de chantier | SHA vérifié | État |
 |---|---|---|---|---|---|
-| 1 Accueil enseignant | | | | | à lancer (après maquette validée) |
+| A Accueil enseignant | executant · session_01Q2c4dmfodoeGCKp1PLJ1tq | `feature/ux-enseignant-accueil` | — | — | en cours (maquette validée 2026-12-05) |
 | 2 Écran Classe | | | | | à lancer (après décision et maquette) |
 | 3 Suivi d'un devoir | | | | | à lancer (après maquette validée) |
 | 4 Liste des cours | | | | | à lancer (après maquette validée) |
@@ -31,13 +31,14 @@ Prises :
 
 - 2026-12-05 · Écran Classe : seulement les devoirs des matières de l'enseignant — par le porteur.
 - 2026-12-05 · Écrans enseignant soumis aux règles « style Wave » de l'élève — par le porteur.
+- 2026-12-05 · Accueil : maquette v4 validée, croix des annonces gardée (amende UDR-0077 §3.1) — par le porteur.
 - 2026-12-05 · Ordre 1 → 5 ; retouches fondues dans le lot de leur écran — par le porteur.
 
 Ouvertes : `## À trancher` de [`journal.md`](journal.md).
 
 ## Relais
 
-- Lot, PR et SHA vérifié · aucun lot lancé
+- Lot, PR et SHA vérifié · lot A lancé, PR à venir
 - Preuve et lien · —
-- Prochaine action et responsable · orchestrateur : maquettes avant/après des écrans touchés, validation du porteur
+- Prochaine action et responsable · orchestrateur : maquette de l'écran Classe (lot B), validation du porteur ; suivre la PR du lot A
 - Blocage éventuel · aucun
