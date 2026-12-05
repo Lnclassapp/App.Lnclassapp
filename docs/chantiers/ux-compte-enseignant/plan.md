@@ -46,7 +46,22 @@ Lot A Accueil (validé) → Lot B Classe → Lot C Suivi d'un devoir → Lot D C
 - **Test associé** : un enseignant de maths ne voit pas un devoir de Français de la même classe (test de query + contrôleur) ; menu ⋮ ; classe vide garde l'inscription ; « Voir plus (n) » ; filtres avec nombres ; tests système touchés relancés
 - **Done quand**   : l'écran Classe du compte enseignant de recette rend la maquette à 390 px et 1440 px, clair et sombre, menu ouvert ; captures envoyées ; PR prête avec la ligne de preuve `bin/ci-quiet`
 
-## Lots C à E
+## Lot C — Suivi d'un devoir (`/classrooms/:id/assignments/:id`) et remédiation en classe
+
+- **Type**         : bugfix (compteurs) + feature (remédiation en classe) · branche `feature/ux-enseignant-suivi-devoir`
+- **Maquette**     : [`maquettes/devoir.html`](maquettes/devoir.html), validée par le porteur le 2026-12-05 (données et énoncés fictifs ; formules rendues en vraie notation dans l'application)
+- **Règles**       : skill `ecrans-wave` ; `app/views/shared/screens/`
+- **Couche**       : ui + query de lecture (compteurs, lacunes, choix de l'exercice). Pas de migration, pas de nouvelle route, pas de génération par IA.
+- **Ce qui change** :
+  1. **En-tête intérieur** : flèche retour vers la classe, titre du devoir en entier, sous-titre « classe · matière · N questions · à rendre <date> », bouton secondaire « Voir l'exercice ».
+  2. **Où en est la classe** (bugfix) : trois chiffres cohérents « N faits · M pas encore faits · T élèves » (faits + pas encore faits = élèves), barre d'avancement ; plus de cases de médailles à 0, les médailles passent dans une phrase (« Parmi les 10 copies : 5 en Or, 5 en Bronze ») ; le « Prochain geste » ne dit plus « la classe a atteint l'Argent » quand des élèves n'ont pas rendu : il propose « Relancer les M sur WhatsApp » (lien de relance existant).
+  3. **Questions les moins réussies** : triées de la moins à la plus réussie, score à droite « 4/10 justes » ; 3 puis « Voir plus (n) ».
+  4. **Remédiation à faire en classe** (nouveau) : un exercice **de la banque de la même fiche** (déjà écrit et validé), choisi pour viser les questions les moins réussies et la lacune la plus fréquente de la classe (règle de choix de l'ADR-0101, lacunes lues sous `ReadClassroomPolicy`) ; carte : « Exercice proposé », titre, pourquoi (« Fait pour les questions 3 et 4… N élèves sur T ont la lacune … »), pastilles (nombre de questions, durée estimée si elle existe), puis chaque question avec la question ratée qu'elle vise, sa **correction détaillée** (bonne réponse + explication de la fiche) et, si la fiche la porte, l'erreur fréquente ; 2 questions puis « Voir plus (n) ». **Aucun bouton** (ni projeter, ni assigner) : l'enseignant lit et corrige au tableau. Section masquée si aucune copie, aucune lacune ou aucun exercice adapté (jamais de section vide). La correction n'est visible que de l'enseignant (jamais de l'élève : décision du 2026-09-25).
+  5. **Élèves** : filtres chiffrés « Pas encore faits M » (sélectionné par défaut), « Faits N », puis les médailles présentes ; liste plate, 3 puis « Voir plus (n) » (plus de liste entière).
+- **Test associé** : compteurs cohérents (faits + pas encore faits = élèves) avec un devoir échu ; « Prochain geste » sans médaille trompeuse ; choix de l'exercice de remédiation (vise la question la moins réussie, jamais l'exercice du devoir lui-même, section absente sans exercice adapté) ; un élève ne voit jamais la correction (test de policy) ; « Voir plus (n) » ; tests système touchés relancés
+- **Done quand**   : le suivi d'un devoir du compte enseignant de recette rend la maquette à 390 px et 1440 px, clair et sombre ; captures envoyées ; PR prête avec la ligne de preuve `bin/ci-quiet` ; revue `security-reviewer` (policy touchée)
+
+## Lots D et E
 
 Maquette à faire et à valider avant lancement (consigne du porteur).
 
