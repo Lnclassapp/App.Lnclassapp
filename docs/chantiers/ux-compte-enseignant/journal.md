@@ -24,6 +24,7 @@
 | 2026-12-05 | Écran Classe | `maquettes/classe.html` + `classe-menu.html` (en-tête intérieur, inscription dans ⋮, devoirs de ses matières seulement, filtres chiffrés, 3 puis « Voir plus ») | à poser au lot B (règle de lecture des devoirs) |
 | 2026-12-05 | Suivi d'un devoir | `maquettes/devoir.html` (compteurs cohérents, relance, questions les moins réussies, remédiation en classe, élèves filtrés) | validée, posée au lot C (#776) |
 | 2026-12-05 | Liste des cours | `maquettes/cours.html` + `cours-niveau.html` (tuiles par niveau comme l'élève, « Leçon N », sans « Progression DPFC », un niveau = ses leçons dans la matière de l'enseignant, anciennes icônes de la barre latérale) | à poser au lot D |
+| 2026-12-05 | Retouches (lot E) | `maquettes/compte.html`, `profil.html`, `choix-classes.html`, `fiche.html` (Mathématiques en entier, avatar orange, profil Wave avec les 2 établissements et retour vers Mon compte, choix des classes sans répétition, fiche élève Wave limitée aux devoirs des matières de l'enseignant) | à poser au lot E |
 
 ## À trancher
 
