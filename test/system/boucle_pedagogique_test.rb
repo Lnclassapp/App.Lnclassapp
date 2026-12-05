@@ -275,7 +275,7 @@ class BouclePedagogiqueTest < ApplicationSystemTestCase
     assert_current_path teacher_home_path
 
     find("li[id='classroom_#{classroom.public_id}'] a").click
-    assert_selector "#classroom_header h1", text: "Tle D 1"
+    assert_selector "main h1", text: "Tle D 1"
     link = find("#classroom_link [data-clipboard-text-value^='http']")["data-clipboard-text-value"]
     assert_equal join_classroom_url(classroom.reload.link_token, host: URI(link).host, port: URI(link).port), link
 
