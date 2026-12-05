@@ -269,11 +269,11 @@ class RoleHomesTest < ApplicationSystemTestCase
     assert_current_path profile_path
     assert_selector "aside nav"
     assert_selector "h1", text: I18n.t("identity.profiles.show.title")
-    # UDR accueil-enseignant-actions §3.4 : hors accueil, plus de barre du haut ni de panneau ; le retour ramène à l'accueil.
+    # Lot E : le retour ouvre Mon compte, où l’enseignant peut se déconnecter.
     assert_no_selector "dialog#account_panel", visible: :all
-    find("main nav[aria-label='#{I18n.t('components.back_link.label')}'] a", text: tn(:home)).click
-    assert_current_path teacher_home_path
-    find_trigger_and_sign_out
+    find("main #inner_back").click
+    assert_current_path teacher_menu_path
+    within("#teacher_menu") { click_on tn(:sign_out) }
 
     assert_current_path root_path
     visit student_home_path
