@@ -23,7 +23,7 @@
 | 2026-12-05 | Accueil enseignant | `maquettes/accueil.html` v4 (Classes, Niveaux, Annonces comme l'élève, Historique de la semaine ; titres masqués sur téléphone ; ancienne navigation) | UDR-0193 (lot A ; amende UDR-0077 §3.1 pour la croix) |
 | 2026-12-05 | Écran Classe | `maquettes/classe.html` + `classe-menu.html` (en-tête intérieur, inscription dans ⋮, devoirs de ses matières seulement, filtres chiffrés, 3 puis « Voir plus ») | à poser au lot B (règle de lecture des devoirs) |
 | 2026-12-05 | Suivi d'un devoir | `maquettes/devoir.html` (compteurs cohérents, relance, questions les moins réussies, remédiation en classe, élèves filtrés) | validée, posée au lot C (#776) |
-| 2026-12-05 | Liste des cours | `maquettes/cours.html` + `cours-niveau.html` (tuiles par niveau comme l'élève, « Leçon N », sans « Progression DPFC », un niveau = ses leçons dans la matière de l'enseignant, anciennes icônes de la barre latérale) | à poser au lot D |
+| 2026-12-05 | Liste des cours | `maquettes/cours.html` + `cours-niveau.html` (tuiles par niveau comme l'élève, « Leçon N », sans « Progression DPFC », un niveau = ses leçons dans la matière de l'enseignant, anciennes icônes de la barre latérale) | UDR-XXXX-fiches-de-cours-enseignant-tuiles (lot D) |
 
 ## À trancher
 
@@ -44,3 +44,16 @@
 - Feature : « Remédiation à faire en classe » (`Entities::Assessment::ClassRemediation`, `Queries::Assessment::ClassRemediationQuery`, `RevealAnswersPolicy` avant toute correction). Menace : [`menace-lot-c.md`](menace-lot-c.md). Aucune route, aucune migration, aucune IA, aucun bouton.
 - Filtres des élèves : paramètre `?filter=` (`pending`, `done`, `bronze`, `silver`, `gold`, `diamond`) à la place de `?badge=` ; `Pas encore faits` d'abord s'il en reste, sinon `Faits`.
 - `Detail.class_questions` : les questions lues sur toute la classe, pour trier « les moins réussies » quel que soit le filtre d'élèves.
+
+## 2026-12-05 — Lot D (liste des cours)
+
+- Feature : les leçons de l'enseignant en tuiles par niveau (« 3e · 6 leçons »), « Leçon N », recherche grise, puces « Mes niveaux » et niveaux ; un niveau cliqué sur l'accueil n'affiche que lui (titre « 3e », « Mathématiques · 6 leçons », sans puces de niveau). « Progression DPFC » retiré de l'écran. Aucune route, aucune migration.
+- « LEÇON 1 » partout : vérifié, ce n'est pas le code. Les fichiers de contenus portent le vrai numéro (« Leçon 1 » à « Leçon 10 » en 3e Maths) ; le jeu standard (`db/seeds/standard/jeu.yml`, section `lecons`) ne charge que la leçon 1 de chaque couple niveau-matière, d'où « Leçon 1 » partout en recette. Le code lit le numéro du sous-titre et ne l'invente pas.
+- Icônes de la barre latérale : celles de l'enseignant sont déjà `home`, `user-group`, `book-open` ; un test les fixe, aucun changement de code.
+
+## À trancher (lot D)
+
+- [ ] 2026-12-05 · Lot D · Puce « Tous » (maquette) : elle ouvrirait des niveaux sans classe de l'enseignant, ce qui élargit la lecture permise par UDR-0077 §3.2 (droits). Appliqué : pas de « Tous », « Mes niveaux » (tous ses niveaux) puis un niveau par puce ; autres : « Tous » = toute sa matière à tous les niveaux (nouvelle règle de lecture, UDR + revue sécurité) ; recommandé : l'option appliquée tant que le porteur n'a pas voulu élargir la portée.
+- [ ] 2026-12-05 · Lot D · Une puce de niveau mène à l'écran du niveau (sans puces) ; la flèche retour de cet écran va à l'accueil (maquette), pas à la liste de tous les niveaux. Réversible ; autre option : retour à la liste quand on vient d'une puce (paramètre d'adresse de plus). 
+- [ ] 2026-12-05 · Lot D · Barre du haut (« Lnclass · Besoin d'aide ? ») des maquettes sur ordinateur : l'UDR accueil-enseignant-actions §3.4 la réserve à l'accueil ; appliqué : pas de barre du haut sur ces écrans (la barre latérale y est). Réversible.
+- [ ] 2026-12-05 · Lot D · Une matière compte plus de 200 leçons : les suivantes ne seraient pas affichées (une page de 200, sans « Afficher plus »). Aucune matière n'en a plus de 100 aujourd'hui ; réversible, à reprendre si cela change.
