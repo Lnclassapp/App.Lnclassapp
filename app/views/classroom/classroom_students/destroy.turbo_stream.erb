@@ -2,9 +2,10 @@
 <%# Rôle : toast, ligne retirée avec sa modale, titre de la liste recompté (focus) ; page enseignant : effectif et compte filtré, liste vidée → état vide ; page de la direction : re-demandée et fusionnée %>
 <%# ADR  : 0065, 0085 (§4.5) · UDR : 0006, 0081 (§3.7) · le titre reçoit le focus (autofocus, tabindex -1) ; @search : la recherche de la liste %>
 <% roster = { classroom: @header, students: @overview.students, search: @search, new_count: @overview.new_students_count,
-              late_total: @overview.late_total, up_to_date_total: @overview.up_to_date_total, can_remove: true, focus_title: true } %>
-<%# Le titre de la liste (classroom/classrooms/_roster_title), avec l'autofocus qui y ramène le focus. %>
-<% title = render partial: "classroom/classrooms/roster_title", formats: :html,
+              late_total: @overview.late_total, up_to_date_total: @overview.up_to_date_total, not_yet_total: @overview.not_yet_total.to_i,
+              can_remove: true, focus_title: true } %>
+<%# Le titre de la liste, avec l'autofocus qui y ramène le focus : celui de la direction (_roster_title), ou celui de la page de la classe. %>
+<% title = render partial: (@direction_page ? "classroom/classrooms/roster_title" : "classroom/classrooms/roster_label"), formats: :html,
                    locals: { count: @header.active_students_count, new_count: @overview.new_students_count, focus: true } %>
 <%= turbo_stream_toast @notice, type: :success %>
 <% if @direction_page %>
@@ -21,11 +22,7 @@
     <%= turbo_stream.replace "classroom_roster", partial: "classroom/classrooms/roster", locals: roster %>
   <% else %>
     <%= turbo_stream.remove "student_#{@student.public_id}" %>
-    <%= turbo_stream.update "classroom_roster_count", (@overview.students.size < @overview.students_total ?
-         t("classroom.classrooms.roster.count_partial", shown: @overview.students.size, total: @overview.students_total) :
-         t("classroom.classrooms.roster.count", count: @overview.students.size)) %>
+    <%= turbo_stream.update "classroom_roster_count", t("classroom.classrooms.roster.count", count: @overview.students.size) %>
     <%= turbo_stream.replace "classroom_roster_title", title %>
-    <%= turbo_stream.replace "classroom_roster_summary", partial: "classroom/classrooms/roster_summary",
-                             locals: { late_total: @overview.late_total, up_to_date_total: @overview.up_to_date_total } %>
   <% end %>
 <% end %>

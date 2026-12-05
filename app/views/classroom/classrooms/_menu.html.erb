@@ -1,0 +1,26 @@
+<%# 🌐 UI · classroom/classrooms/_menu — menu ⋮ de l'en-tête d'une classe : inscrire des élèves, jours de séance %>
+<%# Rôle : « Inscrire des élèves » ouvre la fenêtre du code, de WhatsApp, du lien et du QR code (_link) ; « Jours de séance » ouvre la fenêtre de modification ; pas de menu sans entrée %>
+<%# ADR  : 0072 (§4.2), 0085 (§4.1) · UDR : classe-enseignant-wave (§3.2), 0077 (§3.4), 0081 (§3.6) · « Archiver la classe » n'existe pas pour l'enseignant : pas d'entrée (journal du chantier, À trancher) %>
+<%# locals: (classroom:, days:, invite:) -%>
+<% edit_days = days && classroom.status == "active" %>
+<% if invite || edit_days %>
+  <%= ui_dropdown label: t(".label"), id: "classroom-menu", fixed: true do %>
+    <% if invite %>
+      <% code = Entities::Classroom::JoinCode.display(classroom.join_code) %>
+      <%= ui_dropdown_item t(".invite"), dialog: "classroom-invite", icon: "user-plus",
+                           detail: [ (t(".code", code:) if code), t(".invite_ways") ].compact.join(" · ") %>
+    <% end %>
+    <% if edit_days %>
+      <%= ui_dropdown_item t(".session_days"), href: edit_classroom_session_days_path(classroom.public_id), icon: "calendar-days", frame: "modal",
+                           detail: (days.any? ? days.map { t("date.day_names")[it] }.to_sentence : t(".session_days_unset")) %>
+    <% end %>
+  <% end %>
+  <% if invite %>
+    <%= ui_modal title: t(".invite"), id: "classroom-invite", size: :md do |modal| %>
+      <% modal.footer do %>
+        <%= ui_button t(".close"), variant: :secondary, data: { action: "modal#close" } %>
+      <% end %>
+      <%= render "classroom/classrooms/link", classroom: %>
+    <% end %>
+  <% end %>
+<% end %>

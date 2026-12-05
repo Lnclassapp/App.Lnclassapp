@@ -12,8 +12,14 @@ class Classroom::ClassroomsControllerTest < ActionDispatch::IntegrationTest
     @school = create_school(name: "Lycée Classique d'Abidjan", sigle: "LCA")
     @classroom = create_classroom(school: @school, level: create_level(name: "6ème"), name: "6ème 1",
                                   max_students: 60)
-    @teacher = create_teacher(school: @school, classrooms: [ @classroom ])
+    # UDR classe-enseignant-wave §3.1 : l'enseignant ne lit que les devoirs de ses matières ; les exercices de ces tests
+    # sont de la sienne, sauf ceux qui nomment un autre cours.
+    @material = create_material(name: "Mathématiques", category: "science")
+    @course = create_course(material: @material)
+    @teacher = create_teacher(school: @school, material: @material, classrooms: [ @classroom ])
   end
+
+  def create_exercise(course: nil, **) = super(course: course || @course, **)
 
   def scope = "classroom.classrooms"
 
@@ -28,8 +34,8 @@ class Classroom::ClassroomsControllerTest < ActionDispatch::IntegrationTest
     assert_no_match(/Modifier la classe/, response.body)
   end
 
-  test "l'enseignant de la classe voit l'en-tête (titre, sigle et année), le bloc du lien et ses élèves, sans « Cours assignés » (le code est dans le bloc du lien, CA-7)" do
-    course = create_course(name: "Nombres entiers", material: create_material(name: "Mathématiques", category: "science"))
+  test "l'enseignant de la classe voit l'en-tête (titre, sigle et année), le lien dans le menu ⋮ et ses élèves, sans « Cours assignés » (le code est dans le bloc du lien, CA-7)" do
+    course = create_course(name: "Nombres entiers", material: @material)
     create_assignment(classroom: @classroom, assignable: create_exercise(essential: create_essential(course:)), by: @teacher)
     awa = create_student(classroom: @classroom, first_name: "Awa", last_name: "Bamba", contact: "0102030405")
     session = create_exercise_session(student: awa, status: "completed", score_percent: 85)
@@ -40,19 +46,17 @@ class Classroom::ClassroomsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "title", text: "6ème 1 · Enseignant · Lnclass"
-    assert_select "nav[aria-label='Retour'] a[href='#{teacher_home_path}']", text: I18n.t("#{scope}.header.back")
-    within_header = "#classroom_header"
-    assert_select "#{within_header} h1", text: "6ème 1"
-    # CA-I1 (UDR enseignant §3.5) : « LCA · 2026-2027 » sous le titre, le sigle de l'établissement et non son nom.
-    assert_select "#{within_header} h1 + p", text: "LCA · #{@classroom.school_year}"
-    assert_select within_header, text: /Lycée Classique d'Abidjan/, count: 0
-    assert_select "#{within_header} img[src*='lnclass-teacher']", 1
-    # IL-02, UDR-0081 §3.6 : le bloc du lien a remplacé le code ; depuis le lot P2 il ouvre la colonne de gauche, hors de l'en-tête.
-    assert_select "#classroom_link", 1
-    assert_select "#{within_header} #classroom_link", 0
-    assert_select "#{within_header} [id*=join_code], [data-controller~='classroom--join-code-copy']", 0
-    # CA-I1 : « 20 élèves » sans plafond, ni ligne provisoire du code (CA-B7).
-    assert_select "#{within_header} #classroom_code, #classroom_headcount, #{within_header} details", 0
+    # UDR classe-enseignant-wave §3.2 : flèche retour et grand titre ; « LCA · 2026-2027 » dessous, le sigle et non le nom.
+    assert_select "a#inner_back[href='#{teacher_home_path}'][aria-label=?]", I18n.t("shared.screens.back")
+    assert_select "main h1", text: "6ème 1"
+    assert_select "#inner_subtitle", text: /\ALCA · #{@classroom.school_year}/
+    assert_select "#inner_subtitle", text: /Lycée Classique d'Abidjan/, count: 0
+    assert_select "img[src*='lnclass-teacher']", 0
+    # IL-02, UDR-0081 §3.6 : le bloc du lien (avec le code) est dans la fenêtre « Inscrire des élèves », ouverte par le menu ⋮.
+    assert_select "#classroom_screen > #classroom_link", 0
+    assert_select "dialog#classroom-invite #classroom_link", 1
+    assert_select "[data-dropdown-target=menu] button[aria-controls=classroom-invite]", text: /#{I18n.t("#{scope}.menu.invite")}/
+    assert_select "#classroom_headcount, details", 0
     assert_select "#classroom_roster_title", text: /#{I18n.t("#{scope}.roster.title", count: 2)}/
     assert_no_match(%r{2 / 60|sur 60}, response.body)
 
@@ -62,7 +66,7 @@ class Classroom::ClassroomsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#classroom_roster form#classroom-roster-search[method=get][action='#{classroom_path(@classroom.public_id)}']" \
                   "[role=search][data-controller=search][data-turbo-frame=classroom_roster_list]" \
                   "[aria-label=?]", I18n.t("#{scope}.roster.search_label") do
-      assert_select "input[type=search][name=q][data-action~='search#queue']"
+      assert_select "input[type=search][name=q][placeholder=?][data-action~='search#queue']", I18n.t("#{scope}.roster.search_label")
       assert_select "button[type=submit][data-search-target=button]"
     end
     assert_select "#classroom_roster turbo-frame#classroom_roster_list" do
@@ -73,7 +77,6 @@ class Classroom::ClassroomsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#student_#{awa.public_id}", text: /Awa Bamba/
     # IE-22, maquette 10 : la ligne n'a plus de numéro (il est sur la fiche) ; le numéro complet n'est nulle part.
     assert_select "#student_#{awa.public_id}", text: /01 ••|••/, count: 0
-    assert_select "#student_#{awa.public_id} p[aria-label], #student_#{awa.public_id} [title]", 0
     assert_no_match(/0102030405|01 02 03 04 05/, response.body)
     assert_select "#classroom_roster a[href^='tel:'], #classroom_roster [data-controller~=clipboard]", 0
     assert_select "#student_#{awa.public_id}", text: /85 %/, count: 0
@@ -85,7 +88,6 @@ class Classroom::ClassroomsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#classroom_roster button[aria-haspopup=menu], #classroom_roster dialog, #classroom_roster [role=menu]", 0
     assert_select "#classroom_roster a[href='#{account_pin_recovery_codes_path(awa.public_id)}']", 0
     assert_select "#classroom_roster form[action='#{account_pin_recovery_codes_path(awa.public_id)}']", 0
-    assert_select "#classroom_roster_more", 0
   end
 
   test "IE-22 : quelle que soit la voie de l'enseignant, et pour l'équipe, la liste n'a aucun numéro d'élève" do
@@ -112,25 +114,28 @@ class Classroom::ClassroomsControllerTest < ActionDispatch::IntegrationTest
   end
 
   # CA-15 (UDR suivi-de-la-classe-sur-une-lecon §3.4) : « Jours de séance » de retour, pour l'enseignant de la classe seul.
-  test "CA-15 : l'enseignant lit ses jours de séance juste après l'en-tête, « Modifier les jours » ouvre la fenêtre" do
+  test "CA-15 : l'enseignant lit ses jours de séance sous le titre, « Jours de séance » du menu ⋮ ouvre la fenêtre" do
     [ 4, 1 ].each { Orm::ClassroomSessionDay.create!(teacher: @teacher, classroom: @classroom, weekday: it) }
+    create_student(classroom: @classroom)
     sign_in_as @teacher
 
     get classroom_path(@classroom.public_id)
 
     assert_response :success
-    assert_select "section#classroom_session_days", text: /lundi, jeudi/
-    assert_select "section#classroom_session_days a[href='#{edit_classroom_session_days_path(@classroom.public_id)}']"
-    assert_match(/id="classroom_header".*id="classroom_session_days".*id="assigned_exercises"/m, response.body)
+    assert_select "#inner_subtitle", text: "LCA · #{@classroom.school_year} · séances le lundi et jeudi"
+    assert_select "[data-dropdown-target=menu] a[href='#{edit_classroom_session_days_path(@classroom.public_id)}'][data-turbo-frame=modal]",
+                  text: /#{I18n.t("#{scope}.menu.session_days")}.*lundi et jeudi/m
+    assert_select "#classroom_session_days", 0
   end
 
-  test "CA-15 : sans jour renseigné, l'enseignant voit « Renseigner »" do
+  test "CA-15 : sans jour renseigné, le sous-titre et le menu ⋮ le rappellent à l'enseignant" do
     sign_in_as @teacher
 
     get classroom_path(@classroom.public_id)
 
-    assert_select "section#classroom_session_days a[href='#{edit_classroom_session_days_path(@classroom.public_id)}'][data-turbo-frame=modal]",
-                  text: I18n.t("classroom.classrooms.session_days.fill")
+    assert_select "#inner_subtitle", text: /#{I18n.t("#{scope}.show.sessions_unset")}/
+    assert_select "[data-dropdown-target=menu] a[href='#{edit_classroom_session_days_path(@classroom.public_id)}'][data-turbo-frame=modal]",
+                  text: /#{I18n.t("#{scope}.menu.session_days_unset")}/
   end
 
   test "CA-15 : l'équipe ne voit pas les jours de séance" do
@@ -140,7 +145,8 @@ class Classroom::ClassroomsControllerTest < ActionDispatch::IntegrationTest
     get classroom_path(@classroom.public_id)
 
     assert_response :success
-    assert_select "section#classroom_session_days", 0
+    assert_select "#inner_subtitle", text: /séances|jours de séance/, count: 0
+    assert_select "a[href='#{edit_classroom_session_days_path(@classroom.public_id)}']", 0
   end
 
   test "ADR-0088 : la page d'une classe archivée n'existe plus, pour l'enseignant comme pour l'équipe : 404" do
@@ -160,17 +166,16 @@ class Classroom::ClassroomsControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  # UDR classe-enseignant-wave §3.2 : « 10/40 » à droite de la ligne, « faits » dessous.
   def assert_progress(assignment, done, total)
-    assert_select "#assignment_#{assignment.public_id} [role=progressbar][aria-valuenow='#{done}'][aria-valuemax='#{total}']", 1
-    assert_select "#assignment_#{assignment.public_id} span", text: I18n.t("assessment.comprehension.progress.done", count: done, total:)
+    assert_select "li#assignment_#{assignment.public_id} span", text: "#{done}/#{total}"
+    assert_select "li#assignment_#{assignment.public_id} span", text: I18n.t("#{scope}.assignments.done_caption")
   end
 
   # CA-I1 (UDR enseignant §3.5, §3.3) : le format de « Cette semaine » : titre, matière et échéance, barre, « 18 / 25 faits »,
   # pastille « 7 en retard » (pas fait et échu) ou « pas encore ».
-  test "CA-I1 : la ligne de l'exercice échu dit « 18 / 25 faits » avec « 7 en retard » et mène à son suivi" do
-    exercise = create_exercise(title: "La méiose", essential: create_essential(course: create_course(
-      material: create_material(name: "SVT", category: "science")
-    )))
+  test "CA-I1 : la ligne du devoir échu dit « 18/25 faits » avec « 7 en retard » et mène à son suivi" do
+    exercise = create_exercise(title: "La méiose")
     assignment = travel_to(Time.zone.local(2026, 10, 5, 9)) do
       create_assignment(classroom: @classroom, assignable: exercise, by: @teacher, due_on: Date.new(2026, 10, 8))
     end
@@ -187,19 +192,17 @@ class Classroom::ClassroomsControllerTest < ActionDispatch::IntegrationTest
 
     get classroom_path(@classroom.public_id)
 
-    assert_select "section#assigned_exercises h2", text: I18n.t("#{scope}.assigned_exercises.title")
-    assert_select "#assignment_#{assignment.public_id}" do
-      assert_select "a[href='#{classroom_assignment_path(@classroom.public_id, assignment.public_id)}']", text: "La méiose"
-      assert_select "p", text: "SVT · Fixation"
-      assert_select "span[aria-hidden=true]", text: "Voir le suivi"
-      assert_select "span", text: "Pour jeu. 8 oct."
+    assert_select "section#assigned_exercises h2", text: I18n.t("#{scope}.assignments.title_one", material: "mathématiques")
+    assert_select "li#assignment_#{assignment.public_id}" do
+      assert_select "a[href='#{classroom_assignment_path(@classroom.public_id, assignment.public_id)}']", text: /La méiose/
+      assert_select "a > span.min-w-0 > span.text-mute", text: /Fixation · pour jeu\. 8 oct\./
       assert_select "span", text: "7 en retard"
     end
     assert_progress assignment, 18, 25
-    assert_no_match(/18 faits, dont|pas encore faits|Pas encore lisible|Badges de la classe/, response.body)
+    assert_no_match(/18 faits, dont|pas encore faits|Pas encore lisible|Badges de la classe|role="progressbar"/, response.body)
   end
 
-  test "sans échéance échue, la ligne dit « pas encore » et jamais « en retard », et l'équipe la lit aussi" do
+  test "sans échéance échue, la ligne ne dit jamais « en retard », et l'équipe la lit aussi" do
     exercise = create_exercise(title: "Les gamètes")
     assignment = create_assignment(classroom: @classroom, assignable: exercise, by: @teacher)
     on_time = create_assignment(classroom: @classroom, assignable: create_exercise(title: "À l'heure"), by: @teacher,
@@ -211,11 +214,9 @@ class Classroom::ClassroomsControllerTest < ActionDispatch::IntegrationTest
 
     get classroom_path(@classroom.public_id)
 
-    assert_select "#assignment_#{assignment.public_id} span", text: "Sans date limite"
+    assert_select "li#assignment_#{assignment.public_id}", text: /sans date limite/
     assert_progress assignment, 1, 2
     assert_progress on_time, 0, 2
-    assert_select "#assignment_#{assignment.public_id} span", text: "1 pas encore"
-    assert_select "#assignment_#{on_time.public_id} span", text: "2 pas encore"
     assert_no_match(/en retard/, response.body)
   end
 
@@ -283,17 +284,19 @@ class Classroom::ClassroomsControllerTest < ActionDispatch::IntegrationTest
     assert_progress assignment, 0, 0
   end
 
-  test "sans les comptes (hors FollowAssignmentPolicy), la ligne n'a ni barre, ni « faits », ni lien vers le suivi" do
+  test "sans les comptes (hors FollowAssignmentPolicy), la ligne n'a ni « faits », ni lien vers le suivi" do
     row = Queries::Classroom::ClassroomOverviewQuery::AssignmentRow.new(
       public_id: "a1", exercise_title: "La méiose", material_name: "SVT", material_category: "science", due_on: nil,
       counts: nil, comprehension: nil, exercise_type: "fixation", material_slug: "svt"
     )
 
-    html = ApplicationController.render(partial: "classroom/classrooms/assigned_exercises",
+    html = ApplicationController.render(partial: "classroom/classrooms/assignments",
                                         locals: { classroom: @classroom, assignments: [ row ] })
 
     assert_includes html, "La méiose"
-    assert_no_match(/progressbar|faits|en retard|classroom_assignment|\/assignments\//, html)
+    assert_includes html, I18n.t("#{scope}.assignments.title_one", material: "SVT")
+    assert_no_match(/faits|en retard|classroom_assignment|\/assignments\//, html)
+    assert_no_match(/<a [^>]*href/, html)
   end
 
   test "le nombre de requêtes de la page ne dépend pas du nombre d'exercices assignés" do
@@ -311,7 +314,7 @@ class Classroom::ClassroomsControllerTest < ActionDispatch::IntegrationTest
     end
     three = count_queries { get classroom_path(@classroom.public_id) }
 
-    assert_select "#assigned_exercises [role=progressbar]", 3
+    assert_select "#assigned_exercises li[id^=assignment_]", 3
     assert_equal one, three
   end
 
@@ -322,26 +325,26 @@ class Classroom::ClassroomsControllerTest < ActionDispatch::IntegrationTest
     count
   end
 
-  test "aucun exercice assigné : l'état vide renvoie aux cours" do
+  test "aucun exercice assigné : la section « Devoirs » est masquée, jamais vide" do
+    create_student(classroom: @classroom)
     sign_in_as @teacher
 
     get classroom_path(@classroom.public_id)
 
-    assert_select "#assigned_exercises_empty", text: /#{I18n.t("#{scope}.assigned_exercises.empty_title")}/
-    assert_select "#assigned_exercises_empty", text: /#{I18n.t("#{scope}.assigned_exercises.empty_description")}/
-    assert_select "#assigned_exercises_empty", text: /dans « Cours »/
-    assert_no_match(/ci-dessous/, response.body)
-    assert_select "#assigned_exercises_empty a[href='#{courses_path}']", text: /Voir les cours/, count: 1
+    assert_response :success
+    assert_select "#assigned_exercises, #assigned_exercises_empty", 0
+    assert_select "#classroom_roster", 1
   end
 
   # Seul l'enseignant assigne : l'équipe voit la page, pas le bouton.
-  test "aucun exercice assigné : l'équipe voit le texte sans le bouton « Voir les cours »" do
+  test "aucun exercice assigné : l'équipe voit la classe sans section « Devoirs »" do
     sign_in_as create_team_member
 
     get classroom_path(@classroom.public_id)
 
-    assert_select "#assigned_exercises_empty", text: /dans « Cours »/
-    assert_select "#assigned_exercises_empty a", count: 0
+    assert_response :success
+    assert_select "#assigned_exercises, #assigned_exercises_empty", 0
+    assert_select "#classroom_link", 1
   end
 
   # UDR enseignant sans répétition : les cours s'ouvrent depuis les niveaux de l'accueil et l'onglet Cours, plus depuis la classe.
@@ -362,42 +365,63 @@ class Classroom::ClassroomsControllerTest < ActionDispatch::IntegrationTest
   end
 
   # CA-8 (UDR-0077 §3.4) : exercices assignés (3 puis « Voir plus »), fiches à revoir, élèves — dans cet ordre.
-  test "CA-8 : l'ordre de la page — quatre exercices dont trois visibles, puis les élèves" do
-    svt = create_material(name: "SVT", category: "science")
-    level = create_level(name: "Tle")
-    classroom = create_classroom(school: @school, level:)
-    teacher = create_teacher(school: @school, material: svt, classrooms: [ classroom ])
-    course = create_course(level:, material: svt, name: "Génétique")
-    4.times { create_assignment(classroom:, assignable: create_exercise(essential: create_essential(course:)), by: teacher) }
-    create_student(classroom:)
-    sign_in_as teacher
+  test "CA-8 : l'ordre de la page — quatre devoirs dont trois visibles, puis les élèves" do
+    4.times { create_assignment(classroom: @classroom, assignable: create_exercise, by: @teacher) }
+    create_student(classroom: @classroom)
+    sign_in_as @teacher
 
-    get classroom_path(classroom.public_id)
+    get classroom_path(@classroom.public_id)
 
     assert_equal %w[assigned_exercises classroom_roster], css_select("#assigned_exercises, #classroom_roster").map { it["id"] }
-    assert_select "section#assigned_exercises[data-controller=reveal]" do
+    assert_select "section#assigned_exercises [data-controller=reveal]" do
       assert_select "li[id^='assignment_'][data-reveal-target=item]", 4
       assert_select "li[id^='assignment_'][hidden]", 1
-      assert_select "button[data-reveal-target=button]", text: /Voir plus/
+      assert_select "button[data-reveal-target=button]", text: I18n.t("shared.screens.more", count: 1)
     end
   end
 
   # EPM-18 : tous deux voient les exercices assignés de l'autre, avec leur matière.
-  test "EPM-18 : l'enseignant d'une autre matière voit les exercices assignés de son collègue, avec leur matière" do
-    svt = create_material(name: "SVT", category: "science")
-    maths = create_material(name: "Mathématiques", category: "science")
-    level = create_level(name: "3ème")
-    classroom = create_classroom(school: @school, level:, name: "3ème 2")
-    owner = create_teacher(school: @school, material: svt, classrooms: [ classroom ])
-    colleague = create_teacher(school: @school, material: maths, classrooms: [ classroom ])
-    cells = create_course(level:, material: svt, name: "La cellule")
-    create_assignment(classroom:, assignable: create_exercise(title: "Les tissus", essential: create_essential(course: cells)), by: owner)
-    sign_in_as colleague
+  # UDR classe-enseignant-wave §3.1 (porteur, 2026-12-05) : dans sa classe, l'enseignant ne voit que les devoirs de ses matières.
+  test "UDR classe-enseignant-wave : un enseignant de maths ne voit pas le devoir de français de son collègue ; l'équipe voit les deux" do
+    francais = create_material(name: "Français", category: "literature")
+    owner = create_teacher(school: @school, material: francais, classrooms: [ @classroom ])
+    create_assignment(classroom: @classroom, assignable: create_exercise(title: "Les tissus",
+                      essential: create_essential(course: create_course(material: francais))), by: owner)
+    create_assignment(classroom: @classroom, assignable: create_exercise(title: "Les limites"), by: @teacher)
+    sign_in_as @teacher
 
-    get classroom_path(classroom.public_id)
+    get classroom_path(@classroom.public_id)
+
+    assert_select "#assigned_exercises", text: /Les limites/
+    assert_select "#assigned_exercises h2", text: I18n.t("#{scope}.assignments.title_one", material: "mathématiques")
+    assert_no_match(/Les tissus/, response.body)
+
+    sign_in_as owner
+    get classroom_path(@classroom.public_id)
 
     assert_select "#assigned_exercises", text: /Les tissus/
-    assert_select "#assigned_exercises", text: /SVT/
+    assert_no_match(/Les limites/, response.body)
+
+    sign_in_as create_team_member
+    get classroom_path(@classroom.public_id)
+
+    assert_select "#assigned_exercises h2", text: I18n.t("#{scope}.assignments.title")
+    assert_select "#assigned_exercises", text: /Les tissus/
+    assert_select "#assigned_exercises", text: /Les limites/
+  end
+
+  test "UDR classe-enseignant-wave : le devoir d'un collègue d'une autre matière ne compte pas dans les retards de l'élève" do
+    francais = create_material(name: "Français", category: "literature")
+    owner = create_teacher(school: @school, material: francais, classrooms: [ @classroom ])
+    other = create_exercise(essential: create_essential(course: create_course(material: francais)))
+    travel_to(Time.zone.local(2026, 10, 5, 9)) { create_assignment(classroom: @classroom, assignable: other, by: owner, due_on: Date.new(2026, 10, 8)) }
+    student = create_student(classroom: @classroom)
+    sign_in_as @teacher
+
+    get classroom_path(@classroom.public_id)
+
+    assert_select "#student_#{student.public_id}", text: /devoir en retard|En retard/, count: 0
+    assert_select "a#classroom_roster_badge_late", 0
   end
 
   test "la direction de l'établissement reçoit 403, sans nom ni identifiant d'élève, ni badges ni cercle (UDR-0052)" do
@@ -434,8 +458,8 @@ class Classroom::ClassroomsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "title", text: "6ème 1 · Équipe · Lnclass"
-    assert_select "nav[aria-label='Retour'] a[href='#{school_path(@school.public_id)}']", text: "Lycée Classique d'Abidjan"
-    assert_select "nav[aria-label='Retour'] a[href='#{teacher_home_path}']", 0
+    assert_select "a#inner_back[href='#{school_path(@school.public_id)}']"
+    assert_select "a#inner_back[href='#{teacher_home_path}']", 0
     assert_select "#classroom_link", 1
     assert_select "#student_#{student.public_id}", text: /Awa Bamba/
   end
@@ -532,7 +556,7 @@ class Classroom::ClassroomsControllerTest < ActionDispatch::IntegrationTest
     assert_no_match old_code, response.body
   end
 
-  test "une classe vide, sans cours ni élève, le dit" do
+  test "une classe vide garde l'inscription en tête, sans menu « Inscrire » ni liste" do
     classroom = create_classroom(school: @school)
     Orm::TeacherClassroom.create!(teacher: @teacher, classroom:)
     sign_in_as @teacher
@@ -540,11 +564,11 @@ class Classroom::ClassroomsControllerTest < ActionDispatch::IntegrationTest
     get classroom_path(classroom.public_id)
 
     assert_response :success
-    assert_select "#classroom_link", 1
-    assert_select "#assigned_courses_empty", 0
-    assert_select "#classroom_roster_empty", text: /#{I18n.t("#{scope}.roster.empty_title")}/
-    assert_select "#classroom-roster-search", 0
-    assert_select "#classroom_roster_list", 0
+    assert_select "#classroom_screen > #classroom_link", 1
+    assert_select "dialog#classroom-invite", 0
+    assert_select "[aria-controls=classroom-invite]", 0
+    assert_select "#assigned_courses_empty, #assigned_exercises", 0
+    assert_select "#classroom_roster, #classroom-roster-search, #classroom_roster_list", 0
   end
 
   # IL-13 (ADR-0085 §4.4) et maquette 10 : les nouveaux restent en tête et comptés dans le titre de la liste ; la ligne n'a plus
@@ -557,9 +581,8 @@ class Classroom::ClassroomsControllerTest < ActionDispatch::IntegrationTest
 
     get classroom_path(@classroom.public_id)
 
-    assert_select "h2#classroom_roster_title[tabindex='-1']", text: /#{I18n.t("#{scope}.roster.title", count: 3)}/ do
-      assert_select "span", text: I18n.t("#{scope}.roster.new_count", count: 1)
-    end
+    assert_select "h2#classroom_roster_title[tabindex='-1']",
+                  text: "#{I18n.t("#{scope}.roster.title", count: 3)} · #{I18n.t("#{scope}.roster.new_count", count: 1)}"
     assert_select "h2#classroom_roster_title[data-controller]", 0
     assert_equal [ koffi, awa, ali ].map { "student_#{it.public_id}" }, css_select("#classroom_roster_list li[id]").map { it["id"] }
     assert_select "#classroom_roster_list", text: /Nouveau|Inscrit seul|Par le lien/, count: 0
@@ -572,7 +595,7 @@ class Classroom::ClassroomsControllerTest < ActionDispatch::IntegrationTest
     get classroom_path(@classroom.public_id)
 
     assert_select "h2#classroom_roster_title", text: I18n.t("#{scope}.roster.title", count: 1)
-    assert_select "h2#classroom_roster_title span", 0
+    assert_select "h2#classroom_roster_title", text: /nouveau/, count: 0
   end
 
   # rapports-de-classe (memo Q4, UDR-0108 §3.2) : « Retirer de la classe » a quitté la ligne pour la fiche de l'élève.
@@ -594,36 +617,25 @@ class Classroom::ClassroomsControllerTest < ActionDispatch::IntegrationTest
     Array.new(count) { |index| create_student(classroom: @classroom, first_name: format("N%02d", index), last_name: "Élève", joined_at: 1.month.ago) }
   end
 
-  test "CL-15 : 11 élèves, la liste en montre 10, « 10 sur 11 », et « Voir plus (1) » vise la page 2 dans le cadre" do
-    students = roster_of(11)
+  test "CL-15 : 11 élèves, la liste en montre 3 et « Voir plus (8) » révèle les autres sans requête" do
+    roster_of(11)
     sign_in_as @teacher
 
     get classroom_path(@classroom.public_id)
 
-    assert_select "#classroom_roster_list li[id^=student_]", 10
-    assert_select "#classroom_roster_count[aria-live=polite]", text: I18n.t("#{scope}.roster.count_partial", shown: 10, total: 11)
-    assert_select "#classroom_roster_more a[href='#{classroom_path(@classroom.public_id, page: 2, anchor: 'classroom_roster')}']" \
-                  "[data-turbo-frame=classroom_roster_list][data-turbo-action=replace]",
-                  text: I18n.t("#{scope}.roster.more", count: 1)
-    assert_select "#student_#{students.last.public_id}", 0
-
-    get classroom_path(@classroom.public_id, page: 2)
-
     assert_select "#classroom_roster_list li[id^=student_]", 11
-    assert_select "#classroom_roster_count", text: I18n.t("#{scope}.roster.count", count: 11)
+    assert_select "#classroom_roster_list li[id^=student_][hidden]", 8
+    assert_select "#classroom_roster_list [data-controller=reveal] button[data-action='reveal#more']", text: I18n.t("shared.screens.more", count: 8)
     assert_select "#classroom_roster_more", 0
-    # UDR-0108 §3.3 : le focus va au lien de la première ligne ajoutée.
-    assert_select "#student_#{students.last.public_id} a[data-controller=autofocus][data-autofocus-target=field]", 1
-    assert_select "#classroom_roster_list [data-controller=autofocus]", 1
   end
 
-  test "CL-15 : « Voir plus » garde la recherche ; le formulaire de recherche ne transmet pas la page" do
+  test "CL-15 : la recherche garde le filtre ; le formulaire ne transmet pas de page" do
     roster_of(11)
     sign_in_as @teacher
 
     get classroom_path(@classroom.public_id, q: "élève")
 
-    assert_select "#classroom_roster_more a[href='#{classroom_path(@classroom.public_id, q: 'élève', page: 2, anchor: 'classroom_roster')}']"
+    assert_select "#classroom_roster_list li[id^=student_]", 11
     assert_select "form#classroom-roster-search input[name=page]", 0
   end
 
@@ -646,16 +658,25 @@ class Classroom::ClassroomsControllerTest < ActionDispatch::IntegrationTest
 
     get classroom_path(@classroom.public_id)
 
-    assert_select "#classroom_roster_summary", text: "2 en retard · 1 à jour"
-    assert_select "#classroom_roster_summary .text-warning", text: "2 en retard"
+    # UDR classe-enseignant-wave §3.4 : le compteur est devenu des filtres chiffrés.
+    assert_select "a#classroom_roster_badge_late", text: /#{I18n.t("#{scope}.roster.late")}\s*2/
+    assert_select "a#classroom_roster_badge_up_to_date", text: /#{I18n.t("#{scope}.roster.up_to_date")}\s*1/
     assert_equal [ late, waiting ].map { "student_#{it.public_id}" }.sort, roster_students.first(2).sort
     assert_equal "student_#{up_to_date.public_id}", roster_students.last
-    assert_select "#state_#{late.public_id}", text: "En retard"
-    assert_select "#state_#{waiting.public_id}", text: "En retard"
-    assert_select "#state_#{up_to_date.public_id}", text: "À jour"
-    assert_select "#progress_#{late.public_id}, #badge_#{late.public_id}, #grade_#{late.public_id}", 0
-    assert_no_match(/faits sur|Pas encore/, css_select("#classroom_roster_list ul").text)
-    assert_select "#classroom_roster_list li[id^=student_].min-h-11", 3
+    assert_select "#student_#{late.public_id}", text: /2 devoirs en retard.*En retard/m
+    assert_select "#student_#{waiting.public_id}", text: /3 devoirs en retard.*En retard/m
+    assert_select "#student_#{up_to_date.public_id}", text: /À jour/
+    assert_select "#student_#{up_to_date.public_id}", text: /en retard/, count: 0
+    assert_no_match(/faits sur|Pas encore/, css_select("#classroom_roster_group ul").text)
+
+    get classroom_path(@classroom.public_id, state: "late")
+
+    assert_equal [ late, waiting ].map { "student_#{it.public_id}" }.sort, roster_students.sort
+    assert_select "a#classroom_roster_badge_late[aria-current=true]"
+
+    get classroom_path(@classroom.public_id, state: "up_to_date")
+
+    assert_equal [ "student_#{up_to_date.public_id}" ], roster_students
   end
 
   test "CA-8 : sans exercice assigné, ni chiffres ni état ; sans retard, seulement « à jour »" do
@@ -664,14 +685,15 @@ class Classroom::ClassroomsControllerTest < ActionDispatch::IntegrationTest
 
     get classroom_path(@classroom.public_id)
 
-    assert_select "#classroom_roster_summary p", 0
-    assert_select "#state_#{student.public_id}", 0
+    assert_select "a#classroom_roster_badge_late, a#classroom_roster_badge_up_to_date", 0
+    assert_select "#student_#{student.public_id}", text: /En retard|À jour/, count: 0
 
     hand_in(create_assignment(classroom: @classroom, assignable: create_exercise, by: @teacher, due_on: Date.current + 2), 90, student:)
     get classroom_path(@classroom.public_id)
 
-    assert_select "#classroom_roster_summary", text: "#{Orm::ClassroomStudent.where(classroom: @classroom, left_at: nil).count} à jour"
-    assert_select "#state_#{student.public_id}", text: "À jour"
+    assert_select "a#classroom_roster_badge_late", text: /En retard\s*0/
+    assert_select "a#classroom_roster_badge_up_to_date", text: /À jour\s*1/
+    assert_select "#student_#{student.public_id}", text: /À jour/
   end
 
   test "CA-I2 : un filtre par badge, un lien par puce ; « Tous » est la puce courante par défaut" do
@@ -684,9 +706,11 @@ class Classroom::ClassroomsControllerTest < ActionDispatch::IntegrationTest
     get classroom_path(@classroom.public_id)
 
     assert_select "nav#classroom_roster_badges[aria-label=?]", I18n.t("#{scope}.roster.badges_label") do
-      assert_select "a", 6
-      assert_equal [ "Tous", "Bronze", "Argent", "Or", "Diamant", "Pas encore" ], css_select("nav#classroom_roster_badges a").map { it.text.squish }
+      assert_select "a", 8
+      assert_equal [ "Tous 3", "En retard 0", "À jour 3", "Pas encore 1", "Bronze", "Argent", "Or", "Diamant" ],
+                   css_select("nav#classroom_roster_badges a").map { it.text.squish }
       assert_select "a#classroom_roster_badge_all[href='#{classroom_path(@classroom.public_id, anchor: 'classroom_roster')}'][aria-current=true]"
+      assert_select "a#classroom_roster_badge_late[href='#{classroom_path(@classroom.public_id, state: 'late', anchor: 'classroom_roster')}']"
       %w[bronze silver gold diamond none].each do |key|
         assert_select "a#classroom_roster_badge_#{key}[href='#{classroom_path(@classroom.public_id, badge: key, anchor: 'classroom_roster')}']" \
                       "[data-turbo-action=advance]"
@@ -726,7 +750,7 @@ class Classroom::ClassroomsControllerTest < ActionDispatch::IntegrationTest
     get classroom_path(@classroom.public_id, badge: "diamond")
 
     assert_empty roster_students
-    assert_select "#classroom_roster_count", text: I18n.t("#{scope}.roster.empty_badge")
+    assert_select "#classroom_roster_count", text: I18n.t("#{scope}.roster.empty_filter")
 
     get classroom_path(@classroom.public_id, badge: "platine")
 
@@ -752,28 +776,9 @@ class Classroom::ClassroomsControllerTest < ActionDispatch::IntegrationTest
     assert_select "form#classroom-roster-search input[name=badge]", 0
   end
 
-  test "CL-15 : une page nulle, négative ou qui n'est pas un nombre montre la première page" do
-    roster_of(11)
-    sign_in_as @teacher
 
-    %w[-1 abc 0 2x 1.5].each do |page|
-      get classroom_path(@classroom.public_id, page:)
 
-      assert_response :success
-      assert_select "#classroom_roster_list li[id^=student_]", 10, page
-      assert_select "#classroom_roster_list [data-controller=autofocus]", 0
-    end
-  end
 
-  test "CL-15 : une page géante ne déborde pas : la liste entière, sans erreur" do
-    roster_of(11)
-    sign_in_as @teacher
-
-    get classroom_path(@classroom.public_id, page: "99999999999999999999")
-
-    assert_response :success
-    assert_select "#classroom_roster_list li[id^=student_]", 11
-  end
 
   test "un élève, même de cette classe, reçoit 403 sans le code ni la liste" do
     student = create_student(classroom: @classroom, first_name: "Awa", last_name: "Bamba")
@@ -822,7 +827,7 @@ class Classroom::ClassroomsControllerTest < ActionDispatch::IntegrationTest
   end
 
   # AS-17, UDR-0121 §3.1, ADR-0101 §4.4 : le bloc « Fiches à revoir » de la page de classe.
-  def gaps_tl(key, **) = I18n.t("#{scope}.gaps.#{key}", **)
+  def gaps_tl(key, **) = I18n.t("#{scope}.wave_gaps.#{key}", **)
 
   def gap_on(essential, student)
     source_session = create_exercise_session(student:, exercise: create_exercise(essential:, questions: 1), status: "completed",
@@ -831,8 +836,7 @@ class Classroom::ClassroomsControllerTest < ActionDispatch::IntegrationTest
   end
 
   def class_with_gaps
-    maths = create_material(name: "Mathématiques")
-    set_teacher_materials(@teacher, @classroom.school, [ maths ])
+    maths = @material
     course = create_course(level: @classroom.level, material: maths, name: "Géométrie")
     thales = create_essential(course:, name: "Théorème de Thalès")
     physics = create_essential(course: create_course(level: @classroom.level, name: "Optique"), name: "Lentilles")
@@ -851,12 +855,12 @@ class Classroom::ClassroomsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "#classroom_gaps h2", text: gaps_tl("title")
-    assert_select "#classroom_gaps ul[data-turbo-prefetch=false] li", 1
+    assert_select "#classroom_gaps[data-turbo-prefetch=false] li", 1
     assert_select "#classroom_gaps li a[href='#{classroom_course_path(@classroom.public_id, course.slug, anchor: "notion-#{thales.slug}")}']",
-                  text: "Théorème de Thalès"
+                  text: /Théorème de Thalès/
     assert_select "#classroom_gaps li", text: /#{gaps_tl("students", count: 2)}/
     assert_select "#classroom_gaps", text: /Lentilles/, count: 0
-    assert_match(/id="assigned_exercises".*id="classroom_gaps".*id="classroom_roster"/m, response.body)
+    assert_match(/id="classroom_gaps".*id="classroom_roster"/m, response.body)
   end
 
   test "fiches à revoir : l'équipe voit toutes les matières" do
@@ -870,9 +874,7 @@ class Classroom::ClassroomsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "fiches à revoir : trois lignes, puis « Voir plus » qui révèle la suite sans requête" do
-    maths = create_material(name: "Mathématiques")
-    set_teacher_materials(@teacher, @classroom.school, [ maths ])
-    course = create_course(level: @classroom.level, material: maths)
+    course = create_course(level: @classroom.level, material: @material)
     students = 4.times.map { create_student(classroom: @classroom) }
     { "Une" => 1, "Quatre" => 4, "Deux" => 2, "Trois" => 3 }.each do |name, count|
       essential = create_essential(course:, name:)
@@ -882,8 +884,8 @@ class Classroom::ClassroomsControllerTest < ActionDispatch::IntegrationTest
 
     get classroom_path(@classroom.public_id)
 
-    assert_select "#classroom_gaps[data-controller=reveal]" do
-      assert_equal %w[Quatre Trois Deux Une], css_select("#classroom_gaps li a").map { it.text.strip }
+    assert_select "#classroom_gaps [data-controller=reveal]" do
+      assert_equal %w[Quatre Trois Deux Une], css_select("#classroom_gaps li a span.font-medium").map { it.text.strip }
       assert_select "li:not([hidden])", 3
       assert_select "li[hidden]", 1
       assert_select "li[hidden]", text: /Une/
