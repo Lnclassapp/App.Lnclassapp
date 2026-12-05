@@ -1,4 +1,4 @@
-# UDR-XXXX : Fiches de cours de l'enseignant — tuiles par niveau, un niveau cliqué seul
+# UDR-0195 : Fiches de cours de l'enseignant — tuiles par niveau, un niveau cliqué seul
 <!-- index
 titre: Fiches de cours de l'enseignant : tuiles par niveau, un niveau cliqué seul
 statut: Accepté *(porteur, 2026-12-05)*

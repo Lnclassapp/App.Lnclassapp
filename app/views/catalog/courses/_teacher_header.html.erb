@@ -12,7 +12,7 @@
 <div class="mt-2 space-y-4">
   <%# Un seul champ gris plein, pleine largeur, cherché pendant la frappe ; « Filtrer » sert sans JavaScript. Le niveau, la série et la
       matière suivent la recherche dans l'adresse. %>
-  <%= form_with url: courses_path, method: :get, id: "courses-filters", html: { role: "search", "aria-label": t("catalog.courses.index.filters.label") },
+  <%= form_with url: courses_path, method: :get, id: "courses-filters", html: { role: "search", "aria-label": t(".search_label") },
                 data: { turbo_frame: "courses", turbo_action: "advance", controller: "search" }, class: "flex items-center gap-3" do %>
     <% @filters.slice(:level, :series, :material).compact_blank.each do |name, value| %>
       <%= hidden_field_tag name, value, id: nil %>
@@ -25,7 +25,7 @@
                                              class: "block min-h-tap w-full rounded-ln border-0 bg-line py-3 pr-4 pl-12 text-base text-ink placeholder:text-mute focus:outline-2 focus:outline-brand" %>
     </div>
     <div data-search-target="button">
-      <%= ui_button t("catalog.courses.index.filters.submit"), type: :submit, icon: "funnel" %>
+      <%= ui_button t(".search_submit"), type: :submit, icon: "funnel" %>
     </div>
     <template data-search-target="error"><%= ui_error_state retry_href: "#" %></template>
   <% end %>

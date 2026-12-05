@@ -3,15 +3,26 @@
 fr:
   classroom:
     classrooms:
+      # Le stream du retrait (classroom_students/destroy) relit encore cette clé ; la page n'affiche plus l'effectif ni le plafond.
       header:
-        back: "Accueil"
-        # UDR enseignant §3.5 : « CSMT · 2026-2027 » sous le titre (le sigle, sinon le nom de l'établissement).
-        subtitle: "%{school} · %{year}"
-        archived: "Classe archivée"
-        # Le stream du retrait (classroom_students/destroy) relit encore cette clé ; la page n'affiche plus l'effectif ni le plafond.
         headcount:
           one: "%{count} / %{max} élève"
           other: "%{count} / %{max} élèves"
+      # UDR classe-enseignant-wave §3.2 : sous le titre, « LMH · 2026-2027 · séances le mardi ».
+      show:
+        sessions_on: "séances le %{days}"
+        declare_material: "Déclare ta matière pour voir tes devoirs"
+        assignments_label: "Devoirs"
+        sessions_unset: "jours de séance à renseigner"
+      # UDR classe-enseignant-wave §3.2 : le menu ⋮ de l'en-tête.
+      menu:
+        label: "Plus d'actions sur la classe"
+        invite: "Inscrire des élèves"
+        code: "Code %{code}"
+        invite_ways: "WhatsApp, lien, QR code"
+        session_days: "Jours de séance"
+        session_days_unset: "À renseigner"
+        close: "Fermer"
       # ADR-0085, UDR-0081 §3.6 : le lien de la classe remplace son code. Vu par l'enseignant, la direction et l'équipe.
       link:
         label: "Inscrire vos élèves"
@@ -47,23 +58,22 @@ fr:
         count:
           one: "%{count} élève"
           other: "%{count} élèves"
-        # UDR-0108 §3.3 (ADR-0097 §4.7), accueil-enseignant-actions §3.6 : dix élèves, puis « Voir plus (n) ».
-        count_partial: "%{shown} sur %{total}"
-        # UDR enseignant §3.2, §3.5 : les puces « Tous · Bronze · Argent · Or · Diamant · Pas encore » (`badge=`) et la ligne d'élève.
-        badges_label: "Élèves par médaille"
+        # UDR classe-enseignant-wave §3.4 : les filtres chiffrés « Tous 40 · En retard 40 · À jour 0 · Pas encore 0 · médailles ».
+        badges_label: "Filtrer les élèves"
         all: "Tous"
-        empty_badge: "Aucun élève avec cette médaille"
-        # UDR accueil-enseignant-actions §3.6 : les deux chiffres du haut, l'état de chaque ligne, « Voir plus (n) ».
-        summary_late: "%{count} en retard"
-        summary_up_to_date: "%{count} à jour"
+        late: "En retard"
+        up_to_date: "À jour"
+        empty_filter: "Aucun élève dans ce filtre"
+        # UDR accueil-enseignant-actions §3.6 : l'état de chaque ligne ; « N devoirs en retard » dessous le nom.
         state_late: "En retard"
         state_up_to_date: "À jour"
-        more: "Voir plus (%{count})"
+        late_detail:
+          one: "%{count} devoir en retard"
+          other: "%{count} devoirs en retard"
         no_match: "Aucun élève ne correspond"
         clear_search: "Effacer la recherche"
-        # ADR-0085 §4.4, §4.5, UDR-0081 §3.7 : nouveaux arrivés (7 jours), voie d'arrivée, retrait d'un élève. La liste de
-        # l'enseignant n'a plus de menu ⋮ (UDR-0108) ; le menu et la confirmation restent lus par la page de la classe de la
-        # direction (school_admin/classrooms/show).
+        # ADR-0085 §4.4, UDR-0081 §3.7 : nouveaux arrivés (7 jours) ; le retrait d'un élève se fait sur sa fiche. Le menu et la
+        # confirmation restent lus par la page de la classe de la direction (school_admin/classrooms/show).
         new: "Nouveau"
         new_count:
           one: "%{count} nouveau"
@@ -80,21 +90,11 @@ fr:
         removed: "%{name} a été retiré de la classe."
         empty_title: "Aucun élève inscrit"
         empty_description: "Partagez le lien de la classe : les premiers inscrits apparaîtront ici."
-      # UDR enseignant §3.5 : le partiel n'est plus rendu sur la page ; ses textes restent avec lui.
-      session_days:
-        title: "Jours de séance"
-        set_html: "Vos jours de séance : <strong class=\"font-medium\">%{days}</strong>"
-        unset: "Jours de séance non renseignés : vos exercices n'auront pas de date limite."
-        # UDR-0077 §3.4 : le menu ⋮ du bloc.
-        menu: "Actions sur les jours de séance"
-        edit: "Modifier les jours"
-        fill: "Renseigner"
-      assigned_exercises:
-        title: "Exercices assignés"
-        empty_title: "Aucun exercice assigné"
-        empty_description: "Ouvrez une fiche de cours dans « Cours » pour assigner un exercice à cette classe."
-        empty_action: "Voir les cours"
-        pending: "%{count} pas encore"
+      # UDR classe-enseignant-wave §3.1, §3.2 : « Devoirs de mathématiques » (une matière) ou « Devoirs » ; « 10/40 » et « faits ».
+      assignments:
+        title: "Devoirs"
+        title_one: "Devoirs de %{material}"
+        done_caption: "faits"
       # UDR-0121 §3.1, ADR-0101 §4.4 : les fiches à revoir de la classe (AS-17) ; UDR médailles : dit en médailles.
       gaps:
         title: "Fiches à revoir"
@@ -102,3 +102,9 @@ fr:
         students:
           one: "1 élève"
           other: "%{count} élèves"
+      # UDR classe-enseignant-wave §3.3 : une ligne plate par fiche, 3 puis « Voir plus (n) ».
+      wave_gaps:
+        title: "Fiches à revoir"
+        students:
+          one: "1 élève n'a pas encore levé cette fiche"
+          other: "%{count} élèves n'ont pas encore levé cette fiche"
