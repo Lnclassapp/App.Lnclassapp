@@ -137,7 +137,7 @@ class Finitions::ClassroomTest < ApplicationSystemTestCase
     end
   end
 
-  test "FU-10 : « Inviter un collègue » revient à « Classes »" do
+  test "FU-10 : « Inviter un collègue » revient à l’accueil enseignant" do
     sign_in_as @teacher
     visit teacher_invite_path
 
@@ -145,7 +145,7 @@ class Finitions::ClassroomTest < ApplicationSystemTestCase
     assert_equal t("identity.referrals.show.back"), first_main_link.text
     first_main_link.click
 
-    assert_current_path teacher_classrooms_path
+    assert_current_path teacher_home_path
   end
 
   test "FU-28 : la copie du lien de parrainage passe par clipboard et reste comptée ; une copie refusée ne l'est pas" do

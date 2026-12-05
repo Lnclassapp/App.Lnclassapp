@@ -3,4 +3,4 @@
 <%# ADR  : 0103 · UDR : 0006, 0125 (§3.3) %>
 <%= turbo_stream_toast t(".updated"), type: :success %>
 <%= turbo_stream.update "modal", "" %>
-<%= turbo_stream.replace "profile_information", partial: "identity/profiles/information", locals: { profile: @profile } %>
+<%= turbo_stream.replace "profile_information", partial: "identity/profiles/teacher_information", locals: { profile: @profile } %>

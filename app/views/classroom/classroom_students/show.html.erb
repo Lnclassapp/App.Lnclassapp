@@ -4,6 +4,9 @@
 <% file = @file %>
 <% page_title t(".title", name: file.student.display_name, classroom: @header.name) %>
 <% content_for :nav_key, "classrooms" %>
+<% if current_actor.teacher? %>
+  <%= render "teacher_file", file:, classroom: @header, can_remove: @can_remove %>
+<% else %>
 <%# Audit B-011 : la direction de l'école lit la fiche en lecture seule : retour vers sa page de classe, ni liens vers les pages
     de l'enseignant, ni « Gérer ». %>
 <% reading_only = current_actor.school_admin? %>
@@ -22,3 +25,4 @@
     </div>
   </div>
 </div>
+<% end %>

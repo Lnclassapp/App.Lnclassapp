@@ -26,7 +26,7 @@ class Classroom::TeachingSelectionsControllerTest < ActionDispatch::IntegrationT
 
     assert_response :success
     assert_select "h1", tl("index.title")
-    assert_select "main", text: /#{Regexp.escape(tl('index.subtitle', school: "Lycée Classique d'Abidjan"))}/
+    assert_select "#inner_subtitle", text: /Lycée Classique d'Abidjan.*1 classe cochée/
     assert_equal [ "6ème", "3ème" ], css_select("main h2").map { it.text.strip }
     assert_select "form#teaching_#{@sixth1.public_id}[action='#{classroom_teaching_path(@sixth1.public_id)}'] button[aria-pressed=false]"
     assert_select "form#teaching_#{@third_b.public_id} input[name=_method][value=delete]", 1
@@ -34,7 +34,8 @@ class Classroom::TeachingSelectionsControllerTest < ActionDispatch::IntegrationT
     assert_select "#teaching_counter[aria-live=polite]", text: I18n.t("classroom.teachings.counter.count", count: 1)
     assert_select "form#teacher-onboarding-form[action='#{teacher_onboarding_path}'] button[type=submit].ui-button-primary.w-full", text: tl("index.finish")
     # UDR enseignant §3.13 : « 1 classe cochée » dans une pastille ; ni « ‹ Accueil » avant la fin de l'onboarding, ni « Inviter un collègue ».
-    assert_select ".bg-brand-soft.rounded-full > #teaching_counter", text: "1 classe cochée"
+    assert_select "#inner_subtitle > #teaching_counter", text: "1 classe cochée"
+    assert_select "main section h2", text: /classe/i, count: 0
     assert_select "main a[href='#{teacher_home_path}']", 0
     assert_select "main a[href='#{teacher_invite_path}']", 0
   end
@@ -51,19 +52,19 @@ class Classroom::TeachingSelectionsControllerTest < ActionDispatch::IntegrationT
       assert_select "svg", 0
     end
     assert_select "form#teaching_#{@sixth1.public_id} button:not(.bg-brand-soft)"
-    assert_select "form#teaching_#{@third_b.public_id} button[aria-pressed=true].bg-brand-soft" do
+    assert_select "form#teaching_#{@third_b.public_id} button[aria-pressed=true]:not(.bg-brand-soft)" do
       assert_select "> span:first-child", text: "3ème B"
       assert_select "> span:last-child.bg-brand svg", 1
     end
   end
 
-  test "UDR enseignant §3.13: the counter text is medium and brand-strong inside the soft pill" do
+  test "UDR enseignant §3.13: the counter stays in the subtitle with its live region" do
     declare(@sixth1)
     sign_in_as @teacher
 
     get teacher_classrooms_path
 
-    assert_select ".bg-brand-soft > #teaching_counter.font-medium.text-brand-strong:not(.text-mute)", text: "1 classe cochée"
+    assert_select "#inner_subtitle #teaching_counter[aria-live=polite]", text: "1 classe cochée"
   end
 
   test "UDR enseignant §3.13: the sentence names the school by its sigle, else by its name; also on the 422 page" do
@@ -72,16 +73,16 @@ class Classroom::TeachingSelectionsControllerTest < ActionDispatch::IntegrationT
 
     get teacher_classrooms_path
 
-    assert_select "header p", text: tl("index.subtitle_sigle", school: "LCA")
+    assert_select "header p", text: /Au LCA/
     assert_select "header p", text: /Lycée Classique/, count: 0
 
     post teacher_onboarding_path
     assert_response :unprocessable_entity
-    assert_select "header p", text: tl("index.subtitle_sigle", school: "LCA")
+    assert_select "header p", text: /Au LCA/
 
     @school.update!(sigle: nil)
     get teacher_classrooms_path
-    assert_select "header p", text: tl("index.subtitle", school: "Lycée Classique d'Abidjan")
+    assert_select "header p", text: /Au Lycée Classique d'Abidjan/
   end
 
   test "an onboarded teacher keeps the page to change the classrooms, without « Terminer », and signs in to /teachers" do
@@ -93,7 +94,7 @@ class Classroom::TeachingSelectionsControllerTest < ActionDispatch::IntegrationT
 
     assert_response :success
     assert_select "#teacher-onboarding-form", 0
-    assert_select "main nav a[href='#{teacher_home_path}']", text: tl("index.back_home")
+    assert_select "main a#inner_back[href='#{teacher_home_path}']"
     assert_select "#teaching_counter", text: I18n.t("classroom.teachings.counter.count", count: 0)
   end
 

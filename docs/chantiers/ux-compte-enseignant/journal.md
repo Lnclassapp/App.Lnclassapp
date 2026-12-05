@@ -25,7 +25,8 @@
 | 2026-12-05 | Accueil enseignant | `maquettes/accueil.html` v4 (Classes, Niveaux, Annonces comme l'élève, Historique de la semaine ; titres masqués sur téléphone ; ancienne navigation) | UDR-0193 (lot A ; amende UDR-0077 §3.1 pour la croix) |
 | 2026-12-05 | Écran Classe | `maquettes/classe.html` + `classe-menu.html` (en-tête intérieur, inscription dans ⋮, devoirs de ses matières seulement, filtres chiffrés, 3 puis « Voir plus ») | posée au lot B (#775) |
 | 2026-12-05 | Suivi d'un devoir | `maquettes/devoir.html` (compteurs cohérents, relance, questions les moins réussies, remédiation en classe, élèves filtrés) | validée, posée au lot C (#776) |
-| 2026-12-05 | Liste des cours | `maquettes/cours.html` + `cours-niveau.html` (tuiles par niveau comme l'élève, « Leçon N », sans « Progression DPFC », un niveau = ses leçons dans la matière de l'enseignant, anciennes icônes de la barre latérale) | UDR-XXXX-fiches-de-cours-enseignant-tuiles (lot D) |
+| 2026-12-05 | Liste des cours | `maquettes/cours.html` + `cours-niveau.html` (tuiles par niveau comme l'élève, « Leçon N », sans « Progression DPFC », un niveau = ses leçons dans la matière de l'enseignant, anciennes icônes de la barre latérale) | UDR-0195 (lot D) |
+| 2026-12-05 | Retouches (lot E) | `maquettes/compte.html`, `profil.html`, `choix-classes.html`, `fiche.html` (Mathématiques en entier, avatar orange, profil Wave avec les 2 établissements et retour vers Mon compte, choix des classes sans répétition, fiche élève Wave limitée aux devoirs des matières de l'enseignant) | Recette locale à 390 px et 1440 px, clair et sombre |
 
 ## À trancher
 
@@ -74,3 +75,10 @@ Conformément à la demande de fusion, la branche conserve les choix de la recet
 - [x] 2026-12-05 · Lot D · Une puce de niveau mène à l'écran du niveau (sans puces) ; la flèche retour de cet écran va à l'accueil (maquette), pas à la liste de tous les niveaux. Réversible ; autre option : retour à la liste quand on vient d'une puce (paramètre d'adresse de plus).
 - [x] 2026-12-05 · Lot D · Barre du haut (« Lnclass · Besoin d'aide ? ») des maquettes sur ordinateur : l'UDR accueil-enseignant-actions §3.4 la réserve à l'accueil ; appliqué : pas de barre du haut sur ces écrans (la barre latérale y est). Réversible.
 - [x] 2026-12-05 · Lot D · Une matière compte plus de 200 leçons : les suivantes ne seraient pas affichées (une page de 200, sans « Afficher plus »). Aucune matière n'en a plus de 100 aujourd'hui ; réversible, à reprendre si cela change.
+
+
+## 2026-12-05 — Lot E (retouches enseignant)
+
+- Le compte, sa carte latérale et la page de profil affichent les matières en entier. Le profil liste les établissements, signale le courant et conserve les actions de modification via Turbo. « Inviter un collègue » revient à l’accueil.
+- Le choix des classes maintient son compteur dans le sous-titre après une bascule. La fiche enseignant filtre ses devoirs et ses compteurs sur les matières déclarées dans l’établissement de la classe. Le lien vers la meilleure copie reste disponible depuis la médaille.
+- Le suivi d’un devoir réserve la navigation de retour à son seul lien. L’accueil conserve les devoirs de la semaine et ne calcule plus les médailles ni l’historique de 30 jours de l’ancien écran. Les partials restantes de l’accueil sont toujours appelées.

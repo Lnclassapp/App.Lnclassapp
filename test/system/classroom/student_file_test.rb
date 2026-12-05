@@ -14,13 +14,14 @@ class Classroom::StudentFileTest < ApplicationSystemTestCase
     @awa = create_student(classroom: @classroom, first_name: "Awa", last_name: "Bamba", contact: "0712345604", joined_at: 1.month.ago)
     create_student(classroom: @classroom, first_name: "Koffi", last_name: "Yao", joined_at: 1.month.ago)
     svt = create_material(name: "SVT", category: "science")
+    set_teacher_materials(@teacher, school, [ svt ])
     exercise = create_exercise(essential: create_essential(course: create_course(material: svt)), title: "La reproduction chez les plantes à fleurs")
     assignment = create_assignment(classroom: @classroom, assignable: exercise, by: @teacher)
     [ 40, 85 ].each_with_index do |score, index|
       create_exercise_session(student: @awa, exercise:, status: "completed", score_percent: score, classroom_assignment: assignment,
                               completed_at: (2 - index).days.ago)
     end
-    create_assignment(classroom: @classroom, assignable: create_exercise(title: "Les volcans"), by: @teacher)
+    create_assignment(classroom: @classroom, assignable: create_exercise(title: "Les volcans", course: create_course(material: svt)), by: @teacher)
     create_exercise_session(student: @awa, exercise: create_exercise(title: "Les fractions"), status: "completed", score_percent: 70,
                             started_at: 3.days.ago, completed_at: 3.days.ago)
   end
@@ -31,7 +32,7 @@ class Classroom::StudentFileTest < ApplicationSystemTestCase
 
     assert_selector "h1", text: "Awa Bamba", wait: SIGN_IN_WAIT
     assert_selector "#student_file_counts", text: /1 fait sur 2/
-    assert_selector "#student_file_assignments li", text: %r{En progrès.*2 sessions}m
+    assert_selector "#student_file_assignments li", text: /La reproduction chez les plantes à fleurs/
     assert_selector "#student_file_self_practice li", text: "Les fractions"
     growth_shot("rapports-de-classe-fiche-1280")
 

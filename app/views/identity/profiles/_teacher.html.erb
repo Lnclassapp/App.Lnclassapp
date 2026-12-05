@@ -1,0 +1,36 @@
+<%# 🌐 UI · identity/profiles/_teacher — « Mon profil » du compte enseignant %>
+<%# Rôle : retour vers le compte, informations, établissements, sécurité et apparence %>
+<%# UDR : 0041, 0098, 0173 · locals: (profile:) -%>
+<div class="fixed inset-0 -z-10 bg-mist" aria-hidden="true"></div>
+<div class="mx-auto max-w-3xl space-y-6 pb-10">
+  <%= render "shared/screens/inner_header", title: t(".title"), subtitle: t(".subtitle"), back_href: teacher_menu_path %>
+  <%= render "teacher_information", profile: %>
+  <% if @referral && Entities::Identity::Ambassador.ambassador?(referred_count: @referral.referred_count) %>
+    <%= ui_card id: "profile_ambassador" do %>
+      <%= ui_badge t(".ambassador"), tone: :gold, icon: "trophy" %>
+      <p class="mt-2 text-sm text-mute"><%= t(".ambassador_thanks", count: @referral.referred_count) %></p>
+    <% end %>
+  <% end %>
+
+  <% schools = teacher_schools %>
+  <% school_rows = capture do %>
+    <% schools.each do |school| %>
+      <%= render "shared/screens/row", title: school.sigle.presence || school.name, href: nil,
+                 detail: (school.name if school.sigle.present?), value: (t(".current_school") if school.current) %>
+    <% end %>
+    <% limit = Entities::School::TeacherSchools::MAX %>
+    <%= render "shared/screens/row", title: t(".add_school"), href: teacher_schools_path,
+               value: t(".usage", count: schools.size, limit:) %>
+  <% end %>
+  <%= render layout: "shared/screens/group", locals: { id: "teacher_profile_schools", title: t(".schools", count: schools.size), total: schools.size + 1, reveal_limit: 4 } do %>
+    <%= school_rows %>
+  <% end %>
+
+  <% pin = t(".pin") %>
+  <% change_pin = t(".change_pin") %>
+  <%= render layout: "shared/screens/group", locals: { id: "profile_security", title: t(".security"), total: 1 } do %>
+    <%= render "shared/screens/row", title: pin, href: edit_profile_pin_path,
+               value: change_pin, link_data: { turbo_frame: "modal" } %>
+  <% end %>
+  <%= render "shared/theme_switch", variant: :card %>
+</div>

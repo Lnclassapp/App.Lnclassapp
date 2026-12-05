@@ -334,7 +334,8 @@ class BouclePedagogiqueTest < ApplicationSystemTestCase
     assert_selector "#student_file_summary", text: "Diamant"
     within("#student_file_assignments li", text: EXERCISE) do
       assert_text "Diamant"
-      click_on t("classroom.classroom_students.assignments.best_session")
+      label = t("classroom.classroom_students.teacher_assignments.best_session")
+      find("a[aria-label='#{label}']").click
     end
     assert_current_path exercise_session_result_path(session.public_id)
     assert_text t("assessment.session_results.show.student", name: "Aya Kouassi")

@@ -87,7 +87,7 @@ module Queries
         return if id.nil?
 
         since = Time.current - NEW_FOR
-        material_ids = teacher_material_ids(teacher_id, school_id)
+        material_ids = self.class.teacher_material_ids(teacher_id, school_id)
         roster = show_roster ? roster(id, search, since, today, badge, state, material_ids) : NO_ROSTER
         Overview.new(**roster, new_students_count: (new_students_count(id, since) if show_roster),
                      session_days: (session_days(teacher_id, id) if teacher_id),
@@ -103,6 +103,11 @@ module Queries
       def self.self_practice(today, days: SELF_PRACTICE_DAYS)
         window = (today - (days - 1)).in_time_zone...(today + 1).in_time_zone
         Orm::ExerciseSession.where(status: "completed", kind: "standard", classroom_assignment_id: nil, started_at: window)
+      end
+
+      # Ses matières dans l'établissement de la classe, dans l'ordre d'ajout (ADR-0103 §4.5) ; nil pour l'équipe.
+      def self.teacher_material_ids(teacher_id, school_id)
+        Orm::TeacherSchoolMaterial.where(teacher_id:, school_id:).in_order.pluck(:material_id) if teacher_id
       end
 
       private
@@ -180,11 +185,6 @@ module Queries
         scores = bests.values
         Standing.new(grade: RosterGrade.grade_for(scores.sum.fdiv(scores.size)), done: scores.size, late: (overdue - bests.keys).size,
                      badge: Grading.class_badge_for(scores:, all_perfect: scores.all? { Grading.perfect?(it) }, has_medal:))
-      end
-
-      # Ses matières dans l'établissement de la classe, dans l'ordre d'ajout (ADR-0103 §4.5) ; nil pour l'équipe.
-      def teacher_material_ids(teacher_id, school_id)
-        Orm::TeacherSchoolMaterial.where(teacher_id:, school_id:).in_order.pluck(:material_id) if teacher_id
       end
 
       # En retard d'abord (UDR accueil-enseignant-actions §3.6), puis les nouveaux (UDR-0081 §3.7), puis le nom.
