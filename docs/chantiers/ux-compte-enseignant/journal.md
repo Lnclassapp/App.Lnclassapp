@@ -13,6 +13,7 @@
 - Accueil, consignes du porteur (2026-12-05) : ordre des sections 1 Classes, 2 Niveaux (fiches de cours), 3 Annonces, 4 Cette semaine (3 devoirs ou exercices de l'enseignant, puis « Voir plus »), 5 Historique (3 devoirs de plus de 8 jours, puis « Voir plus ») ; ancienne barre de navigation gardée ; nouveau format de liste des classes à tester ; médailles retirées. Puis : « Cette semaine » retirée ; « Historique » contient les exercices et devoirs de la semaine (3, puis « Voir plus »). Ordre final : Classes, Niveaux, Annonces, Historique. Puis : carte d'annonce identique à celle de l'élève (carrousel, audio, croix) ; sur téléphone, titres de section masqués (Mes classes, Fiches de cours, Annonces, Historique), gardés sur ordinateur. Maquette : `maquettes/accueil.html`. Validation section par section en cours.
 - Suivi d'un devoir : le porteur ajoute une **remédiation à faire en classe** (exercice ciblé sur les lacunes, avec sa correction, pour que l'enseignant n'ait pas à le préparer). Décisions : exercice tiré de la **banque de la même fiche** (pas d'IA) ; **aucun bouton** (ni projeter, ni assigner).
 - Liste des cours (porteur, 2026-12-05) : au clic sur un niveau de l'accueil (ex. 3e), l'écran n'affiche **que les leçons de ce niveau et de la matière de l'enseignant** (pas de filtres d'autres niveaux). Maquette : `maquettes/cours-niveau.html`.
+- Lot B, points ouverts (porteur, 2026-12-05) : 2 à 6 acceptés ; 7 (un seul ⋮ sur une classe vide) et 8 (« Déclare ta matière pour voir tes devoirs ») corrigés dans #775 ; 1 (accès par l'adresse au devoir d'une autre matière) → lot F.
 - Lot C, test système partagé avec le lot B (`classroom_page_test.rb`) : accepté par le porteur.
 
 ## Validations d'écrans
@@ -22,6 +23,7 @@
 | 2026-12-05 | Accueil enseignant | `maquettes/accueil.html` v4 (Classes, Niveaux, Annonces comme l'élève, Historique de la semaine ; titres masqués sur téléphone ; ancienne navigation) | UDR-0193 (lot A ; amende UDR-0077 §3.1 pour la croix) |
 | 2026-12-05 | Écran Classe | `maquettes/classe.html` + `classe-menu.html` (en-tête intérieur, inscription dans ⋮, devoirs de ses matières seulement, filtres chiffrés, 3 puis « Voir plus ») | à poser au lot B (règle de lecture des devoirs) |
 | 2026-12-05 | Suivi d'un devoir | `maquettes/devoir.html` (compteurs cohérents, relance, questions les moins réussies, remédiation en classe, élèves filtrés) | validée, posée au lot C (#776) |
+| 2026-12-05 | Liste des cours | `maquettes/cours.html` + `cours-niveau.html` (tuiles par niveau comme l'élève, « Leçon N », sans « Progression DPFC », un niveau = ses leçons dans la matière de l'enseignant, anciennes icônes de la barre latérale) | à poser au lot D |
 
 ## À trancher
 

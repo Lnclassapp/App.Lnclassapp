@@ -5,7 +5,7 @@
 ## Graphe
 
 ```
-Lot A Accueil (validé) → Lot B Classe → Lot C Suivi d'un devoir → Lot D Cours → Lot E Retouches restantes
+Lot A Accueil (validé) → Lot B Classe → Lot C Suivi d'un devoir → Lot D Cours → Lot E Retouches restantes ; Lot F Accès au suivi d'un devoir (droits)
 ```
 
 ---
@@ -61,11 +61,33 @@ Lot A Accueil (validé) → Lot B Classe → Lot C Suivi d'un devoir → Lot D C
 - **Test associé** : compteurs cohérents (faits + pas encore faits = élèves) avec un devoir échu ; « Prochain geste » sans médaille trompeuse ; choix de l'exercice de remédiation (vise la question la moins réussie, jamais l'exercice du devoir lui-même, section absente sans exercice adapté) ; un élève ne voit jamais la correction (test de policy) ; « Voir plus (n) » ; tests système touchés relancés
 - **Done quand**   : le suivi d'un devoir du compte enseignant de recette rend la maquette à 390 px et 1440 px, clair et sombre ; captures envoyées ; PR prête avec la ligne de preuve `bin/ci-quiet` ; revue `security-reviewer` (policy touchée)
 
-## Lots D et E
+## Lot D — Liste des cours de l'enseignant (`/courses`)
+
+- **Type**         : feature · branche `feature/ux-enseignant-cours`
+- **Maquette**     : [`maquettes/cours.html`](maquettes/cours.html) (tous les niveaux) et [`maquettes/cours-niveau.html`](maquettes/cours-niveau.html) (un niveau), validées par le porteur le 2026-12-05 (données fictives)
+- **Règles**       : skill `ecrans-wave` (mêmes règles que l'élève) ; composants `app/views/shared/screens/`
+- **Couche**       : ui + query de lecture si besoin. **Aucune route nouvelle ni modifiée** (`get "courses"` est gelée : on lit les paramètres déjà passés, `level`, `series`, `material`), aucune migration
+- **Fichiers**     : `app/views/catalog/courses/` (index et partials enseignant : `_teacher_course`, `_teacher_header`, `_lesson_tiles`, `_lesson_tile`, `_course_group_title`…), le contrôleur `catalog/courses#index` seulement pour transmettre le filtre, la query de liste si besoin, `config/locales/catalog/*.fr.yml`, `app/helpers/navigation_helper.rb` (icônes), les tests associés
+- **Ce qui change** :
+  1. **Petits rectangles comme l'élève** : les leçons s'affichent en tuiles (grille de 4 sur téléphone, 8 sur ordinateur), regroupées par niveau sous un titre « 3e · 6 leçons ». Plus de longue liste de cartes (≈ 10 000 px à 390 px).
+  2. **Numérotation** : chaque tuile porte « Leçon N » dans l'ordre du niveau (fin du « LEÇON 1 » partout) ; les révisions sont repliées, pas listées comme des leçons.
+  3. **En-tête** : titre « Fiches de cours », sous-titre = la matière de l'enseignant ; champ « Chercher une leçon » gris uni ; filtres « Mes niveaux », « Tous », 6e … Tle.
+  4. **Clic sur un niveau depuis l'accueil** (ex. 3e) : l'écran n'affiche **que les leçons de ce niveau et de la matière de l'enseignant** ; titre « 3e », sous-titre « Mathématiques · 6 leçons », **pas de filtres** des autres niveaux ; flèche retour vers l'accueil.
+  5. **« Progression DPFC 2026-2027 » retiré** des fiches/tuiles.
+  6. **Barre latérale** : les anciennes icônes (heroicons home, user-group, book-open) pour Accueil, Classes, Cours.
+  7. Ce qui ne change pas : l'écran de l'élève, l'écran d'une leçon, la barre du haut de l'accueil.
+- **Test associé** : tests de contrôleur/vue (regroupement par niveau et « Leçon N » ; filtre niveau + matière de l'enseignant sans chips ; absence de « Progression DPFC » ; un enseignant ne voit pas les leçons d'une autre matière dans la vue d'un niveau), test des icônes de navigation, tests système touchés relancés
+- **Done quand**   : la liste des cours du compte enseignant de recette rend les deux maquettes à 390 px et 1440 px, clair et sombre ; captures envoyées ; PR prête avec la ligne de preuve `bin/ci-quiet`
+
+## Lot E
 
 Maquette à faire et à valider avant lancement (consigne du porteur).
 
 Déjà au lot E (retouche, décision du porteur du 2026-12-05) : retirer le code que l'accueil n'utilise plus depuis le lot A (`TeacherFollowUpsQuery#history` sur 30 jours, calcul des médailles de l'accueil, partials devenues orphelines) **et les tests qui leur sont liés**. Vérifier avant suppression qu'aucun autre écran ne s'en sert.
+
+## Lot F — Accès au suivi d'un devoir par l'adresse (droits)
+
+- Décision du porteur du 2026-12-05 (point 1 du lot B) : seul l'enseignant de la matière du devoir, ou la direction, ouvre le suivi d'un devoir ; un autre enseignant de la classe est refusé, même en tapant l'adresse. Policy + test de refus ; revue `security-reviewer`. À lancer après la fusion des lots B et C.
 
 ## Décisions ouvertes
 
