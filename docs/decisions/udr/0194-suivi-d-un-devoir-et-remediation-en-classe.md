@@ -1,4 +1,4 @@
-# UDR-XXXX : Suivi d'un devoir et « Remédiation à faire en classe »
+# UDR-0194 : Suivi d'un devoir et « Remédiation à faire en classe »
 <!-- index
 titre: Suivi d'un devoir et remédiation en classe
 statut: Accepté
