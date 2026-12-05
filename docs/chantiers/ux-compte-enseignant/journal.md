@@ -59,3 +59,8 @@
 
 - Suivi d'un devoir : vrai manque de la page. `:inner` retirait la barre latérale que `maquettes/devoir.html` garde ; retiré, et le retour est enveloppé dans un chemin de retour nommé (CA-6). Maquette inchangée.
 - `student_classroom_changes_controller_test` : test resté à l'ancien format. Au nouveau format (trois chiffres faits / pas encore / élèves ; état vide sans chiffres), il prouve toujours ADR-0095 §4.3 : l'ancienne classe perd les résultats, la nouvelle n'en gagne pas.
+
+## 2026-12-05 — Lot F (accès au suivi d'un devoir par matière)
+
+- Confié par le porteur à un autre pilote : PR ouverte par l'orchestrateur avec le plan (`plan.md`, « Lot F »), code à écrire. La première session d'exécution a été arrêtée avant tout commit.
+- Aucun écran : le refus est la page 403 actuelle du suivi d'un devoir. Règle de matière à réutiliser : `teacher_material_ids` de `Queries::Classroom::ClassroomOverviewQuery` (lot B, #775).
