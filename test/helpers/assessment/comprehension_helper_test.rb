@@ -32,17 +32,25 @@ module Assessment
       assert_equal "text-line", comprehension_badge_class(:bronze, 0)
     end
 
-    test "the labels of the section: « 1. », « 18 / 20 justes », the lines of the students, and the empty states" do
+    test "the lines of the students and the empty states keep their words" do
       scope = "assessment.comprehension"
 
-      assert_equal "Compréhension", t("#{scope}.section.title")
-      assert_equal [ "1 / 2 juste", "0 / 5 juste", "18 / 20 justes" ],
-                   [ [ 1, 2 ], [ 0, 5 ], [ 18, 20 ] ].map { |correct, answered| t("#{scope}.section.correct_of", count: correct, answered:) }
-      assert_equal "3.", t("#{scope}.section.question_number", number: 3)
       assert_equal [ "Fait le 22 oct.", "Pas encore fait", "En retard" ],
                    [ t("#{scope}.student.done_on", date: "22 oct."), t("#{scope}.student.pending"), t("#{scope}.student.late") ]
-      %w[badges_label questions_title students_title no_attempt].each { assert I18n.exists?("#{scope}.section.#{it}", :fr), it }
-      %w[empty.title empty.description empty_category].each { assert I18n.exists?("#{scope}.#{it}", :fr), it }
+      %w[empty.title empty.description].each { assert I18n.exists?("#{scope}.#{it}", :fr), it }
+    end
+
+    test "the medals of a reading are said in one phrase, the highest first, and not at all without medal" do
+      counts = { none: 1, bronze: 3, silver: 0, gold: 2, diamond: 0 }
+
+      assert_equal "2 en Or, 3 en Bronze", comprehension_medal_summary(counts)
+      assert_equal "", comprehension_medal_summary(counts.transform_values { 0 })
+    end
+
+    test "the questions run from the least to the most successful, the first one first on a tie; without attempt, none" do
+      row = ->(number, rate) { Queries::Assessment::ComprehensionDetailQuery::QuestionRate.new(number:, content: "", rate:, correct: 0, answered: 0) }
+
+      assert_equal [ 3, 1, 4 ], comprehension_weakest_questions([ row.(1, 50), row.(2, nil), row.(3, 20), row.(4, 50) ]).map(&:number).then { |n| [ n[0], n[1], n[2] ] }
     end
 
     test "the pill of a student who did it: the medal alone (trophy and name, « Pas encore » without), never the grade; the late pill only once overdue" do
@@ -74,22 +82,6 @@ module Assessment
       assert_raises(ActionView::Template::Error) do
         render partial: "assessment/comprehension/circle", locals: { category: nil, done: 4, present: 25, size: :lg }
       end
-    end
-
-    test "the badge boxes: five links in the order, a count and a label each, read « 3 élèves Or », the active one links back to all" do
-      counts = { none: 4, bronze: 6, silver: 1, gold: 3, diamond: 0 }
-      classroom = Struct.new(:public_id).new("cls-1")
-      render partial: "assessment/comprehension/badge_boxes",
-             locals: { counts:, selected: :gold, classroom:, assignment_public_id: "asg-1" }
-
-      assert_dom "nav[aria-label='Élèves par médaille'] a", count: 5
-      assert_equal [ "Pas encore", "Bronze", "Argent", "Or", "Diamant" ], css_select("nav a span.text-xs").map { it.text.strip }
-      assert_equal %w[4 6 1 3 0], css_select("nav a span.font-display").map { it.text.strip }
-      assert_dom "nav a[href='/classrooms/cls-1/assignments/asg-1?badge=bronze']"
-      assert_dom "nav a[aria-current=true][href='/classrooms/cls-1/assignments/asg-1']", count: 1
-      assert_dom "nav a .sr-only", text: "3 élèves Or"
-      assert_dom "nav a .sr-only", text: "1 élève Argent"
-      assert_dom "nav a .sr-only", text: "0 élève Diamant"
     end
 
     test "the small circle never breaks nor truncates: the label makes the colour readable" do

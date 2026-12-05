@@ -15,8 +15,12 @@ module Queries
       # selected : la case filtrée (un symbole de BADGES), nil pour tous les élèves qui l'ont fait.
       # weakest_question : le numéro de la question la moins réussie de toute la classe (NextStep.weakest_question), que la case
       # filtrée ne change pas ; nil sans tentative.
+      # class_questions : les mêmes questions lues sur tous les élèves qui ont fait l'exercice, quelle que soit la case filtrée : le suivi
+      # trie « les moins réussies » de la classe, pas du filtre (ux-compte-enseignant, Lot C).
       Detail = Data.define(:done, :present, :category, :readable, :badge_counts, :trend_counts, :selected, :questions, :students,
-                           :weakest_question)
+                           :weakest_question, :class_questions) do
+        def initialize(class_questions: nil, **rest) = super(class_questions: class_questions || rest.fetch(:questions), **rest)
+      end
       # « 18 / 20 justes » : correct, les élèves listés qui ont juste à cette question sur leur meilleure session ; answered,
       # ceux qui l'ont faite (une tentative au plus par session et par question) ; rate, correct en pourcentage arrondi (la
       # barre), nil sans tentative.
@@ -59,7 +63,7 @@ module Queries
         Detail.new(done: scores.size, present:, category: (dominant if readable), readable:,
                    badge_counts: BADGES.index_with { 0 }.merge(scores.map { badge_of(it, medals) }.tally),
                    trend_counts: trend_counts(scores), selected:, questions:, students: students(members, medals, classroom_id, id),
-                   weakest_question: Entities::Assessment::NextStep.weakest_question(everybody.map(&:rate)))
+                   weakest_question: Entities::Assessment::NextStep.weakest_question(everybody.map(&:rate)), class_questions: everybody)
       end
 
       def category_of(student_scores) = Comprehension.category_for(student_scores.scores.max)

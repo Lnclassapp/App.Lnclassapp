@@ -5,8 +5,6 @@ require "application_system_test_case"
 # dans le Turbo Frame (« 1. énoncé · 3 / 4 justes », élèves du meilleur score au plus faible, note sur 20). Le badge vit dans
 # l'adresse et survit au rechargement ; les élèves pas encore faits ferment la liste, sans filtre. Un élève qui force l'adresse : 403.
 class Classroom::ComprehensionTest < ApplicationSystemTestCase
-  NBSP = " ".freeze
-
   setup do
     school = create_school(name: "Lycée Classique d'Abidjan")
     @classroom = create_classroom(school:, level: create_level(name: "Tle"), series: create_series(name: "D"), name: "Tle D 1")
@@ -38,46 +36,41 @@ class Classroom::ComprehensionTest < ApplicationSystemTestCase
     create_exercise_session(student: started, exercise: @exercise, status: "started", classroom_assignment: @assignment)
   end
 
-  test "l'enseignant lit « 10 / 13 faits » et cinq cases, filtre sur Bronze, recharge, et voit qui n'a pas encore fait" do
+  test "l'enseignant lit 10 faits + 3 pas encore faits = 13 élèves, filtre sur Bronze, recharge, et revoit qui n'a pas encore fait" do
     sign_in_as @teacher
     visit classroom_assignment_path(@classroom.public_id, @assignment.public_id)
 
-    within "#comprehension" do
-      assert_no_selector "h2"
-      assert_text "10 / 13 faits"
-      assert_no_selector "span.size-14"
-      assert_no_selector "#comprehension_trends"
-      { "Pas encore" => 1, "Bronze" => 4, "Argent" => 1, "Or" => 3, "Diamant" => 1 }.each { |label, count| assert_box label, count }
-      assert_selector "nav a[aria-current=true]", count: 0
-
-      find("nav a", text: "Bronze").click
-
-      assert_selector "nav a[aria-current=true]", count: 1, text: "Bronze"
+    within "#follow_up_progress" do
+      assert_equal %w[10 3 13], all("dd").map(&:text)
+      assert_no_selector "nav"
     end
-    assert_bronze_panel
-    assert_current_path classroom_assignment_path(@classroom.public_id, @assignment.public_id, badge: "bronze")
-
-    page.driver.browser.navigate.refresh
-
-    assert_current_path classroom_assignment_path(@classroom.public_id, @assignment.public_id, badge: "bronze")
-    assert_selector "#comprehension nav a[aria-current=true]", count: 1, text: "Bronze"
-    assert_bronze_panel
-
-    # Sans filtre, les trois élèves qui ne l'ont pas fait ferment la liste : « Pas encore fait », sans date limite, sans « En retard ».
-    find("nav a[aria-current=true]").click
-    assert_no_selector "nav a[aria-current=true]"
-    within "#comprehension_panel" do
-      assert_equal [ "Zoé Abo", "Ibrahim Diallo", "Marc Touré" ], all("li").last(3).map { it.find("a").text }
+    # « Pas encore faits » s'ouvre d'abord : les trois élèves qui n'ont pas rendu, sans date limite, sans « En retard ».
+    within "#comprehension_students" do
+      assert_equal [ "Zoé Abo", "Ibrahim Diallo", "Marc Touré" ], all("li a .min-w-0 > span:first-child").map(&:text)
       assert_selector "li", text: "Pas encore fait", count: 3
       assert_no_text "En retard"
     end
-    assert_no_text(/\bessais?\b/i)
+    { "Pas encore faits" => 3, "Faits" => 10, "Or" => 3, "Bronze" => 4, "Argent" => 1, "Diamant" => 1 }.each do |label, count|
+      assert_selector "nav[aria-label='Filtrer les élèves'] a", text: "#{label} #{count}"
+    end
 
-    # CA-I5 : lecture fiable, dominante Argent ou mieux, Paul Zadi en baisse ; le geste parle en badges.
-    assert_selector "#comprehension_next_step", text: /Prochain geste\s+La classe a atteint l'Argent ou mieux\. Un élève est en baisse/i
+    find("nav a", text: "Bronze 4").click
+
+    assert_selector "nav a[aria-current=true]", count: 1, text: "Bronze 4"
+    assert_bronze_panel
+    assert_current_path classroom_assignment_path(@classroom.public_id, @assignment.public_id, filter: "bronze")
+
+    page.driver.browser.navigate.refresh
+
+    assert_current_path classroom_assignment_path(@classroom.public_id, @assignment.public_id, filter: "bronze")
+    assert_selector "nav a[aria-current=true]", count: 1, text: "Bronze 4"
+    assert_bronze_panel
+
+    # Les questions de la classe entière ne changent pas avec le filtre : « les moins réussies » d'abord.
+    within("#comprehension_questions") { assert_selector "li:first-child", text: /Question 3/ }
     assert_no_text(/En difficulté|Fragile|Acquis/)
-    # UDR-0109 §3.1 : un nom de la liste ouvre la fiche en page entière, hors du cadre des cases.
-    within("#comprehension_panel") { click_on "Paul Zadi" }
+    # UDR-0109 §3.1 : un nom de la liste ouvre la fiche en page entière, hors du cadre des filtres.
+    within("#comprehension_students") { click_on "Paul Zadi" }
     paul = Orm::User.find_by!(first_name: "Paul", last_name: "Zadi")
     assert_current_path classroom_student_path(@classroom.public_id, paul.public_id)
     assert_selector "h1", text: "Paul Zadi"
@@ -87,7 +80,7 @@ class Classroom::ComprehensionTest < ApplicationSystemTestCase
   test "un élève de la classe qui force l'adresse du suivi est refusé (403)" do
     student = Orm::User.find_by!(first_name: "Paul", last_name: "Zadi")
     sign_in_as student
-    url = classroom_assignment_path(@classroom.public_id, @assignment.public_id, badge: "bronze")
+    url = classroom_assignment_path(@classroom.public_id, @assignment.public_id, filter: "bronze")
 
     # Le navigateur ne montre pas le statut : il le lit par un fetch de même origine, avec le cookie de l'élève.
     assert_equal 403, page.evaluate_async_script("fetch(arguments[0]).then(r => arguments[1](r.status))", url)
@@ -114,23 +107,12 @@ class Classroom::ComprehensionTest < ApplicationSystemTestCase
     end
   end
 
-  def assert_box(label, count)
-    assert_selector "nav[aria-label='Élèves par médaille'] a", text: /\A#{count}\s+#{label}\s/
-  end
-
   def assert_bronze_panel
-    within "#comprehension_questions" do
-      # Meilleur essai de chaque élève du Bronze : Q1 et Q2 justes pour les quatre, Q3 fausse pour les quatre.
-      assert_selector "ol li", count: 3
-      assert_selector "ol li:nth-child(1)", text: /1\.\s*Question 1\s*4 \/ 4 justes/
-      assert_selector "ol li:nth-child(2)", text: /2\.\s*Question 2\s*4 \/ 4 justes/
-      assert_selector "ol li:nth-child(3)", text: /3\.\s*Question 3\s*0 \/ 4 juste/
-      assert_no_text(/%|1re session|reprendre/)
-    end
-    within "#comprehension_panel" do
+    within "#comprehension_students" do
+      click_on "Voir plus (1)" # 3 lignes, puis « Voir plus (n) »
       # rapports-de-classe, Lot C (UDR-0109 §3.1) : chaque nom est le lien vers la fiche de l'élève ; ordre alphabétique, jamais un classement par score.
-      assert_equal [ "Bakary Adou", "Aya Konan", "Fanta Sylla", "Paul Zadi" ], all("ul li").map { it.find("a").text }
-      assert_selector "ul li", text: /Aya Konan\s+Fait le \d+ \p{L}+\.\s+.*Bronze/m
+      assert_equal [ "Bakary Adou", "Aya Konan", "Fanta Sylla", "Paul Zadi" ], all("li a .min-w-0 > span:first-child").map(&:text)
+      assert_selector "li", text: /Aya Konan\s+Fait le \d+ \p{L}+\.\s+.*Bronze/m
       assert_no_text(%r{/20})
       assert_no_text(/En baisse|1 session|%|Pas encore fait/)
     end
