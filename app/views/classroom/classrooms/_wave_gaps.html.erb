@@ -1,0 +1,13 @@
+<%# 🌐 UI · classroom/classrooms/_wave_gaps — « Fiches à revoir » de la page d'une classe : liste plate, 3 puis « Voir plus (n) » %>
+<%# Rôle : une ligne par fiche (nom, « N élèves n'ont pas encore levé cette fiche », chevron), vers la fiche vue depuis la classe ; la page de la direction garde _gaps %>
+<%# ADR  : 0043, 0101 (§4.4) · UDR : classe-enseignant-wave (§3.3), 0121 (§3.1), 0173 (§3) · enseignant de la classe et équipe seulement %>
+<%# locals: (classroom:, gaps:) -%>
+<%= render layout: "shared/screens/group", locals: { id: "classroom_gaps", title: t(".title"), total: gaps.size } do %>
+  <% gaps.each_with_index do |gap, index| %>
+    <%= render "shared/screens/row", title: gap.essential_name, detail: t("classroom.classrooms.wave_gaps.students", count: gap.pending_count),
+                                     href: classroom_course_path(classroom.public_id, gap.course_slug, anchor: "notion-#{gap.essential_slug}"),
+                                     icon: ui_icon("light-bulb", size: :md), tint: "bg-warning-soft text-warning",
+                                     trailing: ui_icon("chevron-right", variant: :mini, size: :sm, class: "text-mute"),
+                                     folded: index >= ComponentsHelper::REVEAL_LIMIT %>
+  <% end %>
+<% end %>

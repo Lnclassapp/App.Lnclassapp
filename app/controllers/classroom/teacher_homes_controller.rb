@@ -16,7 +16,7 @@ module Classroom
       scope = { teacher_id: current_actor.user_id, school_id: current_actor.school_id }
       @home = Queries::Classroom::TeacherHomeQuery.new.call(**scope)
       # ux-compte-enseignant Lot A : l'Historique de l'accueil montre les devoirs de la semaine (« Cette semaine » est retirée).
-      @history = Queries::Classroom::TeacherFollowUpsQuery.new.call(**scope).week
+      @history = Queries::Classroom::TeacherFollowUpsQuery.new.call(**scope)
       @announcements = announcements
       @invite = colleague_invite
       # Seul un enseignant qui peut inviter (établissement actif) peut se porter garant : la même condition (ADR-0063).

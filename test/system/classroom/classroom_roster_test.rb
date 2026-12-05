@@ -10,7 +10,8 @@ class Classroom::ClassroomRosterTest < ApplicationSystemTestCase
     school = create_school(name: "Lycée Moderne de Cocody")
     @classroom = create_classroom(school:, level: create_level(name: "6ème"), name: "6ème 2")
     @teacher = create_teacher(school:, classrooms: [ @classroom ])
-    exercise = create_exercise(title: "Les fractions")
+    material = Orm::TeacherSchoolMaterial.find_by!(teacher: @teacher).material
+    exercise = create_exercise(title: "Les fractions", essential: create_essential(course: create_course(level: @classroom.level, material:)))
     @assignment = create_assignment(classroom: @classroom, assignable: exercise, by: @teacher)
     @awa = create_student(classroom: @classroom, first_name: "Awa", last_name: "Bamba", joined_at: 1.month.ago)
     @koffi = create_student(classroom: @classroom, first_name: "Koffi", last_name: "Yao", joined_at: 1.month.ago)
@@ -30,7 +31,7 @@ class Classroom::ClassroomRosterTest < ApplicationSystemTestCase
     assert_no_selector "#self_practice_heading"
     assert_no_selector "#self_practice_#{@awa.public_id}"
     assert_no_text(%r{Fait seul|Dernier score|Moyenne|/20})
-    assert_selector "#assignment_#{@assignment.public_id}", text: "1 / 2 fait"
+    assert_selector "#assignment_#{@assignment.public_id}", text: "1/2"
     growth_shot("lot-d-classroom-roster-1280", scroll_to: "#classroom_roster")
 
     with_mobile_viewport do
@@ -41,29 +42,26 @@ class Classroom::ClassroomRosterTest < ApplicationSystemTestCase
   end
 
   # rapports-de-classe, Lot B (CL-15 ; ADR-0097 §4.7), UDR enseignant §3.5 et accueil-enseignant-actions §3.6 : la liste filtrée par
-  # badge, « Tous » ouvert ; dix élèves puis « Voir plus (n) » sans recharger la page ; le nom ouvre la fiche.
-  test "CL-15 : un filtre par badge, dix par dix, puis la fiche d'un élève" do
+  # badge, « Tous » ouvert ; trois élèves puis « Voir plus (n) » sans recharger la page ; le nom ouvre la fiche.
+  test "CL-15 : un filtre par badge, trois puis tous, puis la fiche d'un élève" do
     24.times { |index| create_student(classroom: @classroom, first_name: format("N%02d", index), last_name: "Élève", joined_at: 1.month.ago) }
     sign_in_as @teacher
     visit classroom_path(@classroom.public_id)
 
     assert_selector "#classroom_roster_badge_all[aria-current=true]", wait: SIGN_IN_WAIT
-    assert_selector "#classroom_roster_count", text: "10 sur 26"
-    assert_selector "#classroom_roster_summary", text: "à jour"
+    assert_selector "#classroom_roster_count", text: "26 élèves"
+    assert_selector "#classroom_roster_group li[id^=student_]", count: 3
 
     assert_no_page_reload do
       click_on "classroom_roster_badge_gold"
       assert_selector "#classroom_roster_list li[id^=student_]", count: 1
       assert_selector "#student_#{@koffi.public_id}", text: "Koffi Yao"
       click_on "classroom_roster_badge_none"
-      assert_selector "#classroom_roster_count", text: "10 sur 25"
-      click_on I18n.t("classroom.classrooms.roster.more", count: 15)
-      assert_selector "#classroom_roster_count", text: "20 sur 25"
-      click_on I18n.t("classroom.classrooms.roster.more", count: 5)
-      # Le cadre est remplacé : on attend son compteur complet, qui n'existe qu'après le remplacement, avant de compter les lignes.
-      assert_selector "#classroom_roster_count", text: "25 élèves", wait: SIGN_IN_WAIT
-      assert_no_selector "#classroom_roster_more"
+      assert_selector "#classroom_roster_count", text: "25 élèves"
+      # « Voir plus (n) » révèle le reste de la liste côté navigateur, sans requête.
+      click_on I18n.t("shared.screens.more", count: 22)
       assert_selector "#classroom_roster_list li[id^=student_]", count: 25
+      assert_no_button I18n.t("shared.screens.more", count: 22)
     end
     with_mobile_viewport do
       assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=,

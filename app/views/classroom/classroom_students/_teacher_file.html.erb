@@ -1,0 +1,34 @@
+<%# 🌐 UI · classroom/classroom_students/_teacher_file — fiche de l'élève lue par son enseignant %>
+<%# Rôle : en-tête, synthèse et listes des devoirs filtrés, du travail autonome et des actions de gestion %>
+<%# ADR : 0097 · UDR : 0107, 0173, ux-compte-enseignant lot E · locals: (file:, classroom:, can_remove:) -%>
+<div class="fixed inset-0 -z-10 bg-mist" aria-hidden="true"></div>
+<div class="mx-auto max-w-3xl space-y-6 pb-10">
+  <% student = file.student %>
+  <% arrived = t(".arrived", date: l(student.joined_at.to_date, format: :arrived)) %>
+  <% subtitle = student.contact ? t(".contact_and_arrival", number: student.contact, arrival: arrived) : arrived %>
+  <div id="student_file_identity">
+    <%= render "shared/screens/inner_header", title: student.display_name, subtitle:, back_href: classroom_path(classroom.public_id) %>
+  </div>
+  <% if file.counts.assigned.positive? %>
+    <% overdue = file.assignments.count { it.status == :overdue } %>
+    <div id="student_file_summary" class="flex flex-wrap items-center justify-between gap-2 rounded-card bg-white px-4 py-3">
+      <div>
+        <p id="student_file_counts" class="font-medium"><%= t(".done_of", count: file.counts.done, assigned: file.counts.assigned) %></p>
+        <% medals = file.badge_counts.filter_map { |level, count| t(".medal", count:, level: badge_label(level)) if count.positive? } %>
+        <% if medals.any? %><p class="text-sm text-mute"><%= medals.join(" · ") %></p><% end %>
+      </div>
+      <%= ui_badge(t(".overdue", count: overdue), tone: :warning, dot: true) if overdue.positive? %>
+    </div>
+  <% end %>
+  <%= render "teacher_assignments", classroom:, assignments: file.assignments if file.assignments.any? %>
+  <% if file.self_practice.any? %>
+    <%= render layout: "shared/screens/group", locals: { id: "student_file_self_practice", title: t(".self_practice"), total: file.self_practice.size } do %>
+      <% file.self_practice.each_with_index do |row, index| %>
+        <%= render "shared/screens/row", title: row.exercise_title, href: exercise_session_result_path(row.session_public_id),
+                   detail: l(row.completed_at.to_date, format: :due_short), trailing: medal_tag(row.medal, size: "size-4"),
+                   folded: index >= ComponentsHelper::REVEAL_LIMIT %>
+      <% end %>
+    <% end %>
+  <% end %>
+  <%= render "manage", classroom:, student:, can_remove:, wave: true %>
+</div>

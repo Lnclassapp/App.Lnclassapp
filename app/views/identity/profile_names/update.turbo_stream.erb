@@ -6,6 +6,8 @@
 <% if @profile.role == :student %>
   <%= turbo_stream.replace "profile_identity", partial: "identity/profiles/student_identity", locals: { profile: @profile } %>
   <%= turbo_stream.replace "profile_information", partial: "identity/profiles/student_information", locals: { profile: @profile } %>
+<% elsif @profile.role == :teacher %>
+  <%= turbo_stream.replace "profile_information", partial: "identity/profiles/teacher_information", locals: { profile: @profile } %>
 <% else %>
   <%= turbo_stream.replace "profile_information", partial: "identity/profiles/information", locals: { profile: @profile } %>
 <% end %>

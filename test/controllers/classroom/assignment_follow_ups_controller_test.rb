@@ -74,7 +74,8 @@ class Classroom::AssignmentFollowUpsControllerTest < ActionDispatch::Integration
 
     assert_response :success
     assert_select "title", text: "La méiose · Enseignant · Lnclass"
-    assert_select "a#inner_back[href='#{classroom_path(@classroom.public_id)}']"
+    assert_select "nav[aria-label=Retour] a#inner_back[href='#{classroom_path(@classroom.public_id)}']"
+    assert_select "nav[aria-label=Retour] h1", 0
     assert_select "h1", text: "La méiose"
     assert_select "#inner_subtitle", text: "3ème B · SVT · 2 questions · à rendre jeu. 8 oct."
     assert_select "body", text: /#{I18n.t("#{scope}.assigned_on", date: "2 oct.")}/

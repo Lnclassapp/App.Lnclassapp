@@ -322,9 +322,11 @@ module ComponentsHelper
 
   # Entrée de menu : lien (`href:`, `method:`, `frame:` pour l'ouvrir dans un Turbo Frame), bouton qui ouvre une
   # <dialog> de la page (`dialog:` son id, UDR-0042), ou entrée inactive sans l'un ni l'autre.
-  def ui_dropdown_item(label, href: nil, icon: nil, method: nil, tone: :default, frame: nil, dialog: nil)
-    classes = class_names("ui-menu-item", option!(DROPDOWN_TONES, tone, "ui_dropdown_item tone"))
-    content = safe_join([ (ui_icon(icon, class: "opacity-70") if icon), tag.span(label) ].compact)
+  # `detail:` : une ligne grise sous le libellé (« Code QEF Z3R · WhatsApp, lien, QR code »).
+  def ui_dropdown_item(label, href: nil, icon: nil, method: nil, tone: :default, frame: nil, dialog: nil, detail: nil)
+    classes = class_names("ui-menu-item", option!(DROPDOWN_TONES, tone, "ui_dropdown_item tone"), ("py-2" if detail))
+    text = detail ? tag.span(safe_join([ tag.span(label, class: "block"), tag.span(detail, class: "block text-xs font-normal text-mute") ])) : tag.span(label)
+    content = safe_join([ (ui_icon(icon, class: "opacity-70") if icon), text ].compact)
     return dropdown_dialog_item(content, classes, dialog) if dialog
     return tag.span(content, class: class_names(classes, "opacity-50"), role: "menuitem", "aria-disabled": "true", tabindex: -1) if href.nil?
 

@@ -1,110 +1,83 @@
 <%# 🌐 UI · classroom/classrooms/_roster — liste nominative de la classe, rendue seulement si ReadClassroomPolicy l'accorde %>
-<%# Rôle : « 38 en retard · 2 à jour », « Chercher un élève » ; frame classroom_roster_list : puces de badge (`badge=`), compteur, une ligne par élève (nom et état « En retard » ou « À jour », lien vers sa fiche), « Voir plus (n) » %>
-<%# ADR  : 0028, 0060, 0067, 0083 (§4.4 bis), 0085, 0089 (§4.2), 0097 (§4.7) · UDR : enseignant §3.2 et §3.5, 0007, 0027, 0047, 0054, 0079 (§3.8 ter), 0081 (§3.7), 0084 (§3.7), 0108, accueil-enseignant-actions (§3.6) · sans menu ⋮ : les actions sont sur la fiche %>
-<%# total, page, badge_filter, new_count : par défaut ceux que la page de la classe a lus (@overview, @page) ; le stream
-    du retrait (classroom_students/destroy) rend la liste avec focus_title pour rendre le focus au titre (UDR-0081 §3.7).
-    can_remove reste dans la signature pour ce stream, qui ne change pas d'appel ; la liste ne l'utilise plus. -%>
-<%# late_total, up_to_date_total : toute la classe, nil sans exercice assigné. -%>
-<%# locals: (classroom:, students:, search: "", late_total: @overview&.late_total, up_to_date_total: @overview&.up_to_date_total, total: @overview&.students_total.to_i, page: @page || 1, badge_filter: @overview&.badge_filter, new_count: @overview&.new_students_count.to_i, can_remove: @can_remove_students == true, focus_title: false) -%>
-<% per_page = Queries::Classroom::ClassroomOverviewQuery::PER_PAGE %>
+<%# Rôle : titre « 40 élèves · 3 nouveaux », champ « Chercher un élève », filtres chiffrés (Tous, En retard, À jour, Pas encore, médailles), liste plate (avatar, nom, « N devoirs en retard », état) ; 3 lignes puis « Voir plus (n) » sans requête %>
+<%# ADR  : 0028, 0060, 0067, 0083 (§4.4 bis), 0085, 0089 (§4.2), 0097 (§4.7) · UDR : classe-enseignant-wave (§3.4), enseignant §3.2 et §3.5, 0007, 0027, 0047, 0054, 0079 (§3.8 ter), 0081 (§3.7), 0084 (§3.7), 0108, 0173 (§3), accueil-enseignant-actions (§3.6) · sans menu ⋮ : les actions sont sur la fiche %>
+<%# Le stream du retrait (classroom_students/destroy) rend cette liste avec focus_title ; can_remove reste dans la signature pour lui,
+    la liste ne l'utilise plus. La recherche (`q`) et un seul filtre (`badge` ou `state`) voyagent ensemble dans le cadre classroom_roster_list. -%>
+<%# late_total, up_to_date_total : toute la classe, nil sans exercice assigné. not_yet_total : les élèves sans médaille. -%>
+<%# locals: (classroom:, students:, search: "", late_total: @overview&.late_total, up_to_date_total: @overview&.up_to_date_total, not_yet_total: @overview&.not_yet_total.to_i, total: @overview&.students_total.to_i, badge_filter: @overview&.badge_filter, state_filter: @overview&.state_filter, new_count: @overview&.new_students_count.to_i, can_remove: @can_remove_students == true, focus_title: false) -%>
+<% overview = Queries::Classroom::ClassroomOverviewQuery %>
+<% classroom_total = classroom.active_students_count %>
+<%# Les filtres : [clé, libellé, nombre, paramètres du lien] ; un lien par filtre, sans JavaScript la page se recharge. %>
+<% chips = [ [ "all", t(".all"), classroom_total, {} ] ] %>
+<% if late_total %>
+  <% chips << [ "late", t(".late"), late_total, { state: "late" } ] << [ "up_to_date", t(".up_to_date"), up_to_date_total, { state: "up_to_date" } ] %>
+<% end %>
+<% chips << [ overview::NO_BADGE, comprehension_box_label(:none), not_yet_total, { badge: overview::NO_BADGE } ] %>
+<% Entities::Assessment::Grading::BADGE_ORDER.each { chips << [ it.to_s, comprehension_box_label(it), nil, { badge: it.to_s } ] } %>
+<% current_key = badge_filter || state_filter || "all" %>
+<% filter_params = { badge: badge_filter, state: state_filter }.compact %>
 <section id="classroom_roster" aria-labelledby="classroom_roster_title" class="min-w-0">
-  <%# UDR-0081 §3.7 : le compte des nouveaux est dans le titre, lu avec lui ; la même balise est rendue par le stream du retrait. %>
-  <%= render "classroom/classrooms/roster_title", count: classroom.active_students_count, new_count:, focus: focus_title %>
-  <% if classroom.active_students_count.zero? %>
+  <%# UDR-0081 §3.7 : le compte des nouveaux est dans le titre, lu avec lui ; le stream du retrait le remplace et y met le focus. %>
+  <%= render "classroom/classrooms/roster_label", count: classroom_total, new_count:, focus: focus_title %>
+  <% if classroom_total.zero? %>
     <div id="classroom_roster_empty">
       <%= ui_empty_state title: t(".empty_title"), description: t(".empty_description"), icon: "user-group" %>
     </div>
   <% else %>
-    <%# UDR accueil-enseignant-actions §3.6 : les deux chiffres de toute la classe, quels que soient recherche et filtre. %>
-    <%= render "classroom/classrooms/roster_summary", late_total:, up_to_date_total: %>
     <%= form_with scope: :classroom_roster_search, url: classroom_path(classroom.public_id), method: :get, id: "classroom-roster-search",
-                  html: { role: "search", "aria-label": t(".search_label") }, class: "mb-4 flex flex-col gap-3 sm:flex-row sm:items-end",
-                  data: { turbo_frame: "classroom_roster_list", controller: "search" } do |form| %>
-      <%# Le filtre de badge se combine à la recherche : il voyage avec elle (UDR enseignant §3.5). %>
-      <%= hidden_field_tag :badge, badge_filter, id: nil if badge_filter %>
-      <div class="min-w-0 sm:flex-1">
-        <%= ui_field form, :q, as: :search, label: t(".search_label"), name: "q", value: search, autocomplete: "off",
-                               data: { action: "search#queue" } %>
+                  html: { role: "search", "aria-label": t(".search_label") }, class: "mb-3",
+                  data: { turbo_frame: "classroom_roster_list", controller: "search" } do %>
+      <%# Un seul filtre à la fois ; il voyage avec la recherche (UDR enseignant §3.5). %>
+      <% filter_params.each do |name, value| %><%= hidden_field_tag name, value, id: nil %><% end %>
+      <label for="classroom_roster_q" class="sr-only"><%= t(".search_label") %></label>
+      <div class="relative">
+        <span class="pointer-events-none absolute inset-y-0 left-4 grid place-items-center text-mute"><%= ui_icon "magnifying-glass", size: :sm %></span>
+        <%= search_field_tag :q, search, id: "classroom_roster_q", placeholder: t(".search_label"), autocomplete: "off",
+                                         class: "min-h-12 w-full rounded-ln bg-line pr-4 pl-12 text-base text-ink placeholder:text-mute focus-visible:outline-2 focus-visible:outline-brand",
+                                         data: { action: "search#queue" } %>
       </div>
-      <%= ui_button t(".search_submit"), type: :submit, variant: :secondary, icon: "magnifying-glass",
-                                         data: { search_target: "button" } %>
+      <%# Sans JavaScript, la touche Entrée envoie ; avec lui, le contrôleur search masque ce bouton. %>
+      <%= ui_button t(".search_submit"), type: :submit, variant: :secondary, class: "sr-only", data: { search_target: "button" } %>
       <%# UDR-0054 §3.9 : réponse non 2xx → le contrôleur search pose cet état dans le frame. %>
       <template data-search-target="error"><%= ui_error_state retry_href: "#" %></template>
     <% end %>
     <%= turbo_frame_tag "classroom_roster_list", class: "block transition-opacity aria-busy:opacity-50" do %>
       <%= ui_icon_sprite do %>
-        <%# UDR enseignant §3.5 : « Tous · Bronze · Argent · Or · Diamant · Pas encore », un badge à la fois ; sans JavaScript, chaque
-            puce est un lien qui recharge la page. La recherche se combine au filtre : les puces la gardent. %>
-        <nav id="classroom_roster_badges" aria-label="<%= t(".badges_label") %>" class="mb-4 flex gap-2 overflow-x-auto pb-1">
-          <% [ nil, *Queries::Classroom::ClassroomOverviewQuery::BADGE_FILTERS ].each do |key| %>
-            <% current = key == badge_filter %>
-            <%= link_to classroom_path(classroom.public_id, q: search.presence, badge: key, anchor: "classroom_roster"),
-                        id: "classroom_roster_badge_#{key || 'all'}", "aria-current": ("true" if current), data: { turbo_action: "advance" },
+        <%# La rangée défile ; un fondu à droite dit qu'il y a une suite, et une marge finale sort la dernière puce du fondu. %>
+        <nav id="classroom_roster_badges" aria-label="<%= t(".badges_label") %>"
+             class="mb-3 flex gap-2 overflow-x-auto pb-1">
+          <% chips.each do |key, label, count, extra| %>
+            <% current = key == current_key %>
+            <%= link_to classroom_path(classroom.public_id, q: search.presence, anchor: "classroom_roster", **extra),
+                        id: "classroom_roster_badge_#{key}", "aria-current": ("true" if current), data: { turbo_action: "advance" },
                         class: class_names("inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm",
                                            "focus-visible:outline-2 focus-visible:outline-brand",
                                            current ? "border-brand bg-brand text-on-brand" : "border-line bg-white text-ink hover:bg-mist") do %>
-              <% if key && key != Queries::Classroom::ClassroomOverviewQuery::NO_BADGE %>
+              <% if Queries::Classroom::ClassroomOverviewQuery::BADGE_FILTERS.include?(key) && key != overview::NO_BADGE %>
                 <%= comprehension_trophy(current ? "text-white" : comprehension_badge_class(key.to_sym, 1)) %>
               <% end %>
-              <%= key ? comprehension_box_label(key.to_sym) : t(".all") %>
+              <%= label %><% unless count.nil? %> <span class="tabular-nums"><%= count %></span><% end %>
             <% end %>
           <% end %>
+          <span class="w-8 shrink-0" aria-hidden="true"></span>
         </nav>
-        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <p id="classroom_roster_count" aria-live="polite" class="text-sm text-mute">
-            <% if students.empty? %>
-              <%= badge_filter && search.blank? ? t(".empty_badge") : t(".no_match") %>
-            <% elsif students.size < total %>
-              <%= t(".count_partial", shown: students.size, total:) %>
-            <% else %>
-              <%= t(".count", count: students.size) %>
-            <% end %>
-          </p>
-        </div>
-        <% if students.empty? && badge_filter && search.blank? %>
-          <%= ui_empty_state title: t(".empty_badge"), icon: "user-group" %>
+        <p id="classroom_roster_count" class="sr-only" role="status" aria-live="polite">
+          <%= students.empty? ? (search.blank? ? t(".empty_filter") : t(".no_match")) : t(".count", count: students.size) %>
+        </p>
+        <% if students.empty? && search.blank? %>
+          <%= ui_empty_state title: t(".empty_filter"), icon: "user-group" %>
         <% elsif students.empty? %>
           <%= ui_empty_state title: t(".no_match"), icon: "magnifying-glass" do %>
             <%= ui_button t(".clear_search"), href: classroom_path(classroom.public_id), variant: :secondary, icon: "x-mark",
                                               data: { turbo_frame: "_top" } %>
           <% end %>
         <% else %>
-          <% first_added = per_page * (page - 1) if page > 1 %>
-          <ul class="divide-y divide-line rounded-card border border-line bg-white shadow-card">
+          <%= render layout: "shared/screens/group", locals: { id: "classroom_roster_group", title: nil, label: t(".title", count: classroom_total),
+                                                               total: students.size } do %>
             <% students.each_with_index do |student, index| %>
-              <li id="student_<%= student.public_id %>" class="flex min-h-11 items-center gap-3 px-4 py-3">
-                <%# UDR-0108 §3.2 : la photo et le nom forment un seul lien vers la fiche ; après « Voir les suivants », le focus
-                    va au lien de la première ligne ajoutée, par le contrôleur autofocus (UDR-0054 §3.3 : jamais l'attribut). %>
-                <% focus = { controller: "autofocus", autofocus_target: "field" } if index == first_added %>
-                <%= link_to classroom_student_path(classroom.public_id, student.public_id), data: { turbo_frame: "_top", **focus.to_h },
-                            class: "group flex min-w-0 flex-1 items-center gap-3 rounded-ln focus-visible:outline-2 focus-visible:outline-brand" do %>
-                  <span aria-hidden="true" class="shrink-0">
-                    <%= ui_avatar student.display_name, src: account_photo_src(student.public_id, student.photo_version), size: :sm %>
-                  </span>
-                  <div class="min-w-0">
-                    <p class="w-full text-sm font-medium break-words underline-offset-4 group-hover:underline sm:truncate"><%= student.display_name %></p>
-                  </div>
-                <% end %>
-                <%# UDR accueil-enseignant-actions §3.6 : l'état seul ; sans exercice assigné, rien. La médaille reste le filtre de la liste. %>
-                <% if student.assigned_count.positive? %>
-                  <% if student.late_count.positive? %>
-                    <span id="state_<%= student.public_id %>" class="shrink-0"><%= ui_badge t(".state_late"), tone: :warning, dot: true, size: :sm %></span>
-                  <% else %>
-                    <p id="state_<%= student.public_id %>" class="shrink-0 text-sm text-mute"><%= t(".state_up_to_date") %></p>
-                  <% end %>
-                <% end %>
-              </li>
+              <%= render "shared/screens/row", **classroom_student_row(student, classroom_public_id: classroom.public_id),
+                                               folded: index >= ComponentsHelper::REVEAL_LIMIT %>
             <% end %>
-          </ul>
-          <% if students.size < total %>
-            <%# UDR-0108 §3.3, §3.4 : le cadre est remplacé par sa version plus longue ; sans JavaScript, le lien rend la page. %>
-            <div id="classroom_roster_more" class="mt-4 flex justify-center">
-              <%= ui_button t(".more", count: total - students.size),
-                            href: classroom_path(classroom.public_id, q: search.presence, badge: badge_filter,
-                                                 page: page + 1, anchor: "classroom_roster"),
-                            variant: :secondary, icon: "chevron-down",
-                            data: { turbo_frame: "classroom_roster_list", turbo_action: "replace" } %>
-            </div>
           <% end %>
         <% end %>
       <% end %>

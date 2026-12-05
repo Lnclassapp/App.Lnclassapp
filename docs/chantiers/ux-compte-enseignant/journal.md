@@ -16,15 +16,17 @@
 - Lot B, points ouverts (porteur, 2026-12-05) : 2 à 6 acceptés ; 7 (un seul ⋮ sur une classe vide) et 8 (« Déclare ta matière pour voir tes devoirs ») corrigés dans #775 ; 1 (accès par l'adresse au devoir d'une autre matière) → lot F.
 - Lot C, test système partagé avec le lot B (`classroom_page_test.rb`) : accepté par le porteur.
 
+- Lot B (Classe), exécution : la liste d'élèves rend tous les élèves du filtre et « Voir plus (n) » les révèle sans requête (la pagination `page=` disparaît) ; « En retard » et « À jour » deviennent des filtres (`state=`) ; l'inscription et les jours de séance passent dans le menu ⋮. UDR : `XXXX-classe-enseignant-wave`.
+
 ## Validations d'écrans
 
 | Date | Écran | Variante retenue | UDR |
 |---|---|---|---|
 | 2026-12-05 | Accueil enseignant | `maquettes/accueil.html` v4 (Classes, Niveaux, Annonces comme l'élève, Historique de la semaine ; titres masqués sur téléphone ; ancienne navigation) | UDR-0193 (lot A ; amende UDR-0077 §3.1 pour la croix) |
-| 2026-12-05 | Écran Classe | `maquettes/classe.html` + `classe-menu.html` (en-tête intérieur, inscription dans ⋮, devoirs de ses matières seulement, filtres chiffrés, 3 puis « Voir plus ») | à poser au lot B (règle de lecture des devoirs) |
+| 2026-12-05 | Écran Classe | `maquettes/classe.html` + `classe-menu.html` (en-tête intérieur, inscription dans ⋮, devoirs de ses matières seulement, filtres chiffrés, 3 puis « Voir plus ») | posée au lot B (#775) |
 | 2026-12-05 | Suivi d'un devoir | `maquettes/devoir.html` (compteurs cohérents, relance, questions les moins réussies, remédiation en classe, élèves filtrés) | validée, posée au lot C (#776) |
-| 2026-12-05 | Liste des cours | `maquettes/cours.html` + `cours-niveau.html` (tuiles par niveau comme l'élève, « Leçon N », sans « Progression DPFC », un niveau = ses leçons dans la matière de l'enseignant, anciennes icônes de la barre latérale) | à poser au lot D |
-| 2026-12-05 | Retouches (lot E) | `maquettes/compte.html`, `profil.html`, `choix-classes.html`, `fiche.html` (Mathématiques en entier, avatar orange, profil Wave avec les 2 établissements et retour vers Mon compte, choix des classes sans répétition, fiche élève Wave limitée aux devoirs des matières de l'enseignant) | à poser au lot E |
+| 2026-12-05 | Liste des cours | `maquettes/cours.html` + `cours-niveau.html` (tuiles par niveau comme l'élève, « Leçon N », sans « Progression DPFC », un niveau = ses leçons dans la matière de l'enseignant, anciennes icônes de la barre latérale) | UDR-0195 (lot D) |
+| 2026-12-05 | Retouches (lot E) | `maquettes/compte.html`, `profil.html`, `choix-classes.html`, `fiche.html` (Mathématiques en entier, avatar orange, profil Wave avec les 2 établissements et retour vers Mon compte, choix des classes sans répétition, fiche élève Wave limitée aux devoirs des matières de l'enseignant) | Recette locale à 390 px et 1440 px, clair et sombre |
 
 ## À trancher
 
@@ -38,6 +40,14 @@
 - [x] 2026-12-05 · Lot A, ligne d'une classe sans retard : détail = effectif (« 12 élèves »), sans valeur à droite ; l'ancien détail « N exercices en cours » est retiré (le plan ne le garde pas). À confirmer par le porteur si les exercices en cours lui manquent. — validé par le porteur le 2026-12-05.
 - [x] 2026-12-05 · Lot A, pastille de classe : sigle sur fond `warning-soft` pour toutes les classes (comme la maquette), pas seulement les classes en retard. — validé par le porteur le 2026-12-05.
 - [x] 2026-12-05 · Lot A, `TeacherFollowUpsQuery#history` (30 jours) et le calcul des médailles ne servent plus à l'accueil : laissés en place, à retirer par une retouche (hors périmètre du lot). — validé par le porteur le 2026-12-05 ; la retouche retire aussi les tests liés (lot E).
+- [x] 2026-12-05 · Lot B · Le suivi d'un devoir d'une autre matière reste joignable par son adresse (`/classrooms/:id/assignments/:id`) : seul l'affichage de la classe change, aucun droit n'est modifié. Option prudente appliquée : rien n'est bloqué. À décider : refuser (403/404) le suivi d'un devoir hors de ses matières, ce qui change un droit d'accès. Le porteur redit « le prof ne peut voir que ses devoirs » (liste de la classe, déjà appliquée, dernière session comprise) ; le refus du suivi par adresse change un droit, il reste à confirmer. Reporté au lot F (consigne relayée par la session parente), rien changé dans cette PR. — porteur, 2026-12-05 : à fermer au lot F (droits).
+- [x] 2026-12-05 · Lot B · « Archiver la classe » (menu ⋮ de la maquette) : l'action n'existe pas pour l'enseignant (l'archivage est un geste de la direction et de l'équipe). Option prudente : pas d'entrée dans le menu. — validé par le porteur le 2026-12-05.
+- [x] 2026-12-05 · Lot B · Les retards, notes et médailles d'un élève (et les filtres En retard, À jour, Pas encore) ne comptent que les devoirs de ses matières, pour rester d'accord avec la liste des devoirs affichée. Option prudente : filtre appliqué partout sur l'écran enseignant ; l'équipe garde le calcul sur toute la classe. À revoir si le porteur veut les médailles de toute la classe. — validé par le porteur le 2026-12-05.
+- [x] 2026-12-05 · Lot B · La maquette montre la barre du haut (« Besoin d'aide ? ») sur ordinateur ; l'enseignant ne l'a que sur son accueil (UDR accueil-enseignant-actions §3.4) et le layout n'est pas dans les fichiers du lot. Option prudente : barre latérale seule, comme les autres écrans de l'enseignant. — validé par le porteur le 2026-12-05.
+- [x] 2026-12-05 · Lot B · Sans jour de séance renseigné, le rappel « sans eux, pas de date limite » et le bouton « Renseigner » quittent le corps de l'écran : le sous-titre dit « jours de séance à renseigner » et le menu ⋮ « Jours de séance · À renseigner ». Option prudente ; à revoir si les renseignements manquent. — validé par le porteur le 2026-12-05.
+- [x] 2026-12-05 · Lot B · Sans devoir, la section est masquée : l'enseignant ne voit plus le lien « Voir les cours » de l'état vide (règle « jamais de section vide »). Le chemin vers les cours reste la barre latérale et l'accueil. — validé par le porteur le 2026-12-05.
+- [x] 2026-12-05 · Lot B · Classe sans élève : le bloc d'inscription (partagé avec d'autres écrans) garde son propre menu ⋮ en plus du ⋮ de l'en-tête, ce qui fait deux ⋮ à l'écran. Option prudente : bloc partagé inchangé. À revoir avec le Lot qui touche ce bloc. Corrigé dans la PR : un seul menu ⋮, celui de l'en-tête (« Changer le lien » y est). — porteur, 2026-12-05 : un seul menu ⋮, corrigé dans #775.
+- [x] 2026-12-05 · Lot B · Un enseignant sans matière déclarée dans l'établissement ne voit aucun devoir dans sa classe (ni retard) : option prudente appliquée, testée. À décider : lui montrer tous les devoirs, ou lui demander de choisir ses matières. Corrigé dans la PR : une seule ligne « Déclare ta matière pour voir tes devoirs » vers son profil. — porteur, 2026-12-05 : une ligne « Déclare ta matière pour voir tes devoirs » vers le profil, corrigé dans #775.
 
 ## 2026-12-05 — Lot C (suivi d'un devoir, remédiation en classe)
 
@@ -45,3 +55,30 @@
 - Feature : « Remédiation à faire en classe » (`Entities::Assessment::ClassRemediation`, `Queries::Assessment::ClassRemediationQuery`, `RevealAnswersPolicy` avant toute correction). Menace : [`menace-lot-c.md`](menace-lot-c.md). Aucune route, aucune migration, aucune IA, aucun bouton.
 - Filtres des élèves : paramètre `?filter=` (`pending`, `done`, `bronze`, `silver`, `gold`, `diamond`) à la place de `?badge=` ; `Pas encore faits` d'abord s'il en reste, sinon `Faits`.
 - `Detail.class_questions` : les questions lues sur toute la classe, pour trier « les moins réussies » quel que soit le filtre d'élèves.
+
+## 2026-12-05 — Correctif tests Develop (suite du lot C)
+
+- Suivi d'un devoir : vrai manque de la page. `:inner` retirait la barre latérale que `maquettes/devoir.html` garde ; retiré, et le retour est enveloppé dans un chemin de retour nommé (CA-6). Maquette inchangée.
+- `student_classroom_changes_controller_test` : test resté à l'ancien format. Au nouveau format (trois chiffres faits / pas encore / élèves ; état vide sans chiffres), il prouve toujours ADR-0095 §4.3 : l'ancienne classe perd les résultats, la nouvelle n'en gagne pas.
+
+## 2026-12-05 — Lot D (liste des cours)
+
+- Feature : les leçons de l'enseignant en tuiles par niveau (« 3e · 6 leçons »), « Leçon N », recherche grise, puces « Mes niveaux » et niveaux ; un niveau cliqué sur l'accueil n'affiche que lui (titre « 3e », « Mathématiques · 6 leçons », sans puces de niveau). « Progression DPFC » retiré de l'écran. Aucune route, aucune migration.
+- « LEÇON 1 » partout : vérifié, ce n'est pas le code. Les fichiers de contenus portent le vrai numéro (« Leçon 1 » à « Leçon 10 » en 3e Maths) ; le jeu standard (`db/seeds/standard/jeu.yml`, section `lecons`) ne charge que la leçon 1 de chaque couple niveau-matière, d'où « Leçon 1 » partout en recette. Le code lit le numéro du sous-titre et ne l'invente pas.
+- Icônes de la barre latérale : celles de l'enseignant sont déjà `home`, `user-group`, `book-open` ; un test les fixe, aucun changement de code.
+
+## Décisions retenues pour la fusion du lot D
+
+Conformément à la demande de fusion, la branche conserve les choix de la recette et le périmètre de lecture existant.
+
+- [x] 2026-12-05 · Lot D · Puce « Tous » (maquette) : elle ouvrirait des niveaux sans classe de l'enseignant, ce qui élargit la lecture permise par UDR-0077 §3.2 (droits). Appliqué : pas de « Tous », « Mes niveaux » (tous ses niveaux) puis un niveau par puce ; autres : « Tous » = toute sa matière à tous les niveaux (nouvelle règle de lecture, UDR + revue sécurité) ; recommandé : l'option appliquée tant que le porteur n'a pas voulu élargir la portée.
+- [x] 2026-12-05 · Lot D · Une puce de niveau mène à l'écran du niveau (sans puces) ; la flèche retour de cet écran va à l'accueil (maquette), pas à la liste de tous les niveaux. Réversible ; autre option : retour à la liste quand on vient d'une puce (paramètre d'adresse de plus).
+- [x] 2026-12-05 · Lot D · Barre du haut (« Lnclass · Besoin d'aide ? ») des maquettes sur ordinateur : l'UDR accueil-enseignant-actions §3.4 la réserve à l'accueil ; appliqué : pas de barre du haut sur ces écrans (la barre latérale y est). Réversible.
+- [x] 2026-12-05 · Lot D · Une matière compte plus de 200 leçons : les suivantes ne seraient pas affichées (une page de 200, sans « Afficher plus »). Aucune matière n'en a plus de 100 aujourd'hui ; réversible, à reprendre si cela change.
+
+
+## 2026-12-05 — Lot E (retouches enseignant)
+
+- Le compte, sa carte latérale et la page de profil affichent les matières en entier. Le profil liste les établissements, signale le courant et conserve les actions de modification via Turbo. « Inviter un collègue » revient à l’accueil.
+- Le choix des classes maintient son compteur dans le sous-titre après une bascule. La fiche enseignant filtre ses devoirs et ses compteurs sur les matières déclarées dans l’établissement de la classe. Le lien vers la meilleure copie reste disponible depuis la médaille.
+- Le suivi d’un devoir réserve la navigation de retour à son seul lien. L’accueil conserve les devoirs de la semaine et ne calcule plus les médailles ni l’historique de 30 jours de l’ancien écran. Les partials restantes de l’accueil sont toujours appelées.

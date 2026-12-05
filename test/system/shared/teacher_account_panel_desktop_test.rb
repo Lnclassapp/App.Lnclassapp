@@ -4,7 +4,7 @@ require "application_system_test_case"
 # (UDR accueil-enseignant-actions §3.4: the only teacher page with a top bar), the avatar of the header opens « Mon compte » as a 400 px panel on the right; at 3 on 3, « Ajouter une matière » opens « Mes matières » in
 # the same panel, without leaving the page below; a removal keeps the panel open on « 2 sur 3 »; « ‹ Mon compte » brings the
 # menu back. The top bar has the yellow strip, the logo, « Besoin d'aide ? » then the avatar; the sidebar starts with the profile
-# block (avatar, name, « Maths · PC · SVT · LM2 »), then the three entries, the active one light blue with blue text, without
+# block (avatar, name, « Mathématiques · Physique-Chimie · SVT · LM2 »), then the three entries, the active one light blue with blue text, without
 # « Inviter » (CA-G12). At 390 px nothing moves: no strip, no logo, no profile block, and the entry leaves for the page.
 class Shared::TeacherAccountPanelDesktopTest < ApplicationSystemTestCase
   DESKTOP_VIEWPORT = [ 1280, 900 ].freeze
@@ -24,7 +24,7 @@ class Shared::TeacherAccountPanelDesktopTest < ApplicationSystemTestCase
       # CA-G11: the active entry of the sidebar is light blue with blue text, never yellow.
       visit courses_path
       assert_selector "aside nav a.bg-brand-soft.text-brand-strong", text: tn(:courses), count: 1
-      assert_no_selector "aside .bg-teacher"
+      assert_selector "aside .ui-avatar.bg-teacher"
       visit teacher_home_path
 
       # CA-G12: the top bar, then the sidebar, which starts with the profile block.
@@ -39,7 +39,7 @@ class Shared::TeacherAccountPanelDesktopTest < ApplicationSystemTestCase
         assert_no_text "Awa Traoré"
       end
       within("aside") do
-        assert_equal [ "AT", "Awa Traoré", "Maths · PC · SVT · LM2" ], find("div.rounded-card", match: :first).text.split("\n")
+        assert_equal [ "AT", "Awa Traoré", "Mathématiques · Physique-Chimie · SVT · LM2" ], find("div.rounded-card", match: :first).text.split("\n")
         assert_equal [ tn(:home), tn(:classrooms), tn(:courses) ], all("nav a").map { it.text.squish }
         assert_no_text "Inviter"
         assert_no_text "Parrainage"
@@ -71,11 +71,11 @@ class Shared::TeacherAccountPanelDesktopTest < ApplicationSystemTestCase
       assert_current_path teacher_home_path
 
       # The page below only follows when the panel closes: the sidebar block loses the removed subject.
-      within("aside") { assert_text "Maths · PC · SVT · LM2" }
+      within("aside") { assert_text "Mathématiques · Physique-Chimie · SVT · LM2" }
       within(panel) { find("button[aria-label='#{I18n.t('components.modal.close')}']").click }
       assert_no_selector "#{PANEL}[open]", visible: true
       within("aside") do
-        assert_text "Maths · PC · LM2"
+        assert_text "Mathématiques · Physique-Chimie · LM2"
         assert_no_text "SVT"
       end
     end

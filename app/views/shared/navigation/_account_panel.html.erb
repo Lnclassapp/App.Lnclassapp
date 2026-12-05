@@ -17,7 +17,7 @@
 <% pill = "grid size-10 shrink-0 place-items-center rounded-full bg-brand-soft text-brand-strong" %>
 <% content = capture do %>
   <div class="flex items-center gap-4 pb-4">
-    <%= ui_avatar user.name, src: user.avatar_url, size: :lg, tone_seed: user.public_id %>
+    <%= ui_avatar user.name, src: user.avatar_url, size: :lg, tone: :teacher %>
     <div class="min-w-0">
       <%# Titre du menu : le nom. Le panneau y remet le focus quand « ‹ Mon compte » ramène le menu dans le frame. %>
       <p class="truncate font-display text-lg font-medium text-ink" data-panel-focus-title><%= user.name %></p>

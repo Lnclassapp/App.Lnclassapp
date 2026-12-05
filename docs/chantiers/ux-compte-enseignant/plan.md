@@ -98,7 +98,12 @@ Lot A Accueil (validé) → Lot B Classe → Lot C Suivi d'un devoir → Lot D C
 
 ## Lot F — Accès au suivi d'un devoir par l'adresse (droits)
 
-- Décision du porteur du 2026-12-05 (point 1 du lot B) : seul l'enseignant de la matière du devoir, ou la direction, ouvre le suivi d'un devoir ; un autre enseignant de la classe est refusé, même en tapant l'adresse. Policy + test de refus ; revue `security-reviewer`. À lancer après la fusion des lots B et C.
+- **Type**         : bugfix (droits) · branche `fix/ux-enseignant-suivi-matiere`
+- **Décision**     : porteur, 2026-12-05 (point 1 du lot B) : un enseignant de la classe qui **n'enseigne pas la matière du devoir** ne peut plus ouvrir son suivi, même en tapant l'adresse. **On resserre seulement** : l'équipe garde l'accès ; la direction reste refusée (ADR-0072 §4.5, inchangé) ; un enseignant d'un autre établissement garde sa réponse actuelle.
+- **Couche**       : domaine (`Policies::Classroom::FollowAssignmentPolicy`, qui reçoit la matière du devoir) + contrôleur `classroom/assignment_follow_ups#show` (passe la matière, même rendu de refus 403 qu'aujourd'hui). Aucune route, aucune migration, aucun écran.
+- **Règle de matière** : la même que l'écran Classe du lot B (devoirs des matières déclarées par l'enseignant dans l'établissement). Un enseignant sans matière déclarée est refusé. Si le devoir n'a pas de matière lisible : option prudente = refus, entrée dans `## À trancher`.
+- **Test associé** : tests de policy rouges d'abord (enseignant de la matière → accès ; autre enseignant de la classe → refus ; sans matière déclarée → refus ; équipe → accès ; direction → refus ; élève → refus) ; test de contrôleur sur l'adresse directe (403) ; aucun lien de l'application vers un suivi refusé (écran Classe, accueil, fiche élève).
+- **Done quand**   : PR prête avec la ligne de preuve `bin/ci-quiet` ; revue `security-reviewer` (policy et contrôleur touchés).
 
 ## Décisions ouvertes
 

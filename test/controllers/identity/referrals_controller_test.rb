@@ -23,6 +23,7 @@ class Identity::ReferralsControllerTest < ActionDispatch::IntegrationTest
     get teacher_invite_path
 
     assert_response :success
+    assert_select "main a[href='#{teacher_home_path}']", text: "Accueil"
     assert_match %r{/i/#{@token}\z}, link
     assert_match(/\A\h{12}\z/, @token)
     assert_no_match(/k7m4qz|K7M-?4QZ|\/e\//i, response.body)

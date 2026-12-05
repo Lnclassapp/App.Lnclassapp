@@ -1,0 +1,8 @@
+<%# 🌐 UI · classroom/classrooms/_roster_label — titre « 40 élèves · 3 nouveaux » de la liste de la page de la classe (enseignant, équipe) %>
+<%# Rôle : une seule balise pour la page et pour le stream du retrait, qui la remplace et y met le focus ; la direction garde _roster_title %>
+<%# ADR  : 0085 (§4.4, §4.5) · UDR : classe-enseignant-wave (§3.4), 0081 (§3.7) · tabindex -1 : le focus y revient après un retrait %>
+<%# locals: (count:, new_count:, focus: false) -%>
+<%= tag.h2 id: "classroom_roster_title", tabindex: -1, class: "px-4 pb-2 text-sm font-medium text-mute focus:outline-none",
+           data: ({ controller: "autofocus", autofocus_target: "field" } if focus) do %>
+  <%= t("classroom.classrooms.roster.title", count:) %><% if new_count.positive? %> · <%= t("classroom.classrooms.roster.new_count", count: new_count) %><% end %>
+<% end %>

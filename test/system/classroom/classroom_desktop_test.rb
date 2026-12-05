@@ -17,20 +17,16 @@ class Classroom::ClassroomDesktopTest < ApplicationSystemTestCase
     sign_in_as @teacher
   end
 
-  test "à 1280 px, la page de classe a deux colonnes égales : lien et exercices à gauche, élèves à droite" do
+  test "à 1280 px, la page de classe a une colonne centrée, « Classes » actif dans la barre latérale" do
     with_mobile_viewport(DESKTOP) do
       visit classroom_path(@classroom.public_id)
 
       assert_selector "#classroom_roster"
       assert_selector "nav [aria-current='page']", text: "Classes"
-      link = rect("#classroom_link")
-      exercises = rect("#assigned_exercises")
+      # Écran Wave : une seule colonne centrée (UDR classe-enseignant-wave), les élèves sous les devoirs.
       roster = rect("#classroom_roster")
-      assert_operator link[:top], :<, exercises[:top]
-      assert_operator roster[:left], :>=, exercises[:right]
-      assert_in_delta roster[:top], link[:top], 2
-      assert_in_delta roster[:width], exercises[:width], 2
-      assert_operator roster[:right] - link[:left], :<=, 912 + 1
+      assert_operator roster[:width], :<=, 912 + 1
+      assert page.evaluate_script("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
     end
   end
 

@@ -47,9 +47,9 @@ class Identity::TeacherMaterialsTest < ApplicationSystemTestCase
     assert_toast t("identity.profile_materials.update.updated")
     assert_no_selector "dialog#profile-materials-modal"
     visit profile_path
-    assert_selector "#profile_materials dd", text: /Physique-Chimie\s*Mathématiques\s*SVT/
+    assert_selector "#profile_materials", text: /Physique-Chimie, Mathématiques et SVT/
     visit teacher_home_path
 
-    assert_selector "dialog#account_panel p.text-mute", text: "PC · Maths · SVT · Lycée Moderne de Cocody", visible: :all, minimum: 1
+    assert_selector "dialog#account_panel p.text-mute", text: "Physique-Chimie · Mathématiques · SVT · Lycée Moderne de Cocody", visible: :all, minimum: 1
   end
 end

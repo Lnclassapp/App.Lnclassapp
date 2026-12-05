@@ -165,13 +165,12 @@ module NavigationHelper
     !%i[student teacher].include?(role.to_sym)
   end
 
-  # Noms courts des matières de l'enseignant (« Maths », « PC ») : le shell les donne en une phrase (« Maths, PC »), les noms
-  # courts viennent de `shared.subjects.short`, sinon le nom entier.
+  # Noms complets des matières du compte enseignant, dans l'ordre du shell.
   def teacher_subjects(user)
-    user.about&.material.to_s.split(", ").map { I18n.t("shared.subjects.short.#{it.parameterize}", default: it) }
+    user.about&.material_names || user.about&.material.to_s.split(", ")
   end
 
-  # UDR enseignant §3.4, §3.14 : « Maths · PC · sigle » (sans sigle, le nom de l'établissement), sous le nom, dans « Mon compte »
+  # UDR enseignant §3.4, §3.14 : « Mathématiques · Physique-Chimie · sigle » (sans sigle, le nom de l'établissement), sous le nom, dans « Mon compte »
   # et dans la barre latérale.
   def teacher_detail(user)
     current = teacher_schools.find(&:current)
