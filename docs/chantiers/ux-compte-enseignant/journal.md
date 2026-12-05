@@ -12,6 +12,8 @@
 
 - Accueil, consignes du porteur (2026-12-05) : ordre des sections 1 Classes, 2 Niveaux (fiches de cours), 3 Annonces, 4 Cette semaine (3 devoirs ou exercices de l'enseignant, puis « Voir plus »), 5 Historique (3 devoirs de plus de 8 jours, puis « Voir plus ») ; ancienne barre de navigation gardée ; nouveau format de liste des classes à tester ; médailles retirées. Puis : « Cette semaine » retirée ; « Historique » contient les exercices et devoirs de la semaine (3, puis « Voir plus »). Ordre final : Classes, Niveaux, Annonces, Historique. Puis : carte d'annonce identique à celle de l'élève (carrousel, audio, croix) ; sur téléphone, titres de section masqués (Mes classes, Fiches de cours, Annonces, Historique), gardés sur ordinateur. Maquette : `maquettes/accueil.html`. Validation section par section en cours.
 
+- Lot B (Classe), exécution : la liste d'élèves rend tous les élèves du filtre et « Voir plus (n) » les révèle sans requête (la pagination `page=` disparaît) ; « En retard » et « À jour » deviennent des filtres (`state=`) ; l'inscription et les jours de séance passent dans le menu ⋮. UDR : `XXXX-classe-enseignant-wave`.
+
 ## Validations d'écrans
 
 | Date | Écran | Variante retenue | UDR |
@@ -22,3 +24,11 @@
 ## À trancher
 
 - [x] 2026-12-05 · Croix des annonces sur l'accueil enseignant (UDR-0077 §3.1 la refuse) — maquette avec la croix validée par le porteur après signalement : croix gardée.
+- [ ] 2026-12-05 · Lot B · Le suivi d'un devoir d'une autre matière reste joignable par son adresse (`/classrooms/:id/assignments/:id`) : seul l'affichage de la classe change, aucun droit n'est modifié. Option prudente appliquée : rien n'est bloqué. À décider : refuser (403/404) le suivi d'un devoir hors de ses matières, ce qui change un droit d'accès.
+- [ ] 2026-12-05 · Lot B · « Archiver la classe » (menu ⋮ de la maquette) : l'action n'existe pas pour l'enseignant (l'archivage est un geste de la direction et de l'équipe). Option prudente : pas d'entrée dans le menu.
+- [ ] 2026-12-05 · Lot B · Les retards, notes et médailles d'un élève (et les filtres En retard, À jour, Pas encore) ne comptent que les devoirs de ses matières, pour rester d'accord avec la liste des devoirs affichée. Option prudente : filtre appliqué partout sur l'écran enseignant ; l'équipe garde le calcul sur toute la classe. À revoir si le porteur veut les médailles de toute la classe.
+- [ ] 2026-12-05 · Lot B · La maquette montre la barre du haut (« Besoin d'aide ? ») sur ordinateur ; l'enseignant ne l'a que sur son accueil (UDR accueil-enseignant-actions §3.4) et le layout n'est pas dans les fichiers du lot. Option prudente : barre latérale seule, comme les autres écrans de l'enseignant.
+- [ ] 2026-12-05 · Lot B · Sans jour de séance renseigné, le rappel « sans eux, pas de date limite » et le bouton « Renseigner » quittent le corps de l'écran : le sous-titre dit « jours de séance à renseigner » et le menu ⋮ « Jours de séance · À renseigner ». Option prudente ; à revoir si les renseignements manquent.
+- [ ] 2026-12-05 · Lot B · Sans devoir, la section est masquée : l'enseignant ne voit plus le lien « Voir les cours » de l'état vide (règle « jamais de section vide »). Le chemin vers les cours reste la barre latérale et l'accueil.
+- [ ] 2026-12-05 · Lot B · Classe sans élève : le bloc d'inscription (partagé avec d'autres écrans) garde son propre menu ⋮ en plus du ⋮ de l'en-tête, ce qui fait deux ⋮ à l'écran. Option prudente : bloc partagé inchangé. À revoir avec le Lot qui touche ce bloc.
+- [ ] 2026-12-05 · Lot B · Un enseignant sans matière déclarée dans l'établissement ne voit aucun devoir dans sa classe (ni retard) : option prudente appliquée, testée. À décider : lui montrer tous les devoirs, ou lui demander de choisir ses matières.

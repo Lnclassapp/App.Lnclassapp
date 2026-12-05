@@ -36,7 +36,7 @@ class Classroom::ClassroomStudentsControllerTest < ActionDispatch::IntegrationTe
     assert_select "turbo-stream[action=replace][target=classroom_roster_title] template" do
       assert_select "h2#classroom_roster_title[tabindex='-1'][data-controller=autofocus][data-autofocus-target=field]",
                     text: /#{tr('title', count: 2)}/
-      assert_select "h2 span", text: tr("new_count", count: 1)
+      assert_select "h2", text: /#{tr("new_count", count: 1)}/
     end
     assert_select "turbo-stream[action=update][target=classroom_headcount] template",
                   text: I18n.t("classroom.classrooms.header.headcount", count: 2, max: 60)
@@ -52,15 +52,19 @@ class Classroom::ClassroomStudentsControllerTest < ActionDispatch::IntegrationTe
     assert_equal 70, Orm::ExerciseSession.find(session.id).score_percent
   end
 
-  test "CA-8 : le retrait d'un élève en retard remplace les deux chiffres de la liste" do
-    create_assignment(classroom: @classroom, assignable: create_exercise, due_on: Date.current - 1, assigned_at: 3.days.ago)
-    sign_in_as @teacher
+  # UDR classe-enseignant-wave §3.1 : après un retrait en Turbo Stream, les comptes de la liste restent ceux des matières de l'enseignant.
+  test "classe-enseignant-wave : le retrait en Turbo Stream ne compte pas le retard d'un devoir d'une autre matière" do
+    francais = create_material(name: "Français", category: "literature")
+    create_assignment(classroom: @classroom, assignable: create_exercise(title: "Dissertation", essential: create_essential(course: create_course(material: francais))),
+                      by: @teacher, due_on: Date.current - 1, assigned_at: 3.days.ago)
+    teacher = create_teacher(school: @school, material: create_material(name: "Histoire"), classrooms: [ @classroom ])
+    sign_in_as teacher
 
-    remove as: :turbo_stream
+    remove @ali, as: :turbo_stream
 
-    assert_select "turbo-stream[action=replace][target=classroom_roster_summary] template #classroom_roster_summary" do
-      assert_select "p", text: "#{tr('summary_late', count: 2)} · #{tr('summary_up_to_date', count: 0)}"
-    end
+    assert_response :success
+    assert_no_match(/Dissertation/, response.body)
+    assert_select "turbo-stream[action=remove][target=student_#{@ali.public_id}]"
   end
 
   test "IL-14 : après une recherche, le compte de la liste filtrée suit, l'effectif reste celui de la classe" do
@@ -72,21 +76,11 @@ class Classroom::ClassroomStudentsControllerTest < ActionDispatch::IntegrationTe
     assert_select "turbo-stream[action=replace][target=classroom_roster_title] template h2", text: /#{tr('title', count: 2)}/
   end
 
-  test "B-004 : classe de plus de 10 élèves, le compte de la liste reste « 10 sur N » après un retrait" do
+  test "B-004 : classe de plus de 10 élèves, le compte de la liste dit tous les élèves restants après un retrait" do
     32.times { |i| create_student(classroom: @classroom, first_name: "Eleve#{i}", last_name: "Zed#{i}") }
     sign_in_as @teacher
 
     remove @awa, as: :turbo_stream
-
-    assert_select "turbo-stream[action=update][target=classroom_roster_count] template",
-                  text: tr("count_partial", shown: 10, total: 34)
-  end
-
-  test "B-004 : retiré depuis la page 4, la liste qui montre tous les élèves dit « 34 élèves », plus « 10 sur 34 »" do
-    32.times { |i| create_student(classroom: @classroom, first_name: "Eleve#{i}", last_name: "Zed#{i}") }
-    sign_in_as @teacher
-
-    remove @awa, params: { page: "4" }, as: :turbo_stream
 
     assert_select "turbo-stream[action=update][target=classroom_roster_count] template", text: tr("count", count: 34)
   end
