@@ -22,9 +22,7 @@ class Classroom::AssignmentFollowUpNoCopiesTest < ActionDispatch::IntegrationTes
 
     assert_response :success
     assert_select "#follow_up_copies", 0
-    assert_select "#comprehension_panel ul li a[data-turbo-frame=_top]" do |links|
-      assert_equal [ "Zoé Achi", "Awa Bamba" ], links.map(&:text)
-    end
-    assert_select "#comprehension_panel", text: %r{/20|\d+ ?%|Copies rendues|meilleure note}, count: 0
+    assert_equal [ "Zoé Achi", "Awa Bamba" ], css_select("#comprehension_students li a .min-w-0 > span:first-child").map { it.text.strip }
+    assert_select "#comprehension_students", text: %r{/20|\d+ ?%|Copies rendues|meilleure note}, count: 0
   end
 end

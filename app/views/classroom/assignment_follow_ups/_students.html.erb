@@ -1,0 +1,49 @@
+<%# 🌐 UI · classroom/assignment_follow_ups/_students — « Élèves » : filtres chiffrés (pas encore faits, faits, médailles présentes) et liste plate, 3 puis « Voir plus (n) » %>
+<%# Rôle : les filtres sont des liens (?filter=) d'un Turbo Frame ; « Pas encore faits » est le filtre par défaut s'il en reste ; chaque nom mène à la fiche de l'élève dans la classe %>
+<%# ADR  : 0079, 0097 (§4.9), hors-connexion (§4.4) · UDR : ux-compte-enseignant (suivi d'un devoir), 0109 (§3.1), 0170 (§3.8), 0173 §3 · sans JavaScript, un lien de filtre recharge la page %>
+<%# locals: (comprehension:, follow_up:, classroom:, filter:, overdue:, assignment_public_id:) -%>
+<% pending = follow_up.pending_students %>
+<% done = comprehension.students %>
+<% medals = Entities::Assessment::Grading::BADGE_ORDER.reverse.select { comprehension.badge_counts.fetch(it).positive? } %>
+<% scope = "classroom.assignment_follow_ups.students" %>
+<% chips = [ [ "pending", t("#{scope}.pending", count: pending.size), pending.size ],
+             [ "done", t("#{scope}.done", count: comprehension.done), comprehension.done ],
+             *medals.map { [ it.name, t("#{scope}.medal", level: badge_label(it), count: comprehension.badge_counts.fetch(it)), comprehension.badge_counts.fetch(it) ] } ].select { it.last.positive? } %>
+<% if chips.any? %>
+  <%# target _top : un nom d'élève ouvre sa fiche en page entière ; seuls les filtres visent le cadre. %>
+  <%= turbo_frame_tag "comprehension_frame", target: "_top", data: { turbo_action: "advance" }, class: "block space-y-3 transition-opacity aria-busy:opacity-50" do %>
+    <h2 class="px-4 text-sm font-medium text-mute"><%= t("#{scope}.title") %></h2>
+    <nav aria-label="<%= t("#{scope}.filters_label") %>" class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 mask-r-from-90%">
+      <% chips.each do |key, label, _| %>
+        <%= link_to label, classroom_assignment_path(classroom.public_id, assignment_public_id, filter: key), "aria-current": ("true" if filter == key), data: { turbo_frame: "comprehension_frame" },
+                    class: class_names("flex min-h-tap shrink-0 items-center rounded-full border px-4 text-sm whitespace-nowrap focus-visible:outline-2 focus-visible:outline-brand",
+                                       filter == key ? "border-brand bg-brand text-on-brand" : "border-line bg-white text-ink hover:bg-mist") %>
+      <% end %>
+    </nav>
+    <% rows = filter == "pending" ? pending : done %>
+    <% if rows.any? %>
+      <%# Le titre « Élèves » est celui de la section entière (au-dessus des filtres) : la carte reprend le mécanisme « Voir plus (n) » de shared/screens/group sans second titre. %>
+      <%= tag.div id: "comprehension_students", class: "overflow-hidden rounded-card bg-white py-1", data: ui_reveal_data do %>
+        <ul>
+        <% rows.each_with_index do |student, index| %>
+          <% pack = (student.pack_delivered_at if student.respond_to?(:pack_delivered_at)) %>
+          <% caption = filter == "pending" ? t("assessment.comprehension.student.pending") : t("assessment.comprehension.student.done_on", date: l(student.done_on, format: t("assessment.comprehension.student.done_format"))) %>
+          <% detail = safe_join([ caption, (tag.span(t("offline.teacher.pack_before_short"), data: { "pack-mark": true }, class: "ml-1 text-xs text-warning",
+                                                     title: t("offline.teacher.pack_before", delivered: l(pack, format: :short)),
+                                                     "aria-label": t("offline.teacher.pack_before", delivered: l(pack, format: :short))) if pack) ].compact) %>
+          <%= render "shared/screens/row", title: student.display_name, href: classroom_student_path(classroom.public_id, student.public_id), icon: avatar_initials(student.display_name),
+                                           tint: "bg-mist", detail:, trailing: (filter == "pending" ? comprehension_late_badge(overdue) : comprehension_grade_badge(student)),
+                                           folded: index >= ComponentsHelper::REVEAL_LIMIT, link_title: false %>
+        <% end %>
+        </ul>
+        <% if rows.size > ComponentsHelper::REVEAL_LIMIT %>
+          <button type="button" data-reveal-target="button" data-action="reveal#more"
+                  class="flex min-h-tap w-full items-center justify-center px-4 text-base font-medium text-brand-strong hover:bg-mist focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand">
+            <%= t("shared.screens.more", count: rows.size - ComponentsHelper::REVEAL_LIMIT) %>
+          </button>
+          <p class="sr-only" role="status" aria-live="polite" data-reveal-target="status"></p>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>

@@ -26,7 +26,19 @@
 ## À trancher
 
 - [x] 2026-12-05 · Croix des annonces sur l'accueil enseignant (UDR-0077 §3.1 la refuse) — maquette avec la croix validée par le porteur après signalement : croix gardée.
+- [ ] 2026-12-05 · Lot C · « vise la question N » sur chaque question de la remédiation (maquette) : la banque n'a aucun lien entre une question d'exercice et une question d'un autre devoir ; je n'invente pas ce lien. Option prudente appliquée : la phrase « pourquoi » nomme les questions du devoir à reprendre, les questions proposées sont numérotées. Réversible.
+- [ ] 2026-12-05 · Lot C · Pastille « 10 min environ » (maquette) : aucune durée n'existe sur un exercice ; pastille omise (« N questions » et « Corrigé détaillé » seulement). Réversible.
+- [ ] 2026-12-05 · Lot C · « Erreur fréquente » : la fiche porte un seul « piège à éviter » (pas un par question) ; il est affiché une fois, dans l'en-tête de la carte, quand la fiche en a un. Réversible.
+- [ ] 2026-12-05 · Lot C · Fichier partagé touché : `test/system/classroom/classroom_page_test.rb` (la seule partie « suivi d'un devoir » du parcours : filtre « Faits 1 », bouton retour). Lot B (écran Classe) doit le fusionner à l'identique ; aucun fichier d'app/ de lot A ou B touché. Réversible.
+- [ ] 2026-12-05 · Lot C · Le paramètre d'adresse du suivi passe de `?badge=` à `?filter=` (pending, done, médailles) ; l'ancien paramètre est ignoré (aucun lien de l'application ne l'utilise). Réversible.
 - [x] 2026-12-05 · Lot A, croix des annonces : pour qu'elle fonctionne, `DismissPolicy` et `MessageDismissalsController` acceptent aussi l'enseignant (même route, aucune nouvelle) ; une annonce officielle (direction) reste refusée. Option prudente : seul l'accueil porte la croix, la liste « Annonces » de l'enseignant reste sans croix.
 - [x] 2026-12-05 · Lot A, ligne d'une classe sans retard : détail = effectif (« 12 élèves »), sans valeur à droite ; l'ancien détail « N exercices en cours » est retiré (le plan ne le garde pas). À confirmer par le porteur si les exercices en cours lui manquent. — validé par le porteur le 2026-12-05.
 - [x] 2026-12-05 · Lot A, pastille de classe : sigle sur fond `warning-soft` pour toutes les classes (comme la maquette), pas seulement les classes en retard. — validé par le porteur le 2026-12-05.
 - [x] 2026-12-05 · Lot A, `TeacherFollowUpsQuery#history` (30 jours) et le calcul des médailles ne servent plus à l'accueil : laissés en place, à retirer par une retouche (hors périmètre du lot). — validé par le porteur le 2026-12-05 ; la retouche retire aussi les tests liés (lot E).
+
+## 2026-12-05 — Lot C (suivi d'un devoir, remédiation en classe)
+
+- Bugfix : faits + pas encore faits = élèves (une lecture, trois chiffres et la barre) ; plus de case « Pas encore » à 0 ni de grille de médailles : les médailles passent dans une phrase ; `NextStep` gagne `:chase` (des élèves n'ont pas rendu : on relance, on ne félicite pas) ; le bouton « Relancer les M sur WhatsApp » est celui qui existait.
+- Feature : « Remédiation à faire en classe » (`Entities::Assessment::ClassRemediation`, `Queries::Assessment::ClassRemediationQuery`, `RevealAnswersPolicy` avant toute correction). Menace : [`menace-lot-c.md`](menace-lot-c.md). Aucune route, aucune migration, aucune IA, aucun bouton.
+- Filtres des élèves : paramètre `?filter=` (`pending`, `done`, `bronze`, `silver`, `gold`, `diamond`) à la place de `?badge=` ; `Pas encore faits` d'abord s'il en reste, sinon `Faits`.
+- `Detail.class_questions` : les questions lues sur toute la classe, pour trier « les moins réussies » quel que soit le filtre d'élèves.

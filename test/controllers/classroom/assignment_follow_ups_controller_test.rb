@@ -9,9 +9,9 @@ require "test_helper"
 # that filter the list of the students (?badge=, Turbo Frame), the next step said in badges. The big circle is gone.
 # Lot C of rapports-de-classe (ADR-0097 §4.6, §4.9, UDR-0109): every name leads to the student's file in this classroom
 # (out of the frame of the categories), and a « next step » sentence heads the « Compréhension » section.
-# Correction of the report (maquette, decision of 2026-10-26): no title above the bar, no summary of the signs, a question reads
-# « 1. statement · 18 / 20 justes » with its bar, a student « initials · name · Fait le 22 oct. · trophy 16/20 », and the ones who
-# did not do it close the same list, « En retard » once the due date has passed. No section of late or pending students.
+# ux-compte-enseignant, Lot C (maquette devoir.html, validée le 2026-12-05) : bugfix des compteurs (faits + pas encore faits = élèves,
+# plus de case « Pas encore » ni de médaille à 0, un « prochain geste » qui relance au lieu de féliciter), questions les moins réussies,
+# « Remédiation à faire en classe » (un exercice de la même fiche, sa correction pour l'enseignant seul, aucun bouton), élèves filtrés.
 class Classroom::AssignmentFollowUpsControllerTest < ActionDispatch::IntegrationTest
   DUE_ON = Date.new(2026, 10, 8)
 
@@ -32,63 +32,310 @@ class Classroom::AssignmentFollowUpsControllerTest < ActionDispatch::Integration
     @pending = create_student(classroom: @classroom, first_name: "Zoé", last_name: "Pas-Encore")
   end
 
+  # A readable classroom on a new assignment of three questions: best scores 90, 72, 90, 65, 40, 30, each copy with answers and its
+  # recorded medal: 2 Or, 1 Argent, 3 Bronze (Bronze from one answer given, ADR medals read at closing).
+  def build_quiz
+    @quiz_exercise = create_exercise(essential: @exercise.essential, questions: 3)
+    @quiz = create_assignment(classroom: @classroom, assignable: @quiz_exercise, by: @teacher)
+    @questions = @quiz_exercise.questions.order(:position).to_a
+    {
+      %w[Ali Progres] => [ [ 30, { 1 => true, 2 => false } ], [ 90, { 1 => false, 2 => true } ] ],
+      %w[Léa Stable] => [ [ 72, { 1 => true } ], [ 72, { 1 => false } ] ],
+      %w[Marc Baisse] => [ [ 90, { 1 => true } ], [ 40, { 1 => false } ] ],
+      %w[Fanta Fragile] => [ [ 60, { 1 => true, 2 => false } ], [ 65, { 1 => true, 2 => true } ] ],
+      %w[Inès Difficile] => [ [ 40, {} ] ],
+      %w[Omar Difficile] => [ [ 30, {} ] ]
+    }.each_with_index do |((first_name, last_name), sessions), rank|
+      student = create_student(classroom: @classroom, first_name:, last_name:)
+      sessions.each_with_index do |(score_percent, answers), index|
+        session = create_exercise_session(student:, exercise: @quiz_exercise, status: "completed", score_percent:, classroom_assignment: @quiz,
+                                          completed_at: Time.zone.local(2026, 10, 3 + index, 8 + rank))
+        record_medal(session)
+        answers.each { |position, correct| create_attempt(session:, question: @questions[position - 1], correct:) }
+      end
+    end
+  end
+
   def scope = "classroom.assignment_follow_ups.show"
-  def follow_up_path(assignment = @assignment) = classroom_assignment_path(@classroom.public_id, assignment.public_id)
+  def follow_up_path(assignment = @assignment, **params) = classroom_assignment_path(@classroom.public_id, assignment.public_id, **params)
+  def file_path(student, classroom: @classroom) = classroom_student_path(classroom.public_id, student.public_id)
 
   def hand_in(student, at, assignment: @assignment, score_percent: 100)
     create_exercise_session(student:, exercise: Orm::Exercise.find(assignment.assignable_id), status: "completed", score_percent:,
                             classroom_assignment: assignment, completed_at: at).tap { record_medal(it) }
   end
 
-  test "the classroom's teacher reads the header, the progress and one list: who did it, best first, then who did not (late after the due date)" do
+  def names(selector) = css_select(selector).map { it.at_css("a .min-w-0 > span").text.strip }
+
+  test "the classroom's teacher reads an inner header: back arrow, the whole title, the subtitle and « Voir l'exercice »" do
     sign_in_as @teacher
 
     travel_to(Time.zone.local(2026, 10, 12, 9)) { get follow_up_path }
 
     assert_response :success
     assert_select "title", text: "La méiose · Enseignant · Lnclass"
-    assert_select "nav[aria-label='Retour'] a[href='#{classroom_path(@classroom.public_id)}']", text: "3ème B"
-    assert_select "p", text: I18n.t("#{scope}.context", classroom: "3ème B", school: "Lycée Classique d'Abidjan")
+    assert_select "a#inner_back[href='#{classroom_path(@classroom.public_id)}']"
     assert_select "h1", text: "La méiose"
-    assert_select "p", text: /SVT · 2 questions · à rendre jeu\. 8 oct\./
+    assert_select "#inner_subtitle", text: "3ème B · SVT · 2 questions · à rendre jeu. 8 oct."
     assert_select "body", text: /#{I18n.t("#{scope}.assigned_on", date: "2 oct.")}/
     assert_select "a[href='#{exercise_path(@exercise.public_id)}']", text: I18n.t("#{scope}.see_exercise")
-    assert_select "dl#follow_up_counts", 0
-    assert_select "#follow_up_progress" do
-      assert_select "[role=progressbar][aria-valuenow='3'][aria-valuemax='4']"
-      assert_select "span", text: "3 / 4 faits"
-      # « N en retard » : les élèves qui n'ont pas fait l'exercice la date limite passée (ceux qui portent « En retard »), pas les
-      # rendus tardifs (Koffi et Awa, qui ne portent aucune pastille).
-      assert_select "span", text: "1 en retard"
-    end
-    assert_select "#follow_up_progress .bg-teacher"
-    assert_select "#late_students, #pending_students", 0
-    assert_select "h2", text: "Compréhension", count: 0
-    assert_select "#comprehension_panel h3#comprehension_students_title", text: "Élèves"
-    assert_select "#comprehension_panel li", 4 do |(best, good, passed, pending)|
-      assert_match(%r{\A\s*AB\s*Awa Bamba\s*Fait le 9 oct\.\s*Or\s*\z}m, best.text)
-      assert_select best, "svg.text-gold"
-      assert_match(%r{Jean Kouassi\s*Fait le 8 oct\.\s*.*Diamant}m, good.text)
-      assert_select good, "svg.text-info"
-      assert_match(%r{Koffi Yao\s*Fait le 9 oct\.\s*.*Bronze}m, passed.text)
-      assert_select passed, "svg.text-warning"
-      assert_match(/\A\s*ZP\s*Zoé Pas-Encore\s*Pas encore fait\s*En retard\s*\z/, pending.text)
-      assert_select pending, "svg", 0
-    end
   end
 
-  def file_path(student, classroom: @classroom) = classroom_student_path(classroom.public_id, student.public_id)
+  test "the meta line says « Maths », never « Math »; one question reads in the singular; no due date says « sans date limite »" do
+    maths = create_material(name: "Mathématiques", category: "science", shortname: "Maths")
+    exercise = create_exercise(essential: create_essential(course: create_course(material: maths)), questions: 1)
+    dated = travel_to(Time.zone.local(2026, 10, 26, 9)) do
+      create_assignment(classroom: @classroom, assignable: exercise, by: @teacher, due_on: Date.new(2026, 10, 30))
+    end
+    open = create_assignment(classroom: @classroom, assignable: create_exercise(essential: @exercise.essential), by: @teacher)
+    sign_in_as @teacher
 
-  test "Q8: every name of the list leads to the student's file (out of the frame of the boxes), the ones not done yet too" do
+    get follow_up_path(dated)
+    assert_select "#inner_subtitle", text: "3ème B · Maths · 1 question · à rendre ven. 30 oct."
+
+    get follow_up_path(open)
+    assert_select "#inner_subtitle", text: /sans date limite/
+    assert_select "body", text: /En retard/, count: 0
+  end
+
+  # --- Bugfix : des compteurs qui s'additionnent ---------------------------------------------------------------------------------
+
+  test "the counters add up: 3 done + 1 not yet done = 4 students, one bar, no medal box, no « Pas encore » at 0" do
+    sign_in_as @teacher
+
+    travel_to(Time.zone.local(2026, 10, 12, 9)) { get follow_up_path }
+
+    assert_select "#follow_up_progress dl > div", 3
+    assert_select "#follow_up_progress dd", text: "3"
+    assert_select "#follow_up_progress dd", text: "1"
+    assert_select "#follow_up_progress dd", text: "4"
+    assert_select "#follow_up_progress dt", text: "faits"
+    assert_select "#follow_up_progress dt", text: "pas encore fait"
+    assert_select "#follow_up_progress dt", text: "élèves"
+    assert_select "#follow_up_progress [role=progressbar][aria-valuenow='3'][aria-valuemax='4']"
+    assert_select "nav[aria-label='Élèves par médaille']", 0
+    assert_select "#follow_up_progress", text: /Pas encore(?! fait)|Pas encore 0/, count: 0
+  end
+
+  test "an overdue assignment with students who did not hand in: the next step chases them, never « a atteint l'Argent »" do
+    build_quiz
+    sign_in_as @teacher
+
+    travel_to(Time.zone.local(2026, 10, 12, 9)) { get follow_up_path(@quiz) }
+
+    assert_select "#follow_up_progress dd", text: "6"
+    assert_select "#follow_up_progress dd", text: "4"
+    assert_select "#follow_up_progress dd", text: "10"
+    assert_select "body", text: /a atteint l'Argent/, count: 0
+    assert_select "#follow_up_progress a#comprehension_remind[target=_blank][rel=noopener]", text: "Relancer les 4 sur WhatsApp"
+  end
+
+  test "the medals are said in one sentence, the highest first, only the ones that exist" do
+    build_quiz
+    sign_in_as @teacher
+
+    get follow_up_path(@quiz)
+
+    assert_select "#comprehension_next_step", text: /Parmi les 6 copies : 2 en Or, 1 en Argent, 3 en Bronze\./
+  end
+
+  test "the overdue sentence names the students left and the due date; before the date, « pas encore »" do
+    sign_in_as @teacher
+
+    travel_to(Time.zone.local(2026, 10, 12, 9)) { get follow_up_path }
+    assert_select "#comprehension_next_step", text: /1 élève n'a pas rendu ce devoir, échu depuis le jeu\. 8 oct\./
+
+    travel_to(Time.zone.local(2026, 10, 7, 9)) { get follow_up_path }
+    assert_select "#comprehension_next_step", text: /1 élève n'a pas encore rendu ce devoir\./
+    assert_select "#comprehension_next_step", text: /échu/, count: 0
+  end
+
+  test "everybody did it: no chase button, no « pas encore », the sentence tells the medals and the step" do
+    hand_in(@pending, Time.zone.local(2026, 10, 7, 10))
     sign_in_as @teacher
 
     get follow_up_path
 
-    [ *@late, @on_time, @pending ].each do |student|
-      assert_select "#comprehension_frame #comprehension_panel ul li a[href='#{file_path(student)}'][data-turbo-frame=_top]",
-                    text: "#{student.first_name} #{student.last_name}"
+    assert_select "#follow_up_progress dd", text: "4", count: 2
+    assert_select "#follow_up_progress dd", text: "0"
+    assert_select "a#comprehension_remind", 0
+    assert_select "body", text: /Pas encore fait/, count: 0
+    assert_select "nav a", text: /Pas encore faits/, count: 0
+  end
+
+  test "a student whose only session on the assignment is a remediation is done, not « pas encore fait »" do
+    remediated = create_student(classroom: @classroom, first_name: "Ali", last_name: "Remédié")
+    create_exercise_session(student: remediated, exercise: @exercise, status: "completed", classroom_assignment: @assignment,
+                            completed_at: Time.zone.local(2026, 10, 7, 10), gap: create_gap(student: remediated, essential: @exercise.essential))
+    sign_in_as @teacher
+
+    get follow_up_path, params: { filter: "done" }
+
+    assert_select "#follow_up_progress dd", text: "4"
+    assert_select "#follow_up_progress dd", text: "5"
+    assert_select "#comprehension_students li", text: /Ali Remédié\s*Fait le 7 oct\./
+  end
+
+  test "a classroom without any present student: the empty state, no list, no chase button" do
+    classroom = create_classroom(school: @school)
+    Orm::TeacherClassroom.create!(teacher: @teacher, classroom:)
+    assignment = create_assignment(classroom:, assignable: create_exercise(essential: @exercise.essential), by: @teacher)
+    gone = create_student(classroom:, first_name: "Gone", last_name: "Parti")
+    hand_in(gone, 1.hour.ago, assignment:)
+    Orm::ClassroomStudent.where(student: gone).update_all(left_at: Time.current)
+    sign_in_as @teacher
+
+    get classroom_assignment_path(classroom.public_id, assignment.public_id)
+
+    assert_response :success
+    assert_select "#follow_up_progress p", text: "Personne n'a encore fait cet exercice."
+    assert_select "#follow_up_progress dl, #comprehension_students, a#comprehension_remind", 0
+    assert_no_match(/Parti/, response.body)
+  end
+
+  # --- Questions les moins réussies ---------------------------------------------------------------------------------------------
+
+  test "the questions run from the least to the most successful, « 2/4 » with « justes » under, whatever the student filter" do
+    build_quiz
+    sign_in_as @teacher
+
+    get follow_up_path(@quiz), params: { filter: "gold" }
+
+    assert_select "#comprehension_questions_title", text: "Questions les moins réussies"
+    assert_select "#comprehension_questions li", 2 do |items|
+      assert_match(%r{Question 1.*2/4\s*justes}m, items[0].text.squish)
+      assert_match(%r{Question 2.*2/2\s*justes}m, items[1].text.squish)
+    end
+    assert_select "#comprehension_questions", text: /Question 3/, count: 0
+  end
+
+  test "more than 3 questions: three shown, then « Voir plus (n) » reveals the rest already rendered" do
+    quiz_exercise = create_exercise(essential: @exercise.essential, questions: 5)
+    quiz = create_assignment(classroom: @classroom, assignable: quiz_exercise, by: @teacher)
+    session = hand_in(@on_time, 1.hour.ago, assignment: quiz)
+    quiz_exercise.questions.order(:position).each_with_index { |question, index| create_attempt(session:, question:, correct: index.odd?) }
+    sign_in_as @teacher
+
+    get follow_up_path(quiz)
+
+    assert_select "#comprehension_questions li", 5
+    assert_select "#comprehension_questions li[hidden]", 2
+    assert_select "#comprehension_questions button[data-action='reveal#more']", text: "Voir plus (2)"
+  end
+
+  test "a statement in LaTeX keeps its delimiters, rendered by KaTeX (ADR-0051)" do
+    build_quiz
+    @questions.first.update!(content: '<p>Calculer $\lim_{x \to 0} \frac{\sin x}{x}$.</p>')
+    sign_in_as @teacher
+
+    get follow_up_path(@quiz)
+
+    assert_select "#comprehension_questions li[data-controller~=math]", text: /Calculer \$\\lim_\{x \\to 0\} \\frac\{\\sin x\}\{x\}\$\./
+  end
+
+  test "nobody answered any question: no list of questions" do
+    sign_in_as @teacher
+
+    get follow_up_path
+
+    assert_select "#comprehension_questions", 0
+  end
+
+  # --- Élèves : filtres chiffrés et liste plate --------------------------------------------------------------------------------
+
+  test "the students: « Pas encore faits » is the default filter, then « Faits » and the medals that exist, each with its count" do
+    build_quiz
+    sign_in_as @teacher
+
+    get follow_up_path(@quiz)
+
+    assert_select "nav[aria-label='Filtrer les élèves'] a", 5
+    assert_select "nav a[aria-current=true]", text: "Pas encore faits 4"
+    { "pending" => "Pas encore faits 4", "done" => "Faits 6", "gold" => "Or 2", "silver" => "Argent 1", "bronze" => "Bronze 3" }.each do |key, label|
+      assert_select "nav a[href='#{follow_up_path(@quiz, filter: key)}']", text: label
+    end
+    assert_select "nav a", text: /Diamant|Pas encore 0/, count: 0
+    assert_equal [ "Awa Bamba", "Jean Kouassi", "Zoé Pas-Encore", "Koffi Yao" ].sort, names("#comprehension_students li").sort
+  end
+
+  test "?filter=done lists who did it, alphabetical, with « Fait le … » and the medal, never a grade or a score" do
+    build_quiz
+    sign_in_as @teacher
+
+    get follow_up_path(@quiz), params: { filter: "done" }
+
+    assert_equal [ "Marc Baisse", "Inès Difficile", "Omar Difficile", "Fanta Fragile", "Ali Progres", "Léa Stable" ], names("#comprehension_students li")
+    assert_select "nav a[aria-current=true]", text: "Faits 6"
+    assert_select "#comprehension_students li", text: /Inès Difficile\s*Fait le 3 oct\.\s*Bronze/
+    assert_select "#comprehension_students", text: %r{%|/20|baisse|progrès}, count: 0
+  end
+
+  test "?filter=gold lists the students with that medal only; the questions above keep the whole class" do
+    build_quiz
+    sign_in_as @teacher
+
+    get follow_up_path(@quiz), params: { filter: "gold" }
+
+    assert_equal [ "Marc Baisse", "Ali Progres" ], names("#comprehension_students li")
+    assert_select "nav a[aria-current=true]", text: "Or 2"
+  end
+
+  test "an unknown filter, the old ?badge= or an array is ignored: the default list" do
+    sign_in_as @teacher
+
+    [ { filter: "platinum" }, { badge: "bronze" }, { filter: [ "gold" ] }, { filter: { x: 1 } } ].each do |params|
+      get follow_up_path, params: params
+
+      assert_response :success
+      assert_select "nav a[aria-current=true]", text: "Pas encore faits 1"
     end
   end
+
+  test "every name leads to the student's file, out of the frame; the ones not done yet too" do
+    sign_in_as @teacher
+
+    get follow_up_path, params: { filter: "pending" }
+    assert_select "#comprehension_frame #comprehension_students li a[href='#{file_path(@pending)}']", text: /Zoé Pas-Encore/
+
+    get follow_up_path, params: { filter: "done" }
+    [ *@late, @on_time ].each do |student|
+      assert_select "#comprehension_frame #comprehension_students li a[href='#{file_path(student)}']", text: /#{student.first_name} #{student.last_name}/
+    end
+  end
+
+  test "the students not done yet, by last name then first name: a started session too, never one who left or was anonymized; 3 shown then « Voir plus (n) »" do
+    assignment = create_assignment(classroom: @classroom, assignable: create_exercise(essential: @exercise.essential), by: @teacher)
+    hand_in(@on_time, 1.hour.ago, assignment:)
+    started = create_student(classroom: @classroom, first_name: "Sali", last_name: "Commencé")
+    create_exercise_session(student: started, exercise: Orm::Exercise.find(assignment.assignable_id), classroom_assignment: assignment)
+    create_student(classroom: @classroom, first_name: "Paul", last_name: "Attente")
+    create_student(classroom: @classroom, first_name: "Rita", last_name: "Attente")
+    create_student(classroom: @classroom, first_name: "Moussa", last_name: "Diallo")
+    create_student(classroom: @classroom, first_name: "Gone", last_name: "Parti").then { Orm::ClassroomStudent.where(student: it).update_all(left_at: Time.current) }
+    create_student(classroom: @classroom, first_name: "Anon", last_name: "Yme").update_columns(anonymized_at: Time.current)
+    sign_in_as @teacher
+
+    get follow_up_path(assignment)
+
+    assert_equal [ "Paul Attente", "Rita Attente", "Awa Bamba", "Sali Commencé", "Moussa Diallo", "Zoé Pas-Encore", "Koffi Yao" ],
+                 names("#comprehension_students li")
+    assert_select "#comprehension_students li[hidden]", 4
+    assert_select "#comprehension_students button[data-action='reveal#more']", text: "Voir plus (4)"
+    assert_select "#comprehension_students", text: /Parti|Yme/, count: 0
+    assert_select "#comprehension_students li", text: /Pas encore fait/, count: 7
+  end
+
+  test "late students carry « En retard » once the due date has passed, not before, not without a due date" do
+    sign_in_as @teacher
+
+    travel_to(Time.zone.local(2026, 10, 9, 8)) { get follow_up_path }
+    assert_select "#comprehension_students li", text: /En retard/, count: 1
+
+    travel_to(Time.zone.local(2026, 10, 8, 20)) { get follow_up_path }
+    assert_select "body", text: /En retard/, count: 0
+  end
+
+  # --- Droits : l'enseignant de la classe et l'équipe seulement ---------------------------------------------------------------
 
   test "the team reads it too, and comes back to the classroom" do
     sign_in_as create_team_member
@@ -96,52 +343,9 @@ class Classroom::AssignmentFollowUpsControllerTest < ActionDispatch::Integration
     get follow_up_path
 
     assert_response :success
-    assert_select "#comprehension_panel li", 4
-    assert_select "nav[aria-label='Retour'] a[href='#{classroom_path(@classroom.public_id)}']"
-  end
-
-  test "the meta line says « Maths », never « Math », and the question count; one question reads in the singular" do
-    maths = create_material(name: "Mathématiques", category: "science", shortname: "Maths")
-    exercise = create_exercise(essential: create_essential(course: create_course(material: maths)), questions: 1)
-    assignment = travel_to(Time.zone.local(2026, 10, 26, 9)) do
-      create_assignment(classroom: @classroom, assignable: exercise, by: @teacher, due_on: Date.new(2026, 10, 30))
-    end
-    sign_in_as @teacher
-
-    get follow_up_path(assignment)
-
-    assert_select "p", text: /\AMaths · 1 question · à rendre ven\. 30 oct\./
-    assert_select "p", text: /Math ·/, count: 0
-  end
-
-  test "without a due date: no late count, no « En retard » for who did not do it, « sans date limite » in the meta line only" do
-    assignment = create_assignment(classroom: @classroom, assignable: create_exercise(essential: @exercise.essential), by: @teacher)
-    hand_in(@on_time, 1.hour.ago, assignment:)
-    sign_in_as @teacher
-
-    get follow_up_path(assignment)
-
-    assert_response :success
-    assert_select "p", text: /sans date limite/
-    assert_select "#follow_up_progress span", text: /en retard/, count: 0
-    assert_select "#comprehension_panel li", 4
-    assert_select "#comprehension_panel li", text: /Pas encore fait/, count: 3
-    assert_select "body", text: /En retard/, count: 0
-    assert_select "#late_students", 0
-    assert_select "p", text: /pas de date limite/, count: 0
-  end
-
-  test "a due date nobody missed: no late count, nobody late in the list" do
-    Orm::ExerciseSession.where(student: @late).update_all(completed_at: Time.zone.local(2026, 10, 7, 10))
-    sign_in_as @teacher
-
-    travel_to(Time.zone.local(2026, 10, 7, 12)) { get follow_up_path }
-
-    assert_response :success
-    assert_select "#follow_up_progress span", text: "3 / 4 faits"
-    assert_select "#follow_up_progress span", text: /en retard/, count: 0
-    assert_select "body", text: /En retard/, count: 0
-    assert_select "#comprehension_panel li", text: /Zoé Pas-Encore\s*Pas encore fait\s*\z/
+    assert_select "#comprehension_students li", 1
+    assert_select "a#inner_back[href='#{classroom_path(@classroom.public_id)}']"
+    assert_select "a#comprehension_remind", 0
   end
 
   test "an archived assignment, or one of another classroom, answers 404" do
@@ -158,6 +362,23 @@ class Classroom::AssignmentFollowUpsControllerTest < ActionDispatch::Integration
 
     get classroom_assignment_path("inconnue", @assignment.public_id)
     assert_response :not_found
+  end
+
+  test "an archived classroom: 404 for its teacher, a filter changes nothing" do
+    classroom = create_classroom(school: @school, status: "archived")
+    Orm::TeacherClassroom.create!(teacher: @teacher, classroom:)
+    assignment = create_assignment(classroom:, assignable: create_exercise(essential: @exercise.essential), by: @teacher)
+    student = create_student(classroom:, first_name: "Élève", last_name: "N3")
+    create_exercise_session(student:, exercise: Orm::Exercise.find(assignment.assignable_id), status: "completed", score_percent: 60,
+                            classroom_assignment: assignment)
+    sign_in_as @teacher
+
+    [ {}, { filter: "bronze" } ].each do |params|
+      get classroom_assignment_path(classroom.public_id, assignment.public_id), params: params
+
+      assert_response :not_found
+      assert_no_match "Élève N3", response.body
+    end
   end
 
   test "a student of the classroom gets 403, without any name" do
@@ -188,416 +409,21 @@ class Classroom::AssignmentFollowUpsControllerTest < ActionDispatch::Integration
     [ *@late, @on_time, @pending ].each { assert_no_match(/#{it.public_id}/, response.body) }
   end
 
-  # A readable classroom on a new assignment of three questions: best scores 90, 72, 90, 65, 40, 30, each copy with answers and its
-  # recorded medal: 2 Or, 1 Argent, 3 Bronze (Bronze from one answer given, ADR medals read at closing).
-  def build_quiz
-    @quiz_exercise = create_exercise(essential: @exercise.essential, questions: 3)
-    @quiz = create_assignment(classroom: @classroom, assignable: @quiz_exercise, by: @teacher)
-    @questions = @quiz_exercise.questions.order(:position).to_a
-    {
-      %w[Ali Progres] => [ [ 30, { 1 => true, 2 => false } ], [ 90, { 1 => false, 2 => true } ] ],
-      %w[Léa Stable] => [ [ 72, { 1 => true } ], [ 72, { 1 => false } ] ],
-      %w[Marc Baisse] => [ [ 90, { 1 => true } ], [ 40, { 1 => false } ] ],
-      %w[Fanta Fragile] => [ [ 60, { 1 => true, 2 => false } ], [ 65, { 1 => true, 2 => true } ] ],
-      %w[Inès Difficile] => [ [ 40, {} ] ],
-      %w[Omar Difficile] => [ [ 30, {} ] ]
-    }.each_with_index do |((first_name, last_name), sessions), rank|
-      student = create_student(classroom: @classroom, first_name:, last_name:)
-      sessions.each_with_index do |(score_percent, answers), index|
-        session = create_exercise_session(student:, exercise: @quiz_exercise, status: "completed", score_percent:, classroom_assignment: @quiz,
-                                          completed_at: Time.zone.local(2026, 10, 3 + index, 8 + rank))
-        record_medal(session)
-        answers.each { |position, correct| create_attempt(session:, question: @questions[position - 1], correct:) }
-      end
-    end
-  end
-
-  test "the « Compréhension » section: no title, the progress, the five boxes by badge, the next step, no summary of the signs, no big circle" do
+  test "a student, a teacher of another classroom and the direction asking for a filter get 403, and a body without any reading" do
     build_quiz
-    sign_in_as @teacher
-
-    get follow_up_path(@quiz)
-
-    assert_response :success
-    assert_select "section#comprehension[aria-label=Compréhension]"
-    assert_select "#comprehension h2, #comprehension_trends", 0
-    assert_select "body", text: /en progrès|sans évolution|en baisse|\bQ\d\b|1re session|À reprendre en classe/, count: 0
-    assert_select "turbo-frame#comprehension_frame[data-turbo-action=advance]" do
-      assert_select "span.size-14", 0
-      assert_select "#follow_up_progress span", text: "6 / 10 faits"
-      assert_select "#follow_up_progress span", text: /en retard/, count: 0
-      assert_select "#comprehension_next_step", text: /Prochain geste\s+La classe a atteint l'Argent ou mieux\. Un élève est en baisse/
-      assert_select "nav[aria-label='Élèves par médaille'] a", 5
-      { none: [ "Pas encore", 0 ], bronze: [ "Bronze", 3 ], silver: [ "Argent", 1 ], gold: [ "Or", 2 ], diamond: [ "Diamant", 0 ] }.each do |badge, (label, count)|
-        assert_select "nav a[href='#{classroom_assignment_path(@classroom.public_id, @quiz.public_id, badge:)}']", text: /#{count}\s*#{label}/
-      end
-      assert_select "nav a[aria-current=true]", 0
-      assert_select "#comprehension_panel section[aria-labelledby=comprehension_students_title] ul li", 10
-    end
-    assert_operator response.body.index("follow_up_progress"), :<, response.body.index("comprehension_next_step")
-  end
-
-  test "the next step speaks in badges, never « En difficulté », « Fragile » or « Acquis » (CA-I5)" do
-    build_quiz
-    sign_in_as @teacher
-    Orm::ExerciseSession.where(classroom_assignment: @quiz).update_all(score_percent: 30)
-    # The copies keep their answers: at 30 %, the medal closing records is Bronze (ADR medals read at closing).
-    Orm::ExerciseBadge.where(exercise_id: @quiz_exercise.id).update_all(level: "bronze")
-
-    get follow_up_path(@quiz)
-
-    assert_select "#comprehension_next_step", text: /Reprenez la question 1 en classe/
-    assert_select "#comprehension_next_step", text: /difficulté|Fragile|Acquis/, count: 0
-    assert_select "#comprehension nav, #comprehension_questions", text: /En difficulté|Fragile|Acquis/, count: 0
-  end
-
-  test "the late pill counts the students who did not do it once the due date has passed, whatever the badge asked; hidden before the date" do
-    Orm::ExerciseSession.where(student: @late).update_all(completed_at: Time.zone.local(2026, 10, 7, 10))
-    create_student(classroom: @classroom, first_name: "Paul", last_name: "Attente")
-    sign_in_as @teacher
-
-    travel_to(Time.zone.local(2026, 10, 9, 8)) do
-      get follow_up_path
-      assert_select "#follow_up_progress span", text: "2 en retard"
-      assert_select "#comprehension_panel li", text: /En retard/, count: 2
-
-      get follow_up_path, params: { badge: "diamond" }
-      assert_select "#follow_up_progress span", text: "2 en retard"
-      assert_select "#comprehension_panel li", text: /En retard/, count: 0
-    end
-    travel_to(Time.zone.local(2026, 10, 8, 20)) do
-      get follow_up_path
-      assert_select "#follow_up_progress span", text: /en retard/, count: 0
-      assert_select "body", text: /En retard/, count: 0
-    end
-  end
-
-  test "the questions read « 1. statement » and « 18 / 20 justes » on the students listed (best session), a bar beneath, « — » without attempt" do
-    build_quiz
-    sign_in_as @teacher
-
-    get follow_up_path(@quiz), params: { badge: "gold" }
-
-    assert_select "#comprehension_questions h3#comprehension_questions_title", text: "Questions"
-    assert_select "#comprehension_questions ol li", 3 do |items|
-      first, second, third = items
-      assert_match(/\A1\.\s*Question 1\s*1 \/ 2 juste\s*\z/, first.text.squish)
-      assert_match(/\A2\.\s*Question 2\s*1 \/ 1 juste\s*\z/, second.text.squish)
-      assert_match(/\A3\.\s*Question 3\s*—\s*\z/, third.text.squish)
-    end
-    assert_select "#comprehension_questions ol li:nth-child(1) .h-2 svg.bg-teacher[width='50%']"
-    assert_select "#comprehension_questions ol li:nth-child(2) .h-2 svg.bg-teacher[width='100%']"
-    assert_select "#comprehension_questions ol li:nth-child(3) .h-2 svg", 0
-    assert_select "#comprehension_questions", text: /%|Q1|1re session|À reprendre/, count: 0
-  end
-
-  test "the questions of the whole list count the students of every badge, « 18 / 20 justes » in the plural" do
-    build_quiz
-    sign_in_as @teacher
-
-    get follow_up_path(@quiz)
-
-    assert_select "#comprehension_questions ol li:nth-child(1)", text: /1\.\s*Question 1\s*2 \/ 4 justes/
-    assert_select "#comprehension_questions ol li:nth-child(2)", text: /2\.\s*Question 2\s*2 \/ 2 justes/
-  end
-
-  test "a statement in LaTeX keeps its delimiters, and the list is rendered by KaTeX (ADR-0051)" do
-    build_quiz
-    @questions.first.update!(content: '<p>Calculer $\lim_{x \to 0} \frac{\sin x}{x}$.</p>')
-    sign_in_as @teacher
-
-    get follow_up_path(@quiz)
-
-    assert_select "#comprehension_questions ol[data-controller~=math]"
-    assert_select "#comprehension_questions ol li:first-child p", text: 'Calculer $\lim_{x \to 0} \frac{\sin x}{x}$.'
-  end
-
-  test "the students of the list: initials, name, « Fait le … », the trophy of the badge and the grade on 20; alphabetical" do
-    build_quiz
-    sign_in_as @teacher
-
-    get follow_up_path(@quiz), params: { badge: "gold" }
-
-    assert_select "#comprehension_panel h3#comprehension_students_title", text: "Élèves"
-    assert_select "#comprehension_panel ul li", 2 do |items|
-      [ [ "MB", "Marc Baisse" ], [ "AP", "Ali Progres" ] ].zip(items).each do |(initials, name), item|
-        assert_match(%r{\A\s*#{initials}\s*#{name}\s*Fait le 3 oct\.\s*Or\s*\z}m, item.text)
-        assert_select item, "svg.text-gold"
-      end
-    end
-    assert_select "#comprehension_panel ul li a[data-turbo-frame=_top].font-normal", 2
-    assert_select "#comprehension_panel ul li a.font-medium", 0
-    assert_select "#comprehension_panel", text: /%|session|baisse|progrès|Pas encore fait/, count: 0
-  end
-
-  test "the whole list: alphabetical, never ranked; a student under 48 % has the Bronze trophy, then the ones not done yet, by name" do
-    build_quiz
-    sign_in_as @teacher
-
-    get follow_up_path(@quiz)
-
-    assert_select "#comprehension_panel ul li", 10 do |items|
-      assert_equal [ "Marc Baisse", "Inès Difficile", "Omar Difficile", "Fanta Fragile", "Ali Progres", "Léa Stable",
-                     "Awa Bamba", "Jean Kouassi", "Zoé Pas-Encore", "Koffi Yao" ], items.map { it.at_css("a").text }
-      assert_match(%r{Inès Difficile\s*Fait le 3 oct\.\s*Bronze\s*\z}, items[1].text)
-      assert_select items[1], "svg.text-warning"
-      assert_select items[3], "svg.text-warning"
-      items.to_a.last(4).each { assert_match(/Pas encore fait\s*\z/, it.text) } # the quiz has no due date: nobody late
-    end
-  end
-
-  test "?badge=bronze filters the list on « Bronze » and marks its box; the box touched again links back to everybody" do
-    build_quiz
-    sign_in_as @teacher
-
-    get follow_up_path(@quiz), params: { badge: "bronze" }
-
-    assert_select "nav a[aria-current=true][href='#{follow_up_path(@quiz)}']", text: /3\s*Bronze/
-    assert_select "#comprehension_panel ul li", 3 do |items|
-      assert_equal [ "Inès Difficile", "Omar Difficile", "Fanta Fragile" ], items.map { it.at_css("a[data-turbo-frame=_top]").text }
-      assert_select items.first, "span", text: %r{/20}, count: 0
-    end
-    assert_select "#comprehension_panel", text: /Pas encore fait|En retard/, count: 0
-    assert_select "#comprehension_questions ol li:first-child", text: /1\.\s*Question 1\s*1 \/ 1 juste/
-    assert_select "#follow_up_progress span", text: "6 / 10 faits"
-    assert_select "nav a", text: /0\s*Pas encore/
-  end
-
-  test "an unknown badge, the old ?category= or an array is ignored: the whole list, no box active" do
-    build_quiz
-    sign_in_as @teacher
-
-    [ { badge: "inconnue" }, { badge: "GOLD" }, { badge: "gold " }, { badge: "" }, { badge: [ "gold" ] }, { category: "fragile" } ].each do |params|
-      get follow_up_path(@quiz), params: params
-
-      assert_response :success
-      assert_select "nav a[aria-current=true]", 0
-      assert_select "#comprehension_panel ul li", 10
-    end
-  end
-
-  test "a badge without any student: its empty state instead of the two lists, the counts unchanged" do
-    build_quiz
-    sign_in_as @teacher
-
-    get follow_up_path(@quiz), params: { badge: "diamond" }
-
-    assert_select "#comprehension_panel" do
-      assert_select "p", text: I18n.t("assessment.comprehension.empty_category")
-      assert_select "ol, ul", 0
-    end
-    assert_select "body", text: /Pas encore fait/, count: 0
-    assert_select "#comprehension_questions", 0
-    assert_select "nav a[aria-current=true]", text: /0\s*Diamant/
-    assert_select "nav a", text: /3\s*Bronze/
-  end
-
-  test "under 5 done: no circle, the next step says the bound, and the detail still shown, the one not done yet closing the list" do
-    sign_in_as @teacher
-
-    get follow_up_path
-
-    assert_select "#comprehension_frame" do
-      assert_select "span.size-14", 0
-      assert_select "span", text: "3 / 4 faits"
-      assert_select "#comprehension_next_step", text: /Relancez l'élève qui ne l'a pas encore fait : les médailles de la classe se liront à partir de 5 élèves\./
-      assert_select "#comprehension_trends", 0
-      assert_select "nav a", 5
-      assert_select "#comprehension_panel ul li", 4
-      assert_select "#comprehension_panel ul li:last-child", text: /Zoé Pas-Encore/
-      assert_select "#comprehension_questions ol li", 2 do |items|
-        items.each { assert_match(/—/, it.text) }
-      end
-    end
-  end
-
-  test "nobody did it: the empty state of the section, no box nor question, every student listed as not done yet" do
-    assignment = create_assignment(classroom: @classroom, assignable: create_exercise(essential: @exercise.essential), by: @teacher)
-    sign_in_as @teacher
-
-    get follow_up_path(assignment)
-
-    assert_select "#comprehension_frame" do
-      assert_select "p", text: I18n.t("assessment.comprehension.empty.title")
-      assert_select "p", text: I18n.t("assessment.comprehension.empty.description")
-      assert_select "#follow_up_progress span", text: "0 / 4 fait"
-      assert_select "nav, #comprehension_questions, #comprehension_next_step", 0
-      assert_select "#comprehension_panel ul li", 4 do |items|
-        items.each { assert_match(/Pas encore fait/, it.text) }
-      end
-    end
-  end
-
-  # accueil-enseignant-actions §3.7 (CA-9) : « Relancer sur WhatsApp », un lien wa.me avec le message prêt ; Lnclass n'envoie rien.
-  def remind_href = css_select("a#comprehension_remind").first&.[]("href")
-
-  test "CA-9 : the next step has « Relancer sur WhatsApp », a wa.me link with the assignment, its due date and the exercise link" do
-    sign_in_as @teacher
-
-    get follow_up_path
-
-    assert_select "#comprehension_next_step a#comprehension_remind[target=_blank][rel=noopener]", text: I18n.t("assessment.comprehension.remind.action")
-    assert_select "a#comprehension_remind", 1
-    uri = URI.parse(remind_href)
-    assert_equal [ "https", "wa.me" ], [ uri.scheme, uri.host ]
-    message = CGI.parse(uri.query).fetch("text").first
-    assert_equal I18n.t("assessment.comprehension.remind.message", classroom: "3ème B", exercise: "La méiose",
-                                                                   due: I18n.l(DUE_ON, format: :due_short),
-                                                                   link: exercise_url(@exercise.public_id)), message
-    assert_includes message, "3ème B"
-    assert_includes message, "La méiose"
-    assert_no_match(/Zoé|Pas-Encore/, message)
-  end
-
-  test "CA-9 : without a due date the message does not say « à rendre »" do
-    assignment = create_assignment(classroom: @classroom, assignable: create_exercise(essential: @exercise.essential, title: "Sans date"), by: @teacher)
-    hand_in(@on_time, Time.zone.local(2026, 10, 8, 18), assignment:)
-    sign_in_as @teacher
-
-    get follow_up_path(assignment)
-
-    message = CGI.parse(URI.parse(remind_href).query).fetch("text").first
-    assert_match(/Sans date/, message)
-    assert_no_match(/à rendre/, message)
-  end
-
-  test "CA-9 : nobody did it, the button is the action of the empty state" do
-    assignment = create_assignment(classroom: @classroom, assignable: create_exercise(essential: @exercise.essential), by: @teacher)
-    sign_in_as @teacher
-
-    get follow_up_path(assignment)
-
-    assert_select "#comprehension_frame a#comprehension_remind", 1
-    assert_select "#comprehension_next_step", 0
-  end
-
-  test "CA-9 : everybody did it, no button" do
-    Orm::ClassroomStudent.where(student: @pending).update_all(left_at: Time.current)
-    sign_in_as @teacher
-
-    get follow_up_path
-
-    assert_response :success
-    assert_select "a#comprehension_remind", 0
-  end
-
-  test "CA-9 : the team reads the report, with students left to remind, and has no button" do
-    sign_in_as create_team_member
-
-    get follow_up_path
-
-    assert_response :success
-    assert_select "#comprehension_next_step", 1
-    assert_select "a#comprehension_remind", 0
-  end
-
-  test "the students not done yet close the list, by last name then first name: a started session too, never one who left or was anonymized" do
-    assignment = create_assignment(classroom: @classroom, assignable: create_exercise(essential: @exercise.essential), by: @teacher)
-    hand_in(@on_time, 1.hour.ago, assignment:)
-    started = create_student(classroom: @classroom, first_name: "Sali", last_name: "Commencé")
-    create_exercise_session(student: started, exercise: Orm::Exercise.find(assignment.assignable_id), classroom_assignment: assignment)
-    create_student(classroom: @classroom, first_name: "Paul", last_name: "Attente")
-    create_student(classroom: @classroom, first_name: "Rita", last_name: "Attente")
-    create_student(classroom: @classroom, first_name: "Moussa", last_name: "Diallo")
-    create_student(classroom: @classroom, first_name: "Gone", last_name: "Parti").then { Orm::ClassroomStudent.where(student: it).update_all(left_at: Time.current) }
-    create_student(classroom: @classroom, first_name: "Anon", last_name: "Yme").update_columns(anonymized_at: Time.current)
-    sign_in_as @teacher
-
-    get follow_up_path(assignment)
-
-    assert_select "#comprehension_panel ul li", 8 do |items|
-      assert_equal [ "Jean Kouassi", "Paul Attente", "Rita Attente", "Awa Bamba", "Sali Commencé", "Moussa Diallo", "Zoé Pas-Encore", "Koffi Yao" ],
-                   items.map { it.at_css("a").text }
-      assert_select items.first, "svg"
-      items.drop(1).each { assert_match(/Pas encore fait/, it.text) }
-    end
-    [ @pending, started ].each { assert_select "#comprehension_panel ul li a[href='#{file_path(it)}']" }
-    assert_select "#comprehension_panel", text: /Parti|Yme/, count: 0
-    assert_select "#pending_students, h2#pending_students_title", 0
-  end
-
-  # ADR-0079 §4.1: a lacune opened by another exercise of the fiche makes the assigned exercise a remediation; it is done.
-  test "a student whose only session on the assignment is a remediation is done, not « pas encore fait »" do
-    remediated = create_student(classroom: @classroom, first_name: "Ali", last_name: "Remédié")
-    create_exercise_session(student: remediated, exercise: @exercise, status: "completed", classroom_assignment: @assignment,
-                            completed_at: Time.zone.local(2026, 10, 7, 10), gap: create_gap(student: remediated, essential: @exercise.essential))
-    sign_in_as @teacher
-
-    get follow_up_path
-
-    assert_select "#follow_up_progress span", text: "4 / 5 faits"
-    assert_select "#comprehension_panel li", text: /Pas encore fait/, count: 1
-    assert_select "#comprehension_panel li", text: /Zoé Pas-Encore\s*Pas encore fait/
-    assert_select "#comprehension_panel li", text: /Ali Remédié\s*Fait le 7 oct\./
-  end
-
-  test "everybody did it: nobody « Pas encore fait », the counts unchanged" do
-    hand_in(@pending, Time.zone.local(2026, 10, 7, 10))
-    sign_in_as @teacher
-
-    get follow_up_path
-
-    assert_select "body", text: /Pas encore fait/, count: 0
-    assert_select "#comprehension_panel li", 4
-    assert_select "#follow_up_progress span", text: "4 / 4 faits"
-    assert_select "#follow_up_progress span", text: /en retard/, count: 0
-  end
-
-  test "a classroom without any present student: the empty state of the section, no list" do
-    classroom = create_classroom(school: @school)
-    Orm::TeacherClassroom.create!(teacher: @teacher, classroom:)
-    assignment = create_assignment(classroom:, assignable: create_exercise(essential: @exercise.essential), by: @teacher)
-    gone = create_student(classroom:, first_name: "Gone", last_name: "Parti")
-    hand_in(gone, 1.hour.ago, assignment:)
-    Orm::ClassroomStudent.where(student: gone).update_all(left_at: Time.current)
-    sign_in_as @teacher
-
-    get classroom_assignment_path(classroom.public_id, assignment.public_id)
-
-    assert_response :success
-    assert_select "section#comprehension"
-    assert_select "#comprehension_frame" do
-      assert_select "p", text: "Personne n'a encore fait cet exercice."
-      assert_select "nav, #comprehension_panel", 0
-    end
-    assert_no_match(/Parti/, response.body)
-  end
-
-  # vie-de-la-classe, Lot C (Q8) : le suivi nominatif d'une classe archivée n'est plus lisible (était : lisible, catégories comprises).
-  test "an archived classroom: 404 for its teacher, a badge changes nothing" do
-    classroom = create_classroom(school: @school, status: "archived")
-    Orm::TeacherClassroom.create!(teacher: @teacher, classroom:)
-    assignment = create_assignment(classroom:, assignable: create_exercise(essential: @exercise.essential), by: @teacher)
-    student = create_student(classroom:, first_name: "Élève", last_name: "N3")
-    create_exercise_session(student:, exercise: Orm::Exercise.find(assignment.assignable_id), status: "completed", score_percent: 60,
-                            classroom_assignment: assignment)
-    sign_in_as @teacher
-
-    [ {}, { badge: "bronze" } ].each do |params|
-      get classroom_assignment_path(classroom.public_id, assignment.public_id), params: params
-
-      assert_response :not_found
-      assert_no_match "Élève N3", response.body
-    end
-  end
-
-  test "a student, a teacher of another classroom and the direction asking for a badge get 403, and a body without any reading" do
-    build_quiz
-    names = /Progres|Stable|Baisse|Fragile|Difficile|Yao|Bamba|Kouassi|Pas-Encore/
     asker = Orm::User.find_by!(first_name: "Fanta", last_name: "Fragile")
     {
       asker => /Progres|Stable|Baisse|Difficile|Yao|Bamba|Kouassi|Pas-Encore/,
-      create_teacher(school: @school, classrooms: [ create_classroom(school: @school) ]) => names,
-      create_school_admin(school: @school) => names
+      create_teacher(school: @school, classrooms: [ create_classroom(school: @school) ]) => /Progres|Stable|Baisse|Fragile|Difficile|Yao|Bamba/,
+      create_school_admin(school: @school) => /Progres|Stable|Baisse|Fragile|Difficile|Yao|Bamba/
     }.each do |actor, forbidden_names|
       sign_in_as actor
 
-      get follow_up_path(@quiz), params: { badge: "bronze" }
+      get follow_up_path(@quiz), params: { filter: "bronze" }
 
       assert_response :forbidden
-      assert_select "#comprehension, #comprehension_frame, #comprehension_panel", 0
+      assert_select "#follow_up_progress, #comprehension_students, #comprehension_questions, #class_remediation", 0
       assert_no_match(forbidden_names, response.body)
-      assert_no_match(/Badges de la classe|justes|Pas encore fait/, response.body)
       sign_out
     end
   end
@@ -608,8 +434,45 @@ class Classroom::AssignmentFollowUpsControllerTest < ActionDispatch::Integration
     assert_redirected_to new_session_path
   end
 
-  # hors-connexion, Lot B2 (UDR-0170 §3.8) : « Corrigé reçu avant » sur la ligne de l'élève dont une copie du devoir est rendue après la remise du corrigé ou faite hors ligne.
-  test "B2 : la ligne de l'élève porte « Corrigé reçu avant » quand sa copie est rendue après la remise du corrigé, et elle seule" do
+  # --- Relance WhatsApp ---------------------------------------------------------------------------------------------------------
+
+  def remind_href = css_select("a#comprehension_remind").first&.[]("href")
+
+  test "CA-9 : the chase button is a wa.me link with the assignment, its due date and the exercise link; no student name in it" do
+    sign_in_as @teacher
+
+    get follow_up_path
+
+    assert_select "a#comprehension_remind", 1
+    uri = URI.parse(remind_href)
+    assert_equal [ "https", "wa.me" ], [ uri.scheme, uri.host ]
+    message = CGI.parse(uri.query).fetch("text").first
+    assert_equal I18n.t("assessment.comprehension.remind.message", classroom: "3ème B", exercise: "La méiose",
+                                                                   due: I18n.l(DUE_ON, format: :due_short),
+                                                                   link: exercise_url(@exercise.public_id)), message
+    assert_no_match(/Zoé|Pas-Encore/, message)
+  end
+
+  test "CA-9 : one student left reads « Relancer l'élève sur WhatsApp »; without a due date the message does not say « à rendre »" do
+    assignment = create_assignment(classroom: @classroom, assignable: create_exercise(essential: @exercise.essential, title: "Sans date"), by: @teacher)
+    hand_in(@on_time, Time.zone.local(2026, 10, 8, 18), assignment:)
+    sign_in_as @teacher
+
+    get follow_up_path(assignment)
+
+    message = CGI.parse(URI.parse(remind_href).query).fetch("text").first
+    assert_match(/Sans date/, message)
+    assert_no_match(/à rendre/, message)
+
+    hand_in(@pending, Time.zone.local(2026, 10, 8, 19), assignment:)
+    Orm::ExerciseSession.where(classroom_assignment: assignment, student: [ *@late ]).delete_all
+    get follow_up_path(assignment)
+    assert_select "a#comprehension_remind", text: "Relancer les 2 sur WhatsApp"
+  end
+
+  # --- Hors connexion -----------------------------------------------------------------------------------------------------------
+
+  test "B2 : the row carries « Corrigé reçu avant » when the copy was handed in after the pack delivery, and only that one" do
     delivered = Time.zone.local(2026, 10, 3, 9)
     [ @on_time, @late.first ].each do |student|
       Orm::OfflinePackDelivery.create!(student:, exercise: @exercise, first_delivered_at: delivered, last_delivered_at: delivered)
@@ -618,20 +481,180 @@ class Classroom::AssignmentFollowUpsControllerTest < ActionDispatch::Integration
     Orm::ExerciseSession.where(student_id: @late.first.id).update_all(completed_at: delivered - 1.hour)
     sign_in_as @teacher
 
-    travel_to(Time.zone.local(2026, 10, 12, 9)) { get follow_up_path }
+    travel_to(Time.zone.local(2026, 10, 12, 9)) { get follow_up_path, params: { filter: "done" } }
 
-    assert_response :success
     assert_select "span[data-pack-mark]", count: 1
     assert_select "span[data-pack-mark]", text: I18n.t("offline.teacher.pack_before_short")
     assert_select "span[data-pack-mark][title='#{I18n.t('offline.teacher.pack_before', delivered: I18n.l(delivered, format: :short))}']"
     assert_select "li", text: /Jean Kouassi.*#{Regexp.escape(I18n.t('offline.teacher.pack_before_short'))}/m
   end
 
-  test "B2 : sans remise du corrigé, aucune marque dans le suivi" do
+  test "B2 : without a pack delivery, no mark" do
     sign_in_as @teacher
 
-    travel_to(Time.zone.local(2026, 10, 12, 9)) { get follow_up_path }
+    travel_to(Time.zone.local(2026, 10, 12, 9)) { get follow_up_path, params: { filter: "done" } }
 
     assert_select "span[data-pack-mark]", 0
+  end
+
+  # --- Remédiation à faire en classe ---------------------------------------------------------------------------------------------
+
+  # The assigned exercise has 3 questions on one sheet; two of the class's copies miss questions 2 and 3; two students carry the gap.
+  # Another exercise of the same sheet is the one to propose.
+  def build_remediation(pitfall: "Conclure « 0/0 = 0 ».")
+    build_quiz
+    essential = create_essential(course: @exercise.course)
+    @quiz_exercise.update!(essential:)
+    essential.update!(name: "Lever une forme indéterminée", sheet: { "pitfall" => pitfall })
+    @remedial = create_exercise(essential:, title: "S'entraîner aux formes 0/0", questions: 2)
+    first, second = @remedial.questions.order(:position).to_a
+    first.update!(content: "<p>Calculez la limite de (x² − 9)/(x − 3) quand x → 3.</p>", explanation: "Forme 0/0 : on factorise x² − 9.")
+    first.answers.find_by!(position: 1).update!(content: "6")
+    second.update!(explanation: "Quantité conjuguée.")
+    Orm::Answer.where(question: second, position: 1).update_all(content: "0")
+    %w[Progres Stable].each do |last_name|
+      student = Orm::User.find_by!(last_name:)
+      create_gap(student:, essential:, source_session: Orm::ExerciseSession.find_by!(student:, exercise: @quiz_exercise))
+    end
+  end
+
+  test "the remediation: an exercise of the same sheet, why, the pitfall, then each question with its correct answer and explanation" do
+    build_remediation
+    sign_in_as @teacher
+
+    get follow_up_path(@quiz)
+
+    assert_select "#class_remediation_title", text: "Remédiation à faire en classe"
+    assert_select "#class_remediation" do
+      assert_select "p", text: "Exercice proposé"
+      assert_select "h3", text: "S'entraîner aux formes 0/0"
+      assert_select "p", text: /Même fiche que le devoir, pour reprendre la question 1, la moins réussie : 2 sur 10 ont la lacune « Lever une forme indéterminée »\./
+      assert_select "span", text: "2 questions"
+      assert_select "span", text: "Corrigé détaillé"
+      assert_select "p", text: "Erreur fréquente : Conclure « 0/0 = 0 »."
+      assert_select "ol > li", 2
+      assert_select "ol > li:first-child" do
+        assert_select "p", text: /Calculez la limite de/
+        assert_select "strong", text: "6"
+        assert_select "p", text: "Forme 0/0 : on factorise x² − 9."
+      end
+    end
+  end
+
+  test "the remediation has no button at all: no link, no form, no « projeter », no « assigner »" do
+    build_remediation
+    sign_in_as @teacher
+
+    get follow_up_path(@quiz)
+
+    assert_select "#class_remediation a, #class_remediation form, #class_remediation input", 0
+    assert_select "#class_remediation button:not([data-action='reveal#more'])", 0
+    assert_select "#class_remediation", text: /Projeter|Assigner|Générer/i, count: 0
+  end
+
+  test "the remediation shows 2 questions then « Voir plus (n) »" do
+    build_remediation
+    create_kind_question(exercise: @remedial, question_type: "numeric", answers: [ "12" ], explanation: "On factorise.")
+    sign_in_as @teacher
+
+    get follow_up_path(@quiz)
+
+    assert_select "#class_remediation ol > li", 3
+    assert_select "#class_remediation ol > li[hidden]", 1
+    assert_select "#class_remediation button[data-action='reveal#more']", text: "Voir plus (1)"
+  end
+
+  test "the remediation never proposes the assigned exercise itself: the sheet has no other exercise, no section" do
+    build_remediation
+    @remedial.update_columns(status: "draft")
+    sign_in_as @teacher
+
+    get follow_up_path(@quiz)
+
+    assert_response :success
+    assert_select "#class_remediation_title", 0
+    assert_select "#class_remediation", 0
+  end
+
+  test "no gap on the sheet, nobody who did it, or only fully successful questions: no section, never an empty one" do
+    build_remediation
+    Orm::KnowledgeGap.delete_all
+    sign_in_as @teacher
+
+    get follow_up_path(@quiz)
+    assert_select "#class_remediation", 0
+
+    get follow_up_path
+    assert_select "#class_remediation", 0
+  end
+
+  test "the remediation without a sheet pitfall says nothing about it" do
+    build_remediation(pitfall: "")
+    sign_in_as @teacher
+
+    get follow_up_path(@quiz)
+
+    assert_select "#class_remediation", text: /Erreur fréquente/, count: 0
+  end
+
+  test "a proposed exercise that can no longer be loaded hides the remediation instead of failing" do
+    build_remediation
+    sign_in_as @teacher
+    Repositories::Assessment::ExerciseRepository.class_eval { alias_method :__find, :find_by_public_id; define_method(:find_by_public_id) { |**| nil } }
+
+    begin
+      get follow_up_path(@quiz)
+    ensure
+      Repositories::Assessment::ExerciseRepository.class_eval { alias_method :find_by_public_id, :__find; remove_method :__find }
+    end
+
+    assert_response :success
+    assert_select "#class_remediation", 0
+  end
+
+  test "the team reads the remediation with its correction too" do
+    build_remediation
+    sign_in_as create_team_member
+
+    get follow_up_path(@quiz)
+
+    assert_select "#class_remediation strong", text: "6"
+  end
+
+  # Menace (menace-lot-c.md, M1) : la correction n'est lue que par l'enseignant de la classe et l'équipe.
+  test "M1 : a student never receives the correction of the remediation, nor its exercise title" do
+    build_remediation
+    sign_in_as Orm::User.find_by!(last_name: "Progres")
+
+    get follow_up_path(@quiz)
+
+    assert_response :forbidden
+    assert_no_match(/on factorise|Quantité conjuguée|S'entraîner aux formes|Erreur fréquente/, response.body)
+  end
+
+  test "M1 : the teacher of another classroom and the direction never receive the correction either" do
+    build_remediation
+    [ create_teacher(school: @school, classrooms: [ create_classroom(school: @school) ]), create_school_admin(school: @school) ].each do |actor|
+      sign_in_as actor
+
+      get follow_up_path(@quiz)
+
+      assert_response :forbidden
+      assert_no_match(/on factorise|Quantité conjuguée|S'entraîner aux formes/, response.body)
+      sign_out
+    end
+  end
+
+  test "M2 : the correction is read only after RevealAnswersPolicy: a refusal hides the whole section, never a half-section" do
+    build_remediation
+    sign_in_as @teacher
+
+    stub_any_instance(Policies::Assessment::RevealAnswersPolicy, :call, ->(**) { Shared::Result.failure(:forbidden) }) do
+      get follow_up_path(@quiz)
+    end
+
+    assert_response :success
+    assert_select "#class_remediation", 0
+    assert_no_match(/on factorise|Quantité conjuguée|S'entraîner aux formes/, response.body)
   end
 end

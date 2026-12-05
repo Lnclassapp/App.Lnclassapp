@@ -17,10 +17,7 @@ fr:
       done_ratio: "%{done}/%{present}"
       badges_label: "Médailles de la classe"
       badge_count: "%{count} %{level}"
-      # UDR enseignant §3.8, §3.12 : une case du rapport se lit « 3 élèves Or ».
-      badge_box:
-        one: "%{count} élève %{level}"
-        other: "%{count} élèves %{level}"
+      medal_part: "%{count} en %{level}"
       badge_none: "Pas encore"
       progress:
         label: "Élèves qui ont fait l'exercice"
@@ -28,17 +25,6 @@ fr:
           one: "%{count} / %{total} fait"
           other: "%{count} / %{total} faits"
         late: "%{count} en retard"
-      section:
-        title: "Compréhension"
-        badges_label: "Élèves par médaille"
-        questions_title: "Questions"
-        students_title: "Élèves"
-        question_number: "%{number}."
-        no_attempt: "—"
-        # « 18 / 20 justes » : les élèves listés qui ont juste, sur ceux qui ont fait la question (UDR enseignant §3.8).
-        correct_of:
-          one: "%{count} / %{answered} juste"
-          other: "%{count} / %{answered} justes"
       # Une ligne de la liste « Élèves » : « Fait le 22 oct. » ou « Pas encore fait », et « En retard » après la date limite.
       student:
         done_on: "Fait le %{date}"
