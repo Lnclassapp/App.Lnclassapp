@@ -102,9 +102,8 @@ module NavigationHelper
                [ :todo, "clipboard-document-check" ] ],
     # UDR-0069 §3.1 : « Cours » passe en 2e ; UDR-0068 §3.4 : le Référentiel quitte l'accueil équipe.
     # UDR-0077 §3.1 : classes, cours, annonces, activités (les exercices à suivre).
-    # UDR enseignant §3.3 : classes, niveaux, annonces, cette semaine (activity), historique.
-    teacher: [ [ :classrooms, "user-group" ], [ :courses, "book-open" ], [ :announcements, "megaphone" ], [ :activity, "bolt" ],
-               [ :history, "clock" ] ],
+    # ux-compte-enseignant Lot A : classes, fiches de cours (niveaux), annonces, historique (« Cette semaine » est retirée).
+    teacher: [ [ :classrooms, "user-group" ], [ :courses, "book-open" ], [ :announcements, "megaphone" ], [ :history, "clock" ] ],
     team: [ [ :regions, "building-library" ], [ :activity, "bolt" ] ],
     school_admin: [ [ :overview, "chart-bar" ], [ :classrooms, "squares-2x2" ], [ :activity, "bolt" ] ]
   }.freeze

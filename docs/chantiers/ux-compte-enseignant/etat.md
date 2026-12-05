@@ -8,7 +8,7 @@
 
 | Lot | Responsable · session | Branche | PR de chantier | SHA vérifié | État |
 |---|---|---|---|---|---|
-| A Accueil enseignant | executant · session_01Q2c4dmfodoeGCKp1PLJ1tq | `feature/ux-enseignant-accueil` | — | — | en cours (maquette validée 2026-12-05) |
+| A Accueil enseignant | executant · session_01Q2c4dmfodoeGCKp1PLJ1tq | `feature/ux-enseignant-accueil` | #774 | 3750617 | intégré (fusionnée par le porteur, 2026-12-05) |
 | B Écran Classe | executant · (session à venir) | `feature/ux-enseignant-classe` | — | — | en cours (maquette validée 2026-12-05) |
 | C Suivi d'un devoir + remédiation | executant · (session à venir) | `feature/ux-enseignant-suivi-devoir` | — | — | en cours (maquette validée 2026-12-05) |
 | 4 Liste des cours | | | | | à lancer (après maquette validée) |

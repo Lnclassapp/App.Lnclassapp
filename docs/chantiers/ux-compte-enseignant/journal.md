@@ -17,7 +17,7 @@
 
 | Date | Écran | Variante retenue | UDR |
 |---|---|---|---|
-| 2026-12-05 | Accueil enseignant | `maquettes/accueil.html` v4 (Classes, Niveaux, Annonces comme l'élève, Historique de la semaine ; titres masqués sur téléphone ; ancienne navigation) | à poser au lot A (amende UDR-0077 §3.1 pour la croix) |
+| 2026-12-05 | Accueil enseignant | `maquettes/accueil.html` v4 (Classes, Niveaux, Annonces comme l'élève, Historique de la semaine ; titres masqués sur téléphone ; ancienne navigation) | UDR-0193 (lot A ; amende UDR-0077 §3.1 pour la croix) |
 | 2026-12-05 | Écran Classe | `maquettes/classe.html` + `classe-menu.html` (en-tête intérieur, inscription dans ⋮, devoirs de ses matières seulement, filtres chiffrés, 3 puis « Voir plus ») | à poser au lot B (règle de lecture des devoirs) |
 | 2026-12-05 | Suivi d'un devoir | `maquettes/devoir.html` (compteurs cohérents, relance, questions les moins réussies, remédiation en classe, élèves filtrés) | à poser au lot C |
 
@@ -29,6 +29,10 @@
 - [ ] 2026-12-05 · Lot C · « Erreur fréquente » : la fiche porte un seul « piège à éviter » (pas un par question) ; il est affiché une fois, dans l'en-tête de la carte, quand la fiche en a un. Réversible.
 - [ ] 2026-12-05 · Lot C · Fichier partagé touché : `test/system/classroom/classroom_page_test.rb` (la seule partie « suivi d'un devoir » du parcours : filtre « Faits 1 », bouton retour). Lot B (écran Classe) doit le fusionner à l'identique ; aucun fichier d'app/ de lot A ou B touché. Réversible.
 - [ ] 2026-12-05 · Lot C · Le paramètre d'adresse du suivi passe de `?badge=` à `?filter=` (pending, done, médailles) ; l'ancien paramètre est ignoré (aucun lien de l'application ne l'utilise). Réversible.
+- [x] 2026-12-05 · Lot A, croix des annonces : pour qu'elle fonctionne, `DismissPolicy` et `MessageDismissalsController` acceptent aussi l'enseignant (même route, aucune nouvelle) ; une annonce officielle (direction) reste refusée. Option prudente : seul l'accueil porte la croix, la liste « Annonces » de l'enseignant reste sans croix.
+- [x] 2026-12-05 · Lot A, ligne d'une classe sans retard : détail = effectif (« 12 élèves »), sans valeur à droite ; l'ancien détail « N exercices en cours » est retiré (le plan ne le garde pas). À confirmer par le porteur si les exercices en cours lui manquent. — validé par le porteur le 2026-12-05.
+- [x] 2026-12-05 · Lot A, pastille de classe : sigle sur fond `warning-soft` pour toutes les classes (comme la maquette), pas seulement les classes en retard. — validé par le porteur le 2026-12-05.
+- [x] 2026-12-05 · Lot A, `TeacherFollowUpsQuery#history` (30 jours) et le calcul des médailles ne servent plus à l'accueil : laissés en place, à retirer par une retouche (hors périmètre du lot). — validé par le porteur le 2026-12-05 ; la retouche retire aussi les tests liés (lot E).
 
 ## 2026-12-05 — Lot C (suivi d'un devoir, remédiation en classe)
 
