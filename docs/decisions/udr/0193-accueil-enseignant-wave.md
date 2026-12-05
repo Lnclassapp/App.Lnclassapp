@@ -1,4 +1,4 @@
-# UDR-XXXX : Accueil enseignant style Wave — classes, fiches de cours, annonces, historique de la semaine
+# UDR-0193 : Accueil enseignant style Wave — classes, fiches de cours, annonces, historique de la semaine
 <!-- index
 titre: Accueil enseignant style Wave : classes, fiches de cours, annonces, historique de la semaine
 statut: Accepté *(porteur, 2026-12-05)*
