@@ -104,5 +104,8 @@ module Catalog::LessonTileHelper
   def lesson_number(subtitle) = subtitle.to_s[/le[cç]on\s+(\d+)/i, 1]&.to_i
 
   # « Progression DPFC 2026-2027 », la partie qui suit le numéro ; nil sans elle.
-  def lesson_progression(subtitle) = subtitle.to_s.split(/\s+[—–-]\s+/, 2)[1].presence&.upcase_first
+  def lesson_progression(subtitle)
+    progression = subtitle.to_s.split(/\s+[—–-]\s+/, 2)[1].presence
+    progression&.upcase_first
+  end
 end

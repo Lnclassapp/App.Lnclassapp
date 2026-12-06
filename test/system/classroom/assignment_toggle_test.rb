@@ -58,6 +58,8 @@ class Classroom::AssignmentToggleTest < ApplicationSystemTestCase
       end
       assert_toast "C’est fait — 1 exercice assigné à 6ème 1, à rendre jeudi 8 oct."
       assert_no_selector DAYS_MODAL
+      # Le rafraîchissement suivant l'envoi garde les jours enregistrés et ferme leur choix.
+      assert_selector "#sheet-batch-bar [data-batch-days][hidden]", visible: :all
       within(toggle("Exercise", @phases.public_id)) do
         assert_text "Assigné"
         assert_text "pour jeu. 8 oct."
