@@ -56,7 +56,7 @@ module Catalog
       return if refuse_out_of_level(course_slug: params[:course_slug]) || refuse_out_of_material(course_slug: params[:course_slug])
 
       render_result Policies::Catalog::ReadPublishedPolicy.new.call(actor: current_actor, content: @detail.course),
-                    success: ->(_) { current_actor.student? ? render_fiche : redirect_to_course_fiche }
+                    success: ->(_) { (current_actor.student? || current_actor.teacher?) ? render_fiche : redirect_to_course_fiche }
     end
 
     private

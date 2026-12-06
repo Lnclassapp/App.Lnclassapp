@@ -25,7 +25,9 @@ class LocaleFilesTest < ActiveSupport::TestCase
     "fr.catalog.courses.teacher_header.level_subtitle.one" => "%{material} · %{count} leçon",
     "fr.catalog.courses.teacher_header.level_subtitle.other" => "%{material} · %{count} leçons",
     "fr.catalog.courses.teacher_levels.title.one" => "%{level} · %{count} leçon",
-    "fr.catalog.courses.teacher_levels.title.other" => "%{level} · %{count} leçons"
+    "fr.catalog.courses.teacher_levels.title.other" => "%{level} · %{count} leçons",
+    "fr.catalog.courses.teacher_lesson.number" => "Leçon %{number}",
+    "fr.catalog.courses.teacher_lesson.whole_lesson" => "Toute la leçon"
   }.freeze
 
   test "the French locale files exist" do

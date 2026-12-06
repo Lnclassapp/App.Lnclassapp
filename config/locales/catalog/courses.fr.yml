@@ -2,6 +2,32 @@
 fr:
   catalog:
     courses:
+      teacher_lesson:
+        number: "Leçon %{number}"
+        revise: "Réviser"
+        revision: "Fiche de révision"
+        in_class: "Dans votre classe"
+        pending:
+          one: "1 élève à revoir"
+          other: "%{count} élèves à revoir"
+        lifted:
+          one: "1 lacune levée"
+          other: "%{count} lacunes levées"
+        other_students:
+          one: "%{names} et 1 autre"
+          other: "%{names} et %{count} autres"
+        interros: "Prépare interros"
+        devoirs: "Prépare devoirs"
+        whole_lesson: "Toute la leçon"
+        interro: "Interro %{number} · %{name}"
+        subject: "Sujet %{number} · %{name}"
+        subject_number: "Sujet %{number}"
+        exercises:
+          one: "1 exercice"
+          other: "%{count} exercices"
+        assigned:
+          one: "%{count}/%{total} assigné"
+          other: "%{count}/%{total} assignés"
       index:
         page_title: "Cours"
         title: "Cours"

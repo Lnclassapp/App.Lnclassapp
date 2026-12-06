@@ -7,12 +7,12 @@ module Queries
       EssentialGaps = Data.define(:essential_slug, :essential_name, :course_slug, :pending_count)
       # pending : de la lacune la plus ancienne à la plus récente ; lifted : de la plus récente à la plus ancienne.
       Detail = Data.define(:pending, :lifted)
-      PendingRow = Data.define(:display_name, :opened_on, :failed_sessions_count)
+      PendingRow = Data.define(:display_name, :opened_on, :failed_sessions_count, :student_id)
       LiftedRow = Data.define(:display_name, :resolved_on)
 
       SUMMARY_COLUMNS = [ "essentials.slug", "essentials.name", "courses.slug", Arel.sql("COUNT(*)") ].freeze
       DETAIL_COLUMNS = %w[knowledge_gaps.id knowledge_gaps.status users.first_name users.last_name knowledge_gaps.created_at
-                          knowledge_gaps.resolved_at knowledge_gaps.failed_sessions_count].freeze
+                          knowledge_gaps.resolved_at knowledge_gaps.failed_sessions_count knowledge_gaps.student_id].freeze
 
       # Fiches publiées, d'un cours publié parmi course_slugs (ceux que la page de classe affiche), où au moins un élève
       # présent a une lacune en attente ; par nombre d'élèves décroissant, puis par nom. Une requête.
@@ -69,9 +69,9 @@ module Queries
         Time.zone.local(first, month, 1)...Time.zone.local(first + 1, month, 1)
       end
 
-      def pending_row((_, _, first_name, last_name, created_at, _, failed_sessions_count))
+      def pending_row((_, _, first_name, last_name, created_at, _, failed_sessions_count, student_id))
         PendingRow.new(display_name: "#{first_name} #{last_name}", opened_on: created_at.in_time_zone.to_date,
-                       failed_sessions_count:)
+                       failed_sessions_count:, student_id:)
       end
 
       def lifted_row((_, _, first_name, last_name, _, resolved_at, _))

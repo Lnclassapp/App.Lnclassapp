@@ -278,7 +278,7 @@ class Catalog::PrepareInterrosTest < ActionDispatch::IntegrationTest
     sheet = "notion-#{@notions.first.slug}"
 
     get course_path(@course.slug)
-    assert_select "#prepare-interros a.ps-card", 5
+    assert_select "#prepare-interros li a", 5
     assert_select ".ps-sheet", 0
 
     get read(sheet)
@@ -315,14 +315,14 @@ class Catalog::PrepareInterrosTest < ActionDispatch::IntegrationTest
     assert_select ".ps-sheet button", text: "Vérifier ma réponse", count: 0
   end
 
-  test "a lesson without exercise says so, for a teacher too, and offers no sheet nor assignment" do
+  test "a lesson without exercise skips the empty group for a teacher" do
     course = create_course(material: @course.material)
     sign_in_as @teacher
 
     get course_path(course.slug)
 
     assert_response :success
-    assert_select "#prepare-interros", text: including(I18n.t("catalog.courses.show.exercises_empty"))
+    assert_select "#prepare-interros", 0
     assert_select "#prepare-interros .ps-sheet", 0
     assert_select "#prepare-interros [id^=assignment_]", 0
   end

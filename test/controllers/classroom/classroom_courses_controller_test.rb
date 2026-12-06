@@ -5,7 +5,7 @@ require "test_helper"
 class Classroom::ClassroomCoursesControllerTest < ActionDispatch::IntegrationTest
   setup do
     @course = create_course(name: "Génétique et évolution", material: create_material(name: "SVT", category: "science"),
-                            subtitle: "Du gène à l'espèce")
+                            subtitle: "Leçon 3 · Progression DPFC 2026-2027")
     @classroom = create_classroom(name: "Tle D 1", school: create_school(name: "Lycée Classique"), level: @course.level,
                                   series: @course.series)
     @teacher = create_teacher(classrooms: [ @classroom ])
@@ -32,20 +32,34 @@ class Classroom::ClassroomCoursesControllerTest < ActionDispatch::IntegrationTes
 
     assert_response :success
     assert_select "h1", text: "Génétique et évolution"
-    assert_select "a[href='#{classroom_path(@classroom.public_id)}']", text: including("Tle D 1")
-    assert_select "#fiche-de-revision h2", text: "Fiche de révision"
+    assert_select "#inner_back[href=?]", classroom_path(@classroom.public_id)
+    assert_select "#inner_subtitle", text: "Leçon 3 · SVT · Tle D 1"
+    assert_no_match(/DPFC/, response.body)
+    assert_select "#teacher_lesson_class", 0
     assert_select "#prepare-interros h2", text: "Prépare interros"
-    assert_select "#prepare-interros a.ps-card#notion-#{@meiose.slug}[href=?]", sheet_href("notion-#{@meiose.slug}") do
-      assert_select ".ps-card-kind", text: "Prépare interros n°1"
-      assert_select ".ps-card-title", text: "La méiose"
-    end
-    assert_select "#prepare-interros a.ps-card#notion-#{@mitose.slug}[href=?]", sheet_href("notion-#{@mitose.slug}")
-    assert_select "#prepare-interros a.ps-card#toute-la-lecon[href=?]", sheet_href("toute-la-lecon") do
-      assert_select ".ps-card-title", text: tl("lesson_wide_title")
-    end
+    assert_select "#notion-#{@meiose.slug} a[href=?]", sheet_href("notion-#{@meiose.slug}"), text: including("Interro 1 · La méiose")
+    assert_select "#notion-#{@mitose.slug} a[href=?]", sheet_href("notion-#{@mitose.slug}")
+    assert_select "#toute-la-lecon a[href=?]", sheet_href("toute-la-lecon"), text: including(tl("lesson_wide_title"))
     assert_select ".ps-sheet, turbo-frame[id^=sheet-exercise-], .ps-input, [data-ps-choice]", 0
     # CA-05 : aucun ancien intitulé.
     assert_no_match(/Révisions de la leçon|Fiche de cours/, response.body)
+  end
+
+  test "the list counts assignments in this classroom and folds the fourth sheet" do
+    other = create_classroom(level: @course.level, series: @course.series, school: @classroom.school)
+    Orm::TeacherClassroom.create!(teacher: @teacher, classroom: other)
+    create_assignment(classroom: @classroom, assignable: @ex_meiose, by: @teacher)
+    create_assignment(classroom: other, assignable: @ex_mitose, by: @teacher)
+    create_exercise(essential: create_essential(course: @course, position: 3))
+    sign_in_as @teacher
+
+    get classroom_course_path(@classroom.public_id, @course.slug)
+
+    assert_response :success
+    assert_select "#notion-#{@meiose.slug} a", text: including("1/1 assigné")
+    assert_select "#notion-#{@mitose.slug} a", text: /\A(?!.*assigné)/m
+    assert_select "#prepare-interros li[hidden]", 1
+    assert_select "#prepare-interros button", text: "Voir plus (1)"
   end
 
   # UDR-0139 §3.4 : « Assigner » pour cette classe seulement, jamais pour une autre classe de l'enseignant ; ces bascules sont sur la page de la feuille.
@@ -90,7 +104,7 @@ class Classroom::ClassroomCoursesControllerTest < ActionDispatch::IntegrationTes
     get classroom_course_path(@classroom.public_id, course.slug)
 
     assert_response :success
-    assert_select "#prepare-interros", text: including(tl("exercises_empty"))
+    assert_select "#prepare-interros, #prepare-devoirs", 0
     no_toggle
   end
 
