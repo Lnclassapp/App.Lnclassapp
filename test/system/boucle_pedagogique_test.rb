@@ -275,31 +275,28 @@ class BouclePedagogiqueTest < ApplicationSystemTestCase
     assert_current_path teacher_home_path
 
     find("li[id='classroom_#{classroom.public_id}'] a").click
-    assert_selector "#classroom_header h1", text: "Tle D 1"
+    assert_selector "main h1", text: "Tle D 1"
     link = find("#classroom_link [data-clipboard-text-value^='http']")["data-clipboard-text-value"]
     assert_equal join_classroom_url(classroom.reload.link_token, host: URI(link).host, port: URI(link).port), link
 
-    # ADR-0072 : un cours ne s'assigne plus ; sa page n'offre « Assigner » que sous un exercice de « Prépare interros » (UDR-0139).
     navigate_to courses_path
     find("#courses_list a", text: COURSE).click
-    assert_selector "#course_header h1", text: COURSE
-    assert_no_selector "#course_header", text: "Assigner"
+    assert_selector "#teacher_lesson h1", text: COURSE
     assert_selector "#prepare-interros"
 
-    # La notion n'a plus de page (ADR-0113) : « Prépare interros » de la leçon porte sa case, dont la page de lecture porte l'exercice,
-    # et chaque classe y a son « Assigner ».
     exercise = Orm::Exercise.find_by!(title: EXERCISE)
-    find("a.ps-card#notion-#{Orm::Essential.find_by!(name: ESSENTIAL).slug}").click
-    assert_selector ".ps-sheet#notion-#{Orm::Essential.find_by!(name: ESSENTIAL).slug} #sheet-exercise-#{exercise.public_id}"
+    notion = Orm::Essential.find_by!(name: ESSENTIAL)
+    find("#notion-#{notion.slug} a").click
+    assert_selector ".ps-sheet#notion-#{notion.slug} #sheet-exercise-#{exercise.public_id}"
     assert_no_page_reload do
-      within("[id='assignment_#{classroom.public_id}_Exercise_#{exercise.public_id}']") { click_on "Assigner" }
-      # No session days yet: « Assigner » opens the days modal (UDR-0062 §3.4), which asks for a day (no « Plus tard »).
-      within("turbo-frame#modal dialog[open]") do
+      within("#sheet-exercise-#{exercise.public_id}") { click_on "Choisir" }
+      click_on "Assigner à Tle D 1"
+      within("#sheet-batch-bar dialog[open]") do
         find("label", text: "Lun.").click
-        click_on "Assigner"
+        click_on "Assigner 1 exercice"
       end
-      assert_toast "#{EXERCISE} ajouté à Tle D 1, à rendre"
-      within("[id='assignment_#{classroom.public_id}_Exercise_#{exercise.public_id}']") { assert_text "Assigné" }
+      assert_toast "C’est fait — 1 exercice assigné à Tle D 1, à rendre"
+      within("#sheet-exercise-#{exercise.public_id}") { assert_text "Assigné" }
     end
     link
   end
@@ -334,7 +331,8 @@ class BouclePedagogiqueTest < ApplicationSystemTestCase
     assert_selector "#student_file_summary", text: "Diamant"
     within("#student_file_assignments li", text: EXERCISE) do
       assert_text "Diamant"
-      click_on t("classroom.classroom_students.assignments.best_session")
+      label = t("classroom.classroom_students.teacher_assignments.best_session")
+      find("a[aria-label='#{label}']").click
     end
     assert_current_path exercise_session_result_path(session.public_id)
     assert_text t("assessment.session_results.show.student", name: "Aya Kouassi")

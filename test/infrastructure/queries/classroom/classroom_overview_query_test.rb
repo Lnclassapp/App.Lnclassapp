@@ -16,7 +16,7 @@ module Queries
       def overview(show_roster: true, **) = ClassroomOverviewQuery.new.call(public_id: @classroom.public_id, show_roster:, **)
 
       test "l'aperçu porte les élèves et leurs nouveaux, les jours de séance, les exercices assignés et les cours" do
-        assert_equal %i[students students_total badge_filter late_total up_to_date_total new_students_count session_days assignments courses school_sigle],
+        assert_equal %i[students students_total badge_filter state_filter late_total up_to_date_total not_yet_total new_students_count session_days assignments courses school_sigle no_material],
                      ClassroomOverviewQuery::Overview.members
       end
 
@@ -350,23 +350,12 @@ module Queries
         Array.new(count) { |index| create_student(classroom: @classroom, first_name: format("N%02d", index), last_name:, joined_at:) }
       end
 
-      test "CL-15 : dix élèves par page, cumulés ; students_total compte toute la classe" do
+      # UDR classe-enseignant-wave §3.5 : la liste rend tous les élèves du filtre, « Voir plus (n) » les révèle sans requête.
+      test "CL-15 : tous les élèves sont rendus ; students_total compte ceux du filtre et de la recherche" do
         roster_of(25)
 
-        assert_equal 10, ClassroomOverviewQuery::PER_PAGE
         assert_nil overview.badge_filter
-        assert_equal [ 10, 25 ], overview.then { [ it.students.size, it.students_total ] }
-        assert_equal [ 20, 25 ], overview(page: 2).then { [ it.students.size, it.students_total ] }
-        assert_equal [ 25, 25 ], overview(page: 3).then { [ it.students.size, it.students_total ] }
-        assert_equal [ 25, 25 ], overview(page: 9).then { [ it.students.size, it.students_total ] }
-        assert_equal [ 25, 25 ], overview(page: 10**20).then { [ it.students.size, it.students_total ] }
-        assert_equal overview.students.map(&:public_id), overview(page: 2).students.first(10).map(&:public_id)
-      end
-
-      test "CL-15 : une page nulle, négative ou qui n'est pas un entier vaut la première" do
-        roster_of(11)
-
-        [ 0, -1, nil, "2", 1.5 ].each { assert_equal 10, overview(page: it).students.size, it.inspect }
+        assert_equal [ 25, 25 ], overview.then { [ it.students.size, it.students_total ] }
       end
 
       # UDR accueil-enseignant-actions §3.6 : les en retard d'abord ; deux chiffres pour toute la classe, recherche ou non.
@@ -381,10 +370,96 @@ module Queries
         result = overview(search: "aaa")
         assert_equal [ 12, 1 ], [ result.late_total, result.up_to_date_total ]
         assert_equal [ done.public_id ], result.students.map(&:public_id)
-        first_page = overview.students.map(&:public_id)
-        assert_not_includes first_page, done.public_id
-        assert_empty first_page - waiting.map(&:public_id)
-        assert_equal done.public_id, overview(page: 2).students.last.public_id
+        assert_equal waiting.map(&:public_id).sort, overview.students.first(12).map(&:public_id).sort
+        assert_equal done.public_id, overview.students.last.public_id
+      end
+
+      # UDR classe-enseignant-wave §3.4 : « En retard 2 », « À jour 1 », « Pas encore » sont des filtres ; un seul à la fois.
+      test "classe-enseignant-wave : le filtre d'état garde les élèves en retard ou à jour ; un badge le remplace ; sans exercice, il est ignoré" do
+        done = roster_of(1, last_name: "Aaa").first
+        waiting = roster_of(2, last_name: "Zzz")
+        assert_nil overview(state: "late").state_filter
+        assert_equal 3, overview(state: "late").students.size
+        assignment = create_assignment(classroom: @classroom, assignable: create_exercise, due_on: Date.current - 1, assigned_at: 3.days.ago)
+        create_exercise_session(student: done, exercise: Orm::Exercise.find(assignment.assignable_id), status: "completed",
+                                score_percent: 80, classroom_assignment: assignment)
+
+        assert_equal [ waiting.map(&:public_id).sort, "late" ],
+                     overview(state: "late").then { [ it.students.map(&:public_id).sort, it.state_filter ] }
+        assert_equal [ [ done.public_id ], "up_to_date" ],
+                     overview(state: "up_to_date").then { [ it.students.map(&:public_id), it.state_filter ] }
+        assert_equal [ 2, 1 ], overview(state: "up_to_date").then { [ it.late_total, it.up_to_date_total ] }
+        assert_nil overview(state: "inconnu").state_filter
+        assert_equal [ nil, 0 ], overview(state: "late", badge: "bronze").then { [ it.state_filter, it.students.size ] }
+        assert_equal 0, overview(state: "up_to_date", search: "z").students_total
+        assert_equal 3, overview.not_yet_total
+      end
+
+      # UDR classe-enseignant-wave §3.1 (porteur, 2026-12-05) : un enseignant ne lit que les devoirs de ses matières.
+      test "classe-enseignant-wave : un enseignant ne lit que les devoirs de ses matières, et ses retards ne comptent qu'eux ; l'équipe lit tout" do
+        maths = create_material(name: "Mathématiques", category: "science")
+        francais = create_material(name: "Français", category: "literature")
+        school = Orm::School.find(@classroom.school_id)
+        teacher = create_teacher(school:, material: maths, classrooms: [ @classroom ])
+        student = create_student(classroom: @classroom)
+        exercise = ->(material, title) { create_exercise(title:, essential: create_essential(course: create_course(material:))) }
+        create_assignment(classroom: @classroom, assignable: exercise.(maths, "Dériver"), due_on: Date.current + 3)
+        create_assignment(classroom: @classroom, assignable: exercise.(francais, "Dissertation"), due_on: Date.current - 1, assigned_at: 3.days.ago)
+
+        mine = overview(teacher_id: teacher.id)
+        team = overview
+
+        assert_equal [ "Dériver" ], mine.assignments.map(&:exercise_title)
+        assert_equal [ "Dissertation", "Dériver" ].sort, team.assignments.map(&:exercise_title).sort
+        assert_equal [ 0, 1 ], [ mine.late_total, mine.up_to_date_total ]
+        assert_equal [ 0, student.public_id ], [ mine.students.sole.late_count, mine.students.sole.public_id ]
+        assert_equal [ 1, 1 ], [ team.late_total, team.students.sole.late_count ]
+        assert_equal [ 1 ], [ overview(teacher_id: create_teacher(school:, material: francais, classrooms: [ @classroom ]).id).assignments.size ]
+      end
+
+      test "classe-enseignant-wave : le filtre state ne garde que les retards (ou les élèves à jour) de ses matières ; un badge le remplace" do
+        maths = create_material(name: "Mathématiques", category: "science")
+        francais = create_material(name: "Français", category: "literature")
+        school = Orm::School.find(@classroom.school_id)
+        teacher = create_teacher(school:, material: maths, classrooms: [ @classroom ])
+        roster_of(2)
+        create_assignment(classroom: @classroom, assignable: create_exercise(title: "Dériver", essential: create_essential(course: create_course(material: maths))),
+                          due_on: Date.current + 3)
+        create_assignment(classroom: @classroom, assignable: create_exercise(title: "Dissertation", essential: create_essential(course: create_course(material: francais))),
+                          due_on: Date.current - 1, assigned_at: 3.days.ago)
+
+        assert_equal [ 0, 2 ], [ overview(teacher_id: teacher.id, state: "late").students_total, overview(teacher_id: teacher.id, state: "up_to_date").students_total ]
+        assert_equal [ 2, 0 ], [ overview(state: "late").students_total, overview(state: "up_to_date").students_total ]
+        assert_equal "", overview(state: "late", badge: "bronze").state_filter.to_s
+      end
+
+      test "classe-enseignant-wave : la dernière session d'un élève ne vient que des matières de l'enseignant ; l'équipe voit la dernière de toutes" do
+        maths = create_material(name: "Mathématiques", category: "science")
+        francais = create_material(name: "Français", category: "literature")
+        school = Orm::School.find(@classroom.school_id)
+        teacher = create_teacher(school:, material: maths, classrooms: [ @classroom ])
+        student = create_student(classroom: @classroom)
+        exercise = ->(material) { create_exercise(essential: create_essential(course: create_course(material:))) }
+        mine = create_exercise_session(student:, exercise: exercise.(maths), status: "completed", score_percent: 60, completed_at: 3.days.ago)
+        other = create_exercise_session(student:, exercise: exercise.(francais), status: "completed", score_percent: 90, completed_at: 1.day.ago)
+
+        assert_equal [ 60, mine.public_id ], overview(teacher_id: teacher.id).students.sole.then { [ it.last_score_percent, it.last_session_public_id ] }
+        assert_equal [ 90, other.public_id ], overview.students.sole.then { [ it.last_score_percent, it.last_session_public_id ] }
+        stranger = create_teacher(school:, material: create_material(name: "Histoire"), classrooms: [ @classroom ])
+        assert_nil overview(teacher_id: stranger.id).students.sole.last_session_public_id
+      end
+
+      test "classe-enseignant-wave : un enseignant sans matière dans l'établissement ne lit aucun devoir (option prudente)" do
+        school = Orm::School.find(@classroom.school_id)
+        create_assignment(classroom: @classroom, assignable: create_exercise, due_on: Date.current - 1, assigned_at: 3.days.ago)
+        roster_of(1)
+        stranger = create_teacher(school:, material: create_material(name: "Histoire"), classrooms: [ @classroom ])
+        assert_equal false, overview(teacher_id: stranger.id).no_material
+        Orm::TeacherSchoolMaterial.where(teacher_id: stranger.id).delete_all
+
+        result = overview(teacher_id: stranger.id)
+        assert_equal [ [], nil, true ], [ result.assignments, result.late_total, result.no_material ]
+        assert_equal false, overview.no_material
       end
 
       test "CA-8 : sans exercice échu, personne n'est en retard ; sans exercice assigné, pas de chiffres" do
@@ -416,8 +491,7 @@ module Queries
         roster_of(14, last_name: "Koné")
         roster_of(5, last_name: "Bamba")
 
-        assert_equal [ 10, 14 ], overview(search: "kon").then { [ it.students.size, it.students_total ] }
-        assert_equal [ 14, 14 ], overview(search: "kon", page: 2).then { [ it.students.size, it.students_total ] }
+        assert_equal [ 14, 14 ], overview(search: "kon").then { [ it.students.size, it.students_total ] }
         assert_equal [ nil, nil ], overview(show_roster: false).to_h.values_at(:students_total, :badge_filter)
       end
 
@@ -568,7 +642,6 @@ module Queries
         graded([ 50, 70 ])
         graded([ 90 ])
 
-        assert_equal first, count_queries { overview(today: TODAY, page: 2) }
         assert_equal first, count_queries { overview(today: TODAY, badge: "gold") }
       end
 

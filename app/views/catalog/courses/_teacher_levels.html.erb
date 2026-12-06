@@ -1,0 +1,17 @@
+<%# 🌐 UI · catalog/courses/_teacher_levels — les leçons de l'enseignant en tuiles, une carte blanche par niveau %>
+<%# Rôle : « 3e · 6 leçons » au-dessus de chaque carte (titre masqué quand un seul niveau est cliqué : l'en-tête le dit) ; tuiles de 4 sur téléphone, 8 sur ordinateur, « Leçon N » dans l'ordre du niveau, lu dans le numéro de la leçon (jamais inventé) ; les fiches de révision ne sont pas listées %>
+<%# ADR  : 0035, 0067 (les icônes sont dessinées une fois par _page) · UDR : 0173 §3 (matière), ux-compte-enseignant Lot D · locals: (page:, level_screen: false) -%>
+<% groups = page.rows.group_by { [ it.level_name, it.series_name ] } %>
+  <div id="courses_list" class="space-y-6">
+    <% groups.each do |(level, series), rows| %>
+      <% key = [ level, series ].compact.join("_").parameterize %>
+      <section id="courses_level_<%= key %>" aria-labelledby="courses_level_<%= key %>_title">
+        <h2 id="courses_level_<%= key %>_title" class="<%= class_names("px-1 pb-2 text-sm font-medium text-mute", "sr-only" => level_screen) %>">
+          <%= t(".title", level: [ level, series ].compact.join(" "), count: rows.size) %>
+        </h2>
+        <ul class="grid grid-cols-4 gap-x-1 gap-y-5 overflow-hidden rounded-card bg-white px-2 pt-4 pb-3 lg:grid-cols-8">
+          <%= render partial: "catalog/courses/lesson_tile", collection: rows, as: :course %>
+        </ul>
+      </section>
+    <% end %>
+  </div>

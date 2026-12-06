@@ -10,7 +10,7 @@
 <aside class="fixed <%= header ? "top-bar" : "top-0" %> bottom-0 left-0 hidden w-rail overflow-y-auto scrollbar-stable border-r border-line bg-paper p-4 lg:block">
   <div class="flex items-center gap-3 rounded-card border border-line bg-white p-4 shadow-card">
     <%# UDR-0084 §3.4 : la couleur des initiales de l'élève suit son identifiant public, celle de l'avatar de l'en-tête. %>
-    <%= ui_avatar user.name, src: user.avatar_url, tone_seed: (user.public_id if student) %>
+    <%= ui_avatar user.name, src: user.avatar_url, tone: (:teacher if teacher), tone_seed: (user.public_id if student) %>
     <div class="min-w-0">
       <p class="truncate font-medium"><%= user.name %></p>
       <%# UDR enseignant §3.14 : « Maths · PC · sigle », le texte de l'en-tête de « Mon compte » ; ce bloc n'est pas un lien.

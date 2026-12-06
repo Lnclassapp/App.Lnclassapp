@@ -1,19 +1,19 @@
 <%# 🌐 UI · classroom/classroom_students/_manage — « Gérer » sur la fiche d'un élève (memo Q4) %>
 <%# Rôle : « Code de récupération » (même requête que l'ancien menu ⋮ de la ligne) et « Retirer de la classe » (ManageClassroomMembersPolicy) %>
 <%# ADR  : 0032, 0085 (§4.5), 0097 · UDR : 0061 (déclencheur-lien), 0077 (§3.4), 0081 (§3.7), 0107 (§3.6) · le retrait part avec origin=file : 303 vers la classe %>
-<%# locals: (classroom:, student:, can_remove:) -%>
+<%# locals: (classroom:, student:, can_remove:, wave: false) -%>
 <% dialog = "remove-student-#{student.public_id}" %>
-<section id="student_file_manage" aria-labelledby="student_file_manage_title" class="lg:col-start-1 lg:row-start-2">
-  <h2 id="student_file_manage_title" class="mb-4 font-display text-xl font-medium"><%= t(".title") %></h2>
+<section id="student_file_manage" aria-labelledby="student_file_manage_title" class="<%= "lg:col-start-1 lg:row-start-2" unless wave %>">
+  <h2 id="student_file_manage_title" class="<%= wave ? "px-4 pb-2 text-sm font-medium text-mute" : "mb-4 font-display text-xl font-medium" %>"><%= t(".title") %></h2>
   <%= ui_card padding: :md do %>
     <p class="mb-4 text-sm text-mute"><%= t(".issue_code_hint") %></p>
-    <div class="flex flex-col gap-3 sm:flex-row lg:flex-wrap">
+    <div class="<%= wave ? "flex flex-col gap-2" : "flex flex-col gap-3 sm:flex-row lg:flex-wrap" %>">
       <%= form_with url: account_pin_recovery_codes_path(student.public_id), method: :post, data: { turbo_frame: "_top" } do %>
-        <%= ui_button t(".issue_code"), type: :submit, variant: :secondary, icon: "key", class: "w-full sm:w-auto" %>
+        <%= ui_button t(".issue_code"), type: :submit, variant: :secondary, icon: "key", class: (wave ? "w-full justify-start" : "w-full sm:w-auto") %>
       <% end %>
       <% if can_remove %>
         <%= ui_modal title: t(".remove_title", name: student.display_name), id: dialog, size: :sm, trigger: t(".remove"),
-                     trigger_variant: :secondary, trigger_icon: "user-minus", trigger_class: "w-full sm:w-auto !border-error/40 !text-error hover:!bg-error/5",
+                     trigger_variant: :secondary, trigger_icon: "user-minus", trigger_class: class_names(wave ? "w-full justify-start" : "w-full sm:w-auto", "!border-error/40 !text-error hover:!bg-error/5"),
                      trigger_href: classroom_student_path(classroom.public_id, student.public_id, remove: 1),
                      open: params[:remove].present? do |modal| %>
           <% modal.footer do %>

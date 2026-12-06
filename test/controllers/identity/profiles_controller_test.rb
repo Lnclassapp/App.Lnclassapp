@@ -148,9 +148,8 @@ class Identity::ProfilesControllerTest < ActionDispatch::IntegrationTest
   end
 
   # UDR-0041, amendment of 2026-10-02: the other roles keep the current profile until their own clean-up.
-  test "UDR-0041: a teacher, a school admin and a team member keep the subtitle, the identity block and the PIN text" do
+  test "UDR-0041: a school admin and a team member keep the subtitle, the identity block and the PIN text" do
     {
-      create_teacher(first_name: "Yao", last_name: "Kouassi") => "Enseignant",
       create_school_admin(first_name: "Adjoua", last_name: "Bamba") => "Direction",
       create_team_member(first_name: "Koffi", last_name: "Diallo") => "Équipe"
     }.each do |user, role|
@@ -199,15 +198,22 @@ class Identity::ProfilesControllerTest < ActionDispatch::IntegrationTest
     assert_select "#profile_information", text: /Classe|Établissement/, count: 0
   end
 
-  test "a teacher reads their school and subject, and no classroom" do
-    sign_in_as create_teacher(school: create_school(name: "Lycée moderne de Cocody"), material: create_material(name: "SVT"))
+  test "the teacher returns to the account and reads both schools, with the current school flagged" do
+    school = create_school(name: "Lycée moderne de Cocody", sigle: "LMC")
+    other = create_school(name: "Collège des Palmiers", sigle: "CDP")
+    teacher = create_teacher(school:, material: create_material(name: "SVT"))
+    add_teacher_school(teacher, other)
+    sign_in_as teacher
 
     get profile_path
 
-    assert_select "dt", text: "Établissement"
-    assert_select "dd", text: "Lycée moderne de Cocody"
-    assert_select "dd", text: "SVT"
-    assert_select "dt", text: "Classe", count: 0
+    assert_select "main a[href='#{teacher_menu_path}']"
+    assert_select "#teacher_profile_schools li", count: 3
+    assert_select "#teacher_profile_schools li", text: /LMC.*Lycée moderne de Cocody.*en cours/i
+    assert_select "#teacher_profile_schools li", text: /CDP.*Collège des Palmiers/i
+    assert_select "#profile_information", text: /SVT/
+    assert_select "#profile_security h2", text: "Sécurité"
+    assert_select "#profile_theme h2", text: "Apparence"
   end
 
   test "a teacher without a subject reads a dash; without a school, the waiting screen holds them (ADR-0063)" do
@@ -218,7 +224,7 @@ class Identity::ProfilesControllerTest < ActionDispatch::IntegrationTest
     get profile_path
 
     assert_response :success
-    assert_select "dd", text: "—", count: 1
+    assert_select "#profile_materials", text: /—/, count: 1
 
     Orm::TeacherSchool.where(teacher:).delete_all
     get profile_path

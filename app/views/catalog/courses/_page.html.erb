@@ -38,10 +38,13 @@
         <% previous = first.material_slug %>
       <% end %>
     </div>
+  <% elsif teacher %>
+    <%# ux-compte-enseignant, Lot D : des tuiles par niveau, comme l'élève. %>
+    <%= render "catalog/courses/teacher_levels", page:, level_screen: teacher_level_label.present? %>
   <% else %>
     <%# Deux cours de même titre (1ère A1 et A2) : leur carte nomme le niveau et la série. %>
     <% homonyms = page.rows.group_by(&:name).select { |_, same| same.size > 1 }.keys %>
-    <ul id="<%= nested ? "courses_list_page_#{page.page}" : "courses_list" %>" class="<%= class_names("grid gap-5 sm:grid-cols-2", teacher ? "lg:grid-cols-1" : "xl:grid-cols-3", "mt-5" => nested) %>">
+    <ul id="<%= nested ? "courses_list_page_#{page.page}" : "courses_list" %>" class="<%= class_names("grid gap-5 sm:grid-cols-2", "xl:grid-cols-3", "mt-5" => nested) %>">
       <%= render partial: "catalog/courses/course_card", collection: page.rows, as: :course, locals: { show_status: team, audience: homonyms } %>
     </ul>
   <% end %>

@@ -1,0 +1,21 @@
+<%# 🌐 UI · classroom/assignment_follow_ups/_weakest_questions — « Questions les moins réussies » : de la moins à la plus réussie, « 4/10 justes » à droite %>
+<%# Rôle : groupe plat en carte blanche, 3 lignes puis « Voir plus (n) » ; la classe entière (jamais le filtre d'élèves) ; masqué sans tentative %>
+<%# ADR  : 0051, 0097 (§4.5) · UDR : ux-compte-enseignant (suivi d'un devoir), 0173 §3 · ADR-0051 : $…$ des énoncés rendus par KaTeX (data-controller math) %>
+<%# locals: (comprehension:) -%>
+<% questions = comprehension_weakest_questions(comprehension.class_questions) %>
+<% if questions.any? %>
+  <%= render layout: "shared/screens/group", locals: { id: "comprehension_questions", title: t("classroom.assignment_follow_ups.weakest.title"), total: questions.size } do %>
+    <% questions.each_with_index do |question, index| %>
+      <%= tag.li data: { reveal_target: "item", controller: "math" }, hidden: index >= ComponentsHelper::REVEAL_LIMIT, class: "flex min-h-tap items-center gap-3 px-4 py-2.5" do %>
+        <span class="grid size-10 shrink-0 place-items-center rounded-ln bg-brand-soft text-brand-strong tabular-nums" aria-hidden="true"><%= question.number %></span>
+        <span class="min-w-0 flex-1 text-base leading-snug font-medium text-pretty text-ink">
+          <span class="sr-only"><%= t("classroom.assignment_follow_ups.remediation.question_number", number: question.number) %> · </span><%= strip_tags(question.content) %>
+        </span>
+        <span class="shrink-0 text-right">
+          <span class="block text-base font-medium text-ink tabular-nums"><%= t("classroom.assignment_follow_ups.weakest.score", correct: question.correct, answered: question.answered) %></span>
+          <span class="block text-xs text-mute"><%= t("classroom.assignment_follow_ups.weakest.score_label") %></span>
+        </span>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>

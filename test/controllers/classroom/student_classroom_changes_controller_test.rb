@@ -419,9 +419,10 @@ class Classroom::StudentClassroomChangesControllerTest < ActionDispatch::Integra
   end
 
   test "ADR-0095 §4.3: the results follow the student; the old follow-up loses them, the new one does not gain them" do
-    teacher_a = create_teacher(school: @cocody, classrooms: [ @a ], first_name: "Ibrahim", last_name: "Traoré")
-    teacher_c = create_teacher(school: @viateur, classrooms: [ @c ], first_name: "Moussa", last_name: "Diallo")
     exercise = create_exercise(title: "Fractions")
+    material = exercise.course.material
+    teacher_a = create_teacher(school: @cocody, material:, classrooms: [ @a ], first_name: "Ibrahim", last_name: "Traoré")
+    teacher_c = create_teacher(school: @viateur, material:, classrooms: [ @c ], first_name: "Moussa", last_name: "Diallo")
     assignment_a = create_assignment(classroom: @a, assignable: exercise, by: teacher_a)
     assignment_c = create_assignment(classroom: @c, assignable: exercise, by: teacher_c)
     record_medal(create_exercise_session(student: @student, exercise:, status: "completed", score_percent: 75, classroom_assignment: assignment_a)
@@ -445,14 +446,14 @@ class Classroom::StudentClassroomChangesControllerTest < ActionDispatch::Integra
     sign_in_as teacher_a
     get classroom_assignment_path(@a.public_id, assignment_a.public_id)
 
-    assert_equal [ "0 / 0 fait" ], css_select("#follow_up_progress span.tabular-nums").map { it.text.strip }
+    assert_select "#follow_up_progress dd", 0
     assert_no_match(/Awa/, response.body)
     sign_out
 
     sign_in_as teacher_c
     get classroom_assignment_path(@c.public_id, assignment_c.public_id)
 
-    assert_equal [ "0 / 1 fait" ], css_select("#follow_up_progress span.tabular-nums").map { it.text.strip }
+    assert_equal [ "0", "1", "1" ], css_select("#follow_up_progress dd").map { it.text.strip }
   end
 
   test "chained: the old classroom no longer lists the student, the new one counts them as new in its title, the old direction lists them" do
@@ -477,7 +478,7 @@ class Classroom::StudentClassroomChangesControllerTest < ActionDispatch::Integra
 
     # Maquette 10 : la ligne n'a plus de pastille « Nouveau » ; l'arrivée se lit dans le titre de la liste.
     assert_select "#student_#{@student.public_id}", 1
-    assert_select "h2#classroom_roster_title span", text: I18n.t("#{roster}.new_count", count: 1)
+    assert_select "h2#classroom_roster_title", text: /#{I18n.t("#{roster}.new_count", count: 1)}/
     sign_out
 
     sign_in_as create_school_admin(school: @cocody, first_name: "Aya", last_name: "Brou")

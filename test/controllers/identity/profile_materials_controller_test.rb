@@ -26,9 +26,9 @@ class Identity::ProfileMaterialsControllerTest < ActionDispatch::IntegrationTest
 
     get profile_path
 
-    assert_select "#profile_materials dt", "Matières"
-    assert_select "#profile_materials dd span", text: "Physique-Chimie"
-    assert_select "#profile_materials dd span", text: "SVT"
+    assert_select "#profile_materials", text: /Matières/
+    assert_select "#profile_materials", text: /Physique-Chimie/
+    assert_select "#profile_materials", text: /SVT/
     assert_select "#profile_materials a, #profile_materials button", 0
     assert_select "#profile_information a[href='#{edit_profile_materials_path}']", 0
   end
@@ -57,7 +57,7 @@ class Identity::ProfileMaterialsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "turbo-stream[action=append][target=toasts]", text: /Vos matières sont enregistrées\./
     assert_select "turbo-stream[action=update][target=modal]"
-    assert_select "turbo-stream[action=replace][target=profile_information] template #profile_materials span", text: "Mathématiques"
+    assert_select "turbo-stream[action=replace][target=profile_information] template #profile_materials", text: /Mathématiques/
     assert_equal [ @pc.slug, @svt.slug, @maths.slug ], list
     assert_equal "profile.materials_changed", Orm::AuditEvent.last.action
   end

@@ -4,7 +4,7 @@
 <%# UDR-0173 §3 : dans le carrousel de l'accueil élève, la carte est une bannière Wave (audio et croix gardés).
     Retouche accueil-eleve-matieres-annonces : coins rounded-ln (plus rectangulaire), plus haute, sans signature (le caractère
     officiel reste dit aux lecteurs d'écran). %>
-<% wave = context == :carousel && current_actor&.student? %>
+<% wave = context == :carousel && (current_actor&.student? || current_actor&.teacher?) %>
 <% dom_id = "announcement_#{card.public_id}" %>
 <%# UDR-0075 §3.1 : le thème redéfinit les tokens de la carte ; fond, texte, signature, badge, croix et dessins le suivent. %>
 <%= tag.article id: dom_id, "aria-labelledby": "#{dom_id}_title", data: { announcement_theme: card.theme },

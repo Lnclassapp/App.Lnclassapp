@@ -1,0 +1,60 @@
+<%# 🌐 UI · catalog/courses/_teacher_lesson — écran intérieur de la leçon pour l’enseignant %>
+<%# Rôle : liens vers la fiche, le suivi de la classe et les feuilles, avec le nombre d’exercices assignés dans la classe courante %>
+<%# UDR : ux-assignation-enseignant, lot A %>
+<%# locals: (course:, revision:, prepare:, back_href:, revision_href:, sheet_href:, classroom: nil, gaps: {}) -%>
+<% content_for :inner, "1" %>
+<% number = lesson_number(course.subtitle) %>
+<% level = [ course.level_name, course.series_name ].compact_blank.join(" ") %>
+<% subtitle = [ (t(".number", number:) if number), course.material_name, classroom&.name || level ].compact_blank.join(" · ") %>
+<div id="teacher_lesson" class="mx-auto w-full max-w-180 space-y-6 pb-6"
+     data-controller="hash-redirect" data-hash-redirect-hash-value="fiche-de-revision" data-hash-redirect-url-value="<%= revision_href %>">
+  <%= render "shared/screens/inner_header", title: course.name, subtitle:, back_href: %>
+
+  <% if revision.kind == :sheet %>
+    <% rows = render "shared/screens/row", title: t(".revision"), href: revision_href, icon: ui_icon("document-text") %>
+    <%= render layout: "shared/screens/group", locals: { id: "teacher_lesson_revise", title: t(".revise"), total: 1 } do %>
+      <%= rows %>
+    <% end %>
+  <% end %>
+
+  <% pending = gaps.values.flat_map(&:pending).uniq(&:student_id) %>
+  <% if pending.any? %>
+    <% names = pending.first(2).map(&:display_name).to_sentence %>
+    <% names = t(".other_students", names:, count: pending.size - 2) if pending.size > 2 %>
+    <% summary = [ names, t(".lifted", count: gaps.values.sum { it.lifted.size }) ].join(" · ") %>
+    <% first_notion = gaps.find { |_, detail| detail.pending.any? }.first %>
+    <% rows = render "shared/screens/row", title: t(".pending", count: pending.size), detail: summary,
+                     href: "#{revision_href}#notion-gaps-#{first_notion}", icon: ui_icon("user-group"), tint: "bg-warning-soft" %>
+    <%= render layout: "shared/screens/group", locals: { id: "teacher_lesson_class", title: t(".in_class"), total: 1 } do %>
+      <%= rows %>
+    <% end %>
+  <% end %>
+
+  <% [ [ prepare.interros, "prepare-interros", t(".interros"), "clipboard-document-check", "bg-warning-soft" ],
+       [ prepare.devoirs, "prepare-devoirs", t(".devoirs"), "pencil-square", "bg-tint-lilac" ] ].each do |sheets, id, label, icon, tint| %>
+    <% next if sheets.empty? %>
+    <% rows = capture do %>
+      <% sheets.each_with_index do |sheet, index| %>
+        <% name = sheet.kind == :lesson_wide ? t(".whole_lesson") : sheet.title %>
+        <% title = if sheet.kind == :subject
+                     topic = name.to_s.sub(/\ASujet\s+\d+(?:\s*[·:—–-]\s*|\z)/i, "")
+                     topic.present? ? t(".subject", number: sheet.number, name: topic) : t(".subject_number", number: sheet.number)
+                   else
+                     t(".interro", number: sheet.number, name:)
+                   end %>
+        <% total = sheet.exercises.size %>
+        <% assigned = classroom ? sheet.exercises.count { prepare.targets&.states&.key?([ classroom.public_id, it.public_id ]) } : 0 %>
+        <% value = t(".assigned", count: assigned, total:) if assigned.positive? %>
+        <%= render "shared/screens/row", id: sheet.dom_id, title:, href: sheet_href.call(sheet.dom_id), detail: t(".exercises", count: total),
+                   value: (value if assigned.positive?), tint:, icon: ui_icon(icon), folded: index >= ComponentsHelper::REVEAL_LIMIT %>
+      <% end %>
+    <% end %>
+    <%= render layout: "shared/screens/group", locals: { id:, title: label, total: sheets.size } do %>
+      <%= rows %>
+    <% end %>
+  <% end %>
+
+  <% prepare.bare.each do |notion| %>
+    <span class="sr-only" id="notion-<%= notion.essential_slug %>" tabindex="-1"><%= notion.title %></span>
+  <% end %>
+</div>

@@ -2,6 +2,32 @@
 fr:
   catalog:
     courses:
+      teacher_lesson:
+        number: "Leçon %{number}"
+        revise: "Réviser"
+        revision: "Fiche de révision"
+        in_class: "Dans votre classe"
+        pending:
+          one: "1 élève à revoir"
+          other: "%{count} élèves à revoir"
+        lifted:
+          one: "1 lacune levée"
+          other: "%{count} lacunes levées"
+        other_students:
+          one: "%{names} et 1 autre"
+          other: "%{names} et %{count} autres"
+        interros: "Prépare interros"
+        devoirs: "Prépare devoirs"
+        whole_lesson: "Toute la leçon"
+        interro: "Interro %{number} · %{name}"
+        subject: "Sujet %{number} · %{name}"
+        subject_number: "Sujet %{number}"
+        exercises:
+          one: "1 exercice"
+          other: "%{count} exercices"
+        assigned:
+          one: "%{count}/%{total} assigné"
+          other: "%{count}/%{total} assignés"
       index:
         page_title: "Cours"
         title: "Cours"
@@ -16,10 +42,10 @@ fr:
         # UDR-0013, amendement du 2026-10-02 : la portée du catalogue de l'élève, en infobulle (UDR-0057 R4).
         student_scope: "Tu vois seulement les fiches de cours de ton niveau."
         student_scope_label: "Quelles fiches de cours ?"
-        # UDR enseignant §3.7 : « Cours de Tle D » depuis un rond de niveau de l'accueil ; la ligne de total dit la matière
-        # (nom court) et la progression, une seule fois.
-        teacher_title: "Cours de %{level}"
-        teacher_total: "%{total} · %{material} · Progression DPFC 2026-2027"
+        # ux-compte-enseignant, Lot D : « Fiches de cours » ; un niveau cliqué sur l'accueil prend son nom (« 3e », « Tle D ») pour titre.
+        # Le total n'est plus écrit : il reste pour les lecteurs d'écran, sans « Progression DPFC » (retirée des fiches).
+        teacher_page_title: "Fiches de cours"
+        teacher_total: "%{total} · %{material}"
         teacher_no_match_description: "Essayez un autre mot."
         # ADR-0103 §4.6 : aucune matière dans l'établissement courant
         teacher_no_material_title: "Choisissez vos matières"
@@ -58,8 +84,20 @@ fr:
         student_no_match_description: "Essaye un autre mot."
         clear_search: "Effacer la recherche"
       teacher_header:
-        back: "Accueil"
         chips_label: "Matière"
+        levels_label: "Niveau"
+        all_mine: "Mes niveaux"
+        search_label: "Rechercher et filtrer les fiches de cours"
+        search_submit: "Filtrer"
+        search: "Chercher une leçon"
+        level_subtitle:
+          one: "%{material} · %{count} leçon"
+          other: "%{material} · %{count} leçons"
+      # ux-compte-enseignant, Lot D : le titre d'un niveau, au-dessus de ses tuiles.
+      teacher_levels:
+        title:
+          one: "%{level} · %{count} leçon"
+          other: "%{level} · %{count} leçons"
       # Lot E4 (politique-cache, UDR-0013 amendement du 2026-10-05) : les cartes par pages de 24, chargées au défilement.
       page:
         more: "Afficher plus de fiches de cours"
@@ -138,6 +176,23 @@ fr:
       # _prepare_sheets, sheets/_sheet et _exercise. La note et la correction d'une copie sont celles de sa page de résultat (assessment.session_results).
       # « TOUTE LA LEÇON » : catalog.courses.show.lesson_wide_title (« Toute la leçon »), mis en capitales par .ps-title.
       sheets:
+        batch_bar:
+          unknown_title: "Exercice choisi sur une autre feuille"
+          chosen:
+            one: "%{count} exercice choisi"
+            other: "%{count} exercices choisis"
+          clear: "Vider"
+          invalid_count: "Choisissez entre 1 et 10 exercices."
+        batch_panel:
+          title: "Assigner à %{classroom}"
+          intro: "Les élèves le reçoivent tout de suite dans leur classe."
+          due: "À rendre"
+          next_session: "Votre prochaine séance"
+          change: "Changer"
+          which_days: "Quels jours voyez-vous la %{classroom} ?"
+          send:
+            one: "Assigner %{count} exercice"
+            other: "Assigner %{count} exercices"
         # UDR suivi-de-la-classe-sur-une-lecon §3.2 : la réussite de la classe sous un exercice (Lot B). Jamais de pourcentage seul.
         success:
           one: "%{passed} / %{count} élève a réussi"

@@ -48,6 +48,23 @@ module Queries
         count
       end
 
+      test "the teacher file counts only assignments for subjects declared in the classroom school" do
+        school = create_school
+        classroom = create_classroom(school:)
+        student = create_student(classroom:)
+        maths = create_material(name: "Mathématiques")
+        teacher = create_teacher(school:, material: maths, classrooms: [ classroom ])
+        own = create_exercise(title: "Fractions", course: create_course(material: maths))
+        foreign = create_exercise(title: "Dictée", course: create_course(material: create_material(name: "Français")))
+        [ own, foreign ].each { |exercise| create_assignment(classroom:, assignable: exercise, by: teacher) }
+
+        args = { classroom_public_id: classroom.public_id, student_public_id: student.public_id }
+        filtered = StudentFileQuery.new.call(**args, teacher_id: teacher.id)
+        assert_equal [ "Fractions" ], filtered.assignments.map(&:exercise_title)
+        assert_equal 1, filtered.counts.assigned
+        assert_equal 2, StudentFileQuery.new.call(**args).counts.assigned
+      end
+
       test "the file carries the student, the counts, the badges, the assignments and what he did alone" do
         assert_equal %i[student counts badge_counts assignments self_practice self_practice_total class_grade class_badge],
                      StudentFileQuery::File.members

@@ -1,38 +1,29 @@
-<%# 🌐 UI · classroom/assignment_follow_ups/show — rapport d'un exercice assigné, enseignant de la classe et équipe %>
-<%# Rôle : en-tête (rond de la matière, titre, « Maths · 10 questions · à rendre … »), puis le rapport (section) : « 20 / 27 faits », cases par médaille, questions, élèves dont ceux qui n'ont pas fait l'exercice %>
-<%# ADR  : 0072, 0079, 0097 (§4.9) · UDR : 0062 (§3.9), 0072 (§3.5 bis), 0109 (§3.1), enseignant (§3.8), accueil-enseignant-actions (§3.7) · chaque nom mène à la fiche de l'élève ; classe archivée : 404 (ADR-0088) %>
+<%# 🌐 UI · classroom/assignment_follow_ups/show — suivi d'un devoir, enseignant de la classe et équipe %>
+<%# Rôle : écran intérieur (flèche retour, titre en entier, « Voir l'exercice ») ; où en est la classe, questions les moins réussies, remédiation à faire en classe (aucun bouton), élèves filtrés %>
+<%# ADR  : 0072, 0079, 0097 (§4.9), 0101 · UDR : ux-compte-enseignant (suivi d'un devoir), 0173 §3, accueil-enseignant-actions (§3.7) · chaque nom mène à la fiche de l'élève ; classe archivée : 404 (ADR-0088) %>
 <% follow_up = @follow_up %>
-<% illustration = subject_illustration(follow_up.material_slug) %>
+<% comprehension = @comprehension %>
 <% due = follow_up.due_on ? t(".due", date: l(follow_up.due_on, format: :due_short)) : t(".no_due") %>
-<% page_title follow_up.exercise_title %>
-<% content_for :nav_key, "classrooms" %>
-<%= ui_back_link @classroom.name, href: classroom_path(@classroom.public_id) %>
-
-<div class="mb-8 space-y-4 lg:flex lg:items-start lg:justify-between lg:gap-6 lg:space-y-0">
-  <div class="flex min-w-0 items-center gap-4">
-    <span class="<%= class_names("grid size-14 shrink-0 place-items-center rounded-full", illustration.tint) %>" aria-hidden="true">
-      <%= image_tag illustration.path, alt: "", class: "size-10", loading: "lazy" %>
-    </span>
-    <div class="min-w-0">
-      <p class="text-sm text-mute"><%= t(".context", classroom: @classroom.name, school: @classroom.school_name) %></p>
-      <h1 class="font-display text-lg font-medium tracking-tight text-balance sm:text-2xl"><%= follow_up.exercise_title %></h1>
-      <p class="text-sm text-mute">
-        <%= t(".meta", count: follow_up.question_count, subject: follow_up.material_shortname, due:) %>
-        <span class="sr-only"><%= t(".assigned_on", date: l(follow_up.assigned_on, format: t(".assigned_format"))) %></span>
-      </p>
-    </div>
-  </div>
-  <%= ui_button t(".see_exercise"), href: exercise_path(follow_up.exercise_public_id), variant: :secondary, icon: "eye",
-                                    class: "w-full lg:w-auto lg:shrink-0" %>
-</div>
-
-<%# Une date limite passée (jour d'Abidjan) : « En retard » sous chaque élève qui n'a pas fait l'exercice, et la pastille « N en retard » les compte. %>
 <% overdue = follow_up.due_on.present? && follow_up.due_on < Time.zone.today %>
 <%# UDR accueil-enseignant-actions §3.7 : « Relancer sur WhatsApp » ouvre un message prêt ; seulement pour l'enseignant, et s'il reste des élèves à relancer. %>
 <% remind_url = whatsapp_share_url(t(follow_up.due_on ? "assessment.comprehension.remind.message" : "assessment.comprehension.remind.message_no_due",
                                      classroom: @classroom.name, exercise: follow_up.exercise_title,
                                      due: (l(follow_up.due_on, format: :due_short) if follow_up.due_on),
                                      link: exercise_url(follow_up.exercise_public_id))) if current_actor.teacher? && follow_up.pending_students.any? %>
-<%= render "assessment/comprehension/section", comprehension: @comprehension, classroom: @classroom, assignment_public_id: follow_up.public_id,
-                                                    late: (follow_up.pending_students.size if overdue), pending: follow_up.pending_students,
-                                                    overdue: overdue, remind_url: %>
+<% page_title follow_up.exercise_title %>
+<% content_for :nav_key, "classrooms" %>
+
+<div class="mx-auto max-w-3xl space-y-6 pb-12">
+  <%# UDR accueil-enseignant-actions §3.4 (CA-6) : pas de :inner (la maquette garde la barre latérale) ; le retour est un chemin de retour nommé. %>
+  <%= render "shared/screens/inner_header", title: follow_up.exercise_title, back_href: classroom_path(@classroom.public_id),
+             back_label: t(".back_label"), subtitle: t(".subtitle", classroom: @classroom.name,
+                                                       meta: t(".meta", count: follow_up.question_count, subject: follow_up.material_shortname, due:)) %>
+  <p class="sr-only"><%= t(".assigned_on", date: l(follow_up.assigned_on, format: t(".assigned_format"))) %></p>
+  <%= ui_button t(".see_exercise"), href: exercise_path(follow_up.exercise_public_id), variant: :secondary, icon: "eye", class: "w-full" %>
+
+  <%= render "classroom/assignment_follow_ups/progress", comprehension:, follow_up:, overdue:, remind_url: %>
+  <%= render "classroom/assignment_follow_ups/weakest_questions", comprehension: %>
+  <%= render "classroom/assignment_follow_ups/remediation", remediation: @remediation, questions: @remediation_questions if @remediation %>
+  <%= render "classroom/assignment_follow_ups/students", comprehension:, follow_up:, classroom: @classroom, filter: @filter, overdue:,
+                                                          assignment_public_id: follow_up.public_id %>
+</div>

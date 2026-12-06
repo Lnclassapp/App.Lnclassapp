@@ -150,18 +150,18 @@ end
   test "a teacher reads their school and subject, a team member their role and active second factor" do
     sign_in_as @teacher
     open_profile
-    # UDR-0041, amendment of 2026-10-02: the teacher's profile is unchanged.
+    # Lot E: the current school has a separate group.
     assert_text "Ce que Lnclass sait de vous, et ce que vous pouvez changer."
     within "#profile_information" do
       assert_selector "p.truncate", text: "Yao"
       assert_text "Enseignant"
-      assert_text "Aucune photo : vos initiales s'affichent."
-      assert_text "Lycée Classique d'Abidjan"
+      assert_text "Aucune photo"
       assert_text "SVT"
       # CA-H6 (lot M): the subjects line has no « Modifier » any more; « Mon compte » is the one place to change them.
       within("#profile_materials") { assert_no_link I18n.t("identity.profiles.information.edit_materials") }
     end
-    within("#profile_security") { assert_text "Votre code secret protège votre compte." }
+    within("#teacher_profile_schools") { assert_text "Lycée Classique d'Abidjan" }
+    within("#profile_security") { assert_text "Code secret" }
     sign_out
 
     sign_in_as create_team_member(team_role: "content")

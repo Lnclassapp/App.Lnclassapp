@@ -376,7 +376,7 @@ class Classroom::AssignmentsControllerTest < ActionDispatch::IntegrationTest
   end
 
   # CA-L2 — UDR enseignant §3.13 : une ligne par classe sous chaque exercice de la leçon, un seul « Assigner » plein sur la page.
-  test "the lesson: one row per classroom under each exercise, a single solid « Assigner »" do
+  test "the sheet keeps assigned states and gives one choice per exercise for the remaining class" do
     travel_to Time.zone.local(2026, 10, 5, 10)
     bilan = create_exercise(essential: @essential, title: "Bilan", position: 2)
     school = create_school
@@ -391,13 +391,10 @@ class Classroom::AssignmentsControllerTest < ActionDispatch::IntegrationTest
     get course_sheet_path(@course.slug, "notion-#{@essential.slug}")
 
     assert_response :success
-    # Feuille de la leçon (prepare-interros-cahier, Lot D) : « Assigner à <classe> » en bouton de la feuille, le premier plein.
-    assert_select ".ps-sheet [id^='assignment_']", 4 # 2 exercices x 2 classes
-    assert_select ".ps-sheet [id^='assignment_'] .ps-btn--primary", 1 # les bascules ; le bandeau d'envoi (Lot E) a les siens
-    assert_select "##{toggle_id('Exercise', @exercise.public_id, classroom: without_days)} .ps-btn--primary",
-                  text: tl("toggle.sheet_assign", classroom: "6ème 3")
-    assert_select "##{toggle_id('Exercise', bilan.public_id, classroom: without_days)} .ps-btn:not(.ps-btn--primary)",
-                  text: tl("toggle.sheet_assign", classroom: "6ème 3")
+    assert_select ".ps-sheet [id^='assignment_']", 2
+    assert_select ".ps-sheet [data-batch-choice]", 2
+    assert_select ".ps-sheet button", text: "Assigner à 6ème 3", count: 1
+    assert_select "form[action=?]", classroom_assignments_path(without_days.public_id), count: 0
   end
 
   test "the days modal: 404 for an unknown or unpublished exercise or an archived classroom, 403 for the team or another teacher" do

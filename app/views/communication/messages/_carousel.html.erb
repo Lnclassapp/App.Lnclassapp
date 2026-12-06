@@ -22,7 +22,8 @@
                           "min-w-0 rounded-card bg-mist p-2.5 max-sm:-mx-gutter max-sm:rounded-none max-sm:px-gutter"
                         end),
                 data: { controller: "communication--carousel", communication__carousel_refocus_value: (true if refocus) } do %>
-  <h2 id="student_home_announcements_title" class="sr-only" tabindex="-1"><%= t("shared.home.sections.announcements.title") %></h2>
+  <%# ux-compte-enseignant, accueil : l'enseignant lit le titre « Annonces » dès lg, comme les autres sections (masqué sur téléphone). %>
+  <h2 id="student_home_announcements_title" class="<%= class_names("sr-only", "lg:not-sr-only lg:px-4 lg:pb-2 lg:text-sm lg:font-semibold lg:text-mute" => student && !empty && current_actor&.teacher?) %>" tabindex="-1"><%= t("shared.home.sections.announcements.title") %></h2>
   <% if empty %><p><%= t("communication.inboxes.carousel.all_dismissed") %></p><% end %>
   <%# Toutes masquées : ni bande ni points. %>
   <% if carousel.cards.any? %>

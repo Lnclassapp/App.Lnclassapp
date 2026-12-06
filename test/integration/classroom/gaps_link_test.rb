@@ -42,7 +42,7 @@ class Classroom::GapsLinkTest < ActionDispatch::IntegrationTest
     get classroom_path(@classroom.public_id)
 
     assert_select "#classroom_gaps li a[href=?]", classroom_course_path(@classroom.public_id, @course.slug, anchor:),
-                  text: "Théorème de Thalès"
+                  text: /Théorème de Thalès.*1 élève n'a pas encore levé cette fiche/m
     assert_select "#classroom_gaps a[href*='/essentials/']", 0
   end
 

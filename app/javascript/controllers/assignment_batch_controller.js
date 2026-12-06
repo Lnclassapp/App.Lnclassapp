@@ -8,7 +8,7 @@ const REDRAW_EVENTS = ["turbo:render", "turbo:morph", "turbo:frame-render"]
 
 export default class extends Controller {
   static targets = ["status", "limit", "selection", "count"]
-  static values = { key: String, max: Number, one: String, other: String }
+  static values = { key: String, max: Number, one: String, other: String, unknownTitle: String }
 
   connect() {
     this.onClick = this.onClick.bind(this)
@@ -39,13 +39,13 @@ export default class extends Controller {
     const id = box.dataset.batchChoice
     const ids = this.selected()
     if (this.hasStatusTarget) this.statusTarget.hidden = true
-    if (ids.includes(id)) {
-      this.ids = ids.filter((other) => other !== id)
+    if (ids.some((item) => item.id === id)) {
+      this.ids = ids.filter((item) => item.id !== id)
     } else if (ids.length >= this.maxValue) {
       this.limitTarget.hidden = false
       return
     } else {
-      this.ids = [...ids, id]
+      this.ids = [...ids, { id, title: box.dataset.batchTitle }]
     }
     this.limitTarget.hidden = true
     this.save()
@@ -61,8 +61,47 @@ export default class extends Controller {
 
   // Au moment de l'envoi (formdata) : les exercices choisis rejoignent le formulaire de la classe.
   fill(event) {
+    event.target.querySelector("[data-batch-error]").replaceChildren()
     event.formData.delete("exercise_public_ids[]")
-    this.selected().forEach((id) => event.formData.append("exercise_public_ids[]", id))
+    this.selected().forEach(({ id }) => event.formData.append("exercise_public_ids[]", id))
+    if (event.target.querySelector("[data-batch-days]").hidden) event.formData.delete("weekdays[]")
+  }
+
+  editDays(event) {
+    const button = event.currentTarget
+    const days = document.getElementById(button.getAttribute("aria-controls"))
+    days.hidden = false
+    button.setAttribute("aria-expanded", "true")
+    button.hidden = true
+    days.querySelector("input").focus()
+  }
+
+  preview(event) {
+    const dialog = event.target.closest("dialog")
+    if (!dialog) return
+
+    const titles = dialog.querySelector("[data-batch-titles]")
+    if (!titles) return
+
+    // Un rafraîchissement Turbo peut remplacer l'aperçu sans reconnecter son contrôleur.
+    if (event.type === "modal:opened") {
+      const form = dialog.querySelector("form")
+      this.application.getControllerForElementAndIdentifier(form, "classroom--next-session")?.update()
+    }
+
+    const selected = this.selected()
+    titles.replaceChildren(...selected.map(({ title }) => {
+      const line = document.createElement("li")
+      line.className = "py-2 text-sm text-ink"
+      line.textContent = title || this.unknownTitleValue
+      return line
+    }))
+    const checked = [...dialog.querySelectorAll("[data-batch-day-label]:checked")]
+    dialog.querySelector("[data-batch-days-summary]").textContent = checked.length > 0
+      ? ` · ${checked.map((day) => day.dataset.batchDayLabel).join(", ")}` : ""
+    const send = dialog.querySelector("[data-batch-send]")
+    send.textContent = (selected.length === 1 ? send.dataset.batchSendOne : send.dataset.batchSendOther).replace(/\d+/, selected.length)
+    send.disabled = checked.length === 0 || selected.length === 0
   }
 
   // Une page arrive ou se fusionne : les cases et le bandeau reprennent l'état de la sélection.
@@ -72,9 +111,17 @@ export default class extends Controller {
 
   render() {
     const ids = this.selected()
+    let foundTitle = false
     document.querySelectorAll("[data-batch-choice]").forEach((box) => {
-      box.setAttribute("aria-checked", String(ids.includes(box.dataset.batchChoice)))
+      const item = ids.find(({ id }) => id === box.dataset.batchChoice)
+      if (item && !item.title) {
+        item.title = box.dataset.batchTitle
+        foundTitle = true
+      }
+      box.setAttribute("aria-checked", String(Boolean(item)))
+      box.textContent = item ? box.dataset.batchChosenLabel : box.dataset.batchChooseLabel
     })
+    if (foundTitle) this.save()
     this.selectionTarget.hidden = ids.length === 0
     this.countTarget.textContent = ids.length === 0 ? "" : (ids.length === 1 ? this.oneValue : this.otherValue).replace(/\d+/, ids.length)
     this.element.hidden = ids.length === 0 && !this.hasMessage()
@@ -92,7 +139,10 @@ export default class extends Controller {
   load() {
     try {
       const stored = JSON.parse(localStorage.getItem(this.keyValue))
-      return Array.isArray(stored) ? [...new Set(stored.filter((id) => typeof id === "string"))].slice(0, this.maxValue) : []
+      if (!Array.isArray(stored)) return []
+      const items = stored.map((item) => typeof item === "string" ? { id: item, title: "" } : item)
+      const valid = items.filter((item) => typeof item?.id === "string" && typeof item.title === "string")
+      return [...new Map(valid.map((item) => [item.id, item])).values()].slice(0, this.maxValue)
     } catch {
       return []
     }

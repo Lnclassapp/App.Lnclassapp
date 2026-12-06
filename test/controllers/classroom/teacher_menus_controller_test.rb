@@ -30,9 +30,9 @@ class Classroom::TeacherMenusControllerTest < ActionDispatch::IntegrationTest
     assert_select "title", text: /\A#{tn('account_panel.title')}/
     assert_select "h1", tn("account_panel.title")
     assert_select "main #teacher_menu" do
-      assert_select "[role=img][aria-label='Awa Traoré']", text: "AT"
+      assert_select "[role=img].bg-teacher[aria-label='Awa Traoré']", text: "AT"
       assert_select "p", "Awa Traoré"
-      assert_select "p", "Maths · PC · LM2"
+      assert_select "p", "Mathématiques · Physique-Chimie · LM2"
       assert_select "#account_schools", 0
     end
     assert_entries "main #teacher_menu",
@@ -66,12 +66,12 @@ class Classroom::TeacherMenusControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "CA-H1: one subject reads its short name, and a school without a sigle reads its name" do
+  test "CA-H1: one subject reads its full name, and a school without a sigle reads its name" do
     sign_in_as create_teacher(school: create_school(name: "Lycée moderne 2", sigle: nil), materials: [ maths ])
 
     get teacher_menu_path
 
-    assert_select "main #teacher_menu p", "Maths · Lycée moderne 2"
+    assert_select "main #teacher_menu p", "Mathématiques · Lycée moderne 2"
   end
 
   test "CA-H2: from two schools, « Établissement en cours » lists them, the current one checked and disabled, the other switchable" do
@@ -83,7 +83,7 @@ class Classroom::TeacherMenusControllerTest < ActionDispatch::IntegrationTest
 
     get teacher_menu_path
 
-    assert_select "main p", "Maths · CSMT"
+    assert_select "main p", "Mathématiques · CSMT"
     assert_select "main #account_schools h2", tn("account_panel.schools.current_heading")
     assert_select "main #account_schools li", 2
     assert_select "main #account_schools button[aria-current=true][disabled]", count: 1, text: /CSMT.*Collège Saint-Michel de Treichville/m
@@ -101,7 +101,7 @@ class Classroom::TeacherMenusControllerTest < ActionDispatch::IntegrationTest
 
     get teacher_menu_path
 
-    assert_select "main p", "Maths · PC · SVT · CSMT"
+    assert_select "main p", "Mathématiques · Physique-Chimie · SVT · CSMT"
     assert_entries "main #teacher_menu",
                    hrefs: [ profile_path, edit_profile_pin_path, profile_materials_path, teacher_schools_path ],
                    texts: [ tn(:profile), tn("account_panel.entries.secret"),
@@ -129,7 +129,7 @@ class Classroom::TeacherMenusControllerTest < ActionDispatch::IntegrationTest
     assert_select "header dialog#account_panel[aria-labelledby=account_panel_title].h-dvh.w-full" do
       assert_select "h2#account_panel_title", tn("account_panel.title")
       assert_select "button[aria-label='#{I18n.t('components.modal.close')}']", 1
-      assert_select "p", "Maths · LM2"
+      assert_select "p", "Mathématiques · LM2"
     end
     assert_entries "header dialog#account_panel",
                    hrefs: [ profile_path, edit_profile_pin_path, edit_profile_materials_path, teacher_schools_path ],

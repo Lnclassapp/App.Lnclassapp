@@ -14,21 +14,13 @@
     <%= form_with url: classroom_session_days_path(@classroom.public_id), method: :patch, id: "session-days-form",
                   class: "space-y-3",
                   data: { controller: "classroom--next-session", classroom__next_session_today_value: Date.current.iso8601 } do %>
+      <p class="text-sm text-mute"><%= t(".intro") %></p>
       <%= tag.fieldset id: "session_days_weekdays", class: "space-y-2", "aria-invalid": ("true" if error),
                        "aria-describedby": [ "session_days_unchanged", ("session_days_weekdays_error" if error) ].compact.join(" "),
                        data: { action: "change->classroom--next-session#update" } do %>
         <legend class="sr-only"><%= t(".legend") %></legend>
         <%= hidden_field_tag "session_days[weekdays][]", "", id: nil %>
-        <div class="grid grid-cols-3 gap-2">
-          <% (1..6).each do |day| %>
-            <label class="flex min-h-tap cursor-pointer items-center justify-center rounded-ln border border-line bg-white text-sm font-medium text-ink transition hover:bg-mist has-checked:border-brand-strong has-checked:bg-brand-soft has-checked:text-brand-strong has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand">
-              <%= check_box_tag "session_days[weekdays][]", day, checked.include?(day), id: "session_days_weekdays_#{day}", class: "sr-only",
-                                data: { classroom__next_session_target: "day" } %>
-              <span aria-hidden="true"><%= t(".short.#{day}") %></span>
-              <span class="sr-only"><%= t(".long.#{day}") %></span>
-            </label>
-          <% end %>
-        </div>
+        <%= render "weekday_choices", checked:, prefix: "session_days_weekdays", name: "session_days[weekdays][]" %>
         <% if error %>
           <p id="session_days_weekdays_error" class="flex items-center gap-1.5 text-sm font-medium text-error"
              data-classroom--next-session-target="error">
@@ -36,8 +28,8 @@
           </p>
         <% end %>
       <% end %>
-      <p hidden data-classroom--next-session-target="line" class="text-sm font-medium text-ink" aria-live="polite">
-        <%= t(".next_session") %> <span data-classroom--next-session-target="date"></span>
+      <p hidden data-classroom--next-session-target="line" class="flex justify-between gap-3 text-sm font-medium text-ink" aria-live="polite">
+        <span><%= t(".next_session") %></span> <span data-classroom--next-session-target="date"></span>
       </p>
       <p id="session_days_unchanged" class="text-sm text-mute"><%= t(".unchanged") %></p>
     <% end %>

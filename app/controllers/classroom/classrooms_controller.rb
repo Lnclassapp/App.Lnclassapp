@@ -1,5 +1,5 @@
 # 🌐 DELIVERY · Classroom::ClassroomsController
-# Rôle : page d'une classe (CL-10), enseignant qui y enseigne et équipe : exercices assignés, cours, fiches à revoir, élèves (`q`, `badge`, `page`) ; la ligne d'élève porte le badge de classe
+# Rôle : page d'une classe (CL-10), enseignant qui y enseigne et équipe : exercices assignés, cours, fiches à revoir, élèves (`q`, `badge`, `state`) ; la ligne d'élève porte le badge de classe
 # ADR  : 0026, 0028, 0072, 0085, 0088, 0097 (§4.7), 0101 · UDR : enseignant §3.5, 0006, 0027, 0054, 0062, 0081 (§3.7), 0108, 0121 · un élève reçoit 403 : il voit le code de sa classe sur ses propres pages
 module Classroom
   class ClassroomsController < AuthenticatedController
@@ -20,11 +20,11 @@ module Classroom
     # Les comptes des exercices assignés suivent FollowAssignmentPolicy (ADR-0072 §4.5) ; la matière : l'enseignant.
     def overview(access)
       @search = params[:q].to_s
-      @page = Integer(params[:page].to_s, 10, exception: false).then { it&.positive? ? it : 1 }
-      follow = Policies::Classroom::FollowAssignmentPolicy.new.call(actor: current_actor, classroom: @header)
+      follow = Policies::Classroom::FollowAssignmentPolicy.new.classroom_access(actor: current_actor, classroom: @header)
       @can_remove_students = can_remove_students?
       Queries::Classroom::ClassroomOverviewQuery.new.call(public_id: @header.public_id, show_roster: access.show_roster,
-                                                          search: @search, page: @page, badge: params[:badge].to_s,
+                                                          search: @search, badge: params[:badge].to_s,
+                                                          state: params[:state].to_s,
                                                           show_follow_up: follow.success?,
                                                           teacher_id: (current_actor.user_id if current_actor.teacher?))
     end

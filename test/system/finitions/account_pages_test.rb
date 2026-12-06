@@ -42,12 +42,13 @@ class Finitions::AccountPagesTest < ApplicationSystemTestCase
     assert_current_path student_home_path
   end
 
-  test "the back link of « Mon profil » leads to the home of each role" do
+  test "the teacher returns from « Mon profil » to « Mon compte »" do
     sign_in_as create_teacher(school: @classroom.school, classrooms: [ @classroom ])
     visit profile_path
 
-    assert_equal teacher_home_path, URI(first("main a")[:href]).path
-    assert_equal "Accueil", first("main a").text
+    find("main #inner_back").click
+    assert_current_path teacher_menu_path
+    assert_selector "h1", text: "Mon compte"
   end
 
   test "each profile modal targets its first field, without an autofocus attribute, and names the tab while open" do

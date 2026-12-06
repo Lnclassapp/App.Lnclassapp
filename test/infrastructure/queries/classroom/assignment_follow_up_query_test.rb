@@ -27,6 +27,17 @@ module Queries
                                 classroom_assignment: assignment, completed_at: at, **attributes)
       end
 
+      test "the teacher gate looks up only an active assignment in the requested classroom" do
+        query = AssignmentFollowUpQuery.new
+        keys = { classroom_public_id: @classroom.public_id, public_id: @assignment.public_id }
+        material_id = @exercise.course.material_id
+
+        assert_equal [ @assignment.id, material_id ], query.access_fields(**keys)
+        assert_nil query.access_fields(**keys.merge(classroom_public_id: create_classroom.public_id))
+        assert_nil query.call(**keys, material_id: create_material.id)
+        assert_equal @assignment.public_id, query.call(**keys, material_id:).public_id
+      end
+
       # UDR enseignant §3.8 : « Maths · 10 questions · à rendre … » : le nom court de la matière, le nombre de questions.
       test "the header carries what the meta line says: the short name of the material, its slug and the number of questions" do
         maths = create_material(name: "Mathématiques", category: "science", shortname: "Maths")

@@ -32,22 +32,22 @@ class Classroom::TeacherHomesControllerTest < ActionDispatch::IntegrationTest
   end
 
   # ADR-0103 §4.6: no list in the current school: the courses and the activities invite to choose, nothing reads « de , ».
-  test "a teacher without any subject in the current school is invited to choose them in Courses and in the week" do
+  test "a teacher without any subject in the current school is invited to choose them in Courses, and nowhere else" do
     Orm::TeacherSchoolMaterial.where(teacher_id: @teacher.id).delete_all
     sign_in_as @teacher
 
     get teacher_home_path
 
     assert_response :success
-    [ "#teacher_home_courses_no_materials", "#teacher_home_week_no_materials" ].each do |id|
-      assert_select id, text: including(tl("choose_materials.title"))
-      assert_select "#{id} a[href='#{edit_profile_materials_path}'][data-turbo-frame=modal]"
-    end
+    assert_select "#teacher_home_courses_no_materials", text: including(tl("choose_materials.title"))
+    assert_select "#teacher_home_courses_no_materials a[href='#{edit_profile_materials_path}'][data-turbo-frame=modal]"
+    assert_select "#teacher_home_week", 0
+    assert_select "#teacher_home_history", 0
     assert_select "#teacher_home_course_levels", 0
   end
 
-  # accueil-enseignant-actions (UDR §3.1, CA-1) : « À suivre » d'abord, la plus urgente en tête ; les autres classes repliées.
-  test "CA-1: « À suivre » lists the late classroom first, then the busy one, each a link; the quiet one is folded below" do
+  # ux-compte-enseignant, Lot A : une liste plate dans une carte blanche, la classe la plus en retard d'abord ; la valeur à droite.
+  test "Lot A: the classrooms are a flat list, the late one first with « 2/3 élèves en retard »; no orange text, no folded <details>" do
     first = create_level(name: "1ère", position: 6)
     busy = create_classroom(school: @school, level: first, series: create_series(name: "D"), name: "1ère D")
     sixth = create_classroom(school: @school, level: create_level(name: "6ème", position: 1), name: "6ème 1")
@@ -63,64 +63,54 @@ class Classroom::TeacherHomesControllerTest < ActionDispatch::IntegrationTest
 
     get teacher_home_path
 
-    assert_select "#teacher_home_classrooms h2#teacher_home_classrooms_title", text: tl("to_follow.title")
-    assert_select "ul#teacher_home_to_follow > li", 2 do |items|
-      assert_equal [ "classroom_#{@classroom.public_id}", "classroom_#{busy.public_id}" ], items.map { it["id"] }
+    assert_select "section#teacher_home_classrooms h2#teacher_home_classrooms_title.sr-only.lg\\:not-sr-only", text: tl("to_follow.title_all")
+    assert_select "#teacher_home_classrooms ul > li[id^=classroom_]", 3 do |items|
+      assert_equal [ "classroom_#{@classroom.public_id}", "classroom_#{busy.public_id}", "classroom_#{sixth.public_id}" ], items.map { it["id"] }
     end
-    assert_select "ul#teacher_home_to_follow li#classroom_#{@classroom.public_id}" do
-      assert_select "a[href='#{classroom_path(@classroom.public_id)}']", text: "Tle D 1"
-      assert_select "p.text-warning", text: "2 élèves en retard sur 1 exercice"
+    assert_select "li#classroom_#{@classroom.public_id}" do
+      assert_select "a[href='#{classroom_path(@classroom.public_id)}']", text: including("Tle D 1")
+      assert_select "*", text: including(tl("to_follow.late_assignments_detail", count: 1))
+      assert_select "*", text: including("2/3")
+      assert_select "*", text: including(tl("to_follow.late_students_label"))
     end
-    assert_select "ul#teacher_home_to_follow li#classroom_#{busy.public_id}", text: including("2 exercices en cours")
-    assert_select "ul#teacher_home_to_follow li#classroom_#{sixth.public_id}", 0
-    assert_select "details#teacher_home_other_classrooms" do
-      assert_select "summary", text: including("Voir mon autre classe")
-      assert_select "li#classroom_#{sixth.public_id} a[href='#{classroom_path(sixth.public_id)}']", text: "6ème 1"
-      assert_select "li#classroom_#{sixth.public_id}", text: including("1 élève")
-      assert_select "li#add_classroom a[href='#{teacher_classrooms_path}']", text: tl("add_classroom_card.action")
-    end
-    assert_select "[data-controller='communication--carousel']", 0
-    assert_select "#teacher_home_to_follow", text: including("Copier"), count: 0
+    assert_select "li#classroom_#{busy.public_id}", text: including("1 élève")
+    assert_select "li#classroom_#{busy.public_id}", text: including("2/"), count: 0
+    # Plus de texte orange pour le retard : seul le sigle de la pastille (décoratif) garde la teinte.
+    assert_select "#teacher_home_classrooms [aria-hidden] .text-warning", 3
+    assert_select "#teacher_home_classrooms li span.text-mute.text-warning", 0
+    assert_select "#teacher_home_classrooms li p.text-warning", 0
+    assert_select "details", 0
+    assert_select "#teacher_home_classrooms button[data-reveal-target=button]", 0
+    assert_select "#teacher_home_classrooms li#add_classroom a[href='#{teacher_classrooms_path}']", text: tl("add_classroom_card.action")
+    assert_select "#teacher_home_classrooms li#add_classroom[hidden]", 0
   end
 
-  test "CA-1: every classroom to follow — no folded classrooms, « + Ajouter une classe » ends the list" do
-    create_student(classroom: @classroom)
-    create_assignment(classroom: @classroom, assignable: create_exercise, by: @teacher, **due(1))
-    sign_in_as @teacher
-
-    get teacher_home_path
-
-    assert_select "ul#teacher_home_to_follow > li", 2
-    assert_select "ul#teacher_home_to_follow > li:last-child#add_classroom"
-    assert_select "#teacher_home_other_classrooms", 0
-  end
-
-  # UDR §3.1, CA-2 : rien à suivre, jamais de section vide : « Mes classes », trois, puis les suivantes repliées.
-  test "CA-2: nothing to follow — « Mes classes », three classrooms, then « Voir mes N autres classes »" do
+  test "Lot A: five classrooms — three shown, « Voir plus (2) » reveals the other two and « Ajouter une classe »" do
     4.times { |index| Orm::TeacherClassroom.create!(teacher: @teacher, classroom: create_classroom(school: @school, level: @tle, name: "Tle D #{index + 2}")) }
     create_student(classroom: @classroom)
     sign_in_as @teacher
 
     get teacher_home_path
 
-    assert_select "h2#teacher_home_classrooms_title", text: tl("to_follow.title_all")
-    assert_select "ul#teacher_home_to_follow > li", 3
-    assert_select "ul#teacher_home_to_follow li#classroom_#{@classroom.public_id}", text: including("1 élève")
-    assert_select "details#teacher_home_other_classrooms summary", text: including("Voir mes 2 autres classes")
-    assert_select "details#teacher_home_other_classrooms li", 3
+    assert_select "#teacher_home_classrooms [data-controller=reveal]" do
+      assert_select "li[id^=classroom_]", 5
+      assert_select "li[id^=classroom_][hidden]", 2
+      assert_select "li#add_classroom[hidden]", 1
+      assert_select "button[data-reveal-target=button]", text: "Voir plus (2)"
+    end
+    assert_select "li#classroom_#{@classroom.public_id}", text: including("1 élève")
   end
 
-  test "an empty classroom with an assignment is never to follow: « Aucun élève »" do
+  test "an empty classroom with an assignment is never late: « Aucun élève »" do
     create_assignment(classroom: @classroom, assignable: create_exercise, by: @teacher, **due(-1))
     sign_in_as @teacher
 
     get teacher_home_path
 
-    assert_select "h2#teacher_home_classrooms_title", text: tl("to_follow.title_all")
     assert_select "li#classroom_#{@classroom.public_id}", text: including("Aucun élève")
   end
 
-  test "CA-G1: the band, the classrooms, the levels with « Inviter », the announcements, the week, the history; no greeting, no bottom bar" do
+  test "CA-G1, Lot A: the band, the classrooms, the levels with « Inviter », the announcements, the history (no « Cette semaine »); no greeting, no bottom bar" do
     create_message(author: create_team_member(second_factor: false), title: "Conseil de classe", audience: "teachers")
     exercise = create_exercise(essential: create_essential(course: create_course(material: @svt)))
     assignment = create_assignment(classroom: @classroom, assignable: exercise, by: @teacher, **due(-1))
@@ -133,11 +123,16 @@ class Classroom::TeacherHomesControllerTest < ActionDispatch::IntegrationTest
     get teacher_home_path
 
     assert_select "header.teacher-band.bg-teacher"
-    sections = "#teacher_home_classrooms, #teacher_home_courses, #student_home_announcements, #teacher_home_week, #teacher_home_history"
-    assert_equal %w[teacher_home_classrooms teacher_home_courses student_home_announcements teacher_home_week teacher_home_history],
+    sections = "#teacher_home_classrooms, #teacher_home_courses, #student_home_announcements, #teacher_home_history"
+    assert_equal %w[teacher_home_classrooms teacher_home_courses student_home_announcements teacher_home_history],
                  css_select(sections).map { it["id"] }
-    assert_select "#teacher_home_week h2.sr-only", text: tl("follow_ups.title")
-    assert_select "#teacher_home_history h2.sr-only", text: tl("history.title")
+    assert_select "#teacher_home_week", 0
+    assert_no_match(/Cette semaine/, response.body)
+    # Sur téléphone, les titres de section ne se lisent qu'aux lecteurs d'écran ; dès lg, ils sont visibles.
+    %w[classrooms courses student_home_announcements history].each do |key|
+      id = key.start_with?("student") ? key : "teacher_home_#{key}"
+      assert_select "h2##{id}_title.sr-only.lg\\:not-sr-only"
+    end
     assert_select "h1.sr-only"
     assert_no_match(/Bonjour, /, response.body)
     assert_select "nav.bottom-0", 0
@@ -155,7 +150,7 @@ class Classroom::TeacherHomesControllerTest < ActionDispatch::IntegrationTest
     get teacher_home_path
 
     assert_response :success
-    assert_select "#teacher_home_to_follow", 0
+    assert_select "#teacher_home_classrooms ul", 0
     assert_select "#teacher_home_classrooms div#add_classroom" do
       assert_select "*", text: including("CSMT")
       assert_select "*", text: including(tl("add_classroom_card.empty_title"))
@@ -166,7 +161,7 @@ class Classroom::TeacherHomesControllerTest < ActionDispatch::IntegrationTest
     assert_select "#teacher_home_history", 0
   end
 
-  test "CA-2: the announcements to teachers, read only — no cross to hide them" do
+  test "Lot A: the announcements to teachers are the student's card, with its cross to hide them (amends UDR-0077 §3.1)" do
     create_message(author: create_team_member(second_factor: false), title: "Conseil de classe", audience: "teachers")
     create_message(author: create_team_member(second_factor: false), title: "Pour les élèves", audience: "students")
     sign_in_as @teacher
@@ -175,7 +170,7 @@ class Classroom::TeacherHomesControllerTest < ActionDispatch::IntegrationTest
 
     assert_select "#student_home_announcements li article h3", text: "Conseil de classe"
     assert_select "#student_home_announcements", text: including("Pour les élèves"), count: 0
-    assert_select "#student_home_announcements form[action*='dismissal']", 0
+    assert_select "#student_home_announcements li article form[action*='dismissal'] button"
     assert_select "#student_home_announcements a[href=?]", announcements_path, 0
   end
 
@@ -199,26 +194,29 @@ class Classroom::TeacherHomesControllerTest < ActionDispatch::IntegrationTest
     assert_select "#student_home_announcements", 0
   end
 
-  test "CA-G6: the week lists the exercise with « 20 / 27 faits » style progress and the pill « pas encore », to its follow-up" do
+  test "Lot A: the history lists the week's exercise — full title, « classe · à rendre date », « 1/3 faits » and « 2 en retard » or none, no medal" do
     students = Array.new(3) { create_student(classroom: @classroom) }
-    exercise = create_exercise(title: "Photosynthèse", essential: create_essential(course: create_course(material: @svt)))
+    exercise = create_exercise(title: "Photosynthèse et respiration cellulaire des végétaux chlorophylliens", essential: create_essential(course: create_course(material: @svt)))
     assignment = create_assignment(classroom: @classroom, assignable: exercise, by: @teacher, **due(3))
-    create_exercise_session(student: students.first, exercise:, status: "completed", classroom_assignment: assignment)
+    session = create_exercise_session(student: students.first, exercise:, status: "completed", classroom_assignment: assignment)
+    record_medal(session)
     sign_in_as @teacher
 
     get teacher_home_path
 
-    assert_select "#teacher_home_week li#follow_up_#{assignment.public_id}" do
-      assert_select "a[href='#{classroom_assignment_path(@classroom.public_id, assignment.public_id)}']", text: "Photosynthèse"
-      assert_select "*", text: including("Tle D 1")
-      assert_select "*", text: including(tl("follow_ups.done", done: 1, count: 3))
-      assert_select "[role=progressbar][aria-valuenow='1'][aria-valuemax='3'] span.bg-teacher"
-      assert_select "*", text: including(tl("follow_ups.pending", count: 2))
-      assert_select "*", text: including(tl("follow_ups.late", count: 2)), count: 0
+    assert_select "section#teacher_home_history li#history_#{assignment.public_id}" do
+      assert_select "a[href='#{classroom_assignment_path(@classroom.public_id, assignment.public_id)}']", text: including("Photosynthèse et respiration")
+      assert_select ".truncate", 0
+      assert_select "*", text: including("Tle D 1 · à rendre")
+      assert_select "*", text: including("1/3")
+      assert_select "*", text: including(tl("history.done_label", count: 1))
+      assert_select "*", text: including("en retard"), count: 0
+      assert_select "ul[aria-label]", 0
     end
+    assert_no_match(/Médailles de la classe/, response.body)
   end
 
-  test "CA-G6: the same exercise, due two days ago, reads « en retard » and never « pas encore »" do
+  test "Lot A: an exercise due two days ago reads « 1 en retard » in the history" do
     create_student(classroom: @classroom)
     exercise = create_exercise(essential: create_essential(course: create_course(material: @svt)))
     assignment = create_assignment(classroom: @classroom, assignable: exercise, by: @teacher, **due(-2))
@@ -226,64 +224,46 @@ class Classroom::TeacherHomesControllerTest < ActionDispatch::IntegrationTest
 
     get teacher_home_path
 
-    assert_select "#teacher_home_week li#follow_up_#{assignment.public_id}" do
-      assert_select "*", text: including(tl("follow_ups.late", count: 1))
-      assert_select "*", text: including(tl("follow_ups.pending", count: 1)), count: 0
-    end
-    assert_select "#teacher_home_history", 0
+    assert_select "#teacher_home_history li#history_#{assignment.public_id}", text: including(tl("history.late", count: 1))
   end
 
-  # UDR accueil-enseignant-actions §3.3, CA-5 : jamais de section vide.
-  test "CA-5: no exercise this week — no « Cette semaine » section at all, and no history section" do
+  test "Lot A: no exercise in the week — no history section at all, and no « Cette semaine »" do
     sign_in_as @teacher
 
     get teacher_home_path
 
+    assert_select "#teacher_home_history", 0
     assert_select "#teacher_home_week", 0
     assert_no_match(/Aucun exercice à suivre/, response.body)
-    assert_select "#teacher_home_history", 0
   end
 
-  test "CA-G7: the history groups done exercises by due day, with the class average, and shares nothing with the week" do
+  test "Lot A: an exercise finished long ago (past the week) is no longer on the home" do
     student = create_student(classroom: @classroom)
-    exercise = create_exercise(title: "Respiration", essential: create_essential(course: create_course(material: @svt)))
-    done = create_assignment(classroom: @classroom, assignable: exercise, by: @teacher, **due(-1))
-    record_medal(create_exercise_session(student:, exercise:, status: "completed", classroom_assignment: done, score_percent: 90))
-    old = create_assignment(classroom: @classroom, assignable: create_exercise(title: "Ancien", essential: create_essential(course: create_course(material: @svt))),
-                            by: @teacher, **due(-20))
+    exercise = create_exercise(title: "Ancien", essential: create_essential(course: create_course(material: @svt)))
+    old = create_assignment(classroom: @classroom, assignable: exercise, by: @teacher, **due(-20))
+    create_exercise_session(student:, exercise:, status: "completed", classroom_assignment: old, score_percent: 90)
     sign_in_as @teacher
 
     get teacher_home_path
 
-    assert_select "#teacher_home_history li#history_#{done.public_id}" do
-      assert_select "a[href='#{classroom_assignment_path(@classroom.public_id, done.public_id)}']", text: "Respiration"
-      assert_select "*", text: including(tl("history.yesterday"))
-      assert_select "*", text: including(tl("follow_ups.done", done: 1, count: 1))
-      assert_select "ul[aria-label=?]", tl("history.medals_label"), text: /Or\s+1/
-      assert_select "*", text: %r{/20|Moyenne}, count: 0
-    end
-    assert_select "#teacher_home_history li#history_#{old.public_id}"
-    assert_select "#teacher_home_week li#follow_up_#{old.public_id}", 0
-    assert_select "#teacher_home_week li#follow_up_#{done.public_id}", 0
+    assert_select "#teacher_home_history", 0
+    assert_select "li#history_#{old.public_id}", 0
   end
 
-  test "CA-G8: four exercises in the week, or in the history — three shown, the fourth behind « Voir plus »" do
+  test "Lot A: four exercises in the week — three shown, the fourth behind « Voir plus (1) »" do
     create_student(classroom: @classroom)
     4.times do |index|
-      upcoming, old = Array.new(2) { create_exercise(essential: create_essential(course: create_course(material: @svt))) }
-      create_assignment(classroom: @classroom, assignable: upcoming, by: @teacher, **due(index + 1))
-      create_assignment(classroom: @classroom, assignable: old, by: @teacher, **due(-15 - index))
+      create_assignment(classroom: @classroom, assignable: create_exercise(essential: create_essential(course: create_course(material: @svt))),
+                        by: @teacher, **due(index + 1))
     end
     sign_in_as @teacher
 
     get teacher_home_path
 
-    %w[week history].each do |section|
-      assert_select "#teacher_home_#{section}[data-controller=reveal]" do
-        assert_select "li[data-reveal-target=item]", 4
-        assert_select "li[data-reveal-target=item][hidden]", 1
-        assert_select "button[data-reveal-target=button]", text: including("Voir plus")
-      end
+    assert_select "#teacher_home_history [data-controller=reveal]" do
+      assert_select "li[data-reveal-target=item]", 4
+      assert_select "li[data-reveal-target=item][hidden]", 1
+      assert_select "button[data-reveal-target=button]", text: "Voir plus (1)"
     end
   end
 
@@ -302,7 +282,7 @@ class Classroom::TeacherHomesControllerTest < ActionDispatch::IntegrationTest
 
     get teacher_home_path
 
-    assert_select "h2#teacher_home_courses_title:not(.sr-only)", text: "Fiches de cours · Mathématiques"
+    assert_select "h2#teacher_home_courses_title.sr-only.lg\\:not-sr-only", text: "Fiches de cours · Mathématiques"
     assert_select "nav#teacher_home_course_levels[aria-label='Vos niveaux et actions'] > ul.grid.grid-cols-4"
     assert_equal %w[course_level_3eme course_level_1ere_a course_level_tle_d course_level_invite], bubble_ids
     { "3eme" => [ "3ème", "3e", "bg-tint-indigo", courses_path(level: "3eme", material: "mathematiques") ],
@@ -386,7 +366,7 @@ class Classroom::TeacherHomesControllerTest < ActionDispatch::IntegrationTest
       assert_select "img", 0
       assert_select ".sr-only", text: ", fiches de cours de vos matières"
     end
-    assert_select "#teacher_home_week li", text: /Physique-Chimie/
+    assert_select "#teacher_home_history li", text: /Physique-Chimie/
   end
 
   test "RE-18: a teacher whose primary school is inactive sees neither the « Inviter » bubble nor the invitation block" do
