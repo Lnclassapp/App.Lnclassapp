@@ -28,9 +28,9 @@ class BudgetRequetesPagesTest < ActionDispatch::IntegrationTest
     level = create_level(name: "3ème")
     @classroom = create_classroom(school:, level:)
     @student = create_student(classroom: @classroom)
-    @teacher = create_teacher(school:, classrooms: [ @classroom ])
-    @direction = create_school_admin(school:)
     @material = create_material(name: "SVT")
+    @teacher = create_teacher(school:, classrooms: [ @classroom ], material: @material)
+    @direction = create_school_admin(school:)
     @course = create_course(level:, material: @material, name: "Génétique")
     other = create_course(level:, material: @material, name: "Écologie")
     @exercises = [ @course, @course, other ].map { create_exercise(essential: create_essential(course: it)) }
