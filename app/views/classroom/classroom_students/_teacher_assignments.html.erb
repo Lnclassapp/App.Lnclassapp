@@ -1,0 +1,32 @@
+<%# 🌐 UI · classroom/classroom_students/_teacher_assignments — devoirs des matières enseignées %>
+<%# Rôle : titre vers le suivi, échéance et rendu, médaille vers la meilleure copie ou retard ; trois lignes puis le reste %>
+<%# ADR  : 0097 · UDR : 0173, ux-compte-enseignant lot E · locals: (classroom:, assignments:) -%>
+<% subject = assignments.map(&:material_name).uniq.to_sentence %>
+<% rows = capture do %>
+  <% assignments.each_with_index do |assignment, index| %>
+    <%= tag.li id: "assignment_#{assignment.public_id}", hidden: index >= ComponentsHelper::REVEAL_LIMIT, data: { reveal_target: "item" },
+               class: "flex min-h-tap items-center justify-between gap-3 border-b border-line px-4 py-2.5" do %>
+      <div class="min-w-0">
+        <%= link_to assignment.exercise_title, classroom_assignment_path(classroom.public_id, assignment.public_id),
+                    class: "block break-words font-medium text-ink hover:underline" %>
+        <% done = (t(".done_on", date: l(assignment.done_on, format: :due_short)) if assignment.done_on) %>
+        <p class="text-sm text-mute"><%= [ due_for_teacher(assignment.due_on), done ].compact.join(" · ") %></p>
+      </div>
+      <div class="shrink-0 text-right text-sm">
+        <% if assignment.best_session_public_id %>
+          <%= link_to exercise_session_result_path(assignment.best_session_public_id), aria: { label: t(".best_session") },
+                      class: "flex min-h-tap items-center text-ink hover:underline" do %>
+            <%= medal_tag(assignment.medal, size: "size-4") %>
+          <% end %>
+        <% elsif assignment.status == :overdue %>
+          <%= ui_badge t(".overdue"), tone: :warning, dot: true %>
+        <% else %>
+          <span class="text-mute"><%= t(".not_done") %></span>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+<% end %>
+<%= render layout: "shared/screens/group", locals: { id: "student_file_assignments", title: t(".title", subject:), total: assignments.size } do %>
+  <%= rows %>
+<% end %>

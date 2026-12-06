@@ -27,7 +27,8 @@ module Classroom
 
     def load_file
       @file = Queries::Classroom::StudentFileQuery.new.call(classroom_public_id: @header.public_id,
-                                                            student_public_id: params[:student_public_id])
+                                                            student_public_id: params[:student_public_id],
+                                                            teacher_id: (current_actor.user_id if current_actor.teacher?))
       return render_not_found if @file.nil?
 
       @can_remove = Policies::Classroom::ManageClassroomMembersPolicy.new.call(actor: current_actor, classroom: @header).success?

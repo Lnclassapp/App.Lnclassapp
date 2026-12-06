@@ -15,11 +15,9 @@
 
 <div class="mx-auto max-w-3xl space-y-6 pb-12">
   <%# UDR accueil-enseignant-actions §3.4 (CA-6) : pas de :inner (la maquette garde la barre latérale) ; le retour est un chemin de retour nommé. %>
-  <nav aria-label="<%= t("components.back_link.label") %>">
-    <%= render "shared/screens/inner_header", title: follow_up.exercise_title, back_href: classroom_path(@classroom.public_id),
-                                              subtitle: t(".subtitle", classroom: @classroom.name,
-                                                                       meta: t(".meta", count: follow_up.question_count, subject: follow_up.material_shortname, due:)) %>
-  </nav>
+  <%= render "shared/screens/inner_header", title: follow_up.exercise_title, back_href: classroom_path(@classroom.public_id),
+             back_label: t(".back_label"), subtitle: t(".subtitle", classroom: @classroom.name,
+                                                       meta: t(".meta", count: follow_up.question_count, subject: follow_up.material_shortname, due:)) %>
   <p class="sr-only"><%= t(".assigned_on", date: l(follow_up.assigned_on, format: t(".assigned_format"))) %></p>
   <%= ui_button t(".see_exercise"), href: exercise_path(follow_up.exercise_public_id), variant: :secondary, icon: "eye", class: "w-full" %>
 

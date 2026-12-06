@@ -8,8 +8,8 @@ class Classroom::ComprehensionTest < ApplicationSystemTestCase
   setup do
     school = create_school(name: "Lycée Classique d'Abidjan")
     @classroom = create_classroom(school:, level: create_level(name: "Tle"), series: create_series(name: "D"), name: "Tle D 1")
-    @teacher = create_teacher(school:, classrooms: [ @classroom ])
     @exercise = create_exercise(title: "Phases de la mitose", questions: 3)
+    @teacher = create_teacher(school:, material: @exercise.course.material, classrooms: [ @classroom ])
     @questions = @exercise.questions.order(:position).to_a
     @assignment = create_assignment(classroom: @classroom, assignable: @exercise, by: @teacher)
     @clock = 3.days.ago

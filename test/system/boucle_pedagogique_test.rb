@@ -275,7 +275,7 @@ class BouclePedagogiqueTest < ApplicationSystemTestCase
     assert_current_path teacher_home_path
 
     find("li[id='classroom_#{classroom.public_id}'] a").click
-    assert_selector "#classroom_header h1", text: "Tle D 1"
+    assert_selector "main h1", text: "Tle D 1"
     link = find("#classroom_link [data-clipboard-text-value^='http']")["data-clipboard-text-value"]
     assert_equal join_classroom_url(classroom.reload.link_token, host: URI(link).host, port: URI(link).port), link
 
@@ -334,7 +334,8 @@ class BouclePedagogiqueTest < ApplicationSystemTestCase
     assert_selector "#student_file_summary", text: "Diamant"
     within("#student_file_assignments li", text: EXERCISE) do
       assert_text "Diamant"
-      click_on t("classroom.classroom_students.assignments.best_session")
+      label = t("classroom.classroom_students.teacher_assignments.best_session")
+      find("a[aria-label='#{label}']").click
     end
     assert_current_path exercise_session_result_path(session.public_id)
     assert_text t("assessment.session_results.show.student", name: "Aya Kouassi")

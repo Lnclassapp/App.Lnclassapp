@@ -1,6 +1,6 @@
 # 🌐 DELIVERY · Classroom::AssignmentFollowUpsController
 # Rôle : rapport d'un exercice assigné : compteurs, questions les moins réussies, remédiation à faire en classe, élèves (?filter= : pas encore faits, faits, une médaille)
-# ADR  : 0026, 0072, 0079, 0088, 0101 · UDR : 0062, 0072, enseignant §3.8, ux-compte-enseignant (suivi d'un devoir) · FollowAssignmentPolicy avant toute lecture : élève, autre enseignant, direction → 403 ; la correction de la remédiation passe en plus par RevealAnswersPolicy
+# ADR  : 0026, 0072, 0079, 0088, 0101 · UDR : 0062, 0072, enseignant §3.8, ux-compte-enseignant (suivi d'un devoir) · FollowAssignmentPolicy vérifie la classe puis la matière avant le rapport : élève, direction, enseignant non autorisé → 403 ; la correction de la remédiation passe en plus par RevealAnswersPolicy
 module Classroom
   class AssignmentFollowUpsController < AuthenticatedController
     allow_roles :teacher, :team
@@ -10,16 +10,28 @@ module Classroom
       # vie-de-la-classe, Lot C (ADR-0088, Q8) : une classe archivée n'a plus de page, quel que soit le rôle ; elle se restaure.
       return render_not_found if @classroom.nil? || @classroom.status == "archived"
 
-      render_result Policies::Classroom::FollowAssignmentPolicy.new.call(actor: current_actor, classroom: @classroom),
-                    success: ->(_) { load_follow_up }
+      policy = Policies::Classroom::FollowAssignmentPolicy.new
+      render_result policy.classroom_access(actor: current_actor, classroom: @classroom),
+                    success: ->(_) { load_follow_up(policy) }
     end
 
     private
 
     # Archivée, d'une autre classe ou inconnue : 404 (ADR-0072 §4.4).
-    def load_follow_up
-      @follow_up = Queries::Classroom::AssignmentFollowUpQuery.new.call(classroom_public_id: @classroom.public_id,
-                                                                        public_id: params[:public_id])
+    def load_follow_up(policy)
+      query = Queries::Classroom::AssignmentFollowUpQuery.new
+      assignment = { classroom_public_id: @classroom.public_id, public_id: params[:public_id] }
+      material_id = nil
+      if current_actor.teacher?
+        assignment_id, material_id = query.access_fields(**assignment)
+        return render_not_found if assignment_id.nil?
+
+        teacher_material_ids = Queries::Classroom::ClassroomOverviewQuery.teacher_material_ids(current_actor.user_id, @classroom.school_id)
+        access = policy.call(actor: current_actor, classroom: @classroom, assignment_material_id: material_id, teacher_material_ids:)
+        return render_forbidden unless access.success?
+      end
+
+      @follow_up = query.call(**assignment, material_id:)
       return render_not_found if @follow_up.nil?
 
       @filter = requested_filter

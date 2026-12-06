@@ -26,7 +26,7 @@ module Queries
         assert_queries_count(3) { @query.call(user_id: teacher.id) }
         assert_queries_count(2) { @query.call(user_id: admin.id) }
         assert_queries_count(2) { @query.call(user_id: student.id) }
-        assert_equal ShellUserQuery::About.new(gender: "male", material: "Mathématiques", school: "Lycée moderne de Cocody"),
+        assert_equal ShellUserQuery::About.new(gender: "male", material: "Mathématiques", material_names: [ "Mathématiques" ], school: "Lycée moderne de Cocody"),
                      @query.call(user_id: teacher.id).about
         assert_equal ShellUserQuery::About.new(gender: "female", school: "Collège Notre-Dame"), @query.call(user_id: admin.id).about
         assert_equal ShellUserQuery::About.new(gender: "female"), @query.call(user_id: create_team_member.id).about

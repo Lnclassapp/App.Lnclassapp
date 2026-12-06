@@ -419,9 +419,10 @@ class Classroom::StudentClassroomChangesControllerTest < ActionDispatch::Integra
   end
 
   test "ADR-0095 §4.3: the results follow the student; the old follow-up loses them, the new one does not gain them" do
-    teacher_a = create_teacher(school: @cocody, classrooms: [ @a ], first_name: "Ibrahim", last_name: "Traoré")
-    teacher_c = create_teacher(school: @viateur, classrooms: [ @c ], first_name: "Moussa", last_name: "Diallo")
     exercise = create_exercise(title: "Fractions")
+    material = exercise.course.material
+    teacher_a = create_teacher(school: @cocody, material:, classrooms: [ @a ], first_name: "Ibrahim", last_name: "Traoré")
+    teacher_c = create_teacher(school: @viateur, material:, classrooms: [ @c ], first_name: "Moussa", last_name: "Diallo")
     assignment_a = create_assignment(classroom: @a, assignable: exercise, by: teacher_a)
     assignment_c = create_assignment(classroom: @c, assignable: exercise, by: teacher_c)
     record_medal(create_exercise_session(student: @student, exercise:, status: "completed", score_percent: 75, classroom_assignment: assignment_a)

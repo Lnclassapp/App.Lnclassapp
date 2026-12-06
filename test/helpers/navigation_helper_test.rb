@@ -43,6 +43,12 @@ class NavigationHelperTest < ActionView::TestCase
 
   # CA-K1 : aucune entrée de navigation de l'enseignant ne mène aux annonces ni n'en propose l'écriture (barre latérale,
   # liste secondaire) ; les routes et le code restent.
+  # ux-compte-enseignant, Lot D : la barre latérale de l'enseignant garde les icônes de heroicons (maison, groupe, livre ouvert).
+  test "Lot D — the teacher's sidebar icons are home, user-group and book-open" do
+    assert_equal [ [ :home, "home" ], [ :classrooms, "user-group" ], [ :courses, "book-open" ] ],
+                 navigation_for(:teacher).map { [ it.key, it.icon ] }
+  end
+
   test "CA-K1 — nothing in the teacher's navigation reaches the announcements, written or read" do
     assert_equal %i[home classrooms courses], navigation_for(:teacher).map(&:key)
     assert_empty secondary_navigation_for(:teacher)

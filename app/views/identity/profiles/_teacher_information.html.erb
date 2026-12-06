@@ -1,0 +1,26 @@
+<%# 🌐 UI · identity/profiles/_teacher_information — identité et lignes du profil enseignant %>
+<%# Rôle : carte et lignes Photo, Nom, Numéro, Matière et Inscrit le, remplacées par les streams de profil %>
+<%# UDR : 0041, 0125, 0173 · locals: (profile:) -%>
+<div id="profile_information" class="space-y-6">
+  <div class="flex items-center gap-4 rounded-card bg-white px-4 py-3">
+    <%= ui_avatar profile.display_name, src: account_photo_src(profile.public_id, profile.photo_version), size: :lg, tone: :teacher %>
+    <div>
+      <p class="truncate font-medium text-ink"><%= profile.display_name %></p>
+      <%= ui_role_badge profile.role %>
+    </div>
+  </div>
+  <% rows = capture do %>
+    <%= render "shared/screens/row", title: t(".photo"), detail: t(profile.photo_version ? ".photo_present" : ".photo_absent"),
+               href: edit_profile_photo_path, value: t(profile.photo_version ? ".change" : ".add"), link_data: { turbo_frame: "modal" } %>
+    <%= render "shared/screens/row", title: t(".name"), detail: profile.display_name, href: edit_profile_name_path,
+               value: t(".edit"), aria_label: t(".edit_name"), link_data: { turbo_frame: "modal" } %>
+    <%= render "shared/screens/row", title: t(".contact"), detail: profile.grouped_contact, href: edit_profile_contact_path,
+               value: t(".change"), aria_label: t(".edit_contact"), link_data: { turbo_frame: "modal" } %>
+    <%= render "shared/screens/row", title: t(".materials", count: profile.materials.size),
+               detail: profile.materials.map(&:name).to_sentence.presence || t(".missing"), href: nil, id: "profile_materials" %>
+    <%= render "shared/screens/row", title: t(".registered_on"), detail: l(profile.registered_on, format: :long), href: nil %>
+  <% end %>
+  <%= render layout: "shared/screens/group", locals: { id: "teacher_profile_information", title: t(".title"), total: 5, reveal_limit: 5 } do %>
+    <%= rows %>
+  <% end %>
+</div>

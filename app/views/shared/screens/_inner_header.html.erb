@@ -1,12 +1,18 @@
 <%# 🌐 UI · shared/screens/_inner_header — la flèche retour et le grand titre d'un écran intérieur de l'élève (matière, leçon) %>
 <%# Rôle : remplace la barre de navigation (content_for :inner) ; retour vers l'écran parent, titre en h1, sous-titre facultatif %>
-<%# UDR  : 0173 §3 (composants), classe-enseignant-wave §3.2 · locals: (title:, back_href:, subtitle: nil, actions: nil) -%>
+<%# UDR  : 0173 §3 (composants), classe-enseignant-wave §3.2 · locals: (title:, back_href:, subtitle: nil, actions: nil, back_label: nil) -%>
 <%# actions : du HTML déjà rendu à droite du titre (le menu ⋮ de la classe). %>
 <header class="pb-2">
   <div class="flex items-center gap-1">
-    <%= link_to back_href, id: "inner_back", "aria-label": t("shared.screens.back"),
-                class: "-ml-3 grid size-tap shrink-0 place-items-center rounded-full text-ink focus-visible:outline-2 focus-visible:outline-brand" do %>
-      <%= ui_icon "arrow-left", size: :xl %>
+    <% back_label = local_assigns[:back_label] %>
+    <% if back_href %>
+      <% back = capture do %>
+        <%= link_to back_href, id: "inner_back", "aria-label": t("shared.screens.back"),
+                    class: "-ml-3 grid size-tap shrink-0 place-items-center rounded-full text-ink focus-visible:outline-2 focus-visible:outline-brand" do %>
+          <%= ui_icon "arrow-left", size: :xl %>
+        <% end %>
+      <% end %>
+      <%= back_label ? tag.nav(back, "aria-label": back_label) : back %>
     <% end %>
     <h1 class="min-w-0 flex-1 text-2xl leading-tight font-bold text-balance text-ink"><%= title %></h1>
     <% if local_assigns[:actions].present? %><div class="-mr-3 shrink-0"><%= actions %></div><% end %>

@@ -31,7 +31,7 @@ class Identity::AccountPanelTest < ApplicationSystemTestCase
       assert_equal 0, page.evaluate_script("document.documentElement.scrollWidth - document.documentElement.clientWidth")
       within("#teacher_menu") do
         assert_text "Awa Traoré"
-        assert_text "Maths · LM2"
+        assert_text "Mathématiques · LM2"
         assert_equal [ tn(:profile), tn("account_panel.entries.secret"),
                        "#{tn('account_panel.entries.add_material')} #{I18n.t('shared.navigation.account_panel.counter.under', used: 1, max: 3)}",
                        "#{tn('account_panel.entries.add_school')} #{I18n.t('shared.navigation.account_panel.counter.under', used: 1, max: 3)}" ],

@@ -2,8 +2,8 @@ require "test_helper"
 
 # MET-4 (owner, 2026-10-16), ADR-0094 §4.6, UDR-0098 §3.4 and §3.5: one account, one phone number, several schools; the
 # current school walls off the whole teacher space. One non-leak test per screen: in A, nothing of B (its name, its
-# classrooms, its levels, its exercises to follow, its announcements) is in the page's content. The account panel is
-# outside `main`: naming B there is the switcher itself.
+# classrooms, its levels, its exercises to follow, its announcements) is in the page's content. The account panel and
+# Mon profil list the teacher’s own schools.
 class School::CurrentSchoolIsolationTest < ActionDispatch::IntegrationTest
   setup do
     pilot_flags!(teacher_announcements_enabled: true)
@@ -38,9 +38,18 @@ class School::CurrentSchoolIsolationTest < ActionDispatch::IntegrationTest
     assert_select "main a[href*='#{@b4.public_id}']", { count: 0 }, path
   end
 
-  test "home, classrooms, catalogue, announcements, my announcements, the form, the profile and the invitation: nothing of B" do
+  test "home, classrooms, catalogue, announcements, my announcements, the form and the invitation: nothing of B" do
     [ teacher_home_path, teacher_classrooms_path, courses_path, announcements_path, my_announcements_path,
-      new_announcement_path, profile_path, teacher_invite_path ].each { assert_nothing_of_b(it) }
+      new_announcement_path, teacher_invite_path ].each { assert_nothing_of_b(it) }
+  end
+
+  test "the profile lists the other school without exposing its classroom or assignment" do
+    get profile_path
+
+    assert_response :success
+    assert_select "#teacher_profile_schools", text: /Collège Saint-Michel/
+    assert_select "main", text: /4ème 2|Exercice de Saint-Michel/, count: 0
+    assert_select "main a[href*='#{@b4.public_id}']", 0
   end
 
   # EPM-11 (ADR-0103, réponse du porteur) : les matières de B n'existent pas dans A — ni en-tête, ni accueil, ni catalogue,

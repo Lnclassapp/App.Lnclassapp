@@ -6,6 +6,23 @@ fr:
       arrived: "%-d %b"
   classroom:
     classroom_students:
+      teacher_file:
+        contact_and_arrival: "Numéro %{number} · %{arrival}"
+        arrived: "Arrivé·e le %{date}"
+        done_of:
+          one: "%{count} fait sur %{assigned}"
+          other: "%{count} faits sur %{assigned}"
+        medal: "%{count} %{level}"
+        overdue:
+          one: "%{count} en retard"
+          other: "%{count} en retard"
+        self_practice: "Fait seul · 30 derniers jours"
+      teacher_assignments:
+        title: "Devoirs de %{subject}"
+        done_on: "fait le %{date}"
+        best_session: "Voir la meilleure session"
+        overdue: "En retard"
+        not_done: "Pas encore fait"
       show:
         title: "%{name} · %{classroom}"
       # UDR enseignant §3.6 : « Numéro 07 •• •• •• 56 · Arrivé·e le 12 oct. » ; la classe est dans le lien de retour.

@@ -25,9 +25,12 @@
 | 2026-12-05 | Accueil enseignant | `maquettes/accueil.html` v4 (Classes, Niveaux, Annonces comme l'élève, Historique de la semaine ; titres masqués sur téléphone ; ancienne navigation) | UDR-0193 (lot A ; amende UDR-0077 §3.1 pour la croix) |
 | 2026-12-05 | Écran Classe | `maquettes/classe.html` + `classe-menu.html` (en-tête intérieur, inscription dans ⋮, devoirs de ses matières seulement, filtres chiffrés, 3 puis « Voir plus ») | posée au lot B (#775) |
 | 2026-12-05 | Suivi d'un devoir | `maquettes/devoir.html` (compteurs cohérents, relance, questions les moins réussies, remédiation en classe, élèves filtrés) | validée, posée au lot C (#776) |
-| 2026-12-05 | Liste des cours | `maquettes/cours.html` + `cours-niveau.html` (tuiles par niveau comme l'élève, « Leçon N », sans « Progression DPFC », un niveau = ses leçons dans la matière de l'enseignant, anciennes icônes de la barre latérale) | à poser au lot D |
+| 2026-12-05 | Liste des cours | `maquettes/cours.html` + `cours-niveau.html` (tuiles par niveau comme l'élève, « Leçon N », sans « Progression DPFC », un niveau = ses leçons dans la matière de l'enseignant, anciennes icônes de la barre latérale) | UDR-0195 (lot D) |
+| 2026-12-05 | Retouches (lot E) | `maquettes/compte.html`, `profil.html`, `choix-classes.html`, `fiche.html` (Mathématiques en entier, avatar orange, profil Wave avec les 2 établissements et retour vers Mon compte, choix des classes sans répétition, fiche élève Wave limitée aux devoirs des matières de l'enseignant) | Recette locale à 390 px et 1440 px, clair et sombre |
 
 ## À trancher
+
+- [ ] 2026-12-05 · Lot F · Devoir actif dont la matière est illisible : le suivi est refusé à l’enseignant. Le refus arrive avant la lecture des élèves, des copies et de la remédiation.
 
 - [x] 2026-12-05 · Croix des annonces sur l'accueil enseignant (UDR-0077 §3.1 la refuse) — maquette avec la croix validée par le porteur après signalement : croix gardée.
 - [x] 2026-12-05 · Lot C · « vise la question N » sur chaque question de la remédiation (maquette) : la banque n'a aucun lien entre une question d'exercice et une question d'un autre devoir ; je n'invente pas ce lien. Option prudente appliquée : la phrase « pourquoi » nomme les questions du devoir à reprendre, les questions proposées sont numérotées. Réversible. — validé par le porteur le 2026-12-05.
@@ -60,7 +63,30 @@
 - Suivi d'un devoir : vrai manque de la page. `:inner` retirait la barre latérale que `maquettes/devoir.html` garde ; retiré, et le retour est enveloppé dans un chemin de retour nommé (CA-6). Maquette inchangée.
 - `student_classroom_changes_controller_test` : test resté à l'ancien format. Au nouveau format (trois chiffres faits / pas encore / élèves ; état vide sans chiffres), il prouve toujours ADR-0095 §4.3 : l'ancienne classe perd les résultats, la nouvelle n'en gagne pas.
 
-## 2026-12-05 — Lot F (accès au suivi d'un devoir par matière)
+## 2026-12-05 — Lot D (liste des cours)
 
-- Confié par le porteur à un autre pilote : PR ouverte par l'orchestrateur avec le plan (`plan.md`, « Lot F »), code à écrire. La première session d'exécution a été arrêtée avant tout commit.
-- Aucun écran : le refus est la page 403 actuelle du suivi d'un devoir. Règle de matière à réutiliser : `teacher_material_ids` de `Queries::Classroom::ClassroomOverviewQuery` (lot B, #775).
+- Feature : les leçons de l'enseignant en tuiles par niveau (« 3e · 6 leçons »), « Leçon N », recherche grise, puces « Mes niveaux » et niveaux ; un niveau cliqué sur l'accueil n'affiche que lui (titre « 3e », « Mathématiques · 6 leçons », sans puces de niveau). « Progression DPFC » retiré de l'écran. Aucune route, aucune migration.
+- « LEÇON 1 » partout : vérifié, ce n'est pas le code. Les fichiers de contenus portent le vrai numéro (« Leçon 1 » à « Leçon 10 » en 3e Maths) ; le jeu standard (`db/seeds/standard/jeu.yml`, section `lecons`) ne charge que la leçon 1 de chaque couple niveau-matière, d'où « Leçon 1 » partout en recette. Le code lit le numéro du sous-titre et ne l'invente pas.
+- Icônes de la barre latérale : celles de l'enseignant sont déjà `home`, `user-group`, `book-open` ; un test les fixe, aucun changement de code.
+
+## Décisions retenues pour la fusion du lot D
+
+Conformément à la demande de fusion, la branche conserve les choix de la recette et le périmètre de lecture existant.
+
+- [x] 2026-12-05 · Lot D · Puce « Tous » (maquette) : elle ouvrirait des niveaux sans classe de l'enseignant, ce qui élargit la lecture permise par UDR-0077 §3.2 (droits). Appliqué : pas de « Tous », « Mes niveaux » (tous ses niveaux) puis un niveau par puce ; autres : « Tous » = toute sa matière à tous les niveaux (nouvelle règle de lecture, UDR + revue sécurité) ; recommandé : l'option appliquée tant que le porteur n'a pas voulu élargir la portée.
+- [x] 2026-12-05 · Lot D · Une puce de niveau mène à l'écran du niveau (sans puces) ; la flèche retour de cet écran va à l'accueil (maquette), pas à la liste de tous les niveaux. Réversible ; autre option : retour à la liste quand on vient d'une puce (paramètre d'adresse de plus).
+- [x] 2026-12-05 · Lot D · Barre du haut (« Lnclass · Besoin d'aide ? ») des maquettes sur ordinateur : l'UDR accueil-enseignant-actions §3.4 la réserve à l'accueil ; appliqué : pas de barre du haut sur ces écrans (la barre latérale y est). Réversible.
+- [x] 2026-12-05 · Lot D · Une matière compte plus de 200 leçons : les suivantes ne seraient pas affichées (une page de 200, sans « Afficher plus »). Aucune matière n'en a plus de 100 aujourd'hui ; réversible, à reprendre si cela change.
+
+
+## 2026-12-05 — Lot E (retouches enseignant)
+
+- Le compte, sa carte latérale et la page de profil affichent les matières en entier. Le profil liste les établissements, signale le courant et conserve les actions de modification via Turbo. « Inviter un collègue » revient à l’accueil.
+- Le choix des classes maintient son compteur dans le sous-titre après une bascule. La fiche enseignant filtre ses devoirs et ses compteurs sur les matières déclarées dans l’établissement de la classe. Le lien vers la meilleure copie reste disponible depuis la médaille.
+- Le suivi d’un devoir réserve la navigation de retour à son seul lien. L’accueil conserve les devoirs de la semaine et ne calcule plus les médailles ni l’historique de 30 jours de l’ancien écran. Les partials restantes de l’accueil sont toujours appelées.
+
+
+## 2026-12-05 — Lot F (accès au suivi d’un devoir par matière)
+
+- L’enseignant de la classe ouvre le suivi d’un devoir si sa matière figure dans ses matières déclarées dans l’établissement de la classe. Les compteurs, les copies et les noms d’élèves sont lus après ces deux contrôles.
+- Le contrôle réutilise les matières de l’écran Classe. L’accueil, la classe et la fiche élève ne proposent que les liens correspondant à ces matières. L’équipe conserve l’accès et un autre établissement conserve son refus habituel.
