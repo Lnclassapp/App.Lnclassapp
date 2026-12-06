@@ -13,7 +13,7 @@ class Catalog::PracticeInSheetTest < ActionDispatch::IntegrationTest
   def open_course(user = @student)
     sign_in_as user
     # L'élève lit la fiche sur sa propre page (UDR-0173 écrans minimalistes style Wave §3).
-    get(user.role == "student" ? course_fiche_path(@course.slug) : course_path(@course.slug))
+    get(user.role.in?(%w[student teacher]) ? course_fiche_path(@course.slug) : course_path(@course.slug))
     assert_response :success
   end
 
@@ -53,6 +53,7 @@ class Catalog::PracticeInSheetTest < ActionDispatch::IntegrationTest
     [ @student, teacher, create_team_member ].each do |user|
       open_course(user)
 
+      assert_select "[data-tone=practice]", 1
       assert_no_match(/4,8/, css_select("[data-tone=practice]").to_s)
       assert_not_includes response.body, PracticeHelper::EXPLANATION
       assert_select "[data-tone=practice] [data-verdict]", count: 0
@@ -105,7 +106,7 @@ class Catalog::PracticeInSheetTest < ActionDispatch::IntegrationTest
     # La coupe des 50 mots vit sur la page de la leçon vue depuis une classe ; la page de la leçon montre la fiche entière.
     classroom = create_classroom(level: @course.level, series: @course.series)
     sign_in_as create_teacher(classrooms: [ classroom ])
-    get classroom_course_path(classroom.public_id, @course.slug)
+    get classroom_course_path(classroom.public_id, @course.slug, view: "revision")
 
     assert_select "[data-tone=practice][data-catalog--revision-more-target=rest]", count: 1
   end

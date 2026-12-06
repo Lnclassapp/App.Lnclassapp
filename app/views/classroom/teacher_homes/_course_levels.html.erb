@@ -1,5 +1,5 @@
 <%# 🌐 UI · classroom/teacher_homes/_course_levels — bulles de la section « Cours » de l'accueil enseignant %>
-<%# Rôle : une bulle par couple niveau-série enseigné (son nom court sur une teinte), vers le catalogue filtré, puis « Inviter » : WhatsApp avec le lien /i/<jeton> %>
+<%# Rôle : en carte blanche, une bulle par couple niveau-série enseigné (son nom court sur une teinte), vers le catalogue filtré, puis « Inviter » : WhatsApp avec le lien /i/<jeton> %>
 <%# ADR  : 0026, 0063, 0083, 0103 · UDR : 0069 (§3.3, §3.5), 0079 (§3.7), 0126 (§3.3 : plusieurs matières), accueil-enseignant-actions (§3.2) · Stimulus : identity--share (partage compté « whatsapp ») %>
 <%# locals: (home:, invite:) -%>
 <%# UDR-0126 §3.3 : une matière, son filtre ; plusieurs, toutes ses matières. %>
@@ -8,7 +8,8 @@
   <p id="teacher_home_courses_empty" class="mb-4 text-sm text-mute"><%= t(".empty") %></p>
 <% end %>
 <% if home.course_levels.any? || invite %>
-  <nav id="teacher_home_course_levels" aria-label="<%= t(".label") %>">
+  <%# ux-compte-enseignant, Lot A : la grille est dans une carte blanche, comme les autres sections de l'accueil. %>
+  <nav id="teacher_home_course_levels" aria-label="<%= t(".label") %>" class="rounded-card bg-white px-2 py-4">
     <ul class="grid grid-cols-4 gap-y-4 sm:grid-cols-6 lg:grid-cols-8">
       <%# UDR accueil-enseignant-actions §3.2 : le nom court du niveau dans le rond, une teinte par rond, en rotation. %>
       <% home.course_levels.each_with_index do |level, index| %>

@@ -35,24 +35,6 @@ module Queries
         levels.each_with_object({}) { |((id, student_id), level), by_id| (by_id[id] ||= {})[student_id] = level }
       end
 
-      # UDR médailles : la répartition d'un devoir (« 8 Bronze · 6 Argent · 3 Or »), jamais une moyenne. Même lecture par classe,
-      # pour les seuls élèves présents (adhésion non quittée, compte non anonymisé, comme le suivi).
-      # → { assignment_id => { bronze: 8, silver: 6 … } } ; les paliers à zéro et les devoirs sans médaille sont absents.
-      def self.distribution_by_assignment(assignment_ids:)
-        by_student = by_assignment(assignment_ids:)
-        return {} if by_student.empty?
-
-        present = present_pairs(assignment_ids, by_student.values.flat_map(&:keys).uniq)
-        by_student.each_with_object({}) do |(id, levels), by_id|
-          levels.each do |student_id, level|
-            next unless present.include?([ id, student_id ])
-
-            by_level = (by_id[id] ||= {})
-            by_level[level] = by_level.fetch(level, 0) + 1
-          end
-        end
-      end
-
       # Lecture de la direction (UDR médailles §2.4) : des médailles gagnées dans une assignation de la classe, une par exercice,
       # jamais une moyenne ni un classement. Les élèves présents seuls (ADR-0065 §4). Peu de requêtes, quel que soit le nombre de classes.
       # → { classroom_id => { student_id => { :bronze => 2 … } } }
@@ -96,15 +78,6 @@ module Queries
         levels[key] = level if levels[key].nil? || LEVEL_RANK[level] > LEVEL_RANK[levels[key]]
       end
 
-      def self.present_pairs(assignment_ids, student_ids)
-        Orm::ClassroomAssignment.where(id: assignment_ids)
-                                .joins("JOIN classroom_students ON classroom_students.classroom_id = classroom_assignments.classroom_id " \
-                                       "AND classroom_students.left_at IS NULL " \
-                                       "JOIN users ON users.id = classroom_students.student_id AND users.anonymized_at IS NULL")
-                                .where(classroom_students: { student_id: student_ids })
-                                .pluck("classroom_assignments.id", "classroom_students.student_id").to_set
-      end
-
       def self.tally(levels)
         levels.each_with_object({}) do |(key, level), by_id|
           classroom_id, student_id, level = yield(key, level)
@@ -112,7 +85,7 @@ module Queries
           by_level[level] = by_level.fetch(level, 0) + 1
         end
       end
-      private_class_method :best_levels, :raise_level, :present_pairs, :tally
+      private_class_method :best_levels, :raise_level, :tally
     end
   end
 end

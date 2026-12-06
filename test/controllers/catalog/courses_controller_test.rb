@@ -26,6 +26,15 @@ class Catalog::CoursesControllerTest < ActionDispatch::IntegrationTest
   # L'ancien écran « Assigner un cours » (UDR-0030, dépréciée) : sa route n'existe plus.
   def assignments_href(slug) = "/courses/#{slug}/assignments"
 
+  test "the teacher level chips are empty for a student" do
+    sign_in_as create_student_for(@course)
+
+    get courses_path
+
+    assert_response :success
+    assert_empty @controller.view_context.teacher_level_chips
+  end
+
   # CA-12 : l'ancienne adresse de la fiche mène à la fiche de révision (301) ; mêmes refus que la page, sans rien révéler.
   test "CA-12: /fiche of a draft lesson answers 404 to a student" do
     draft = create_course(name: "Brouillon fiche", level: @tle, material: @svt, status: "draft")
@@ -587,20 +596,20 @@ class Catalog::CoursesControllerTest < ActionDispatch::IntegrationTest
 
   # ── Catalogue de l'enseignant et téléphone (UDR-0077 §3.2) ───────────────
 
-  test "CA-5 bis: two courses with the same title name their level and series on the teacher's cards, the others do not" do
+  test "CA-5 bis: two courses with the same title sit under their own level and series title on the teacher's tiles" do
     maths = create_material(name: "Mathématiques", shortname: "Maths")
     d = @course.series
     twin_d = create_course(name: "Équations", level: @tle, series: d, material: maths)
     twin_c = create_course(name: "Équations", level: @tle, material: maths)
-    alone = create_course(name: "Probabilités", level: @tle, series: d, material: maths)
     link_level_series(level: @tle, series: d)
     sign_in_as create_teacher(material: maths, classrooms: [ create_classroom(level: @tle, series: d) ])
 
     get courses_path
 
-    assert_select "#course_#{twin_d.slug}", text: /Tle D/
-    assert_select "#course_#{twin_c.slug}", text: /Tle/
-    assert_select "#course_#{alone.slug}", text: /Tle/, count: 0
+    assert_select "#courses_level_tle_d li#course_#{twin_d.slug}"
+    assert_select "#courses_level_tle li#course_#{twin_c.slug}"
+    assert_select "#courses_level_tle_d_title", text: "Tle D · 1 leçon"
+    assert_select "#courses_level_tle_title", text: "Tle · 1 leçon"
   end
 
   test "CA-5: the teacher sees their subject at the levels and series of their classrooms, nothing else" do
@@ -616,53 +625,104 @@ class Catalog::CoursesControllerTest < ActionDispatch::IntegrationTest
 
     get courses_path
 
-    assert_equal [ "course_#{common.slug}", "course_#{own.slug}" ], css_select("#courses_list > li").map { it["id"] }
+    assert_equal [ "course_#{common.slug}", "course_#{own.slug}" ].sort, css_select("#courses_list li").map { it["id"] }.sort
     [ other_series, other_level, other_subject ].each { assert_select "#course_#{it.slug}", 0 }
-    # UDR enseignant §3.7 : « 2 fiches de cours · Maths · Progression DPFC 2026-2027 », une seule fois ; plus de menus.
-    assert_select "#courses_total", text: tl("index.teacher_total", total: tl("index.total", count: 2), material: "Maths")
+    # Lot D : « 2 fiches de cours · Maths » pour les lecteurs d'écran seulement, sans « Progression DPFC » ; plus de menus.
+    assert_select "#courses_total.sr-only", text: tl("index.teacher_total", total: tl("index.total", count: 2), material: "Maths")
+    assert_select "*", text: /Progression DPFC/, count: 0
     assert_select "form#courses-filters" do
       assert_select "select", 0
-      assert_select "input[type=search][name=q]"
+      assert_select "input[type=search][name=q][placeholder='Chercher une leçon']"
     end
     assert_select "#courses_material_chips", 0
-    assert_select "#course_#{own.slug}", text: /Tle/, count: 0
     assert_select "#courses_groups, h2[id^=courses_group_]", 0
   end
 
-  # CA-G5 (UDR enseignant §3.7) : l'adresse d'un rond de niveau de l'accueil.
-  test "CA-G5: a level bubble opens « Cours de Tle D » under « Accueil », without Niveau nor Série menus, nor « Tle D » on the lines" do
+  # Lot D : l'adresse d'un rond de niveau de l'accueil n'affiche que ce niveau, dans la matière de l'enseignant.
+  test "Lot D: a level bubble opens that level only, titled « Tle D », « Maths · 2 leçons », without level chips, with a back arrow to the home" do
     maths = create_material(name: "Mathématiques", shortname: "Maths")
     d = @course.series
-    own = create_course(name: "Probabilités", level: @tle, series: d, material: maths, subtitle: "Leçon 1 · Progression DPFC 2026-2027")
+    own = create_course(name: "Probabilités", level: @tle, series: d, material: maths, subtitle: "Leçon 1 — progression DPFC 2026-2027")
+    second = create_course(name: "Limites", level: @tle, series: d, material: maths, subtitle: "Leçon 2 — progression DPFC 2026-2027")
     other_level = create_course(name: "Calcul littéral", level: @seconde, material: maths)
+    other_subject = create_course(name: "Mécanique", level: @tle, series: d, material: create_material(name: "Physique-Chimie"))
     link_level_series(level: @tle, series: d)
-    sign_in_as create_teacher(material: maths, classrooms: [ create_classroom(level: @tle, series: d) ])
+    school = create_school
+    sign_in_as create_teacher(material: maths, school:, classrooms: [ create_classroom(school:, level: @tle, series: d), create_classroom(school:, level: @seconde) ])
 
     get courses_path(level: "tle", series: "d", material: "mathematiques")
 
     assert_response :success
-    assert_select "h1", text: "Cours de Tle D"
-    assert_select "title", text: including("Cours de Tle D")
-    assert_select "nav a[href='#{teacher_home_path}']", text: "Accueil"
+    assert_select "h1", text: "Tle D"
+    assert_select "title", text: including("Tle D")
+    assert_select "#inner_subtitle", text: "Mathématiques · 2 leçons"
+    assert_select "a#inner_back[href='#{teacher_home_path}']"
+    assert_select "#courses_level_chips", 0
     assert_select "form#courses-filters select", 0
     assert_select "form#courses-filters" do
       assert_select "input[type=hidden][name=level][value=tle]"
       assert_select "input[type=hidden][name=series][value=d]"
       assert_select "input[type=hidden][name=material][value=mathematiques]"
     end
-    assert_select "#course_#{own.slug}"
+    assert_equal %W[course_#{own.slug} course_#{second.slug}], css_select("#courses_list li").map { it["id"] }
+    assert_select "#course_#{own.slug}", text: /Leçon 1/
+    assert_select "#course_#{second.slug}", text: /Leçon 2/
     assert_select "#course_#{other_level.slug}", 0
-    assert_no_match(/Tle D/, css_select("#courses_list, #main ul").map(&:text).join(" "))
+    assert_select "#course_#{other_subject.slug}", 0
+    assert_select "h2.sr-only", text: "Tle D · 2 leçons"
 
     get courses_path(level: "tle")
-    assert_select "h1", text: "Cours de Tle"
+    assert_select "h1", text: "Tle"
 
     get courses_path(level: "inconnu")
-    assert_select "h1", text: "Cours"
+    assert_select "h1", text: "Fiches de cours"
+  end
+
+  test "Lot D: a teacher cannot read, through a level in the address, the lessons of a level without any of their classrooms" do
+    maths = create_material(name: "Mathématiques", shortname: "Maths")
+    foreign = create_course(name: "Calcul littéral", level: @seconde, material: maths)
+    sign_in_as create_teacher(material: maths, classrooms: [ create_classroom(level: @tle, series: @course.series) ])
+
+    get courses_path(level: @seconde.slug, material: maths.slug)
+
+    assert_select "#course_#{foreign.slug}", 0
+  end
+
+  test "Lot D: all levels at once — « Fiches de cours », the subject, level chips, then a titled card of tiles per level numbered « Leçon N »" do
+    maths = create_material(name: "Mathématiques", shortname: "Maths")
+    sixth = create_level(name: "6e", position: 1)
+    lessons = [ [ sixth, "Fractions", 2 ], [ sixth, "Entiers", 1 ], [ @seconde, "Vecteurs", 1 ] ].map do |level, name, number|
+      create_course(name:, level:, material: maths, subtitle: "Leçon #{number} — progression DPFC 2026-2027")
+    end
+    school = create_school
+    sign_in_as create_teacher(material: maths, school:, classrooms: [ create_classroom(school:, level: sixth), create_classroom(school:, level: @seconde) ])
 
     get courses_path
-    assert_select "h1", text: "Cours"
-    assert_select "nav a[href='#{teacher_home_path}']", text: "Accueil"
+
+    assert_select "h1", text: "Fiches de cours"
+    assert_select "#inner_subtitle", text: "Mathématiques"
+    assert_select "a#inner_back[href='#{teacher_home_path}']"
+    assert_equal [ "Mes niveaux", "6e", "2nde" ], css_select("#courses_level_chips a").map { it.text.strip }
+    assert_select "#courses_level_chips a[aria-current]", 1
+    assert_select "#courses_level_chips a[href='#{courses_path(level: "2nde", material: maths.slug)}']", text: "2nde"
+    assert_equal [ "6e · 2 leçons", "2nde · 1 leçon" ], css_select("#courses_list h2").map { it.text.strip }
+    sixth_tiles = css_select("#courses_level_6e li").map { [ it["id"], it.text.squish ] }
+    assert_equal [ "course_#{lessons[1].slug}", "course_#{lessons[0].slug}" ], sixth_tiles.map(&:first)
+    assert_match(/Entiers.*Leçon 1/, sixth_tiles.first.last)
+    assert_match(/Fractions.*Leçon 2/, sixth_tiles.last.last)
+    assert_select "#courses_list ul.grid-cols-4.lg\\:grid-cols-8", 2
+    assert_select "#courses_list *", text: /Progression DPFC|Révisions de la leçon/, count: 0
+  end
+
+  test "Lot D: a lesson without a number in its subtitle gets no « Leçon N » — the number is read, never invented" do
+    maths = create_material(name: "Mathématiques", shortname: "Maths")
+    create_course(name: "Sans numéro", level: @tle, material: maths, subtitle: nil)
+    sign_in_as create_teacher(material: maths, classrooms: [ create_classroom(level: @tle) ])
+
+    get courses_path
+
+    assert_select "#courses_list li", text: /Sans numéro/
+    assert_select "#courses_list li", text: /Leçon/, count: 0
   end
 
   # CA-G5, CA-N1 : les puces d'un bivalent sont ses matières de l'établissement courant, une seule à la fois.
@@ -687,9 +747,8 @@ class Catalog::CoursesControllerTest < ActionDispatch::IntegrationTest
     [ mechanics, @course ].each { assert_select "#course_#{it.slug}", 0 }
     assert_select "#courses_total", text: including("Maths")
     assert_select "#courses_groups, h2[id^=courses_group_], form#courses-filters select", 0
-    # CA-N2 : dès lg, une colonne de 40 rem, une carte par ligne ; sous lg, la page garde ses classes d'avant.
-    assert_select "#teacher_courses.lg\\:max-w-160 #courses_list.lg\\:grid-cols-1.sm\\:grid-cols-2"
-    assert_select "#courses_list.xl\\:grid-cols-3", 0
+    # Lot D : dès lg, une colonne de 760 px ; les tuiles passent de 4 à 8 par ligne.
+    assert_select "#teacher_courses.lg\\:max-w-190 #courses_list ul.grid-cols-4.lg\\:grid-cols-8"
 
     get courses_path(level: "tle", series: "d", material: pc.slug)
 
@@ -705,37 +764,24 @@ class Catalog::CoursesControllerTest < ActionDispatch::IntegrationTest
     assert_select "#course_#{@course.slug}", 0
   end
 
-  # CA-N1 : une carte par fiche de cours, qui porte ses fiches de révision publiées.
-  test "CA-N1: each course is a card « LEÇON N · title » that lists its published review sheets as links" do
+  # Lot D : une tuile par leçon ; les fiches de révision ne sont plus listées sous la leçon (elles sont dans la leçon).
+  test "Lot D: each lesson is a tile « Leçon N » that opens the lesson; its review sheets are not listed" do
     maths = create_material(name: "Mathématiques", shortname: "Maths")
     d = @course.series
     limits = create_course(name: "Limites et continuité", level: @tle, series: d, material: maths,
-                           subtitle: "Leçon 1 · Progression DPFC 2026-2027")
-    alone = create_course(name: "Fonctions logarithmes", level: @tle, series: d, material: maths, subtitle: "Leçon 3 · Progression DPFC 2026-2027")
-    first = create_essential(course: limits, name: "Limites en l'infini", position: 1)
-    second = create_essential(course: limits, name: "Continuité", position: 2)
-    create_essential(course: limits, name: "Brouillon", position: 3, status: "draft")
+                           subtitle: "Leçon 1 — progression DPFC 2026-2027")
+    create_essential(course: limits, name: "Limites en l'infini", position: 1)
     link_level_series(level: @tle, series: d)
     sign_in_as create_teacher(material: maths, classrooms: [ create_classroom(level: @tle, series: d) ])
 
     get courses_path(level: "tle", series: "d")
 
-    assert_select "#course_#{limits.slug}" do
-      assert_select "a[href='#{course_path(limits.slug)}']", text: including("Leçon 1")
-      assert_select "a[href='#{course_path(limits.slug)}']", text: including("Limites et continuité")
-      assert_select "a[href='#{course_path(limits.slug)}']", text: /Progression DPFC/, count: 0
-      assert_select "*", text: including(tl("show.essentials_title"))
-      assert_equal [ course_path(limits.slug, anchor: "notion-#{first.slug}"), course_path(limits.slug, anchor: "notion-#{second.slug}") ],
-                   css_select("#course_#{limits.slug} ul a").map { it["href"] }
-      assert_select "ul a", text: "Limites en l'infini"
-      assert_select "*", text: including("Brouillon"), count: 0
+    assert_select "li#course_#{limits.slug} a[href='#{course_path(limits.slug)}']" do
+      assert_select "*", text: including("Leçon 1")
+      assert_select "*", text: /Progression DPFC/, count: 0
     end
-    # Sans fiche de révision : la carte n'a que son en-tête.
-    assert_select "#course_#{alone.slug}" do
-      assert_select "a[href='#{course_path(alone.slug)}']", text: including("Fonctions logarithmes")
-      assert_select "ul", 0
-      assert_select "*", text: including(tl("show.essentials_title")), count: 0
-    end
+    assert_select "*", text: including("Limites en l'infini"), count: 0
+    assert_select "*", text: including(tl("show.essentials_title")), count: 0
   end
 
   test "CA-N1: searching keeps the active subject and the level, and « Tout voir » leaves the search only" do
@@ -751,7 +797,7 @@ class Catalog::CoursesControllerTest < ActionDispatch::IntegrationTest
     assert_select "#courses_reset", 0
 
     get courses_path(level: "tle", series: "d", material: maths.slug, q: "limi"), headers: { "Turbo-Frame" => "courses" }
-    assert_select "#courses_list > li", 1
+    assert_select "#courses_list li", 1
     assert_select "#courses_reset[href='#{courses_path(level: "tle", series: "d", material: maths.slug)}']", text: tl("index.reset")
 
     get courses_path(level: "tle", series: "d", q: "zzz")
@@ -1039,6 +1085,32 @@ class Catalog::CoursesControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "the teacher lesson outside a classroom never shows classroom assignment counts" do
+    classroom = create_classroom(level: @course.level, series: @course.series)
+    teacher = create_teacher(material: @course.material, classrooms: [ classroom ])
+    notion = create_essential(course: @course)
+    exercise = create_exercise(essential: notion)
+    create_assignment(classroom:, assignable: exercise, by: teacher)
+    sign_in_as teacher
+
+    get course_path(@course.slug)
+
+    assert_response :success
+    assert_select "#teacher_lesson_class", 0
+    assert_select "#notion-#{notion.slug} a", text: /\A(?!.*assigné)/m
+  end
+
+  test "teacher subjects display their sequence number once when imported titles include it" do
+    classroom = create_classroom(level: @course.level, series: @course.series)
+    sign_in_as create_teacher(material: @course.material, classrooms: [ classroom ])
+    subject = create_subject(course: @course, title: "Sujet 1 · Fractions")
+    create_exercise(course: @course, subject:)
+
+    get course_path(@course.slug)
+
+    assert_select "#prepare-devoirs li a", text: /\ASujet 1 · Fractions\s+1 exercice\z/
+  end
+
   test "the teacher reads the course without any action: no « Assigner à mes classes », no team action (ADR-0072)" do
     sign_in_as create_teacher(material: @course.material)
 
@@ -1324,7 +1396,7 @@ class Catalog::CoursesControllerTest < ActionDispatch::IntegrationTest
     get courses_path(level: @tle.slug, series: @course.series.slug)
 
     assert_response :success
-    assert_no_match including(tl("index.teacher_title", level: "Tle D")), response.body
+    assert_select "#inner_back, #courses_level_chips", 0
     assert_select "#courses_material_chips", 0
   end
 

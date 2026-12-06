@@ -102,9 +102,8 @@ module NavigationHelper
                [ :todo, "clipboard-document-check" ] ],
     # UDR-0069 §3.1 : « Cours » passe en 2e ; UDR-0068 §3.4 : le Référentiel quitte l'accueil équipe.
     # UDR-0077 §3.1 : classes, cours, annonces, activités (les exercices à suivre).
-    # UDR enseignant §3.3 : classes, niveaux, annonces, cette semaine (activity), historique.
-    teacher: [ [ :classrooms, "user-group" ], [ :courses, "book-open" ], [ :announcements, "megaphone" ], [ :activity, "bolt" ],
-               [ :history, "clock" ] ],
+    # ux-compte-enseignant Lot A : classes, fiches de cours (niveaux), annonces, historique (« Cette semaine » est retirée).
+    teacher: [ [ :classrooms, "user-group" ], [ :courses, "book-open" ], [ :announcements, "megaphone" ], [ :history, "clock" ] ],
     team: [ [ :regions, "building-library" ], [ :activity, "bolt" ] ],
     school_admin: [ [ :overview, "chart-bar" ], [ :classrooms, "squares-2x2" ], [ :activity, "bolt" ] ]
   }.freeze
@@ -166,13 +165,12 @@ module NavigationHelper
     !%i[student teacher].include?(role.to_sym)
   end
 
-  # Noms courts des matières de l'enseignant (« Maths », « PC ») : le shell les donne en une phrase (« Maths, PC »), les noms
-  # courts viennent de `shared.subjects.short`, sinon le nom entier.
+  # Noms complets des matières du compte enseignant, dans l'ordre du shell.
   def teacher_subjects(user)
-    user.about&.material.to_s.split(", ").map { I18n.t("shared.subjects.short.#{it.parameterize}", default: it) }
+    user.about&.material_names || user.about&.material.to_s.split(", ")
   end
 
-  # UDR enseignant §3.4, §3.14 : « Maths · PC · sigle » (sans sigle, le nom de l'établissement), sous le nom, dans « Mon compte »
+  # UDR enseignant §3.4, §3.14 : « Mathématiques · Physique-Chimie · sigle » (sans sigle, le nom de l'établissement), sous le nom, dans « Mon compte »
   # et dans la barre latérale.
   def teacher_detail(user)
     current = teacher_schools.find(&:current)

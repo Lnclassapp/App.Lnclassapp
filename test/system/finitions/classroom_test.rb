@@ -33,10 +33,9 @@ class Finitions::ClassroomTest < ApplicationSystemTestCase
 
     visit classroom_path(@classroom.public_id)
     assert_title "3e A · Enseignant · Lnclass"
-    within("nav[aria-label='Retour']") { assert_link t("#{SCOPE}.header.back"), href: teacher_home_path }
-    assert_equal t("#{SCOPE}.header.back"), first_main_link.text
+    assert_selector "a#inner_back[href='#{teacher_home_path}'][aria-label='#{t("shared.screens.back")}']"
 
-    first_main_link.click
+    find("a#inner_back").click
 
     assert_current_path teacher_home_path
   end
@@ -50,7 +49,8 @@ class Finitions::ClassroomTest < ApplicationSystemTestCase
 
     assert_current_path classroom_path(@classroom.public_id)
     assert_title "3e A · Équipe · Lnclass"
-    within("nav[aria-label='Retour']") { click_on "Lycée moderne de Cocody" }
+    assert_selector "#inner_subtitle", text: "Lycée moderne de Cocody"
+    find("a#inner_back[href='#{school_path(@school.public_id)}']").click
     assert_current_path school_path(@school.public_id)
   end
 
@@ -59,8 +59,9 @@ class Finitions::ClassroomTest < ApplicationSystemTestCase
     sign_in_as @teacher
     visit classroom_path(@classroom.public_id)
 
-    # Le bloc « Parrainage » de la barre latérale (UDR-0069 §3.6) a aussi « Copier le lien » : celui de la classe est dans son en-tête.
+    # Le bloc « Parrainage » de la barre latérale (UDR-0069 §3.6) a aussi « Copier le lien » : celui de la classe est dans la fenêtre du menu ⋮.
     assert_no_page_reload do
+      click_menu_action("main", t("#{SCOPE}.menu.invite"))
       within("#classroom_link") { click_on t("#{SCOPE}.link.copy") }
       assert_toast t("#{SCOPE}.link.copied")
     end
@@ -109,7 +110,7 @@ class Finitions::ClassroomTest < ApplicationSystemTestCase
     assert_field t("#{SCOPE}.roster.search_label"), with: ""
 
     visit classroom_path(empty.public_id)
-    assert_selector "#classroom_roster_empty"
+    assert_selector "#classroom_link"
     assert_no_field t("#{SCOPE}.roster.search_label")
   end
 
@@ -130,13 +131,13 @@ class Finitions::ClassroomTest < ApplicationSystemTestCase
 
       assert no_horizontal_scroll?, "la page déborde en largeur"
       # UDR enseignant §3.5 : à 390 px, la ligne d'élève n'a plus d'aide (dernier score et effectif quittent le téléphone).
-      all("#classroom_header summary, #classroom_roster summary").each(&:click)
+      all("#classroom_roster summary").each(&:click)
 
       assert no_horizontal_scroll?, "une aide ouverte fait déborder la page"
     end
   end
 
-  test "FU-10 : « Inviter un collègue » revient à « Classes »" do
+  test "FU-10 : « Inviter un collègue » revient à l’accueil enseignant" do
     sign_in_as @teacher
     visit teacher_invite_path
 
@@ -144,7 +145,7 @@ class Finitions::ClassroomTest < ApplicationSystemTestCase
     assert_equal t("identity.referrals.show.back"), first_main_link.text
     first_main_link.click
 
-    assert_current_path teacher_classrooms_path
+    assert_current_path teacher_home_path
   end
 
   test "FU-28 : la copie du lien de parrainage passe par clipboard et reste comptée ; une copie refusée ne l'est pas" do

@@ -37,8 +37,9 @@ class Classroom::TeacherShellHeaderTest < ActionDispatch::IntegrationTest
 
       assert_response :success, path
       assert_select SHELL_HEADER, { count: 0 }, "#{path} garde la barre du haut"
-      assert_select "aside.top-0", { count: 1 }, "#{path} : la barre latérale reste, depuis le haut"
-      assert_select "main #{BACK}", { minimum: 1 }, "#{path} n'a pas de retour"
+      rail_count = path == course_path(@course.slug) ? 0 : 1
+      assert_select "aside.top-0", { count: rail_count }, "#{path} : la barre latérale dépend de l’écran"
+      assert_select "main #{BACK}, main a#inner_back", { minimum: 1 }, "#{path} n'a pas de retour"
     end
   end
 

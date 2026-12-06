@@ -27,7 +27,8 @@ module Classroom
 
     def load_file
       @file = Queries::Classroom::StudentFileQuery.new.call(classroom_public_id: @header.public_id,
-                                                            student_public_id: params[:student_public_id])
+                                                            student_public_id: params[:student_public_id],
+                                                            teacher_id: (current_actor.user_id if current_actor.teacher?))
       return render_not_found if @file.nil?
 
       @can_remove = Policies::Classroom::ManageClassroomMembersPolicy.new.call(actor: current_actor, classroom: @header).success?
@@ -55,9 +56,9 @@ module Classroom
     def read_roster(public_id)
       @search = params[:q].to_s
       @header = Queries::Classroom::ClassroomHeaderQuery.new.call(public_id:)
-      @page = Integer(params[:page].to_s, 10, exception: false).then { it&.positive? ? it : 1 }
-      @overview = Queries::Classroom::ClassroomOverviewQuery.new.call(public_id:, show_roster: true, search: @search, page: @page,
-                                                                      badge: params[:badge].to_s)
+      @overview = Queries::Classroom::ClassroomOverviewQuery.new.call(public_id:, show_roster: true, search: @search,
+                                                                      badge: params[:badge].to_s, state: params[:state].to_s,
+                                                                      teacher_id: (current_actor.user_id if current_actor.teacher?))
     end
 
     # La direction a sa propre page de classe (ADR-0065) ; l'enseignant et l'équipe, celle-ci.

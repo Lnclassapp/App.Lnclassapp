@@ -4,6 +4,8 @@
 <% page_title t(".page_title") %>
 <% if current_actor.student? %>
   <%= render "student", profile: @profile %>
+<% elsif current_actor.teacher? %>
+  <%= render "teacher", profile: @profile %>
 <% else %>
 <%= ui_page_header title: t(".title"), subtitle: t(".subtitle"), back: { label: t(".back"), href: home_path_for(current_actor.role) } %>
 

@@ -26,26 +26,31 @@ class Classroom::ClassroomEssentialTest < ApplicationSystemTestCase
   test "assign an exercise, then withdraw it, without a page reload" do
     visit classroom_course_path(@classroom.public_id, @course.slug)
     assert_selector "h1", text: "Génétique"
-    assert_selector "#prepare-interros a.ps-card", count: 1
+    assert_selector "#prepare-interros li a", count: 1
     assert_no_selector "[id^='assignment_']"
-    click_link "Prépare interros n°1"
+    click_link "Interro 1 · Méiose"
     assert_current_path sheet_path
     assert_selector "[id^='assignment_']", count: 2
     assert_no_text "Brouillon"
 
     due = I18n.l(Time.zone.today.next_occurring(:tuesday), format: :due_short)
     assert_no_page_reload do
-      within(toggle) { click_on "Assigner" }
-      assert_toast "Les phases ajouté à 6ème 1, à rendre"
+      within(toggle) { click_on "Choisir" }
+      click_on "Assigner à 6ème 1"
+      within "dialog[open]" do
+        assert_text "Les phases"
+        click_on "Assigner 1 exercice"
+      end
+      assert_toast "C’est fait — 1 exercice assigné à 6ème 1, à rendre"
       within(toggle) do
         assert_text "Assigné"
-        assert_text "Pour #{due}"
+        assert_text "pour #{due}"
         find("button[aria-label^='Retirer']").click
       end
       assert_toast "Les phases retiré de 6ème 1."
       within(toggle) do
         assert_no_text "Assigné"
-        assert_button "Assigner"
+        assert_button "Choisir"
       end
     end
 

@@ -273,12 +273,12 @@ class Catalog::PrepareInterrosTest < ActionDispatch::IntegrationTest
   end
 
   # CA-8 (périmètre du Lot B : l'enseignant garde ses bascules d'aujourd'hui)
-  test "a teacher reads the sheet without field, check button or hint button, and keeps one assignment toggle per class" do
+  test "a teacher reads the sheet without answer fields, check or hint buttons and sees one batch choice" do
     sign_in_as @teacher
     sheet = "notion-#{@notions.first.slug}"
 
     get course_path(@course.slug)
-    assert_select "#prepare-interros a.ps-card", 5
+    assert_select "#prepare-interros li a", 5
     assert_select ".ps-sheet", 0
 
     get read(sheet)
@@ -286,7 +286,7 @@ class Catalog::PrepareInterrosTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select ".ps-sheet", 1
     assert_select ".ps-sheet.ps-paper", 1
-    assert_select ".ps-sheet input:not([type=hidden])", 0
+    assert_select ".ps-sheet input:not([type=hidden]):not([name=\"weekdays[]\"])", 0
     assert_select ".ps-sheet .ps-input, .ps-sheet [data-ps-choice]", 0
     assert_select ".ps-sheet textarea, .ps-sheet select", 0
     assert_select ".ps-sheet button", text: "Vérifier ma réponse", count: 0
@@ -315,14 +315,14 @@ class Catalog::PrepareInterrosTest < ActionDispatch::IntegrationTest
     assert_select ".ps-sheet button", text: "Vérifier ma réponse", count: 0
   end
 
-  test "a lesson without exercise says so, for a teacher too, and offers no sheet nor assignment" do
+  test "a lesson without exercise skips the empty group for a teacher" do
     course = create_course(material: @course.material)
     sign_in_as @teacher
 
     get course_path(course.slug)
 
     assert_response :success
-    assert_select "#prepare-interros", text: including(I18n.t("catalog.courses.show.exercises_empty"))
+    assert_select "#prepare-interros", 0
     assert_select "#prepare-interros .ps-sheet", 0
     assert_select "#prepare-interros [id^=assignment_]", 0
   end

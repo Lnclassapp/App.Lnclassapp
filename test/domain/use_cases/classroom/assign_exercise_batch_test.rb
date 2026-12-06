@@ -92,12 +92,13 @@ module UseCases
         Resolved.new(assignable: Assignable.new(type: "Exercise", id:, key:, name:), status:, parents_published:, course_level:)
       end
 
-      def send_batch(ids, actor: @teacher, classroom: "cls3e1", at: MONDAY)
+      def send_batch(ids, actor: @teacher, classroom: "cls3e1", at: MONDAY, **options)
         AssignExerciseBatch.new(classrooms: @classrooms, assignments: @assignments, session_days: @session_days,
+                                transaction: FakeTransaction.new,
                                 policy: Policies::Classroom::AssignPolicy.new,
                                 session_days_policy: Policies::Classroom::SetSessionDaysPolicy.new, clock: Clock.new(at),
                                 push_pass: @push_pass, event_log: FakeEventLog.new)
-                           .call(actor:, classroom_public_id: classroom, exercise_public_ids: ids)
+                           .call(actor:, classroom_public_id: classroom, exercise_public_ids: ids, **options)
       end
 
       # CA-12
@@ -177,6 +178,35 @@ module UseCases
 
         assert_nil result.value.created.first.due_on
         assert_equal 99, result.value.created.first.assigned_by_id
+      end
+
+      test "l’équipe ne peut pas modifier les jours de séance d’une classe en assignant" do
+        assert_equal :forbidden, send_batch(%w[ex1], actor: @team, weekdays: %w[2]).code
+        assert_empty @assignments.rows
+      end
+
+      test "une échéance proposée sans jours pour l’équipe est refusée" do
+        result = send_batch(%w[ex1], actor: @team, expected_due_on: "2026-10-08")
+
+        assert_equal :conflict, result.code
+        assert_equal [ :due_changed ], result.errors.fetch(:base)
+        assert_empty @assignments.rows
+      end
+
+      test "des jours de séance hors plage empêchent tout envoi" do
+        result = send_batch(%w[ex1], weekdays: %w[7])
+
+        assert_equal :invalid, result.code
+        assert_equal [ I18n.t("errors.messages.inclusion") ], result.errors.fetch(:weekdays)
+        assert_empty @assignments.rows
+      end
+
+      test "une déclaration retirée avant l’enregistrement des jours empêche tout envoi" do
+        @session_days.define_singleton_method(:replace) { |**| false }
+
+        assert_equal :forbidden, send_batch(%w[ex1], weekdays: %w[2]).code
+        assert_empty @assignments.rows
+        assert_equal 0, @push_pass.requests
       end
 
       # --- Refus : droits ---------------------------------------------------------------------------------------------------

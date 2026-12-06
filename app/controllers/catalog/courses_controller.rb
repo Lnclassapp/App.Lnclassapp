@@ -19,7 +19,7 @@ module Catalog
 
     helper_method :list_frame_request?, :filter_options, :student_audience, :teacher_scope, :student_material,
                   :after_material, :teacher_material, :teacher_level_label, :lesson_materials, :lesson_material, :lessons_page,
-                  :student_material_screen?
+                  :student_material_screen?, :teacher_level_chips
 
     def index
       @filters = params.permit(*FILTERS).to_h.symbolize_keys
@@ -31,7 +31,8 @@ module Catalog
       @page = Queries::Catalog::CourseCatalogQuery.new.call(actor: current_actor, page: params[:page], level: @filters[:level],
                                                             series: @filters[:series], material: @filters[:material],
                                                             search: @filters[:q], audience: own_audience,
-                                                            material_ids: teacher_scope&.material_ids)
+                                                            material_ids: teacher_scope&.material_ids,
+                                                            per_page: (Queries::Catalog::CourseCatalogQuery::TEACHER_PER_PAGE if teacher_scope) || Queries::Catalog::CourseCatalogQuery::PER_PAGE)
       return render partial: "page_frame", locals: { page: @page } if page_frame_request?
 
       render :material if student_material_screen?
@@ -55,7 +56,7 @@ module Catalog
       return if refuse_out_of_level(course_slug: params[:course_slug]) || refuse_out_of_material(course_slug: params[:course_slug])
 
       render_result Policies::Catalog::ReadPublishedPolicy.new.call(actor: current_actor, content: @detail.course),
-                    success: ->(_) { current_actor.student? ? render_fiche : redirect_to_course_fiche }
+                    success: ->(_) { (current_actor.student? || current_actor.teacher?) ? render_fiche : redirect_to_course_fiche }
     end
 
     private
@@ -148,6 +149,21 @@ module Catalog
 
       series = filter_options.series_by_level.fetch(level.id, []).find { it.slug == @filters[:series] }
       [ level.name, series&.name ].compact.join(" ")
+    end
+
+    # ux-compte-enseignant, Lot D : un chip par niveau (et série) de ses classes de l'année, dans l'ordre des niveaux ; [{ label:, level:, series: }].
+    # « Tous » n'existe pas : il montrerait des niveaux sans classe (UDR-0077 §3.2), voir le journal du chantier.
+    def teacher_level_chips
+      return [] unless teacher_scope
+
+      pairs = teacher_scope.audience.pairs
+      filter_options.levels.flat_map do |level|
+        series_ids = pairs.select { it.first == level.id }.map(&:last)
+        next [] if series_ids.empty?
+
+        named = filter_options.series_by_level.fetch(level.id, []).select { series_ids.include?(it.id) }
+        series_ids.include?(nil) || named.empty? ? [ { label: level.name, level: level.slug, series: nil } ] : named.map { { label: "#{level.name} #{it.name}", level: level.slug, series: it.slug } }
+      end
     end
 
     # UDR-0085 §3.1 : la vue d'une matière de l'élève (?material=<slug>, l'adresse des bulles « Mes matières ») ; nil sur

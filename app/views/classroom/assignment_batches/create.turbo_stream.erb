@@ -1,8 +1,11 @@
 <%# 🌐 UI · classroom/assignment_batches/create — le devoir composé est envoyé, ou refusé en place (422) %>
 <%# Rôle : succès : le compte rendu du bandeau (#sheet-batch-status, role="status") dit « Devoir envoyé à … » et nomme les exercices déjà assignés ; %>
-<%#        data-sent dit au navigateur de vider la sélection (Stimulus assignment-batch) ; les bascules des exercices créés passent à « ✓ Assigné à … » ; refus : toast seul, sélection gardée %>
+<%#        data-sent dit au navigateur de vider la sélection (Stimulus assignment-batch) ; les bascules des exercices créés passent à « ✓ Assigné à … » ; refus : message dans la confirmation et toast, sélection gardée %>
 <%# ADR  : 0048, sujets-de-devoir (ajout du 2026-10-30) · UDR : feuilles-prepare-interros-et-devoirs §3 (Devoir composé par l'enseignant) · Stimulus : assignment-batch %>
 <% if @refusal %>
+  <%= turbo_stream.update @refusal_target do %>
+    <p class="rounded-card bg-error-soft px-4 py-3 text-sm text-error"><%= @refusal %></p>
+  <% end %>
   <%= turbo_stream_toast @refusal, type: :error, title: t("classroom.assignments.refusals.title") %>
 <% else %>
   <%# Le compte rendu : « Devoir envoyé… » seulement s'il y a des assignations créées (tout déjà assigné : les exercices nommés seuls). %>
@@ -12,13 +15,18 @@
       <% if @skipped_titles.any? %><p><%= t("classroom.assignments.batch.already_assigned", titles: @skipped_titles.join(", ")) %></p><% end %>
     </div>
   <% end %>
+  <% if @message %>
+    <%= turbo_stream_toast @message, type: :success %>
+  <% elsif @skipped_titles.any? %>
+    <%= turbo_stream_toast t("classroom.assignments.batch.already_assigned", titles: @skipped_titles.join(", ")), type: :info %>
+  <% end %>
   <% @created.each do |assignment| %>
     <% assignable = assignment.assignable %>
     <%= turbo_stream.replace "assignment_#{@classroom.public_id}_#{assignable.type}_#{assignable.key}",
-                             partial: "classroom/assignments/toggle",
-                             locals: { classroom_public_id: @classroom.public_id, assignable_type: assignable.type,
-                                       assignable_key: assignable.key, assignable_name: assignable.name,
-                                       assignment_public_id: assignment.public_id, due_on: assignment.due_on,
-                                       classroom_name: @classroom.name, sheet: true } %>
+                             partial: "classroom/assignments/sheet_batch_state",
+                             locals: { classroom_public_id: @classroom.public_id, exercise_id: assignable.key,
+                                       title: assignable.name, assignment_id: assignment.public_id, due_on: assignment.due_on,
+                                       classroom_name: @classroom.name, success: @success[assignable.key] } %>
   <% end %>
+  <%= turbo_stream.refresh(request_id: nil) if @created.any? || @skipped_titles.any? %>
 <% end %>

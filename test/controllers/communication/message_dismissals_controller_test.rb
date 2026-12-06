@@ -140,8 +140,51 @@ module Communication
       assert_response :not_found
     end
 
-    test "a teacher, a direction and the team receive 403" do
-      [ create_teacher(school: @lauriers), create_school_admin(school: @lauriers), create_team_member ].each do |user|
+    test "ux-compte-enseignant Lot A — a teacher hides an announcement to teachers, the carousel loses it; an official one is refused" do
+      teacher = create_teacher(school: @lauriers)
+      mine = create_message(author: create_team_member(second_factor: false), title: "Conseil de classe", audience: "teachers")
+      official = create_message(author: create_school_admin(school: @lauriers), title: "Note officielle", audience: "teachers", school: @lauriers)
+      sign_in_as teacher
+
+      post path(mine), as: :turbo_stream
+
+      assert_response :success
+      assert Orm::MessageDismissal.exists?(message: mine, user: teacher)
+      assert_includes streams, %w[replace student_home_announcements]
+      assert_select "turbo-stream[target=student_home_announcements] template li article h3", text: "Conseil de classe", count: 0
+
+      post path(official), as: :turbo_stream
+
+      assert_response :forbidden
+      assert_not Orm::MessageDismissal.exists?(message: official, user: teacher)
+    end
+
+    test "ux-compte-enseignant Lot A — without Turbo, a teacher comes back to the teacher home by default" do
+      teacher = create_teacher(school: @lauriers)
+      mine = create_message(author: create_team_member(second_factor: false), audience: "teachers")
+      sign_in_as teacher
+
+      post path(mine)
+
+      assert_redirected_to teacher_home_path
+    end
+
+    test "ux-compte-enseignant Lot A — a teacher cannot hide another school's announcement nor one addressed to classrooms" do
+      teacher = create_teacher(school: @lauriers)
+      elsewhere = create_message(author: create_school_admin(school: create_school(name: "Collège Ailleurs")), audience: "teachers",
+                                 school: Orm::School.where.not(id: @lauriers.id).last)
+      sign_in_as teacher
+
+      [ elsewhere, @fiches ].each do |message|
+        post path(message), as: :turbo_stream
+
+        assert_response :forbidden
+        assert_not Orm::MessageDismissal.exists?(message:, user: teacher)
+      end
+    end
+
+    test "a direction and the team receive 403" do
+      [ create_school_admin(school: @lauriers), create_team_member ].each do |user|
         sign_in_as user
 
         post path(@rentree)

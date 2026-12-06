@@ -68,6 +68,16 @@ module Repositories
         assert_equal [ @teacher, @classroom, 5 ], [ row.teacher, row.classroom, row.weekday ]
       end
 
+      test "un refus de la clé étrangère annule le remplacement des jours" do
+        @repository.replace(teacher_id: @teacher.id, classroom_id: @classroom.id, weekdays: [ 1 ], at: @at)
+
+        stub_method(Orm::ClassroomSessionDay, :insert_all, ->(*) { raise ActiveRecord::InvalidForeignKey }) do
+          assert_not @repository.replace(teacher_id: @teacher.id, classroom_id: @classroom.id, weekdays: [ 2 ], at: @at)
+        end
+
+        assert_equal [ 1 ], rows.pluck(:weekday)
+      end
+
       # B-021 (audit 2026-11-08): the teacher stops teaching the class between the policy and the write — a refusal, not a 500.
       test "B-021: une classe que l'enseignant ne déclare plus rend false, sans abîmer la transaction de l'appelant" do
         undeclared = create_classroom(school: @classroom.school)

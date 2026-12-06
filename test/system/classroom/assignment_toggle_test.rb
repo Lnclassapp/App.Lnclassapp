@@ -1,19 +1,8 @@
 require "application_system_test_case"
 
-# CL-12, CL-16, CL-17, CL-20, AS-18, AS-19 (UDR-0028, UDR-0029): from the sheet page of their classroom, the teacher
-# assigns an exercise, then another, withdraws one and assigns it again — toggles and toasts change in place, without a
-# page reload, and the reassignment adds a new row instead of raising the old uniqueness error. ADR-0072: the course and
-# its sheets are no longer assigned; the course page of the classroom has no toggle. UDR-0062 §3.4: the first « Assigner »
-# of a teacher without session days asks « Quels jours voyez-vous la <classe> ? », without « Plus tard » (UDR enseignant §3.13,
-# Lot L); the due date is the next session day (clock on Monday 5 October 2026).
+# L'enseignant choisit les exercices d'une feuille de sa classe, règle les jours, puis peut retirer et réassigner.
 class Classroom::AssignmentToggleTest < ApplicationSystemTestCase
-  # The teacher home belongs to Lot D3: until it is merged, a stand-in answers where the sign-in lands, as in
-  # test/system/teams/drenas_test.rb. A merged controller is autoloadable, so the stand-in steps aside by itself.
-  unless Object.const_defined?("Classroom::TeacherHomesController")
-    Classroom.const_set(:TeacherHomesController, Class.new(AuthenticatedController) { def show = render(html: "home", layout: true) })
-  end
-
-  DAYS_MODAL = "turbo-frame#modal dialog[open]".freeze
+  DAYS_MODAL = "#sheet-batch-bar dialog[open]".freeze
 
   setup do
     travel_to Time.zone.local(2026, 10, 5, 10)
@@ -48,40 +37,40 @@ class Classroom::AssignmentToggleTest < ApplicationSystemTestCase
     assert_no_selector "#assignment_#{@classroom.public_id}_Essential_#{@meiose.slug}"
   end
 
-  # PRD, chemin nominal A ; plan, Lot C « Done quand ».
-  test "without days, « Assigner » asks the days; Monday and Thursday give « Pour jeu. 8 oct. », then one click is enough" do
+  def open_batch(exercise)
+    within(toggle("Exercise", exercise.public_id)) { click_on "Choisir" }
+    click_on "Assigner à 6ème 1"
+  end
+
+  test "a teacher saves days, withdraws an exercise, then assigns it again" do
     sign_in_teacher
     visit lesson_path
-    assert_selector ".ps-sheet section.ps-paper-exercise[id^=sheet-exercise-]", count: 2
 
     assert_no_page_reload do
-      within(toggle("Exercise", @phases.public_id)) { click_on "Assigner" }
+      open_batch(@phases)
       within DAYS_MODAL do
-        assert_selector "h2", text: "Quels jours voyez-vous la 6ème 1 ?"
-        assert_text I18n.t("classroom.assignments.new.context")
+        assert_text "Quels jours voyez-vous la 6ème 1 ?"
         assert_equal [ "Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam." ], all("fieldset label span[aria-hidden]").map(&:text)
         find("label", text: "Lun.").click
         find("label", text: "Jeu.").click
-        click_on "Assigner"
+        assert_text "jeudi 8 oct."
+        click_on "Assigner 1 exercice"
       end
-      assert_toast "Les phases ajouté à 6ème 1, à rendre jeudi 8 oct."
+      assert_toast "C’est fait — 1 exercice assigné à 6ème 1, à rendre jeudi 8 oct."
       assert_no_selector DAYS_MODAL
+      # Le rafraîchissement suivant l'envoi garde les jours enregistrés et ferme leur choix.
+      assert_selector "#sheet-batch-bar [data-batch-days][hidden]", visible: :all
       within(toggle("Exercise", @phases.public_id)) do
         assert_text "Assigné"
-        assert_text "Pour jeu. 8 oct."
+        assert_text "pour jeu. 8 oct."
+        find(withdraw_button).click
       end
-
-      # Les autres « Assigner » de la page n'ouvrent plus la modale (page rafraîchie par morphing) : le refresh remplace
-      # le lien de la modale par le bouton du formulaire ; cliquer avant, c'est rouvrir la modale.
-      within(toggle("Exercise", @bilan.public_id)) { find_button("Assigner").click }
-      assert_toast "Le bilan ajouté à 6ème 1, à rendre jeudi 8 oct."
-      assert_no_selector DAYS_MODAL
-
-      within(toggle("Exercise", @phases.public_id)) { find(withdraw_button).click }
       assert_toast "Les phases retiré de 6ème 1."
-      within(toggle("Exercise", @phases.public_id)) do
-        assert_no_text "Assigné"
-        click_on "Assigner"
+      open_batch(@phases)
+      within DAYS_MODAL do
+        assert_no_text "Quels jours voyez-vous"
+        assert_text "jeudi 8 oct."
+        click_on "Assigner 1 exercice"
       end
       within(toggle("Exercise", @phases.public_id)) { assert_selector withdraw_button }
     end
@@ -89,37 +78,35 @@ class Classroom::AssignmentToggleTest < ApplicationSystemTestCase
     assert_equal [ 1, 4 ], Orm::ClassroomSessionDay.where(teacher_id: @teacher.id).order(:weekday).pluck(:weekday)
     rows = Orm::ClassroomAssignment.where(assignable_type: "Exercise", assignable_id: @phases.id).order(:id)
     assert_equal [ "archived", "active" ], rows.pluck(:status)
-    assert_equal [ Date.new(2026, 10, 8) ], Orm::ClassroomAssignment.distinct.pluck(:due_on)
-    assert_equal [ @teacher.id ], Orm::ClassroomAssignment.distinct.pluck(:assigned_by_id)
+    assert_equal [ Date.new(2026, 10, 8) ], rows.pluck(:due_on).uniq
+    assert_equal [ @teacher.id ], rows.pluck(:assigned_by_id).uniq
   end
 
-  test "« Assigner » without any day keeps the modal open with its error, and writes nothing" do
+  test "without a day the batch dialog disables sending and writes nothing" do
     sign_in_teacher
     visit lesson_path
-
-    within(toggle("Exercise", @phases.public_id)) { click_on "Assigner" }
-    within(DAYS_MODAL) { click_on "Assigner" }
+    open_batch(@phases)
 
     within DAYS_MODAL do
-      assert_selector "fieldset[aria-invalid=true]"
-      assert_text "Cochez au moins un jour."
-      assert_no_text "Plus tard"
+      assert_text "Quels jours voyez-vous la 6ème 1 ?"
+      assert_button "Assigner 1 exercice", disabled: true
+      assert_no_text "À rendre"
     end
     assert_equal 0, Orm::ClassroomAssignment.count
   end
 
-  test "on a phone, the days modal fits the screen and the toggle works in place" do
+  test "on a phone, the days panel fits and confirms the chosen exercise" do
     sign_in_teacher
-    with_mobile_viewport do
+    with_mobile_viewport([ 390, 844 ]) do
       visit lesson_path
 
       assert_no_page_reload do
-        within(toggle("Exercise", @phases.public_id)) { click_on "Assigner" }
+        open_batch(@phases)
         within DAYS_MODAL do
           find("label", text: "Mer.").click
-          click_on "Assigner"
+          click_on "Assigner 1 exercice"
         end
-        assert_toast "Les phases ajouté à 6ème 1, à rendre mercredi 7 oct."
+        assert_toast "C’est fait — 1 exercice assigné à 6ème 1, à rendre mercredi 7 oct."
       end
       assert_equal page.evaluate_script("document.documentElement.clientWidth"),
                    page.evaluate_script("document.documentElement.scrollWidth"), "la page défile en largeur"

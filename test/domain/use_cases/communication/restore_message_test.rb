@@ -70,7 +70,7 @@ module UseCases
 
       test "refused outside the right to hide: nothing is removed" do
         assert_equal :forbidden, use_case(readable: false).call(actor: @awa, public_id: "msg").code
-        assert_equal :forbidden, use_case.call(actor: Entities::Identity::Actor.new(user_id: 2, role: :teacher, school_id: 7),
+        assert_equal :forbidden, use_case.call(actor: Entities::Identity::Actor.new(user_id: 2, role: :school_admin, school_id: 7),
                                                public_id: "msg").code
         assert_empty @dismissals.restored
       end

@@ -28,31 +28,41 @@ class Classroom::ClassroomPageTest < ApplicationSystemTestCase
 
   def scope = "classroom.classrooms"
 
+  # Le menu ⋮ de l'en-tête, puis « Inscrire des élèves » : la fenêtre porte le lien, WhatsApp et le QR code.
+  # UDR classe-enseignant-wave §3.3 : la classe ne montre que les devoirs des matières de l'enseignant.
+  def own_exercise(**attrs)
+    svt = Orm::TeacherSchoolMaterial.find_by!(teacher: @teacher).material
+    course = create_course(level: @classroom.level, series: @classroom.series, material: svt)
+    create_exercise(essential: create_essential(course:), **attrs)
+  end
+
+  def open_invite
+    click_menu_action("main", I18n.t("#{scope}.menu.invite"))
+    assert_selector "#classroom_link"
+  end
+
   test "l'enseignant voit le lien de la classe, le copie sans rechargement, et voit ses élèves" do
     visit classroom_path(@classroom.public_id)
 
-    within "#classroom_header" do
-      assert_selector "h1", text: "Tle D 1"
-      assert_no_selector "[id*=join_code]"
-      assert_no_selector "#classroom_headcount"
-      assert_no_selector "#classroom_code"
-    end
-    # Lot P2 : le bloc du lien n'est plus dans l'en-tête, il ouvre la colonne de gauche (UDR enseignant §3.5).
-    assert_selector "#classroom_link"
+    assert_selector "h1", text: "Tle D 1"
+    assert_no_selector "[id*=join_code]"
+    assert_no_selector "#classroom_headcount"
+    # Lot B (UDR classe-enseignant-wave §3.2) : le lien de la classe est dans la fenêtre « Inscrire des élèves » du menu ⋮.
+    assert_no_selector "#classroom_link"
     assert_no_selector "#assigned_courses"
     assert_no_text "Cours assignés"
     assert_no_text "Génétique et évolution"
-    assert_selector "#classroom_roster li", count: 2
+    assert_selector "#classroom_roster [id^=student_]", count: 2
     assert_selector "#student_#{@awa.public_id}", text: "Awa Bamba"
     assert_selector "#student_#{@awa.public_id}", text: "Awa Bamba"
     assert_no_text "100 %"
     assert_no_page_reload do
       # La barre latérale a son propre « Copier le lien » (parrainage, UDR-0069 §3.6) : on vise celui du bloc de la classe.
-      copy = within("#classroom_link") { find_button(I18n.t("#{scope}.link.copy")) }
-      scroll_to(copy, align: :center)
-      copy.click
+      open_invite
+      within("#classroom_link") { click_on I18n.t("#{scope}.link.copy") }
 
       assert_toast I18n.t("#{scope}.link.copied")
+      click_on I18n.t("#{scope}.menu.close")
     end
     assert_equal URI.join(page.current_url, join_classroom_path(@classroom.reload.link_token)).to_s,
                  page.evaluate_async_script("navigator.clipboard.readText().then(arguments[0])")
@@ -72,6 +82,7 @@ class Classroom::ClassroomPageTest < ApplicationSystemTestCase
   test "une copie refusée par le navigateur le dit" do
     visit classroom_path(@classroom.public_id)
     page.execute_script("navigator.clipboard.writeText = () => Promise.reject(new Error('refusé'))")
+    open_invite
 
     within("#classroom_link") { click_on I18n.t("#{scope}.link.copy") }
 
@@ -83,6 +94,7 @@ class Classroom::ClassroomPageTest < ApplicationSystemTestCase
     with_mobile_viewport do
       visit classroom_path(@classroom.public_id)
 
+      open_invite
       assert_selector "#classroom_link"
       assert page.evaluate_script("document.documentElement.scrollWidth <= document.documentElement.clientWidth"),
              "la page déborde en largeur"
@@ -95,13 +107,14 @@ class Classroom::ClassroomPageTest < ApplicationSystemTestCase
 
   test "CP-08: le lien de la classe se partage sur WhatsApp, avec un message prêt pour le groupe de la classe" do
     visit classroom_path(@classroom.public_id)
+    open_invite
 
     share = find("#classroom_whatsapp_share")
     text = CGI.unescape(share[:href].delete_prefix("https://wa.me/?text="))
     assert_includes text, "Tle D 1"
     assert_includes text, "/c/#{@classroom.reload.link_token}"
     assert_no_match(/Awa|Bamba|Koffi|Yao/, text)
-    growth_shot("1280-classe-partager-whatsapp", scroll_to: "#classroom_header")
+    growth_shot("1280-classe-partager-whatsapp", scroll_to: "#classroom_link")
   end
 
   test "l'enseignant lit ses exercices, le suivi d'un exercice qui nomme chaque élève, et revient à sa classe" do
@@ -118,10 +131,10 @@ class Classroom::ClassroomPageTest < ApplicationSystemTestCase
     visit classroom_path(@classroom.public_id)
 
     # UDR suivi-de-la-classe-sur-une-lecon §3.4 : « Vos jours de séance » est de retour sur la page, renseigné.
-    assert_selector "#classroom_session_days", text: "lundi, jeudi"
+    assert_selector "#inner_subtitle", text: "séances le lundi et jeudi"
     within "#assignment_#{assignment.public_id}" do
-      assert_text "Pour jeu. 8 oct."
-      assert_text "1 / 2 fait"
+      assert_text "pour jeu. 8 oct."
+      assert_text "1/2"
       assert_text "1 en retard"
     end
     within("#assignment_#{assignment.public_id}") { click_on "Phases de la mitose" }
@@ -129,39 +142,41 @@ class Classroom::ClassroomPageTest < ApplicationSystemTestCase
     assert_current_path classroom_assignment_path(@classroom.public_id, assignment.public_id)
     assert_selector "h1", text: "Phases de la mitose"
     # rapports-de-classe, Lot C (UDR-0109 §3.1) : chaque nom mène à la fiche de l'élève dans la classe.
-    within "#comprehension_panel" do
-      assert_selector "li", count: 2
-      assert_link "Koffi Yao", href: classroom_student_path(@classroom.public_id, @koffi.public_id)
-      assert_selector "li", text: /Koffi Yao\s+Fait le 9 oct\./
+    # ux-compte-enseignant, Lot C : « Pas encore faits » s'ouvre d'abord ; « Faits » donne les autres, chacun avec son lien.
+    within "#comprehension_students" do
+      assert_selector "li", count: 1
       # ADR-0079 §4.8 : Awa n'a pas encore fait l'exercice ; elle est nommée pour être relancée, « En retard » la date passée.
       assert_link "Awa Bamba", href: classroom_student_path(@classroom.public_id, @awa.public_id)
       assert_selector "li", text: /Awa Bamba\s+Pas encore fait\s+En retard/
     end
+    click_on "Faits 1"
+    within "#comprehension_students" do
+      assert_selector "li", count: 1
+      assert_link "Koffi Yao", href: classroom_student_path(@classroom.public_id, @koffi.public_id)
+      assert_selector "li", text: /Koffi Yao\s+Fait le 9 oct\./
+    end
 
     # Le retour mène à la classe, qui n'a plus de bande « Fiches de cours » (les cours s'ouvrent depuis l'accueil et l'onglet Cours).
-    click_on "Tle D 1"
+    find("#inner_back").click
     assert_current_path classroom_path(@classroom.public_id)
     assert_no_selector "#classroom_courses"
   end
 
   test "sur un téléphone, les blocs de la classe et le suivi tiennent dans la largeur" do
-    assignment = create_assignment(classroom: @classroom, assignable: create_exercise(title: "Un titre d'exercice assez long pour un écran étroit"),
+    assignment = create_assignment(classroom: @classroom, assignable: own_exercise(title: "Un titre d'exercice assez long pour un écran étroit"),
                                    by: @teacher)
     with_mobile_viewport do
       visit classroom_path(@classroom.public_id)
 
-      assert_selector "#classroom_session_days"
-      assert_selector "#assignment_#{assignment.public_id}", text: "0 / 2 fait"
-      # UDR accueil-enseignant-actions §3.6 : l'état de l'élève sur la ligne de son nom, une ligne d'au moins 44 px.
+      assert_selector "#inner_subtitle"
+      assert_selector "#assignment_#{assignment.public_id}", text: "0/2"
+      # UDR accueil-enseignant-actions §3.6 : une ligne d'au moins 44 px.
       assert_no_selector "#classroom_courses"
       within("#student_#{@koffi.public_id}") do
-        avatar = find(".ui-avatar", match: :first).rect
-        state = find("#state_#{@koffi.public_id}").rect
-        assert_in_delta avatar.y + (avatar.height / 2), state.y + (state.height / 2), 8, "l'état n'est pas sur la ligne de l'élève"
         assert_operator page.evaluate_script("document.getElementById('student_#{@koffi.public_id}').getBoundingClientRect().height"), :>=, 44
         # « Aucune session terminée » ne doit pas écraser le nom.
-        assert_selector "p", exact_text: "Koffi Yao"
-        name = find("p", exact_text: "Koffi Yao")
+        assert_selector "span", exact_text: "Koffi Yao"
+        name = find("span", exact_text: "Koffi Yao", match: :first)
         assert_equal name.evaluate_script("this.scrollWidth"), name.evaluate_script("this.clientWidth"), "le nom est tronqué"
       end
       assert page.evaluate_script("document.documentElement.scrollWidth <= document.documentElement.clientWidth"),

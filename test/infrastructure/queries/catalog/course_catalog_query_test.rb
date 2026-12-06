@@ -292,6 +292,14 @@ module Queries
       end
 
       # EPM-12 (UDR-0126 §3.1) : plusieurs matières, rangées par matière avec leurs comptes ; ?material= hors portée : rien.
+      test "per_page widens the page: a teacher reads every lesson of their subject at once, in the order of the levels" do
+        page = CourseCatalogQuery.new.call(actor: actor(:teacher), material_ids: [ @svt.id ], per_page: CourseCatalogQuery::TEACHER_PER_PAGE)
+
+        assert_equal 1, page.pages
+        assert_equal page.total_count, page.rows.size
+        assert_operator CourseCatalogQuery::TEACHER_PER_PAGE, :>, CourseCatalogQuery::PER_PAGE
+      end
+
       test "a teacher of two subjects: both, grouped by subject, counted by subject; a filter outside them gives nothing" do
         page = CourseCatalogQuery.new.call(actor: actor(:teacher), material_ids: [ @svt.id, @philo.id ], group_by_material: true)
 

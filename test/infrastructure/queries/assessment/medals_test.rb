@@ -30,23 +30,6 @@ module Queries
         assert_equal({}, Medals.by_assignment(assignment_ids: [ @assignment_a.id, @assignment_b.id ]))
       end
 
-      test "the distribution of a assignment counts present students only, per level, and reads nothing from another class" do
-        other = create_student(classroom: @class_a)
-        gone = create_student(classroom: @class_a)
-        [ [ @student, "gold" ], [ other, "bronze" ], [ gone, "bronze" ] ].each do |student, level|
-          session = create_exercise_session(student:, exercise: @exercise, status: "completed", classroom_assignment: @assignment_a)
-          create_badge(student:, exercise: @exercise, level:, session:)
-        end
-        Orm::ClassroomStudent.where(student_id: gone.id).update_all(left_at: 1.minute.ago)
-
-        assert_equal({ @assignment_a.id => { gold: 1, bronze: 1 } }, Medals.distribution_by_assignment(assignment_ids: [ @assignment_a.id ]))
-        assert_equal({}, Medals.distribution_by_assignment(assignment_ids: [ @assignment_b.id ]))
-        elsewhere = create_exercise_session(student: other, exercise: create_exercise, status: "completed", classroom_assignment: @assignment_b)
-        create_badge(student: other, exercise: elsewhere.exercise, level: "diamond", session: elsewhere)
-        assert_equal({ @assignment_a.id => { gold: 1, bronze: 1 } }, Medals.distribution_by_assignment(assignment_ids: [ @assignment_a.id ]))
-        assert_equal({}, Medals.distribution_by_assignment(assignment_ids: []))
-      end
-
       test "a medal raised outside the assignment does not hide the one its own treated copy earned" do
         session = create_exercise_session(student: @student, exercise: @exercise, status: "completed", score_percent: 72, classroom_assignment: @assignment_a)
         create_attempt(session:)
@@ -54,7 +37,6 @@ module Queries
         create_badge(student: @student, exercise: @exercise, level: "diamond", session: solo)
 
         assert_equal({ @assignment_a.id => { @student.id => :silver } }, Medals.by_assignment(assignment_ids: [ @assignment_a.id ]))
-        assert_equal({ @assignment_a.id => { silver: 1 } }, Medals.distribution_by_assignment(assignment_ids: [ @assignment_a.id ]))
         assert_equal({ @class_a.id => { @student.id => { silver: 1 } } }, Medals.by_classroom(classroom_ids: [ @class_a.id ]))
         assert_equal({ @student.id => { silver: 1 } }, Medals.by_student_in_school(school_id: @school.id, student_ids: [ @student.id ]))
       end
@@ -76,7 +58,6 @@ module Queries
         Orm::User.where(id: anonymous.id).update_all(anonymized_at: Time.current)
 
         assert_equal({ @student.id => { gold: 1 } }, Medals.by_classroom(classroom_ids: [ @class_a.id ])[@class_a.id])
-        assert_equal({ @assignment_a.id => { gold: 1 } }, Medals.distribution_by_assignment(assignment_ids: [ @assignment_a.id ]))
       end
 
       test "the stored medal counts when it is higher than the copy, the copy when it is higher than the stored medal" do
@@ -90,7 +71,7 @@ module Queries
         assert_equal({ @student.id => { silver: 1 } }, Medals.by_classroom(classroom_ids: [ @class_a.id ])[@class_a.id])
       end
 
-      test "an empty copy with a score, a copy not completed and one answered alone give no medal on the four reads" do
+      test "an empty copy with a score, a copy not completed and one answered alone give no medal on the three reads" do
         create_exercise_session(student: @student, exercise: @exercise, status: "completed", score_percent: 90, classroom_assignment: @assignment_a)
         started = create_exercise_session(student: @student, exercise: @exercise, status: "started", classroom_assignment: @assignment_a)
         create_attempt(session: started)
@@ -98,7 +79,6 @@ module Queries
         create_attempt(session: solo)
 
         assert_equal({}, Medals.by_assignment(assignment_ids: [ @assignment_a.id ]))
-        assert_equal({}, Medals.distribution_by_assignment(assignment_ids: [ @assignment_a.id ]))
         assert_equal({}, Medals.by_classroom(classroom_ids: [ @class_a.id ]))
         assert_equal({}, Medals.by_student_in_school(school_id: @school.id, student_ids: [ @student.id ]))
       end

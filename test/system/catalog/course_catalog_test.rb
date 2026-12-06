@@ -65,29 +65,18 @@ class Catalog::CourseCatalogTest < ApplicationSystemTestCase
     end
   end
 
-  # Lot E4 (chantier politique-cache), UDR-0013 amendement du 2026-10-05 : 24 cartes ; la suite arrive quand on descend,
-  # sans rechargement de page, et une carte de la suite ouvre son cours en page entière.
-  test "the teacher scrolls down the catalogue: the next cards load in place, and one of them opens its course" do
+  test "the teacher sees all 26 lessons grouped on one page and a tile opens its course" do
     25.times { |index| create_course(name: format("Cours %02d", index), level: @tle, material: @svt) }
-    # UDR-0077 §3.2 : l'enseignant lit sa matière aux niveaux de ses classes — les 26 cours de SVT de Tle, sans la philosophie.
     sign_in_as create_teacher(material: @svt, classrooms: [ create_classroom(level: @tle) ])
-    # Cartes compactes de l'enseignant (UDR enseignant §3.7) : sur ordinateur, les 24 tiennent à l'écran et la suite se
-    # charge d'elle-même ; le téléphone garde le défilement.
+
     with_mobile_viewport do
       visit courses_path
-      assert_selector "#courses_total", text: t("catalog.courses.index.total", count: 26)
-      assert_selector "#courses_list > li", count: 24
-      assert_no_selector "#courses_list_page_2"
+      assert_selector "#courses_list section", count: 1
+      assert_selector "#courses_list li", count: 26
+      assert_no_selector "turbo-frame#courses_page_2", visible: :all
 
-      assert_no_page_reload do
-        scroll_to find("turbo-frame#courses_page_2")
-        assert_selector "#courses_list_page_2 > li", count: 2
-        assert_no_selector "turbo-frame#courses_page_3"
-      end
-      last = all("#courses_list_page_2 > li").last
-      name = last.find("h2").text
-      last.first("a").click
-      assert_selector "h1", text: name
+      find("#courses_list a", text: "Cours 24").click
+      assert_selector "h1", text: "Cours 24"
     end
   end
 
@@ -224,7 +213,7 @@ class Catalog::CourseCatalogTest < ApplicationSystemTestCase
   # 2026-10-02) : seul « Assigner à mes classes » quitte la page du cours, un cours ne s'assignant plus.
   # UDR-0077 §3.2, amendée le 2026-10-06 : sur téléphone, la recherche reste ; l'enseignant n'a plus de menus ni de « Tout
   # voir » hors recherche, et sa carte ne répète ni matière ni niveau (UDR enseignant §3.7).
-  test "on a phone, the teacher's catalogue shows the search without repeating subject and level; the course page is unchanged" do
+  test "on a phone, the teacher's catalogue shows the search without repeating subject and level; the lesson suppresses empty sheet groups" do
     %w[Mitose Mutations Hérédité].each { create_essential(course: @course, name: it) }
     sign_in_as create_teacher(material: @svt, classrooms: [ create_classroom(level: @tle) ])
 
@@ -241,7 +230,8 @@ class Catalog::CourseCatalogTest < ApplicationSystemTestCase
       assert_no_link t("catalog.courses.index.reset")
 
       visit course_path(@course.slug)
-      assert_selector "#prepare-interros"
+      assert_selector "#teacher_lesson"
+      assert_no_selector "#prepare-interros, #prepare-devoirs"
       assert_no_button t("components.reveal.more")
       assert_no_link "Assigner à mes classes"
       assert_no_button "Assigner à mes classes"

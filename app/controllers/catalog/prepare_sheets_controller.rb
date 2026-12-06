@@ -7,7 +7,10 @@ module Catalog
 
     # Le sujet complet, champs désactivés ; pour l'enseignant, ses bascules d'envoi et le bandeau (comme sur la leçon).
     def show
-      open_sheet { render :show }
+      open_sheet do
+        @assignment_success = assignment_success_by_classroom if current_actor.teacher?
+        render :show
+      end
     end
 
     # La feuille d'aujourd'hui, pour l'élève ; l'enseignant et l'équipe ne remplissent pas : ils lisent.
@@ -41,6 +44,17 @@ module Catalog
       return redirect_to course_path(params[:course_slug]), alert: t("catalog.courses.sheets.gone"), status: :see_other if @sheet.nil?
 
       yield
+    end
+
+    def assignment_success_by_classroom
+      return {} unless @prepare.targets
+
+      exercise_ids = @sheet.exercises.map(&:public_id)
+      states = @prepare.targets.states.keys.select { |_, exercise_id| exercise_ids.include?(exercise_id) }
+      query = Queries::Assessment::ClassExerciseSuccessQuery.new
+      states.group_by(&:first).to_h do |classroom_id, pairs|
+        [ classroom_id, query.call(classroom_public_id: classroom_id, exercise_ids: pairs.map(&:last)) ]
+      end
     end
 
     # refaire-ou-continuer (UDR §3) : l'exercice à remettre à blanc, seulement s'il est de la feuille ; toute autre valeur est ignorée.

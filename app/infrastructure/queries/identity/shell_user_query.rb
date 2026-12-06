@@ -10,8 +10,8 @@ module Queries
       Row = Data.define(:name, :role, :detail, :public_id, :photo_version, :about)
       # UDR-0128 §3.1 : le message prêt de la carte d'aide nomme chaque élément ; gender accorde « enseignant(e) ».
       # sigle : celui de l'établissement de l'élève, pour sa carte de profil (UDR-0132 §3.1 amendée) ; absent du détail.
-      About = Data.define(:gender, :classroom, :material, :school, :sigle) do
-        def initialize(gender:, classroom: nil, material: nil, school: nil, sigle: nil) = super
+      About = Data.define(:gender, :classroom, :material, :school, :sigle, :material_names) do
+        def initialize(gender:, classroom: nil, material: nil, school: nil, sigle: nil, material_names: nil) = super
 
         def detail = [ classroom, material, school ].compact.join(" · ").presence
       end
@@ -54,7 +54,7 @@ module Queries
         return About.new(gender:) if school_id.nil?
 
         tags = TeacherMaterialsQuery.new.tags_for(teacher_ids: [ user_id ], school_id:).fetch(user_id)
-        About.new(gender:, material: TeacherMaterialsQuery.label(tags), school:)
+        About.new(gender:, material: TeacherMaterialsQuery.label(tags), school:, material_names: tags.map(&:name))
       end
     end
   end

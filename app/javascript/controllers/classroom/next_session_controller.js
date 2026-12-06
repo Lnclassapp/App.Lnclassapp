@@ -7,7 +7,7 @@ const DAY = 24 * 60 * 60 * 1000
 const FORMAT = { weekday: "long", day: "numeric", month: "short", timeZone: "UTC" }
 
 export default class extends Controller {
-  static targets = [ "day", "line", "date", "error" ]
+  static targets = [ "day", "line", "date", "error", "isoDate" ]
   static values = { today: String, locale: { type: String, default: "fr-FR" } }
 
   connect() { this.update() }
@@ -18,6 +18,7 @@ export default class extends Controller {
 
     if (this.hasErrorTarget) this.errorTarget.hidden = days.length > 0
     this.lineTarget.hidden = next === null
+    if (this.hasIsoDateTarget) this.isoDateTarget.value = next ? next.toISOString().slice(0, 10) : ""
     if (next) this.dateTarget.textContent = new Intl.DateTimeFormat(this.localeValue, FORMAT).format(next)
   }
 

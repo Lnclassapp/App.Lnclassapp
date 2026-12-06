@@ -6,12 +6,14 @@ module Entities
     module NextStep
       # done : élèves présents qui l'ont fait ; pending : présents qui ne l'ont pas fait ; readable : Comprehension.readable?(done) ;
       # dominant : Comprehension.dominant ; decline : élèves en baisse. Le premier cas vrai l'emporte (ADR-0097 §4.6).
-      # → nil | :remind | :look_at_each | :revisit_notion | :revisit_questions | :watch_decline | :move_on
+      # → nil | :remind | :look_at_each | :revisit_notion | :revisit_questions | :chase | :watch_decline | :move_on
       def self.for(done:, pending:, readable:, dominant:, decline:)
         return if done.zero?
         return pending.positive? ? :remind : :look_at_each unless readable
         return :revisit_notion if dominant == :struggling
         return :revisit_questions if dominant == :fragile
+        # Des élèves n'ont pas rendu : on ne félicite pas la classe (« a atteint l'Argent »), on les relance.
+        return :chase if pending.positive?
 
         decline.positive? ? :watch_decline : :move_on
       end

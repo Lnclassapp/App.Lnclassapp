@@ -1,0 +1,42 @@
+<%# 🌐 UI · classroom/assignment_follow_ups/_remediation — « Remédiation à faire en classe » : un exercice de la même fiche, avec sa correction détaillée, pour l'enseignant seul %>
+<%# Rôle : « Exercice proposé », titre, pourquoi, pastilles, l'erreur fréquente de la fiche, puis chaque question avec sa correction ; 2 questions puis « Voir plus (n) » ; AUCUN bouton (ni projeter ni assigner) : l'enseignant lit et corrige au tableau %>
+<%# ADR  : 0101 (§4.2, §4.4), 0091 (§4.4) · UDR : ux-compte-enseignant (suivi d'un devoir) · rendue seulement après FollowAssignmentPolicy, ReadClassroomPolicy et RevealAnswersPolicy (le contrôleur) : un élève ne voit jamais la correction (décision du 2026-09-25) %>
+<%# locals: (remediation:, questions:) -%>
+<% limit = Entities::Assessment::ClassRemediation::TARGET_LIMIT %>
+<% scope = "classroom.assignment_follow_ups.remediation" %>
+<section id="class_remediation" aria-labelledby="class_remediation_title">
+  <h2 id="class_remediation_title" class="px-4 pb-2 text-sm font-medium text-mute"><%= t("#{scope}.title") %></h2>
+  <%= tag.div class: "overflow-hidden rounded-card bg-white", data: ui_reveal_data.merge(controller: "reveal math") do %>
+    <div class="space-y-3 p-4">
+      <p class="text-xs font-medium tracking-wide text-brand-strong uppercase"><%= t("#{scope}.kicker") %></p>
+      <h3 class="text-lg leading-snug font-medium text-ink"><%= remediation.exercise_title %></h3>
+      <p class="text-sm text-mute">
+        <%= t("#{scope}.why", count: remediation.targets.size, questions: remediation.targets.to_sentence(two_words_connector: t("#{scope}.and"), last_word_connector: ", "),
+                              gap: remediation.gap_count, present: remediation.present, essential: remediation.essential_name) %>
+      </p>
+      <p class="flex flex-wrap gap-2">
+        <%= ui_badge t("#{scope}.questions", count: questions.size), tone: :info %>
+        <%= ui_badge t("#{scope}.detailed"), tone: :info %>
+      </p>
+      <% if remediation.pitfall.present? %>
+        <p class="text-sm text-warning"><%= t("#{scope}.pitfall", text: remediation.pitfall) %></p>
+      <% end %>
+    </div>
+    <ol>
+      <% questions.each_with_index do |question, index| %>
+        <%= tag.li data: { reveal_target: "item" }, hidden: index >= limit, class: "border-t border-line px-4 py-4" do %>
+          <p class="text-xs text-mute"><%= t("#{scope}.question_number", number: index + 1) %></p>
+          <p class="mt-1 text-base whitespace-pre-line text-ink"><%= question.kind_name.in?(%w[fill_blank select]) ? question.content.sub(Entities::Assessment::QuestionKinds::FillBlank::MARKER, "……………") : strip_tags(question.content) %></p>
+          <%= render "classroom/assignment_follow_ups/correction", question:, scope: %>
+        <% end %>
+      <% end %>
+    </ol>
+    <% if questions.size > limit %>
+      <button type="button" data-reveal-target="button" data-action="reveal#more"
+              class="flex min-h-tap w-full items-center justify-center border-t border-line px-4 text-base font-medium text-brand-strong hover:bg-mist focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand">
+        <%= t("shared.screens.more", count: questions.size - limit) %>
+      </button>
+      <p class="sr-only" role="status" aria-live="polite" data-reveal-target="status"></p>
+    <% end %>
+  <% end %>
+</section>

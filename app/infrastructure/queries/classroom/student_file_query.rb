@@ -34,21 +34,22 @@ module Queries
 
       # today : date d'Abidjan (Time.zone), jamais Date.today. → File | nil (élève absent de la classe : 404)
       # Présent : l'ADR-0072 §4.4 (adhésion non quittée, compte non anonymisé) ; parti, anonymisé, d'ailleurs ou inconnu : nil.
-      def call(classroom_public_id:, student_public_id:, today: Time.zone.today)
-        classroom_id = Orm::Classroom.where(public_id: classroom_public_id).pick(:id)
+      def call(classroom_public_id:, student_public_id:, teacher_id: nil, today: Time.zone.today)
+        classroom_id, school_id = Orm::Classroom.where(public_id: classroom_public_id).pick(:id, :school_id)
         return if classroom_id.nil?
 
         row = AssignmentFollowUpQuery.present_students(classroom_id).where(users: { public_id: student_public_id })
                                      .pick(*STUDENT_COLUMNS)
         return if row.nil?
 
-        build(classroom_id, row, today)
+        material_ids = ClassroomOverviewQuery.teacher_material_ids(teacher_id, school_id)
+        build(classroom_id, row, today, material_ids:)
       end
 
       private
 
-      def build(classroom_id, (id, public_id, first_name, last_name, contact, joined_at, joined_via), today)
-        assignments = assignments(classroom_id, id, today)
+      def build(classroom_id, (id, public_id, first_name, last_name, contact, joined_at, joined_via), today, material_ids:)
+        assignments = assignments(classroom_id, id, today, material_ids:)
         medals = assignments.filter_map(&:medal)
         practice = self_practice(id, today)
         File.new(student: Student.new(public_id:, display_name: "#{first_name} #{last_name}", contact: Entities::Identity::Contact.mask(contact),
@@ -73,10 +74,11 @@ module Queries
 
       # ADR-0097 §4.3 : les assignations actives, dans l'ordre de la page de la classe (UDR-0062 §3.4) ; les scores et la
       # première session faite de l'élève par les définitions du suivi (AssignmentScores, AssignmentFollowUpQuery.first_done).
-      def assignments(classroom_id, student_id, today)
-        rows = Orm::ClassroomAssignment.joins(AssignmentFollowUpQuery::EXERCISE).where(classroom_id:, status: "active")
-                                       .order(Arel.sql("classroom_assignments.due_on ASC NULLS LAST"), assigned_at: :desc, id: :desc)
-                                       .pluck(*ClassroomOverviewQuery::ASSIGNMENT_COLUMNS)
+      def assignments(classroom_id, student_id, today, material_ids:)
+        scope = Orm::ClassroomAssignment.joins(AssignmentFollowUpQuery::EXERCISE).where(classroom_id:, status: "active")
+        scope = scope.where(courses: { material_id: material_ids }) unless material_ids.nil?
+        rows = scope.order(Arel.sql("classroom_assignments.due_on ASC NULLS LAST"), assigned_at: :desc, id: :desc)
+                    .pluck(*ClassroomOverviewQuery::ASSIGNMENT_COLUMNS)
         ids = rows.map(&:first)
         scores = Queries::Assessment::AssignmentScores.for(classroom_id:, assignment_ids: ids, student_id:)
                                                       .transform_values(&:first)
