@@ -214,7 +214,9 @@ class Catalog::SheetPaperTest < ActionDispatch::IntegrationTest
     end
     assert_select "#sheet-batch-bar"
     assert_select "a.ps-start", 0
-    assert_select ".ps-paper input, .ps-paper textarea, .ps-paper select, .ps-paper fieldset", 0
+    assert_select ".ps-paper-exercise input:not([type=hidden]):not([name='weekdays[]']), .ps-paper-exercise textarea, " \
+                  ".ps-paper-exercise select, .ps-paper-exercise fieldset:not([data-batch-days])", 0
+    assert_select "#sheet-batch-bar fieldset input[type=checkbox]", 6
   end
 
   test "the team sees « Brouillon » on a draft exercise" do

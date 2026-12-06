@@ -24,12 +24,16 @@ class Classroom::NotionGapsInLessonTest < ActionDispatch::IntegrationTest
     { "remember" => notion["remember"], "method" => notion["method"], "example" => notion["example"], "pitfall" => notion["pitfall"] }
   end
 
-  def open_lesson = get classroom_course_path(@classroom.public_id, @course.slug)
+  def open_lesson(**options) = get classroom_course_path(@classroom.public_id, @course.slug, **options)
 
   test "CA-1: the teacher reads who is to review and who lifted the gap, under the notion" do
     sign_in_as @teacher
     travel_to Time.zone.local(2026, 11, 5, 10) do
       open_lesson
+      assert_select "#teacher_lesson_class a[href=?]",
+                    classroom_course_path(@classroom.public_id, @course.slug, view: "revision", anchor: "notion-gaps-#{@thales.slug}"),
+                    text: /Awa Bamba.*1 lacune levée/m
+      open_lesson(view: "revision")
     end
 
     assert_response :success
@@ -44,7 +48,7 @@ class Classroom::NotionGapsInLessonTest < ActionDispatch::IntegrationTest
 
   test "CA-4: a notion without gap has no box" do
     sign_in_as @teacher
-    open_lesson
+    open_lesson(view: "revision")
 
     assert_select "aside#notion-gaps-#{@thales.slug}", 1
     assert_select "aside#notion-gaps-#{@pythagore.slug}", 0
