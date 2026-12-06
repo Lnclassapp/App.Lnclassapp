@@ -30,6 +30,8 @@
 
 ## À trancher
 
+- [ ] 2026-12-05 · Lot F · Devoir actif dont la matière est illisible : le suivi est refusé à l’enseignant. Le refus arrive avant la lecture des élèves, des copies et de la remédiation.
+
 - [x] 2026-12-05 · Croix des annonces sur l'accueil enseignant (UDR-0077 §3.1 la refuse) — maquette avec la croix validée par le porteur après signalement : croix gardée.
 - [x] 2026-12-05 · Lot C · « vise la question N » sur chaque question de la remédiation (maquette) : la banque n'a aucun lien entre une question d'exercice et une question d'un autre devoir ; je n'invente pas ce lien. Option prudente appliquée : la phrase « pourquoi » nomme les questions du devoir à reprendre, les questions proposées sont numérotées. Réversible. — validé par le porteur le 2026-12-05.
 - [x] 2026-12-05 · Lot C · Pastille « 10 min environ » (maquette) : aucune durée n'existe sur un exercice ; pastille omise (« N questions » et « Corrigé détaillé » seulement). Réversible. — validé par le porteur le 2026-12-05.
@@ -82,3 +84,9 @@ Conformément à la demande de fusion, la branche conserve les choix de la recet
 - Le compte, sa carte latérale et la page de profil affichent les matières en entier. Le profil liste les établissements, signale le courant et conserve les actions de modification via Turbo. « Inviter un collègue » revient à l’accueil.
 - Le choix des classes maintient son compteur dans le sous-titre après une bascule. La fiche enseignant filtre ses devoirs et ses compteurs sur les matières déclarées dans l’établissement de la classe. Le lien vers la meilleure copie reste disponible depuis la médaille.
 - Le suivi d’un devoir réserve la navigation de retour à son seul lien. L’accueil conserve les devoirs de la semaine et ne calcule plus les médailles ni l’historique de 30 jours de l’ancien écran. Les partials restantes de l’accueil sont toujours appelées.
+
+
+## 2026-12-05 — Lot F (accès au suivi d’un devoir par matière)
+
+- L’enseignant de la classe ouvre le suivi d’un devoir si sa matière figure dans ses matières déclarées dans l’établissement de la classe. Les compteurs, les copies et les noms d’élèves sont lus après ces deux contrôles.
+- Le contrôle réutilise les matières de l’écran Classe. L’accueil, la classe et la fiche élève ne proposent que les liens correspondant à ces matières. L’équipe conserve l’accès et un autre établissement conserve son refus habituel.

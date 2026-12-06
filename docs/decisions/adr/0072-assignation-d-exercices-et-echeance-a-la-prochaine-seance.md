@@ -158,6 +158,11 @@ Toutes les dates se comparent en **date locale d'Abidjan**.
 - La liste et les comptes sont lus par une query dédiée (`Queries::Classroom::AssignmentFollowUpQuery`), appelée seulement après la policy. La page de la classe affiche les seuls comptes, sous la même policy.
 - Un élève ne voit jamais le retard d'un autre élève ; il ne voit que le sien (UDR-0011).
 
+**Amendement du 2026-12-05 — compte enseignant, lot F.**
+
+- L’enseignant doit enseigner dans la classe depuis son établissement courant et y avoir déclaré la matière du devoir. Une matière illisible ou absente de ses déclarations donne un refus avant la lecture du rapport.
+- La page de classe applique le contrôle de classe, puis filtre les devoirs et leurs comptes par matière. Le suivi applique les deux contrôles avant de charger les comptes, les noms et les réponses. L’équipe garde son accès ; la direction reste exclue du suivi nominatif.
+
 ### 4.6 Lectures touchées (CQRS, ADR-0026)
 
 | Query | Changement |

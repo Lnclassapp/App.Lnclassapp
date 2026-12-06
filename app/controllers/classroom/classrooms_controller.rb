@@ -20,7 +20,7 @@ module Classroom
     # Les comptes des exercices assignés suivent FollowAssignmentPolicy (ADR-0072 §4.5) ; la matière : l'enseignant.
     def overview(access)
       @search = params[:q].to_s
-      follow = Policies::Classroom::FollowAssignmentPolicy.new.call(actor: current_actor, classroom: @header)
+      follow = Policies::Classroom::FollowAssignmentPolicy.new.classroom_access(actor: current_actor, classroom: @header)
       @can_remove_students = can_remove_students?
       Queries::Classroom::ClassroomOverviewQuery.new.call(public_id: @header.public_id, show_roster: access.show_roster,
                                                           search: @search, badge: params[:badge].to_s,

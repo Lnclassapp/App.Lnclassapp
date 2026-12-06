@@ -18,8 +18,8 @@ module Queries
       CopyRow = Data.define(:public_id, :display_name, :first_score, :best_score, :copies_count)
 
       # ADR-0072 §4.1 : une assignation ne porte plus qu'un exercice.
-      EXERCISE = "JOIN exercises ON exercises.id = classroom_assignments.assignable_id " \
-                 "AND classroom_assignments.assignable_type = 'Exercise' " \
+      ASSIGNED_EXERCISE = "exercises.id = classroom_assignments.assignable_id AND classroom_assignments.assignable_type = 'Exercise'".freeze
+      EXERCISE = "JOIN exercises ON #{ASSIGNED_EXERCISE} " \
                  "JOIN courses ON courses.id = exercises.course_id " \
                  "JOIN materials ON materials.id = courses.material_id".freeze
       COLUMNS = %w[classroom_assignments.id classroom_assignments.classroom_id classroom_assignments.public_id exercises.public_id
@@ -27,13 +27,20 @@ module Queries
                    classroom_assignments.assigned_at materials.shortname materials.slug].freeze
       QUESTION_COUNT = "(SELECT COUNT(*) FROM questions WHERE questions.exercise_id = exercises.id)".freeze
 
-      # → Row | nil (assignation inconnue, archivée ou d'une autre classe)
-      def call(classroom_public_id:, public_id:)
+      # Précontrôle enseignant : existence du devoir actif dans la classe et matière, sans lire les élèves ni les copies.
+      # Une ligne présente avec une matière nil permet à la policy de refuser un devoir dont la matière ne se lit pas.
+      def access_fields(classroom_public_id:, public_id:)
+        active_assignment(classroom_public_id:, public_id:)
+          .joins("LEFT JOIN exercises ON #{ASSIGNED_EXERCISE} LEFT JOIN courses ON courses.id = exercises.course_id")
+          .pick("classroom_assignments.id", "courses.material_id")
+      end
+
+      # → Row | nil (assignation inconnue, archivée, d'une autre classe ou matière devenue différente entre les lectures)
+      def call(classroom_public_id:, public_id:, material_id: nil)
+        scope = active_assignment(classroom_public_id:, public_id:).joins(EXERCISE)
+        scope = scope.where(courses: { material_id: }) if material_id
         id, classroom_id, public_id, exercise_public_id, exercise_title, material_name, material_category, due_on, assigned_at,
-          material_shortname, material_slug, question_count =
-          Orm::ClassroomAssignment.joins(:classroom).joins(EXERCISE)
-                                  .where(public_id:, status: "active", classrooms: { public_id: classroom_public_id })
-                                  .pick(*COLUMNS, Arel.sql(QUESTION_COUNT))
+          material_shortname, material_slug, question_count = scope.pick(*COLUMNS, Arel.sql(QUESTION_COUNT))
         return if id.nil?
 
         Row.new(public_id:, exercise_public_id:, exercise_title:, material_name:, material_category:, due_on:,
@@ -82,6 +89,11 @@ module Queries
       end
 
       private
+
+      def active_assignment(classroom_public_id:, public_id:)
+        Orm::ClassroomAssignment.joins(:classroom)
+                                .where(public_id:, status: "active", classrooms: { public_id: classroom_public_id })
+      end
 
       def late_students(classroom_id, id, due_on)
         return [] if due_on.nil?

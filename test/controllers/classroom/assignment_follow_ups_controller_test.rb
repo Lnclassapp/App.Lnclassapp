@@ -18,8 +18,8 @@ class Classroom::AssignmentFollowUpsControllerTest < ActionDispatch::Integration
   setup do
     @school = create_school(name: "Lycée Classique d'Abidjan")
     @classroom = create_classroom(school: @school, name: "3ème B")
-    @teacher = create_teacher(school: @school, classrooms: [ @classroom ])
     svt = create_material(name: "SVT", category: "science", shortname: "SVT")
+    @teacher = create_teacher(school: @school, material: svt, classrooms: [ @classroom ])
     @exercise = create_exercise(essential: create_essential(course: create_course(material: svt)), title: "La méiose")
     @assignment = travel_to(Time.zone.local(2026, 10, 2, 9)) do
       create_assignment(classroom: @classroom, assignable: @exercise, by: @teacher, due_on: DUE_ON)
@@ -82,8 +82,45 @@ class Classroom::AssignmentFollowUpsControllerTest < ActionDispatch::Integration
     assert_select "a[href='#{exercise_path(@exercise.public_id)}']", text: I18n.t("#{scope}.see_exercise")
   end
 
+  test "a classroom teacher needs the assignment material in the current school before any report is read" do
+    teacher = create_teacher(school: @school, classrooms: [ @classroom ])
+    other_school = create_school
+    add_teacher_school(teacher, other_school, materials: [ @exercise.course.material ])
+    sign_in_as teacher
+
+    stub_any_instance(Queries::Classroom::AssignmentFollowUpQuery, :call, ->(**) { flunk "a forbidden request read the report" }) do
+      get follow_up_path
+      assert_response :forbidden
+      assert_no_match(/La méiose|Koffi Yao/, response.body)
+    end
+  end
+
+  test "a teacher with no declared material cannot read the follow-up" do
+    sign_in_as create_teacher(school: @school, materials: [], classrooms: [ @classroom ])
+
+    get follow_up_path
+
+    assert_response :forbidden
+  end
+
+  test "the teacher sees links only to follow-ups of their own materials" do
+    own_due = Time.zone.today + 2
+    own_exercise = create_exercise(essential: @exercise.essential)
+    own = create_assignment(classroom: @classroom, assignable: own_exercise, by: @teacher, due_on: own_due)
+    foreign = create_assignment(classroom: @classroom, assignable: create_exercise(title: "Autre matière"), by: @teacher, due_on: own_due)
+    sign_in_as @teacher
+
+    [ classroom_path(@classroom.public_id), teacher_home_path, file_path(@pending) ].each do |path|
+      get path
+      assert_response :success
+      assert_select "a[href='#{follow_up_path(own)}']", minimum: 1
+      assert_select "a[href='#{follow_up_path(foreign)}']", 0
+    end
+  end
+
   test "the meta line says « Maths », never « Math »; one question reads in the singular; no due date says « sans date limite »" do
     maths = create_material(name: "Mathématiques", category: "science", shortname: "Maths")
+    set_teacher_materials(@teacher, @school, [ @exercise.course.material, maths ])
     exercise = create_exercise(essential: create_essential(course: create_course(material: maths)), questions: 1)
     dated = travel_to(Time.zone.local(2026, 10, 26, 9)) do
       create_assignment(classroom: @classroom, assignable: exercise, by: @teacher, due_on: Date.new(2026, 10, 30))
