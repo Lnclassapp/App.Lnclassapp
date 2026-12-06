@@ -26,6 +26,15 @@ class Catalog::CoursesControllerTest < ActionDispatch::IntegrationTest
   # L'ancien écran « Assigner un cours » (UDR-0030, dépréciée) : sa route n'existe plus.
   def assignments_href(slug) = "/courses/#{slug}/assignments"
 
+  test "the teacher level chips are empty for a student" do
+    sign_in_as create_student_for(@course)
+
+    get courses_path
+
+    assert_response :success
+    assert_empty @controller.view_context.teacher_level_chips
+  end
+
   # CA-12 : l'ancienne adresse de la fiche mène à la fiche de révision (301) ; mêmes refus que la page, sans rien révéler.
   test "CA-12: /fiche of a draft lesson answers 404 to a student" do
     draft = create_course(name: "Brouillon fiche", level: @tle, material: @svt, status: "draft")

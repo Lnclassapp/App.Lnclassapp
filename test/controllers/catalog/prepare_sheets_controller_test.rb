@@ -21,6 +21,18 @@ class Catalog::PrepareSheetsControllerTest < ActionDispatch::IntegrationTest
   # sujet-comme-une-epreuve : en lecture, l'exercice est une section de l'épreuve ; le cadre n'existe que sur la feuille à remplir.
   def paper(exercise) = "section.ps-paper-exercise#sheet-exercise-#{exercise.public_id}"
 
+  test "the teacher can still read a sheet if assignment targets are no longer available" do
+    sign_in_as @teacher
+
+    stub_any_instance(Queries::Classroom::CatalogAssignmentTargetsQuery, :call, ->(**) { nil }) do
+      get course_sheet_path(@course.slug, @notion_sheet)
+    end
+
+    assert_response :success
+    assert_select paper(@ex)
+    assert_select "#sheet-batch-bar", 0
+  end
+
   test "a student reads the whole subject: every exercise, disabled fields, and neither check button, hint, status nor script" do
     sign_in_as @student
 
