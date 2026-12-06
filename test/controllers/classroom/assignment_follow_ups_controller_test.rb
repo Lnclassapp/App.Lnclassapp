@@ -82,6 +82,18 @@ class Classroom::AssignmentFollowUpsControllerTest < ActionDispatch::Integration
     assert_select "a[href='#{exercise_path(@exercise.public_id)}']", text: I18n.t("#{scope}.see_exercise")
   end
 
+  test "a report that disappears after the material check returns 404 without loading comprehension" do
+    sign_in_as @teacher
+
+    stub_any_instance(Queries::Classroom::AssignmentFollowUpQuery, :call, ->(**) { nil }) do
+      stub_any_instance(Queries::Assessment::ComprehensionDetailQuery, :call, ->(**) { flunk "report is missing" }) do
+        get follow_up_path
+      end
+    end
+
+    assert_response :not_found
+  end
+
   test "a classroom teacher needs the assignment material in the current school before any report is read" do
     teacher = create_teacher(school: @school, classrooms: [ @classroom ])
     other_school = create_school
