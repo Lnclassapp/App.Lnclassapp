@@ -52,6 +52,17 @@ fr:
         already_archived: "Déjà retiré de cette classe"
         invalid: "Ce type de contenu ne s'assigne pas à une classe."
       # Devoir composé par l'enseignant (Lot E) : la case « Choisir », le bandeau et le compte rendu de l'envoi.
+      sheet_batch_choice:
+        choose: "Choisir"
+        chosen: "Choisi"
+        label: "Choisir « %{title} » pour le devoir"
+      sheet_batch_state:
+        assigned: "Assigné"
+        assigned_to: "Assigné à %{classroom}"
+        due: "pour %{date}"
+        done: "%{done}/%{total} faits"
+        remove: "Retirer"
+        remove_label: "Retirer « %{title} » de %{classroom}"
       batch:
         choose: "Choisir"
         chosen:
@@ -60,11 +71,13 @@ fr:
         clear: "Vider"
         submit: "Envoyer à %{classroom}"
         done:
-          one: "Devoir envoyé à %{classroom} : %{count} exercice."
-          other: "Devoir envoyé à %{classroom} : %{count} exercices."
+          one: "C’est fait — %{count} exercice assigné à %{classroom}, à rendre %{date}"
+          other: "C’est fait — %{count} exercices assignés à %{classroom}, à rendre %{date}"
         already_assigned: "Déjà assigné : %{titles}."
         invalid_count: "Choisissez entre 1 et 10 exercices."
         # Lot E, ajoutées au socle du Lot 0b : le nom de la case pour un lecteur d'écran et deux refus de l'envoi.
         choose_label: "Choisir « %{name} » pour le devoir"
         unknown_exercise: "Un exercice choisi n'existe plus ou n'est plus publié. Videz la sélection, puis choisissez-le de nouveau."
-        needs_session_days: "Indiquez d'abord vos jours de séance : assignez un exercice à cette classe, la question vous sera posée."
+        needs_session_days: "Choisissez au moins un jour de séance dans le panneau avant d’assigner."
+        due_changed: "La prochaine séance a changé. Rouvrez la feuille pour vérifier la date."
+        write_failed: "L’assignation a échoué. Réessayez."

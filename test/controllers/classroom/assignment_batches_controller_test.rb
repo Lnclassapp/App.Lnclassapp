@@ -17,6 +17,7 @@ class Classroom::AssignmentBatchesControllerTest < ActionDispatch::IntegrationTe
   end
 
   def tl(key, **) = I18n.t("classroom.assignments.#{key}", **)
+  def notice(count) = tl("batch.done", classroom: "3e 1", count:, date: "jeudi 8 oct.")
   def ids(*exercises) = exercises.map(&:public_id)
   def batch_path(classroom = @classroom) = classroom_assignment_batches_path(classroom.public_id)
 
@@ -45,12 +46,12 @@ class Classroom::AssignmentBatchesControllerTest < ActionDispatch::IntegrationTe
     assert_equal 14, rows.first.batch_public_id.length
     # Le bandeau reste en place (ses boutons « Envoyer à » aussi) : seul son compte rendu est remplacé, et il dit au navigateur de vider la sélection.
     assert_select "turbo-stream[action=replace][target=sheet-batch-status]" do
-      assert_select "template #sheet-batch-status[data-sent=true][role=status]", text: /#{Regexp.escape(tl("batch.done", classroom: "3e 1", count: 4))}/
+      assert_select "template #sheet-batch-status[data-sent=true][role=status]", text: /#{Regexp.escape(notice(4))}/
     end
     assert_select "turbo-stream[action=replace][target=sheet-batch-bar]", count: 0
     @exercises.each do |exercise|
       target = "assignment_#{@classroom.public_id}_Exercise_#{exercise.public_id}"
-      assert_select "turbo-stream[action=replace][target='#{target}'] template ##{target}", text: /#{Regexp.escape(tl("toggle.sheet_assigned", classroom: "3e 1"))}/
+      assert_select "turbo-stream[action=replace][target='#{target}'] template ##{target}", text: /#{Regexp.escape(tl("sheet_batch_state.assigned"))}/
     end
   end
 
@@ -65,7 +66,7 @@ class Classroom::AssignmentBatchesControllerTest < ActionDispatch::IntegrationTe
     assert_equal [ @exercises[1].id, @exercises[0].id, @exercises[2].id ], assignments.pluck(:assignable_id)
     assert_equal 1, assignments.where.not(batch_public_id: nil).pluck(:batch_public_id).uniq.size
     assert_select "turbo-stream[action=replace][target=sheet-batch-status] template #sheet-batch-status" do |status|
-      assert_includes status.text.squish, tl("batch.done", classroom: "3e 1", count: 2)
+      assert_includes status.text.squish, notice(2)
       assert_includes status.text.squish, tl("batch.already_assigned", titles: "Exercice 2")
     end
   end
@@ -96,7 +97,7 @@ class Classroom::AssignmentBatchesControllerTest < ActionDispatch::IntegrationTe
     post batch_path, params: { exercise_public_ids: ids(@exercises[0]) }, headers: { "HTTP_REFERER" => course_url(@thales.slug) }
 
     assert_redirected_to course_url(@thales.slug)
-    assert_equal tl("batch.done", classroom: "3e 1", count: 1), flash[:notice]
+    assert_equal notice(1), flash[:notice]
     assert_equal 1, Orm::ClassroomAssignment.count
   end
 
@@ -107,7 +108,7 @@ class Classroom::AssignmentBatchesControllerTest < ActionDispatch::IntegrationTe
     post batch_path, params: { exercise_public_ids: ids(@exercises[0], @exercises[1]) }, headers: { "HTTP_REFERER" => course_url(@thales.slug) }
 
     assert_redirected_to course_url(@thales.slug)
-    assert_equal "#{tl('batch.done', classroom: '3e 1', count: 1)} #{tl('batch.already_assigned', titles: 'Exercice 2')}", flash[:notice]
+    assert_equal "#{notice(1)} #{tl('batch.already_assigned', titles: 'Exercice 2')}", flash[:notice]
   end
 
   test "without Turbo, when all are already assigned only the skipped exercises are named" do
@@ -134,7 +135,7 @@ class Classroom::AssignmentBatchesControllerTest < ActionDispatch::IntegrationTe
   end
 
   test "a teacher who is not in the classroom at all, a student and the team: 403, nothing written" do
-    [ create_teacher(classrooms: [ create_classroom ]), create_student(classroom: @classroom), create_team_member ].each do |user|
+    [ create_teacher(classrooms: [ create_classroom ]), create_student(classroom: @classroom), create_team_member, create_school_admin(school: @classroom.school) ].each do |user|
       sign_in_as user
       send_batch(ids(@exercises[0]))
 
@@ -247,12 +248,61 @@ class Classroom::AssignmentBatchesControllerTest < ActionDispatch::IntegrationTe
     assert_nothing_written
   end
 
-  test "a refusal leaves the bar alone: the answer carries a toast only, the selection is kept by the browser" do
+  test "a batch saves the chosen weekdays and fixes the next session as its due date" do
+    Orm::ClassroomSessionDay.delete_all
+    sign_in_as @teacher
+
+    post batch_path, params: { exercise_public_ids: ids(*@exercises.first(2)), weekdays: [ "2", "5" ], expected_due_on: "2026-10-06" }, as: :turbo_stream
+
+    assert_response :success
+    assert_equal [ Date.new(2026, 10, 6) ], assignments.pluck(:due_on).uniq
+    assert_equal [ 2, 5 ], Orm::ClassroomSessionDay.order(:weekday).pluck(:weekday)
+  end
+
+  test "an entirely skipped batch rolls back the requested session days" do
+    exercise = @exercises.first
+    create_assignment(classroom: @classroom, assignable: exercise, by: @teacher)
+    sign_in_as @teacher
+
+    assert_no_difference -> { assignments.count } do
+      post batch_path, params: { exercise_public_ids: ids(exercise), weekdays: [ "2" ] }, as: :turbo_stream
+    end
+
+    assert_response :success
+    assert_equal [ 1, 4 ], Orm::ClassroomSessionDay.order(:weekday).pluck(:weekday)
+    assert_select "#sheet-batch-status", text: tl("batch.already_assigned", titles: exercise.title)
+  end
+
+  test "a refused batch leaves the existing session days intact" do
+    sign_in_as @teacher
+
+    post batch_path, params: { exercise_public_ids: [ "inconnu" ], weekdays: [ "2" ] }, as: :turbo_stream
+
+    assert_response :unprocessable_entity
+    assert_nothing_written
+    assert_equal [ 1, 4 ], Orm::ClassroomSessionDay.order(:weekday).pluck(:weekday)
+  end
+
+  test "an out-of-date preview leaves the existing session days and assignments intact" do
+    sign_in_as @teacher
+
+    post batch_path, params: { exercise_public_ids: ids(@exercises.first), weekdays: [ "2" ],
+                               expected_due_on: "2026-10-08" }, as: :turbo_stream
+
+    assert_response :unprocessable_entity
+    assert_equal tl("batch.due_changed"), toast_message
+    assert_nothing_written
+    assert_equal [ 1, 4 ], Orm::ClassroomSessionDay.order(:weekday).pluck(:weekday)
+  end
+
+  test "a refusal updates the dialog and leaves the selection bar alone" do
     sign_in_as @teacher
 
     send_batch([])
 
     assert_select "turbo-stream[action=replace]", count: 0
+    assert_select "turbo-stream[action=update][target=?] template p",
+                  "sheet-batch-#{@classroom.public_id}-error", text: tl("batch.invalid_count")
     assert_select "turbo-stream[action=append][target=toasts]", count: 1
   end
 
@@ -262,7 +312,7 @@ class Classroom::AssignmentBatchesControllerTest < ActionDispatch::IntegrationTe
     get course_sheet_path(@thales.slug, "notion-#{@exercises[0].essential.slug}")
     assert_select "button[role=checkbox][data-batch-choice='#{@exercises[0].public_id}']", text: tl("batch.choose")
     assert_select "#sheet-batch-bar", count: 1
-    assert_select "#sheet-batch-bar button", text: tl("batch.submit", classroom: "3e 1")
+    assert_select "#sheet-batch-bar button", text: "Assigner à 3e 1"
     sign_out
 
     [ create_student(classroom: @classroom), create_team_member ].each do |user|

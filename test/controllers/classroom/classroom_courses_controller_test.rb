@@ -63,7 +63,7 @@ class Classroom::ClassroomCoursesControllerTest < ActionDispatch::IntegrationTes
   end
 
   # UDR-0139 §3.4 : « Assigner » pour cette classe seulement, jamais pour une autre classe de l'enseignant ; ces bascules sont sur la page de la feuille.
-  test "the toggles, on the sheet page, are those of this classroom only, the first « Assigner » being filled" do
+  test "the sheet offers one choice or the existing assignment of this classroom" do
     other = create_classroom(name: "Tle D 2", level: @course.level, series: @course.series, school: @classroom.school)
     Orm::TeacherClassroom.create!(teacher: @teacher, classroom: other)
     assignment = create_assignment(classroom: @classroom, assignable: @ex_mitose, by: @teacher, due_on: Date.current + 2)
@@ -73,10 +73,10 @@ class Classroom::ClassroomCoursesControllerTest < ActionDispatch::IntegrationTes
     no_toggle
 
     get sheet_href("notion-#{@meiose.slug}")
-    assert_select "##{toggle_id(@classroom, @ex_meiose)}", text: including(toggle("assign"))
+    assert_select "##{toggle_id(@classroom, @ex_meiose)}", text: including("Choisir")
     assert_select "[id^='assignment_#{other.public_id}']", 0
-    assert_select "[id^='assignment_'] .ps-btn--primary", 1
-    assert_select "##{toggle_id(@classroom, @ex_meiose)} .ps-btn--primary"
+    assert_select "##{toggle_id(@classroom, @ex_meiose)} [data-batch-choice]", 1
+    assert_select "form[action=?]", classroom_assignments_path(@classroom.public_id), count: 0
 
     get sheet_href("notion-#{@mitose.slug}")
     assert_select "##{toggle_id(@classroom, @ex_mitose)}", text: including(toggle("assigned"))

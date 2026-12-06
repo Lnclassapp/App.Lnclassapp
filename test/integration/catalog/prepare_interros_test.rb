@@ -273,7 +273,7 @@ class Catalog::PrepareInterrosTest < ActionDispatch::IntegrationTest
   end
 
   # CA-8 (périmètre du Lot B : l'enseignant garde ses bascules d'aujourd'hui)
-  test "a teacher reads the sheet without field, check button or hint button, and keeps one assignment toggle per class" do
+  test "a teacher reads the sheet without answer fields, check or hint buttons and sees one batch choice" do
     sign_in_as @teacher
     sheet = "notion-#{@notions.first.slug}"
 
@@ -286,7 +286,7 @@ class Catalog::PrepareInterrosTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select ".ps-sheet", 1
     assert_select ".ps-sheet.ps-paper", 1
-    assert_select ".ps-sheet input:not([type=hidden])", 0
+    assert_select ".ps-sheet input:not([type=hidden]):not([name=\"weekdays[]\"])", 0
     assert_select ".ps-sheet .ps-input, .ps-sheet [data-ps-choice]", 0
     assert_select ".ps-sheet textarea, .ps-sheet select", 0
     assert_select ".ps-sheet button", text: "Vérifier ma réponse", count: 0

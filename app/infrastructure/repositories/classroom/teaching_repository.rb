@@ -14,10 +14,7 @@ module Repositories
 
       # ADR-0072 §4.2 : la clé composite (RESTRICT) des jours de séance refuserait le retrait ; ils partent d'abord.
       def withdraw(teacher_id:, classroom_id:)
-        Orm::TeacherClassroom.transaction do
-          Orm::ClassroomSessionDay.where(teacher_id:, classroom_id:).delete_all
-          Orm::TeacherClassroom.where(teacher_id:, classroom_id:).delete_all
-        end
+        withdraw_declarations(teacher_id:, classroom_ids: [ classroom_id ])
         true
       end
 
@@ -27,13 +24,19 @@ module Repositories
         scope.order(:classroom_id).pluck(:classroom_id)
       end
 
-      # Deux DELETE bornés aux classes de l'établissement (sous-requête), toutes années confondues : les jours de séance,
-      # puis les déclarations (ADR-0071 §4.5, ADR-0072 §4.2).
       def withdraw_all_in_school(teacher_id:, school_id:)
-        classroom_id = Orm::Classroom.where(school_id:).select(:id)
+        withdraw_declarations(teacher_id:, classroom_ids: Orm::Classroom.where(school_id:).select(:id))
+      end
+
+      private
+
+      # Même ordre de verrouillage que SessionDaysRepository#replace. Les jours partent ensuite pour respecter la clé composite.
+      def withdraw_declarations(teacher_id:, classroom_ids:)
         Orm::TeacherClassroom.transaction do
-          Orm::ClassroomSessionDay.where(teacher_id:, classroom_id:).delete_all
-          Orm::TeacherClassroom.where(teacher_id:, classroom_id:).delete_all
+          declarations = Orm::TeacherClassroom.where(teacher_id:, classroom_id: classroom_ids)
+          locked_ids = declarations.order(:classroom_id).lock.pluck(:classroom_id)
+          Orm::ClassroomSessionDay.where(teacher_id:, classroom_id: locked_ids).delete_all
+          declarations.where(classroom_id: locked_ids).delete_all
         end
       end
     end

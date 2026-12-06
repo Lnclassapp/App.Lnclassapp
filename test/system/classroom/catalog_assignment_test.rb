@@ -28,91 +28,56 @@ class Classroom::CatalogAssignmentTest < ApplicationSystemTestCase
   def sheet_page = course_sheet_path(@course.slug, "notion-#{@meiose.slug}")
   def toggle(classroom, exercise) = "#assignment_#{classroom.public_id}_Exercise_#{exercise.public_id}"
 
-  # PRD, chemin nominal enseignant, étape 4 ; plan, Lot F « Done quand ».
-  test "from a catalogue sheet: the days modal the first time, then « Assigné · Pour jeu. 8 oct. » in place, Tle D 1 only" do
+  test "a catalogue sheet offers only matching classes and Changing days updates the next assignment" do
     visit sheet_page
     assert_selector "h1.ps-paper-heading", text: /\AÉPREUVE DE /
-    assert_selector ".ps-sheet [id^='assignment_']", count: 4
-    assert_no_selector "[id^='assignment_#{@tle_c1.public_id}_']"
-    assert_no_text "Tle C 1"
-    assert_selector ".ps-sheet .ps-btn--primary", count: 1
-    assert_selector "#{toggle(@tle_d1, @phases)} .ps-btn--primary"
-    assert_selector :link_or_button, "Assigner à Tle D 1", count: 2
-    assert_selector :link_or_button, "Assigner à Tle D 2", count: 2
+    assert_selector ".ps-sheet [data-batch-choice]", count: 2
+    find("#sheet-exercise-#{@phases.public_id} [data-batch-choice]").click
+    assert_no_button "Assigner à Tle C 1"
+    assert_button "Assigner à Tle D 2"
+    click_button "Assigner à Tle D 1"
 
-    assert_no_page_reload do
-      within(toggle(@tle_d1, @phases)) { click_on "Assigner" }
-      within DAYS_MODAL do
-        assert_selector "h2", text: "Quels jours voyez-vous la Tle D 1 ?"
-        assert_no_text "Plus tard"
-        assert_no_text "Prochaine séance"
-        click_on "Assigner" # sans jour : refusé, l'erreur sous les jours, rien d'écrit
-        assert_selector "#assignment_weekdays_error", text: "Cochez au moins un jour."
-        find("label", text: "Lun.").click
-        find("label", text: "Jeu.").click
-        assert_text "Prochaine séance : jeudi 8 oct."
-        assert_no_selector "#assignment_weekdays_error" # un jour coché efface l'erreur
-        %w[Lun. Jeu.].each { find("label", text: it).click }
-        assert_selector "#assignment_weekdays_error" # tout décocher la rétablit
-        %w[Lun. Jeu.].each { find("label", text: it).click }
-        click_on "Assigner"
-      end
-      assert_toast "Les phases ajouté à Tle D 1, à rendre jeudi 8 oct."
-      assert_no_selector DAYS_MODAL
-      # Feuille de la leçon (UDR feuilles-prepare-interros-et-devoirs §3) : « ✓ Assigné à <classe> » et l'échéance, puis « Retirer ».
-      within(toggle(@tle_d1, @phases)) do
-        assert_selector "[role=status]", text: "✓ Assigné à Tle D 1"
-        assert_selector "[role=status]", text: "Pour jeu. 8 oct."
-        assert_selector "button[aria-label='Retirer « Les phases » de Tle D 1']"
-      end
-      within(toggle(@tle_d2, @phases)) { assert_no_text "Assigné" }
-
-      # Les jours de Tle D 1 sont connus : la page rafraîchie par morphing, son « Assigner » suivant assigne en un clic.
-      within(toggle(@tle_d1, @bilan)) { find_button("Assigner").click }
-      assert_toast "Le bilan ajouté à Tle D 1, à rendre jeudi 8 oct."
-      dismiss_toasts # le toast couvrirait l'« Assigner » de Tle D 2, en bas à droite
-      # Constat du challenger : la page vient d'être rafraîchie par morphing (le « Assigner » du bilan est devenu un bouton) ;
-      # le retour de la page (plus de barre du haut hors accueil, UDR accueil-enseignant-actions §3.4) doit rester visible.
-      assert_selector "main nav[aria-label='#{I18n.t('components.back_link.label')}'] a", visible: true, wait: 1
-      assert_no_selector DAYS_MODAL
-      # Tle D 2 n'a pas encore ses jours : sa bascule ouvre toujours la modale.
-      within(toggle(@tle_d2, @bilan)) { click_on "Assigner" }
-      assert_selector DAYS_MODAL, text: "Quels jours voyez-vous la Tle D 2 ?"
-      within(DAYS_MODAL) { click_on "Annuler" } # ferme sans rien écrire
-      assert_no_selector DAYS_MODAL
-      # CA-L4 : la fenêtre des jours de Tle D 1 (bouton de la page de la classe) rouvre avec ses jours cochés ; « Enregistrer » les remplace.
-      open_in_modal edit_classroom_session_days_path(@tle_d1.public_id)
-      within DAYS_MODAL do
-        assert_equal %w[session_days_weekdays_1 session_days_weekdays_4],
-                     all("input[type=checkbox]:checked", visible: :all).map { it[:id] }
-        find("label", text: "Ven.").click
-        click_on "Enregistrer"
-      end
-      assert_toast "Jours de séance enregistrés."
-      assert_no_selector DAYS_MODAL
+    within "dialog[open]" do
+      assert_text "Quels jours voyez-vous la Tle D 1 ?"
+      find("label", text: "Jeu.").click
+      assert_text "jeudi 8 oct."
+      click_on "Assigner 1 exercice"
     end
+    assert_toast "C’est fait — 1 exercice assigné à Tle D 1, à rendre jeudi 8 oct."
+    within(toggle(@tle_d1, @phases)) { assert_text "pour jeu. 8 oct." }
+    assert_no_selector toggle(@tle_d2, @phases)
+    dismiss_toasts
 
-    assert_equal [ [ @tle_d1.id, Date.new(2026, 10, 8) ] ] * 2,
-                 Orm::ClassroomAssignment.where(status: "active").order(:id).pluck(:classroom_id, :due_on)
-    assert_equal [ 1, 4, 5 ], Orm::ClassroomSessionDay.where(teacher_id: @teacher.id, classroom_id: @tle_d1.id).pluck(:weekday).sort
+    find("#sheet-exercise-#{@bilan.public_id} [data-batch-choice]").click
+    click_button "Assigner à Tle D 1"
+    within "dialog[open]" do
+      assert_text "jeudi 8 oct."
+      click_on "Changer"
+      find("label", text: "Mar.").click
+      assert_text "mardi 6 oct."
+      click_on "Assigner 1 exercice"
+    end
+    assert_toast "C’est fait — 1 exercice assigné à Tle D 1, à rendre mardi 6 oct."
+    assert_equal [ Date.new(2026, 10, 8), Date.new(2026, 10, 6) ],
+                 Orm::ClassroomAssignment.where(classroom_id: @tle_d1.id).order(:id).pluck(:due_on)
   end
 
   # CA-7 : à 375 px, la bascule d'une classe tient dans la feuille, sous le titre de l'exercice, sans défilement de côté ;
   # ses boutons font au moins 44 px de haut (UDR feuilles-prepare-interros-et-devoirs, Accessibilité).
-  test "on a phone, each classroom is two buttons in the sheet under the exercise title, and the page does not scroll sideways" do
+  test "on a phone, the assigned row and the choice fit under the exercise title, and the page does not scroll sideways" do
     create_assignment(classroom: @tle_d1, assignable: @phases, by: @teacher, due_on: Date.new(2026, 10, 8))
     with_mobile_viewport do
       visit sheet_page
 
       frame = find("#sheet-exercise-#{@phases.public_id}")
       title = frame.find(".ps-paper-exercise-title")
-      assigned = frame.find("[role=status]", text: "Pour jeu. 8 oct.").rect
+      assigned = frame.find("[role=status]", text: "pour jeu. 8 oct.").rect
       assert_operator assigned.y, :>, title.rect.y
       assert_operator assigned.x + assigned.width, :<=, frame.rect.x + frame.rect.width, "la bascule déborde de la feuille"
       cross = frame.find("button[aria-label='Retirer « Les phases » de Tle D 1']").rect
       assert_operator cross.x + cross.width, :<=, frame.rect.x + frame.rect.width, "« Retirer » déborde de la feuille"
       assert_operator cross.height, :>=, 44
-      assert_operator frame.find(:link_or_button, "Assigner à Tle D 2").rect.height, :>=, 44
+      assert_operator frame.find("[data-batch-choice]").rect.height, :>=, 44
       assert_equal page.evaluate_script("document.documentElement.clientWidth"),
                    page.evaluate_script("document.documentElement.scrollWidth"), "la page défile en largeur"
     end

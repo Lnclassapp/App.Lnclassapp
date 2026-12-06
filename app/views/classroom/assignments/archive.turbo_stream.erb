@@ -7,10 +7,14 @@
 <% else %>
   <% assignable = @assignment.assignable %>
   <%= turbo_stream_toast @message, type: :success %>
-  <%= turbo_stream.replace "assignment_#{@classroom.public_id}_#{assignable.type}_#{assignable.key}",
-                           partial: "classroom/assignments/toggle",
-                           locals: { classroom_public_id: @classroom.public_id, assignable_type: assignable.type,
-                                     assignable_key: assignable.key, assignable_name: assignable.name,
-                                     assignment_public_id: nil, needs_session_days: @needs_session_days,
-                                     classroom_name: @classroom.name, compact: params[:compact].present? } %>
+  <% if params[:batch_sheet] == "1" && current_actor.teacher? %>
+    <%= turbo_stream.refresh(request_id: nil) %>
+  <% else %>
+    <%= turbo_stream.replace "assignment_#{@classroom.public_id}_#{assignable.type}_#{assignable.key}",
+                             partial: "classroom/assignments/toggle",
+                             locals: { classroom_public_id: @classroom.public_id, assignable_type: assignable.type,
+                                       assignable_key: assignable.key, assignable_name: assignable.name,
+                                       assignment_public_id: nil, needs_session_days: @needs_session_days,
+                                       classroom_name: @classroom.name, compact: params[:compact].present? } %>
+  <% end %>
 <% end %>

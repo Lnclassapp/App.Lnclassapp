@@ -76,6 +76,30 @@ module Repositories
         assert_equal Time.zone.today + 1, Orm::ClassroomAssignment.find(assignment.id).due_on
       end
 
+      test "individual and school withdrawals lock teaching declarations before deleting session days" do
+        school = create_school
+        first, second = create_classroom(school:), create_classroom(school:)
+        [ first, second ].each do |classroom|
+          @repository.declare(teacher_id: @teacher.id, classroom_id: classroom.id, at: @at)
+          set_days(@teacher, classroom, [ 1 ])
+        end
+
+        statements = []
+        collect = ->(*, payload) { statements << payload[:sql] }
+        ActiveSupport::Notifications.subscribed(collect, "sql.active_record") do
+          @repository.withdraw(teacher_id: @teacher.id, classroom_id: first.id)
+          @repository.withdraw_all_in_school(teacher_id: @teacher.id, school_id: school.id)
+        end
+
+        operations = statements.grep(/"teacher_classrooms".*FOR UPDATE|DELETE FROM "classroom_session_days"|DELETE FROM "teacher_classrooms"/)
+        assert_equal 6, operations.size
+        operations.each_slice(3) do |lock, days, declaration|
+          assert_match(/ORDER BY "teacher_classrooms"."classroom_id".*FOR UPDATE/, lock)
+          assert_match(/DELETE FROM "classroom_session_days"/, days)
+          assert_match(/DELETE FROM "teacher_classrooms"/, declaration)
+        end
+      end
+
       private
 
       def set_days(teacher, classroom, weekdays)
