@@ -55,7 +55,7 @@ class Identity::TeacherHeaderTest < ActionDispatch::IntegrationTest
     get profile_path
 
     assert_select "dialog#account_panel", 0
-    assert_select "main nav[aria-label=?] a[href=?]", I18n.t("components.back_link.label"), teacher_home_path
+    assert_select "main a#inner_back[href=?]", teacher_menu_path
   end
 
   test "CA-T6: on the home, « Inviter un collègue » is not in the panel" do
