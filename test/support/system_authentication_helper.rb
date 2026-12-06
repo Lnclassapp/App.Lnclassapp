@@ -51,10 +51,11 @@ module SystemAuthenticationHelper
     field.find(:xpath, "ancestor::form").find("button[type=submit], input[type=submit]", match: :first).click
   end
 
-  # The same DELETE as the « Se déconnecter » entry of the shell, from whatever page is open.
+  # The same DELETE as the shell, from any page. Use a document navigation so a pending Turbo visit cannot cancel it.
   def sign_out
     page.execute_script(<<~JS, session_path)
       const form = Object.assign(document.createElement("form"), { method: "post", action: arguments[0] })
+      form.dataset.turbo = "false"
       form.append(Object.assign(document.createElement("input"), { type: "hidden", name: "_method", value: "delete" }))
       document.body.append(form)
       form.requestSubmit()
