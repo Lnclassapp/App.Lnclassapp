@@ -5,15 +5,15 @@
 ## Graphe
 
 ```
-Lot A Liste des feuilles (leçon, vue enseignant)   ┐  indépendants
-Lot B Assignation et jours de séance               ┘
+Lot A Liste des feuilles (leçon, vue enseignant)   ┐  une seule PR, une seule branche
+Lot B Assignation et jours de séance               ┘  feature/ux-enseignant-assignation
 ```
 
-Les deux lots ne touchent pas les mêmes fichiers d'`app/`. Fichier partagé possible : `config/locales/catalog/courses.fr.yml` (clés distinctes ; le second à fusionner reprend `Develop`).
+**Décision du porteur (2026-12-06)** : les lots A et B sont réunis en **une seule PR**, confiée à un pilote. Un commit par lot (A puis B) sur la même branche. Les branches `feature/ux-enseignant-feuilles` ne sont pas utilisées.
 
 ## Lot A — Liste « Prépare interros / devoirs » de l'enseignant
 
-- **Type**         : feature · branche `feature/ux-enseignant-feuilles`
+- **Type**         : feature · branche `feature/ux-enseignant-assignation` (commune avec le lot B)
 - **Maquette**     : [`maquettes/lecon.html`](maquettes/lecon.html) (la version élève : `../simplification-ecrans-eleve/maquettes/lecon.html`)
 - **Couche**       : ui + lecture (query) pour la valeur « N/M assignés ». Aucune route, aucune migration.
 - **Écrans**       : la leçon dans une classe (`/classrooms/:id/courses/:slug`, `classroom/classroom_courses#show`) et hors classe (`/courses/:slug`, `catalog/courses#show`, vue enseignant).

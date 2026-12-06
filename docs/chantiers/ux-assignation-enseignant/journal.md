@@ -12,3 +12,7 @@
 ## 2026-12-06 — Ouverture
 - Audit en captures (voir memo). Maquette de la liste : `maquettes/lecon.html` (en attente de validation).
 - 2026-12-06 · Date de rendu : reste la prochaine séance, affichée avant l'envoi ; pas de date libre — décision du porteur (recommandation acceptée).
+- 2026-12-06 · Lots A et B réunis en une seule PR, ouverte pour être reprise par un pilote (branche `feature/ux-enseignant-assignation`) — décision du porteur. Les deux sessions lancées ont été arrêtées sans rien pousser.
+
+## 2026-12-06 — Reprise des lots A et B
+- À remplir par le pilote : un commit par lot, captures envoyées (jamais commitées), ligne de preuve `bin/ci-quiet`, revues `security-reviewer` et `silent-failure-hunter` (lot B).
