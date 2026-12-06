@@ -5,6 +5,20 @@
 <% course = @course.course %>
 <% page_title course.name %>
 <% content_for :nav_key, "classrooms" %>
+<% if current_actor.teacher? && params[:view] != "revision" %>
+  <%= render "catalog/courses/teacher_lesson", course:, revision: @revision, prepare: @prepare, classroom: @classroom, gaps: @class_gaps,
+             back_href: classroom_path(@classroom.public_id), revision_href: classroom_course_path(@classroom.public_id, course.slug, view: "revision"),
+             sheet_href: ->(id) { classroom_course_sheet_path(@classroom.public_id, course.slug, id) } %>
+<% elsif current_actor.teacher? %>
+  <% content_for :inner, "1" %>
+  <div class="mx-auto w-full max-w-180 space-y-6 pb-6">
+    <%= render "shared/screens/inner_header", title: t(".revision_title"), subtitle: course.name,
+               back_href: classroom_course_path(@classroom.public_id, course.slug) %>
+    <section id="fiche-de-revision">
+      <%= render "catalog/courses/revision_sheet", course:, revision: @revision, class_gaps: @class_gaps %>
+    </section>
+  </div>
+<% else %>
 <%= ui_back_link @classroom.name, href: classroom_path(@classroom.public_id) %>
 
 <%= ui_card padding: :md, class: "mb-8" do %>
@@ -31,3 +45,4 @@
   <%= render "catalog/courses/prepare_sheets", prepare: @prepare, course_slug: course.slug,
              href: ->(dom_id) { classroom_course_sheet_path(@classroom.public_id, course.slug, dom_id) } %>
 </div>
+<% end %>

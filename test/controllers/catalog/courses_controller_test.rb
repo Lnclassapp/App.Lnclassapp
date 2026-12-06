@@ -1076,6 +1076,32 @@ class Catalog::CoursesControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "the teacher lesson outside a classroom never shows classroom assignment counts" do
+    classroom = create_classroom(level: @course.level, series: @course.series)
+    teacher = create_teacher(material: @course.material, classrooms: [ classroom ])
+    notion = create_essential(course: @course)
+    exercise = create_exercise(essential: notion)
+    create_assignment(classroom:, assignable: exercise, by: teacher)
+    sign_in_as teacher
+
+    get course_path(@course.slug)
+
+    assert_response :success
+    assert_select "#teacher_lesson_class", 0
+    assert_select "#notion-#{notion.slug} a", text: /\A(?!.*assigné)/m
+  end
+
+  test "teacher subjects display their sequence number once when imported titles include it" do
+    classroom = create_classroom(level: @course.level, series: @course.series)
+    sign_in_as create_teacher(material: @course.material, classrooms: [ classroom ])
+    subject = create_subject(course: @course, title: "Sujet 1 · Fractions")
+    create_exercise(course: @course, subject:)
+
+    get course_path(@course.slug)
+
+    assert_select "#prepare-devoirs li a", text: /\ASujet 1 · Fractions\s+1 exercice\z/
+  end
+
   test "the teacher reads the course without any action: no « Assigner à mes classes », no team action (ADR-0072)" do
     sign_in_as create_teacher(material: @course.material)
 

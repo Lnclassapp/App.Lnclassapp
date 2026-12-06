@@ -24,6 +24,7 @@ module UseCases
 
       def send_batch(ids, classroom:, actor: @teacher)
         AssignExerciseBatch.new(classrooms: Base::FakeClassrooms.new(*@classes), assignments: @assignments, session_days: @session_days,
+                                transaction: FakeTransaction.new,
                                 policy: Policies::Classroom::AssignPolicy.new,
                                 session_days_policy: Policies::Classroom::SetSessionDaysPolicy.new,
                                 clock: Base::Clock.new(MONDAY), push_pass: FakePushPass.new, event_log: @event_log)

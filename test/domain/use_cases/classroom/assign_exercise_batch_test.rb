@@ -94,6 +94,7 @@ module UseCases
 
       def send_batch(ids, actor: @teacher, classroom: "cls3e1", at: MONDAY)
         AssignExerciseBatch.new(classrooms: @classrooms, assignments: @assignments, session_days: @session_days,
+                                transaction: FakeTransaction.new,
                                 policy: Policies::Classroom::AssignPolicy.new,
                                 session_days_policy: Policies::Classroom::SetSessionDaysPolicy.new, clock: Clock.new(at),
                                 push_pass: @push_pass, event_log: FakeEventLog.new)

@@ -20,21 +20,21 @@ class Catalog::PrepareInterrosTest < ApplicationSystemTestCase
   test "the teacher reads the sheet without field nor check, and assigns an exercise to their classroom without reloading the page" do
     sign_in_as @teacher
     visit course_path(@course.slug)
-    click_link "Prépare interros n°1"
+    click_link "Interro 1 · Le théorème"
     page.execute_script("window.lnclassNotReloaded = true")
 
     within ".ps-sheet" do
       assert_selector ".ps-paper-heading", text: /\AÉPREUVE DE /
       assert_selector ".ps-paper-name", text: "Prépare interros n°1 · Le théorème"
       within frame(@exercise) do
-        assert_no_selector "input, textarea, [role=radio], [role=radiogroup]"
+        assert_no_selector "input:not([name='weekdays[]']):not([type=hidden]), textarea, [role=radio], [role=radiogroup]"
         assert_no_button "Vérifier ma réponse"
         assert_no_button "Indice"
-        assert_button "Assigner à 3e 1"
-        click_button "Assigner à 3e 1"
-        assert_selector "[role=status]", text: "✓ Assigné à 3e 1"
-        assert_no_button "Assigner à 3e 1"
+        click_button "Choisir"
       end
+      click_button "Assigner à 3e 1"
+      within("dialog[open]") { click_on "Assigner 1 exercice" }
+      within(frame(@exercise)) { assert_selector "[role=status]", text: "Assigné" }
     end
     assert_no_selector "a.ps-start"
 
@@ -43,14 +43,14 @@ class Catalog::PrepareInterrosTest < ApplicationSystemTestCase
   end
 
   test "the teacher withdraws an assigned exercise from the sheet, and the label comes back" do
+    create_assignment(classroom: @classroom, assignable: @exercise, by: @teacher)
     sign_in_as @teacher
     visit notion_sheet
 
     within frame(@exercise) do
-      click_button "Assigner à 3e 1"
-      assert_selector "[role=status]", text: "✓ Assigné à 3e 1"
+      assert_selector "[role=status]", text: "Assigné"
       click_button "Retirer"
-      assert_button "Assigner à 3e 1"
+      assert_button "Choisir"
       assert_no_selector "[role=status]"
     end
   end

@@ -10,15 +10,18 @@ module Repositories
         Entities::Classroom::SessionDays.new(weekdays: scope(teacher_id, classroom_id).order(:weekday).pluck(:weekday))
       end
 
-      # L'entité valide les jours avant toute écriture ; la clé composite refuse une classe non déclarée (l'enseignant l'a quittée
-      # entre la lecture de la policy et l'écriture) : false, sous un savepoint qui laisse la transaction de l'appelant saine (B-021).
+      # Verrouille la déclaration de la classe pour sérialiser les remplacements, y compris quand la liste est vide.
+      # Une déclaration supprimée entre la policy et l'écriture est un refus (B-021).
       def replace(teacher_id:, classroom_id:, weekdays:, at:)
         days = Entities::Classroom::SessionDays.new(weekdays:).weekdays
         Orm::ClassroomSessionDay.transaction(requires_new: true) do
+          declaration = Orm::TeacherClassroom.where(teacher_id:, classroom_id:).lock.pick(:id)
+          next false unless declaration
+
           scope(teacher_id, classroom_id).delete_all
           Orm::ClassroomSessionDay.insert_all(days.map { |weekday| { teacher_id:, classroom_id:, weekday:, created_at: at } }) if days.any?
+          true
         end
-        true
       rescue ActiveRecord::InvalidForeignKey
         false
       end

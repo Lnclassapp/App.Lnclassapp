@@ -29,7 +29,7 @@ class Classroom::TeacherFirstPathDesktopTest < ApplicationSystemTestCase
     assert_in_delta rect("#teacher-onboarding-form")["right"], finish["right"], 1
   end
 
-  test "lesson page: the centred days modal closes on Escape" do
+  test "sheet: the centred batch confirmation closes on Escape" do
     school = create_school
     tle = create_level(name: "Tle")
     course = create_course(name: "Génétique", level: tle, series: create_series(name: "D"), material: create_material(name: "SVT", category: "science"))
@@ -42,16 +42,16 @@ class Classroom::TeacherFirstPathDesktopTest < ApplicationSystemTestCase
 
     visit course_sheet_path(course.slug, "notion-#{essential.slug}")
     assert_selector ".ps-sheet"
-    trigger = find("#assignment_#{classroom.public_id}_Exercise_#{exercise.public_id} a", text: "Assigner")
-    trigger.click
-    assert_selector "turbo-frame#modal dialog[open]"
-    dialog = rect("turbo-frame#modal dialog[open]")
+    find("[data-batch-choice='#{exercise.public_id}']").click
+    click_button "Assigner à Tle D 1"
+    assert_selector "#sheet-batch-bar dialog[open]"
+    dialog = rect("#sheet-batch-bar dialog[open]")
     assert_in_delta 480, dialog["width"], 2
     assert_operator dialog["top"], :>, 0, "la fenêtre est collée en haut, pas centrée"
     assert_in_delta 640, dialog["left"] + dialog["width"] / 2, 2
 
     find("body").send_keys(:escape)
-    assert_no_selector "turbo-frame#modal dialog[open]"
+    assert_no_selector "#sheet-batch-bar dialog[open]"
     assert_equal 0, Orm::ClassroomAssignment.count
     assert_equal "Assigner à Tle D 1", page.evaluate_script("document.activeElement.textContent.trim()")
   end

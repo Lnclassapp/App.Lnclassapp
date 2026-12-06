@@ -1,0 +1,15 @@
+<%# 🌐 UI · classroom/session_days/_weekday_choices — les six jours de séance possibles %>
+<%# Rôle : cases à cocher accessibles, avec libellés complets et cibles pour l'aperçu de la prochaine séance %>
+<%# ADR : 0072 · UDR : ux-assignation-enseignant, lot B %>
+<%# locals: (checked:, prefix:, name:) -%>
+<div class="grid grid-cols-3 gap-2">
+  <% (1..6).each do |day| %>
+    <label class="flex min-h-tap cursor-pointer items-center justify-center rounded-ln border border-line bg-white text-sm font-medium text-ink transition hover:bg-mist has-checked:border-brand-strong has-checked:bg-brand-soft has-checked:text-brand-strong has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand">
+      <% short = t("classroom.session_days.edit.short.#{day}") %>
+      <%= check_box_tag name, day, checked.include?(day), id: "#{prefix}_#{day}", class: "sr-only",
+                        data: { classroom__next_session_target: "day", batch_day_label: short } %>
+      <span aria-hidden="true"><%= short %></span>
+      <span class="sr-only"><%= t("classroom.session_days.edit.long.#{day}") %></span>
+    </label>
+  <% end %>
+</div>

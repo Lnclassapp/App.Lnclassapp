@@ -213,7 +213,7 @@ class Catalog::CourseCatalogTest < ApplicationSystemTestCase
   # 2026-10-02) : seul « Assigner à mes classes » quitte la page du cours, un cours ne s'assignant plus.
   # UDR-0077 §3.2, amendée le 2026-10-06 : sur téléphone, la recherche reste ; l'enseignant n'a plus de menus ni de « Tout
   # voir » hors recherche, et sa carte ne répète ni matière ni niveau (UDR enseignant §3.7).
-  test "on a phone, the teacher's catalogue shows the search without repeating subject and level; the course page is unchanged" do
+  test "on a phone, the teacher's catalogue shows the search without repeating subject and level; the lesson suppresses empty sheet groups" do
     %w[Mitose Mutations Hérédité].each { create_essential(course: @course, name: it) }
     sign_in_as create_teacher(material: @svt, classrooms: [ create_classroom(level: @tle) ])
 
@@ -230,7 +230,8 @@ class Catalog::CourseCatalogTest < ApplicationSystemTestCase
       assert_no_link t("catalog.courses.index.reset")
 
       visit course_path(@course.slug)
-      assert_selector "#prepare-interros"
+      assert_selector "#teacher_lesson"
+      assert_no_selector "#prepare-interros, #prepare-devoirs"
       assert_no_button t("components.reveal.more")
       assert_no_link "Assigner à mes classes"
       assert_no_button "Assigner à mes classes"

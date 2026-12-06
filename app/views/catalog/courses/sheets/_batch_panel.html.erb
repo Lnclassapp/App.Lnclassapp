@@ -1,0 +1,36 @@
+<%# 🌐 UI · catalog/courses/sheets/_batch_panel — confirmation d'un devoir pour une classe %>
+<%# Rôle : reprend les titres choisis, montre la prochaine séance et permet de régler les jours avant un envoi atomique %>
+<%# ADR : 0048, 0072, 0121 · UDR : ux-assignation-enseignant, lot B %>
+<%# locals: (target:) -%>
+<% id = "sheet-batch-#{target.public_id}" %>
+<% form_id = "#{id}-form" %>
+<% info_id = "#{id}-info" %>
+<% days_id = "#{id}-days" %>
+<% title = t(".title", classroom: target.name) %>
+<%= ui_modal title:, trigger: title, trigger_size: :sm, id:, size: :form, placement: :sheet, described_by: info_id do |modal| %>
+  <% modal.footer do %>
+    <%= ui_button t(".send.other", count: 2), type: :submit, form: form_id, full: true, disabled: true,
+                  data: { batch_send: true, batch_send_one: t(".send", count: 1), batch_send_other: t(".send", count: 2) } %>
+  <% end %>
+  <%= form_with url: classroom_assignment_batches_path(target.public_id), id: form_id, class: "space-y-4",
+                data: { controller: "classroom--next-session", classroom__next_session_today_value: Date.current.iso8601,
+                        action: "formdata->assignment-batch#fill change->classroom--next-session#update change->assignment-batch#preview" } do %>
+    <p id="<%= info_id %>" class="text-sm text-mute"><%= t(".intro") %></p>
+    <div id="<%= id %>-error" role="alert" data-batch-error></div>
+    <ul class="divide-y divide-line rounded-card bg-mist px-4" data-batch-titles></ul>
+    <p class="flex justify-between gap-3 text-sm text-ink" hidden data-classroom--next-session-target="line" aria-live="polite">
+      <span class="font-medium"><%= t(".due") %></span>
+      <span data-classroom--next-session-target="date"></span>
+    </p>
+    <%= hidden_field_tag :expected_due_on, "", id: nil, data: { classroom__next_session_target: "isoDate" } %>
+    <div class="flex items-center justify-between gap-2">
+      <p class="text-sm text-mute"><%= t(".next_session") %><span data-batch-days-summary></span></p>
+      <%= ui_button t(".change"), variant: :ghost, size: :sm, aria: { controls: days_id, expanded: target.needs_session_days },
+                    hidden: target.needs_session_days, data: { action: "assignment-batch#editDays" } %>
+    </div>
+    <fieldset id="<%= days_id %>" data-batch-days class="space-y-2" <%= "hidden" unless target.needs_session_days %>>
+      <legend class="text-sm font-medium text-ink"><%= t(".which_days", classroom: target.name) %></legend>
+      <%= render "classroom/session_days/weekday_choices", checked: target.weekdays, prefix: id, name: "weekdays[]" %>
+    </fieldset>
+  <% end %>
+<% end %>

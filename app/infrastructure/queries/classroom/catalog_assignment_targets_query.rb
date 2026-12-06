@@ -8,16 +8,19 @@ module Queries
       # scope_label : « Tle D », « 3ème » ; states : { [classroom_public_id, exercise_public_id] => State }, actives seulement.
       Targets = Data.define(:scope_label, :classrooms, :states)
       # needs_session_days : l'enseignant n'a aucun jour de séance pour cette classe ; « Assigner » ouvre la modale (ADR-0072 §4.2).
-      Target = Data.define(:public_id, :name, :needs_session_days)
+      Target = Data.define(:public_id, :name, :needs_session_days, :weekdays) do
+        def initialize(weekdays: [], **) = super
+      end
       State = Data.define(:assignment_public_id, :due_on)
 
       COURSE_COLUMNS = %w[courses.level_id courses.series_id levels.name series.name].freeze
 
-      # Sous-requête corrélée, sans paramètre : la déclaration lue (teacher_classrooms) n'a encore aucun jour de séance.
-      NEEDS_SESSION_DAYS = Arel.sql(<<~SQL.squish)
-        NOT EXISTS (SELECT 1 FROM classroom_session_days
-                    WHERE classroom_session_days.teacher_id = teacher_classrooms.teacher_id
-                      AND classroom_session_days.classroom_id = classrooms.id)
+      # Sous-requête corrélée, sans paramètre : les jours de la déclaration lue (teacher_classrooms).
+      WEEKDAYS = Arel.sql(<<~SQL.squish)
+        ARRAY(SELECT weekday FROM classroom_session_days
+              WHERE classroom_session_days.teacher_id = teacher_classrooms.teacher_id
+                AND classroom_session_days.classroom_id = classrooms.id
+              ORDER BY weekday)
       SQL
 
       # Les pages du catalogue ne lisent que le slug du cours et le public_id des exercices : la query les prend tels quels.
@@ -42,7 +45,7 @@ module Queries
         scope = scope.where(series_id:) if series_id
         scope.joins("LEFT OUTER JOIN (#{active_assignments(exercise_public_ids).to_sql}) states " \
                     "ON states.classroom_id = classrooms.id")
-             .pluck("classrooms.public_id", "classrooms.name", NEEDS_SESSION_DAYS,
+             .pluck("classrooms.public_id", "classrooms.name", WEEKDAYS,
                     "states.exercise_public_id", "states.public_id", "states.due_on")
       end
 
@@ -54,7 +57,9 @@ module Queries
       end
 
       def classrooms(rows)
-        rows.map { |public_id, name, needs_session_days| Target.new(public_id:, name:, needs_session_days:) }
+        rows.map do |public_id, name, weekdays|
+          Target.new(public_id:, name:, weekdays:, needs_session_days: weekdays.empty?)
+        end
             .uniq.sort_by { natural_key(it.name) }
       end
 
