@@ -2,7 +2,7 @@
 
 > Tenu par l'orchestrateur ([`docs/workflows/orchestrateur.md`](../../workflows/orchestrateur.md)). Mis à jour une fois, en fin de session ; toute session d'orchestration commence par le lire. Ni secret, ni identifiant.
 
-**Mis à jour le** : 2026-12-05 · **Vague** : 1 · **Où on en est** : lots A, B, C intégrés dans Develop ; lot D en cours ; lot E ouvert en PR, à reprendre ; lot F (droits) à lancer.
+**Mis à jour le** : 2026-12-06 · **Vague** : 1 · **Où on en est** : lots A à E intégrés dans Develop ; lot F (droits) ouvert en PR #780, à reprendre.
 
 ## Lots
 
@@ -12,9 +12,9 @@
 | B Écran Classe | executant · session_01Q2c4dnbxyjFMBpAzFFfMdK | `feature/ux-enseignant-classe` | #775 | b748b5e3 → 5c7c67df | intégré (2026-12-05) |
 | C Suivi d'un devoir + remédiation | executant · session_01Q2c4dqrrkg2YbmMCLyGV3i | `feature/ux-enseignant-suivi-devoir` | #776 | 2753f901 | intégré (2026-12-05, UDR-0194) |
 | C' Correctif tests du suivi | executant · session_01Q2c4dpgeJytuQiYUZY2hfz | `fix/ux-enseignant-suivi-tests` | #779 | 837c84a9 → 8071701d | intégré (2026-12-05) |
-| D Liste des cours | executant · session_01Q2c4dpAEEE7TXXXBYQRdke | `feature/ux-enseignant-cours` | à venir | — | en cours (maquettes validées 2026-12-05) |
-| E Retouches + code mort | à reprendre (s'assigner avant de pousser) | `feature/ux-enseignant-retouches` | #777 | — | plan et maquettes validés, code à écrire |
-| F Accès au suivi d'un devoir (droits) | — | — | — | — | à lancer après B et C (décision du porteur 2026-12-05) |
+| D Liste des cours | executant · session_01Q2c4dpAEEE7TXXXBYQRdke | `feature/ux-enseignant-cours` | #778 | edc40551d | intégré (2026-12-05) |
+| E Retouches + code mort | autre pilote | `feature/ux-enseignant-retouches` | #777 | 856b20d06 | intégré (2026-12-05) |
+| F Accès au suivi d'un devoir (droits) | à reprendre (s'assigner avant de pousser) | `fix/ux-enseignant-suivi-matiere` | #780 | — | plan écrit, code à écrire ; conflit de journal avec Develop à résoudre |
 
 ## Livraison
 
@@ -45,7 +45,7 @@ Ouvertes : `## À trancher` de [`journal.md`](journal.md).
 
 ## Relais
 
-- Lot, PR et SHA vérifié · B #775 (5c7c67df) et C' #779 (8071701d) intégrés ; D en cours (session_01Q2c4dpAEEE7TXXXBYQRdke) ; E #777 à reprendre
-- Preuve et lien · `bin/ci-quiet` niveau pr vert sur b748b5e3 (#775) et 837c84a9 (#779)
-- Prochaine action et responsable · orchestrateur : recevoir la PR du lot D, la vérifier et la fusionner ; lancer le lot F ; suivre #777
-- Blocage éventuel · aucun
+- Lot, PR et SHA vérifié · A à E intégrés (#774, #775, #776, #779, #778, #777) ; F #780 ouvert, code à écrire
+- Preuve et lien · lignes de preuve `bin/ci-quiet` dans chaque PR fusionnée
+- Prochaine action et responsable · pilote de #780 : fusionner origin/Develop, écrire le lot F, revue `security-reviewer` ; orchestrateur : vérifier et fusionner
+- Blocage éventuel · #780 en attente d'un pilote
