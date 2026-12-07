@@ -1,51 +1,55 @@
+<%# 🌐 UI · classroom/study_room_sessions/new — programmer une séance %>
+<%# Rôle : écran intérieur ; le formulaire dans une carte blanche, fond gris %>
+<%# UDR : 0197, 0173 §3 (règles 4 et 5) %>
 <% page_title t("study_rooms.schedule") %>
-<%= ui_page_header title: t("study_rooms.schedule"), subtitle: @access.room.name,
-                   back: { label: t("study_rooms.sessions"), href: study_room_sessions_path(@access.kind, @access.room) } %>
+<% schedule_label = t("study_rooms.schedule") %>
 <% field = "block min-h-tap w-full rounded-ln border border-line bg-white px-3 py-2 text-ink" %>
-<%= form_with url: study_room_sessions_path(@access.kind, @access.room), class: "mx-auto max-w-2xl space-y-4" do |form| %>
-  <div>
-    <%= form.label :title, t("study_rooms.title") %>
-    <%= form.text_field :title, value: @input[:title].presence || @source&.sheet&.title, required: true, maxlength: 120, class: field %>
-  </div>
-  <div>
-    <%= form.label :instructions, t("study_rooms.instructions") %>
-    <%= form.text_area :instructions, value: @input[:instructions], rows: 3, maxlength: 4000, class: field %>
-  </div>
-  <% if @source %>
-    <%= form.hidden_field :course_slug, value: @source.course.slug %>
-    <%= form.hidden_field :sheet, value: @source.sheet.dom_id %>
+<%= render layout: "classroom/study_rooms/screen", locals: { shell: in_shell?, title: schedule_label, subtitle: @access.room.name, back_href: study_room_sessions_path(@access.kind, @access.room) } do %>
+  <%= form_with url: study_room_sessions_path(@access.kind, @access.room), class: "space-y-4 rounded-card bg-white p-4" do |form| %>
     <div>
-      <%= form.label :exercise_public_id, t("study_rooms.exercises") %>
-      <%= form.select :exercise_public_id, options_for_select([[t("study_rooms.all_exercises"), ""]] +
-                      @source.sheet.exercises.map { |exercise| [exercise.title, exercise.public_id] }, @input[:exercise_public_id]), {}, class: field %>
+      <%= form.label :title, t("study_rooms.title"), class: "mb-1 block text-sm font-medium text-mute" %>
+      <%= form.text_field :title, value: @input[:title].presence || @source&.sheet&.title, required: true, maxlength: 120, class: field %>
     </div>
-  <% else %>
-    <fieldset class="space-y-3 rounded-card border border-line p-3">
-      <legend class="px-1 font-medium"><%= t("study_rooms.questions") %></legend>
-      <% UseCases::Classroom::ScheduleStudyRoomSession::MAX_QUESTIONS.times do |index| %>
-        <% error_row = (@questions || [])[index] || {} %>
-        <details class="rounded-ln border border-line p-3" <%= "open" if index.zero? || error_row["prompt"].present? %>>
-          <summary class="min-h-tap cursor-pointer font-medium"><%= t("study_rooms.question", number: index + 1) %></summary>
-          <%= fields_for "questions[#{index}]" do |question| %>
-            <%= question.label :type, t("study_rooms.question_type") %>
-            <%= question.select :type, options_for_select(UseCases::Classroom::ScheduleStudyRoomSession::QUESTION_TYPES.map { |type| [t("study_rooms.types.#{type}"), type] }, error_row["type"] || "written"), {}, class: field %>
-            <%= question.label :prompt, t("study_rooms.question_prompt") %>
-            <%= question.text_area :prompt, value: error_row["prompt"], maxlength: 2000, rows: 2, class: field %>
-            <%= question.label :details, t("study_rooms.question_details") %>
-            <%= question.text_area :details, value: error_row["details"], maxlength: 2000, rows: 2, class: field %>
-          <% end %>
-        </details>
+    <div>
+      <%= form.label :instructions, t("study_rooms.instructions"), class: "mb-1 block text-sm font-medium text-mute" %>
+      <%= form.text_area :instructions, value: @input[:instructions], rows: 3, maxlength: 4000, class: field %>
+    </div>
+    <% if @source %>
+      <%= form.hidden_field :course_slug, value: @source.course.slug %>
+      <%= form.hidden_field :sheet, value: @source.sheet.dom_id %>
+      <div>
+        <%= form.label :exercise_public_id, t("study_rooms.exercises"), class: "mb-1 block text-sm font-medium text-mute" %>
+        <%= form.select :exercise_public_id, options_for_select([[t("study_rooms.all_exercises"), ""]] +
+                        @source.sheet.exercises.map { |exercise| [exercise.title, exercise.public_id] }, @input[:exercise_public_id]), {}, class: field %>
+      </div>
+    <% else %>
+      <fieldset class="space-y-3">
+        <legend class="mb-1 text-sm font-medium text-mute"><%= t("study_rooms.questions") %></legend>
+        <% UseCases::Classroom::ScheduleStudyRoomSession::MAX_QUESTIONS.times do |index| %>
+          <% error_row = (@questions || [])[index] || {} %>
+          <details class="rounded-ln bg-mist p-3" <%= "open" if index.zero? || error_row["prompt"].present? %>>
+            <summary class="min-h-tap cursor-pointer font-medium"><%= t("study_rooms.question", number: index + 1) %></summary>
+            <%= fields_for "questions[#{index}]" do |question| %>
+              <%= question.label :type, t("study_rooms.question_type"), class: "mb-1 block text-sm font-medium text-mute" %>
+              <%= question.select :type, options_for_select(UseCases::Classroom::ScheduleStudyRoomSession::QUESTION_TYPES.map { |type| [t("study_rooms.types.#{type}"), type] }, error_row["type"] || "written"), {}, class: field %>
+              <%= question.label :prompt, t("study_rooms.question_prompt"), class: "mb-1 block text-sm font-medium text-mute" %>
+              <%= question.text_area :prompt, value: error_row["prompt"], maxlength: 2000, rows: 2, class: field %>
+              <%= question.label :details, t("study_rooms.question_details"), class: "mb-1 block text-sm font-medium text-mute" %>
+              <%= question.text_area :details, value: error_row["details"], maxlength: 2000, rows: 2, class: field %>
+            <% end %>
+          </details>
+        <% end %>
+      </fieldset>
+    <% end %>
+    <fieldset class="grid gap-3 sm:grid-cols-2">
+      <legend class="mb-1 text-sm font-medium text-mute"><%= t("study_rooms.time_zone") %></legend>
+      <% %i[starts_at ends_at].each do |key| %>
+        <div>
+          <%= form.label key, t("study_rooms.#{key}"), class: "mb-1 block text-sm font-medium text-mute" %>
+          <%= form.datetime_field key, value: @input[key], required: true, class: field %>
+        </div>
       <% end %>
     </fieldset>
+    <%= ui_button t("study_rooms.publish"), type: :submit %>
   <% end %>
-  <fieldset class="grid gap-3 sm:grid-cols-2">
-    <legend class="mb-2"><%= t("study_rooms.time_zone") %></legend>
-    <% %i[starts_at ends_at].each do |key| %>
-      <div>
-        <%= form.label key, t("study_rooms.#{key}") %>
-        <%= form.datetime_field key, value: @input[key], required: true, class: field %>
-      </div>
-    <% end %>
-  </fieldset>
-  <%= ui_button t("study_rooms.publish"), type: :submit %>
 <% end %>

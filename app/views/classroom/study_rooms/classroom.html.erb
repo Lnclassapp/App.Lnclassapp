@@ -1,7 +1,16 @@
 <%# 🌐 UI · classroom/study_rooms/classroom — espace officiel %>
-<%# Rôle : identifier le lieu de révision par sa classe %>
-<%# UDR : 0197 %>
+<%# Rôle : écran intérieur ; la prochaine séance en tête si elle existe, puis Séances et Récré en lignes plates avec leur valeur %>
+<%# UDR : 0197, 0173 §3 (règles 1, 2, 4, 7) %>
 <% page_title @classroom.name %>
-<%= ui_page_header title: @classroom.name, subtitle: t(".official"),
-                   back: { label: t("classroom.study_rooms.show.title"), href: study_room_path } %>
-<%= render "classroom/study_rooms/activities", kind: "classe", room: @classroom %>
+<% next_label = t(".next") %>
+<% next_session = @upcoming_sessions.first %>
+<%= render layout: "classroom/study_rooms/screen", locals: { title: @classroom.name, subtitle: t(".official"), back_href: study_room_path } do %>
+  <% if next_session %>
+    <%= render layout: "shared/screens/group", locals: { id: "study_room_next", title: next_label, total: 1 } do %>
+      <%= render "shared/screens/row", title: next_session.title, detail: l(next_session.starts_at, format: :short), icon: ui_icon("clock"),
+                                       href: study_room_session_path("classe", @classroom, next_session) %>
+    <% end %>
+  <% end %>
+  <%= render "classroom/study_rooms/activities", kind: "classe", room: @classroom, sessions_count: @upcoming_sessions.size,
+                                                 posts_count: @announcement_count + @message_count %>
+<% end %>

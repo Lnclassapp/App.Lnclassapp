@@ -1,9 +1,8 @@
 <%# 🌐 UI · classroom/study_room_invitations/guest — entrée enseignant invité %>
-<%# Rôle : donner accès à la seule salle pour laquelle l’accès a été activé %>
-<%# UDR : 0197 %>
+<%# Rôle : donner accès à la seule salle pour laquelle l’accès a été activé ; page sans shell (l'invité n'a pas de compte), fond gris et lignes plates %>
+<%# UDR : 0197, 0173 §3 (règles 5 et 7) %>
 <% page_title @room.name %>
-<main class="mx-auto max-w-lg space-y-3 px-5 py-8">
-  <h1 class="text-xl font-medium text-ink"><%= @room.name %></h1>
-  <p class="text-sm text-mute"><%= t(".role", name: @invitation.guest_name) %></p>
+<% role_label = t(".role", name: @invitation.guest_name) %>
+<%= render layout: "classroom/study_rooms/screen", locals: { shell: in_shell?, title: @room.name, subtitle: role_label } do %>
   <%= render "classroom/study_rooms/activities", kind: "invite", room: @room %>
-</main>
+<% end %>

@@ -1,45 +1,53 @@
 <%# 🌐 UI · classroom/study_rooms/show — accueil Salle de révision %>
-<%# Rôle : ouvrir Ma classe et les salles privées accessibles %>
-<%# UDR : 0197 %>
+<%# Rôle : écran intérieur ; Ma classe et les salles privées en lignes plates (groupe vide masqué), puis les actions : créer une salle privée (formulaire replié) et rejoindre avec un code %>
+<%# UDR : 0197, 0173 §3 (règles 2, 4, 5, 7, 8) %>
 <% page_title t(".title") %>
-<%= ui_page_header title: t(".title") %>
-
-<div class="space-y-4">
+<% student = current_actor.student? %>
+<% create_label = t(".create") %>
+<% name_label = t(".name") %>
+<% join_label = t(".join") %>
+<% actions_label = t(".actions") %>
+<% private_label = t(".private_rooms") %>
+<% classrooms_label = t(".classrooms", count: @classrooms.size) %>
+<% chevron = tag.span(ui_icon("chevron-right", variant: :mini), class: "text-mute") %>
+<%= render layout: "classroom/study_rooms/screen", locals: { title: t(".title"), back_href: (student ? student_home_path : teacher_home_path) } do %>
   <% if @classrooms.any? %>
-    <section class="rounded-card border border-line bg-white p-4 shadow-card" aria-labelledby="study-room-classrooms">
-      <h2 id="study-room-classrooms" class="text-base font-medium text-ink"><%= t(".classrooms", count: @classrooms.size) %></h2>
-      <ul class="mt-2 divide-y divide-line">
-        <% @classrooms.each do |classroom| %>
-          <li id="<%= dom_id(classroom, :study_room) %>">
-            <%= link_to classroom.name, classroom_study_room_path(classroom),
-                        class: "flex min-h-tap items-center py-2 text-sm text-brand-strong hover:underline" %>
-          </li>
-        <% end %>
-      </ul>
-    </section>
-  <% end %>
-  <% if current_actor.student? %>
-    <section class="rounded-card border border-line bg-white p-4 shadow-card" aria-labelledby="private-study-rooms">
-      <h2 id="private-study-rooms" class="text-base font-medium text-ink"><%= t(".private_rooms") %></h2>
-      <% if @private_rooms.empty? %>
-        <p class="mt-2 text-sm text-mute"><%= t(".empty") %></p>
-      <% else %>
-        <ul class="mt-2 divide-y divide-line">
-          <% @private_rooms.each do |room| %>
-            <li><%= link_to room.name, private_study_room_path(room), class: "flex min-h-tap items-center py-2 text-sm text-brand-strong hover:underline" %></li>
-          <% end %>
-        </ul>
+    <%= render layout: "shared/screens/group", locals: { id: "study_room_classrooms", title: classrooms_label, total: @classrooms.size } do %>
+      <% @classrooms.each_with_index do |classroom, index| %>
+        <%= render "shared/screens/row", id: dom_id(classroom, :study_room), title: classroom.name, href: classroom_study_room_path(classroom),
+                                         icon: ui_icon("user-group"), trailing: chevron, folded: index >= ComponentsHelper::REVEAL_LIMIT %>
       <% end %>
+    <% end %>
+  <% end %>
+  <% if @private_rooms.any? %>
+    <%= render layout: "shared/screens/group", locals: { id: "study_room_private", title: private_label, total: @private_rooms.size } do %>
+      <% @private_rooms.each_with_index do |room, index| %>
+        <%= render "shared/screens/row", title: room.name, href: private_study_room_path(room), icon: ui_icon("lock-closed"),
+                                         tint: "bg-tint-lilac", trailing: chevron, folded: index >= ComponentsHelper::REVEAL_LIMIT %>
+      <% end %>
+    <% end %>
+  <% end %>
+  <% if student %>
+    <% join_row = render("shared/screens/row", title: join_label, href: study_room_invitation_path, icon: ui_icon("key"), tint: "bg-tint-green", trailing: chevron) %>
+    <%= render layout: "shared/screens/group", locals: { id: "study_room_actions", title: nil, label: actions_label, total: 0 } do %>
       <% if @classrooms.any? %>
-        <%= form_with url: private_study_rooms_path, class: "mt-4 flex flex-wrap items-end gap-3" do |form| %>
-          <div>
-            <%= form.label :name, t(".name"), class: "block text-sm font-medium text-ink" %>
-            <%= form.text_field :name, required: true, maxlength: 80, class: "mt-1 min-h-tap rounded-ln border border-line px-3 text-ink" %>
-          </div>
-          <%= ui_button t(".create"), type: :submit, icon: "plus" %>
-        <% end %>
+        <li>
+          <details class="group">
+            <summary class="flex min-h-tap cursor-pointer list-none items-center gap-3 px-4 py-2.5 hover:bg-mist focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">
+              <span class="grid size-10 shrink-0 place-items-center rounded-ln bg-brand-soft text-brand-strong" aria-hidden="true"><%= ui_icon "plus" %></span>
+              <span class="min-w-0 flex-1 text-base font-medium text-ink"><%= create_label %></span>
+              <span class="text-mute transition group-open:rotate-90"><%= ui_icon "chevron-right", variant: :mini %></span>
+            </summary>
+            <%= form_with url: private_study_rooms_path, class: "space-y-3 px-4 pt-1 pb-4" do |form| %>
+              <%= form.label :name, name_label, class: "block text-sm font-medium text-mute" %>
+              <%= form.text_field :name, required: true, maxlength: 80,
+                                  class: "block min-h-tap w-full rounded-ln border border-line bg-mist px-3 text-ink" %>
+              <%= ui_button create_label, type: :submit, icon: "plus", full: true %>
+            <% end %>
+          </details>
+        </li>
       <% end %>
-      <%= link_to t(".join"), study_room_invitation_path, class: "mt-3 inline-flex min-h-tap items-center text-sm text-brand-strong hover:underline" %>
-    </section>
+      <%= join_row %>
+    <% end %>
   <% end %>
-</div>
+<% end %>

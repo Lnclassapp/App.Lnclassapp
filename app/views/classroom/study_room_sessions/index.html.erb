@@ -1,15 +1,24 @@
+<%# 🌐 UI · classroom/study_room_sessions/index — les séances d'une salle %>
+<%# Rôle : écran intérieur ; l'action « Programmer une séance », puis les séances en lignes plates (3 puis « Voir plus ») ; une seule ligne d'état vide s'il n'y en a aucune %>
+<%# UDR : 0197, 0173 §3 (règles 2, 4, 7, 8) %>
 <% page_title t("study_rooms.sessions") %>
-<%= ui_page_header title: t("study_rooms.sessions"), subtitle: @access.room.name,
-                   back: { label: @access.room.name, href: room_location } %>
-<%= ui_button t("study_rooms.schedule"), href: new_study_room_session_path(@access.kind, @access.room) %>
-<% if @sessions.empty? %>
-  <p class="my-4 text-mute"><%= t("study_rooms.empty_sessions") %></p>
-<% end %>
-<ul class="mt-4 divide-y divide-line">
-  <% @sessions.each do |item| %>
-    <li class="flex flex-wrap items-center justify-between gap-2 py-3">
-      <%= link_to item.title, study_room_session_path(@access.kind, @access.room, item), class: "inline-flex min-h-tap items-center font-medium text-brand-strong hover:underline" %>
-      <time datetime="<%= item.starts_at.iso8601 %>" class="text-sm text-mute"><%= l(item.starts_at, format: :short) %></time>
-    </li>
+<% sessions_label = t("study_rooms.sessions") %>
+<% schedule_label = t("study_rooms.schedule") %>
+<% empty_label = t("study_rooms.empty_sessions") %>
+<% chevron = tag.span(ui_icon("chevron-right", variant: :mini), class: "text-mute") %>
+<%= render layout: "classroom/study_rooms/screen", locals: { shell: in_shell?, title: sessions_label, subtitle: @access.room.name, back_href: room_location } do %>
+  <%= render layout: "shared/screens/group", locals: { id: "study_room_schedule", title: nil, label: schedule_label, total: 0 } do %>
+    <%= render "shared/screens/row", title: schedule_label, href: new_study_room_session_path(@access.kind, @access.room),
+                                     icon: ui_icon("plus"), trailing: chevron %>
   <% end %>
-</ul>
+  <%= render layout: "shared/screens/group", locals: { id: "study_room_sessions", title: nil, label: sessions_label, total: @sessions.size } do %>
+    <% if @sessions.empty? %>
+      <%= render "shared/screens/row", title: empty_label, href: nil, icon: ui_icon("calendar-days"), tint: "bg-mist" %>
+    <% end %>
+    <% @sessions.each_with_index do |item, index| %>
+      <%= render "shared/screens/row", title: item.title, detail: l(item.starts_at, format: :short), icon: ui_icon("calendar-days"),
+                                       href: study_room_session_path(@access.kind, @access.room, item), trailing: chevron,
+                                       folded: index >= ComponentsHelper::REVEAL_LIMIT %>
+    <% end %>
+  <% end %>
+<% end %>

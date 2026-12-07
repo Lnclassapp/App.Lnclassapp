@@ -2,10 +2,19 @@
 # ADR : 0153
 module Classroom
   class StudyRoomActivityController < ApplicationController
+    include ShellLayout
+    include FirstExercisePrompt
+
     allow_unauthenticated_access
+    # UDR-0197, chantier ux-salle-de-revision : l'acteur connecté lit la salle dans son shell ; l'invité sans compte
+    # (kind = invite) garde le layout d'entrée.
+    layout -> { in_shell? ? "shell" : "application" }
+    helper_method :in_shell?
     before_action :open_study_room
 
     private
+
+    def in_shell? = params[:kind] != "invite" && current_actor.present? && !(current_actor.teacher? && current_actor.school_id.nil?)
 
     def open_study_room
       no_store

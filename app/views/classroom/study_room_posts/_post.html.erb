@@ -1,7 +1,9 @@
-<%# locals: (post:) -%>
-<article id="post-<%= post.public_id %>" class="space-y-1 border-t border-line py-3">
+<%# 🌐 UI · classroom/study_room_posts/_post — un message ou une annonce de la Récré, ligne plate de la carte %>
+<%# Rôle : auteur et heure, lien de réponse, texte, puis les actions (répondre, signaler, retirer, suspendre) %>
+<%# UDR : 0197, 0173 §3 (règle 7) · locals: (post:, folded: false) -%>
+<%= tag.li id: "post-#{post.public_id}", class: "space-y-1 px-4 py-3", hidden: local_assigns.fetch(:folded, false), data: { reveal_target: "item" } do %>
   <div class="flex flex-wrap items-baseline gap-2">
-    <p class="text-sm font-medium"><%= post.author_name %></p>
+    <p class="text-sm font-medium text-ink"><%= post.author_name %></p>
     <time datetime="<%= post.created_at.iso8601 %>" class="text-xs text-mute"><%= l(post.created_at, format: :short) %></time>
   </div>
   <% if post.reply_to_id && !post.reply_to.hidden_at %>
@@ -10,7 +12,7 @@
     <%= link_to t("study_rooms.reply_to_subject", title: post.study_room_session.title),
                 study_room_session_path(@access.kind, @access.room, post.study_room_session), class: "text-sm text-mute underline" %>
   <% end %>
-  <p class="whitespace-pre-wrap break-words"><%= post.body %></p>
+  <p class="break-words whitespace-pre-wrap text-ink"><%= post.body %></p>
   <div class="flex flex-wrap gap-3 text-sm text-brand-strong">
     <% unless @closed || @muted %>
       <%= link_to t("study_rooms.reply"), study_room_recreation_path(@access.kind, @access.room, reply_to: post.public_id),
@@ -29,4 +31,4 @@
                     method: :patch, class: "min-h-tap hover:underline" %>
     <% end %>
   </div>
-</article>
+<% end %>

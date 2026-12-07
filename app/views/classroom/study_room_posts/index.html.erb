@@ -1,35 +1,39 @@
+<%# 🌐 UI · classroom/study_room_posts/index — la Récré : annonces et échanges d'une salle %>
+<%# Rôle : écran intérieur ; annonces puis échanges en lignes plates (3 puis « Voir plus »), sections vides masquées, formulaire d'envoi toujours présent (sauf composition en cours ou suspension, où un statut le remplace) %>
+<%# UDR : 0197, 0173 §3 (règles 2, 4, 5, 7, 8) %>
 <% page_title t("study_rooms.recreation") %>
-<%= ui_page_header title: t("study_rooms.recreation"), subtitle: @access.room.name,
-                   back: { label: @access.room.name, href: room_location } %>
-<div class="space-y-5">
-  <% if @access.official? %>
-    <section class="space-y-3 rounded-card border border-line bg-white p-4" aria-labelledby="room-announcements">
-      <h2 id="room-announcements" class="font-medium"><%= t("study_rooms.announcements") %></h2>
-      <% if @announcements.empty? %><p class="text-sm text-mute"><%= t("study_rooms.no_announcements") %></p><% end %>
-      <% @announcements.each do |post| %>
-        <%= render "post", post: %>
+<% announcements_label = t("study_rooms.announcements") %>
+<% messages_label = t("study_rooms.messages") %>
+<% cancel_label = t("study_rooms.cancel_reply") %>
+<%= render layout: "classroom/study_rooms/screen", locals: { shell: in_shell?, title: t("study_rooms.recreation"), subtitle: @access.room.name, back_href: room_location } do %>
+  <% if @access.official? && @announcements.any? %>
+    <%= render layout: "shared/screens/group", locals: { id: "room-announcements", title: announcements_label, total: @announcements.size } do %>
+      <% @announcements.each_with_index do |post, index| %>
+        <%= render "classroom/study_room_posts/post", post:, folded: index >= ComponentsHelper::REVEAL_LIMIT %>
       <% end %>
-      <% if @access.announce? %>
-        <%= render "form", kind: "announcement", reply_to: nil, subject: nil %>
-      <% end %>
-    </section>
+    <% end %>
   <% end %>
-  <section class="space-y-3 rounded-card border border-line bg-white p-4" aria-labelledby="room-messages">
-    <h2 id="room-messages" class="font-medium"><%= t("study_rooms.messages") %></h2>
+  <% if @access.official? && @access.announce? %>
+    <section class="rounded-card bg-white p-4"><%= render "classroom/study_room_posts/form", kind: "announcement", reply_to: nil, subject: nil %></section>
+  <% end %>
+  <section class="space-y-3 rounded-card bg-white p-4" aria-label="<%= messages_label %>">
     <% if @closed || @muted %>
       <p role="status" class="text-sm text-mute"><%= t("classroom.study_room_posts.feedback.#{@closed ? :closed : :suspended}") %></p>
     <% else %>
       <% if @reply_to || @subject %>
-        <p class="text-sm">
+        <p class="text-sm text-ink">
           <%= @reply_to ? t("study_rooms.reply_to_author", name: @reply_to.author_name) : t("study_rooms.reply_to_subject", title: @subject.title) %>
-          <%= link_to t("study_rooms.cancel_reply"), study_room_recreation_path(@access.kind, @access.room), class: "ml-2 text-brand-strong underline" %>
+          <%= link_to cancel_label, study_room_recreation_path(@access.kind, @access.room), class: "ml-2 inline-flex min-h-tap items-center text-brand-strong underline" %>
         </p>
       <% end %>
-      <%= render "form", kind: "message", reply_to: @reply_to, subject: @subject %>
-    <% end %>
-    <% if @messages.empty? %><p class="text-sm text-mute"><%= t("study_rooms.no_messages") %></p><% end %>
-    <% @messages.each do |post| %>
-      <%= render "post", post: %>
+      <%= render "classroom/study_room_posts/form", kind: "message", reply_to: @reply_to, subject: @subject %>
     <% end %>
   </section>
-</div>
+  <% if @messages.any? %>
+    <%= render layout: "shared/screens/group", locals: { id: "room-messages", title: messages_label, total: @messages.size } do %>
+      <% @messages.reverse.each_with_index do |post, index| %>
+        <%= render "classroom/study_room_posts/post", post:, folded: index >= ComponentsHelper::REVEAL_LIMIT %>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>

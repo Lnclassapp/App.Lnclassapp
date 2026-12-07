@@ -1,17 +1,20 @@
 <%# 🌐 UI · classroom/study_room_invitations/preview — accès par lien ou par code %>
-<%# Rôle : confirmer l’adhésion sans afficher de contenu de la salle %>
-<%# UDR : 0197 %>
+<%# Rôle : confirmer l’adhésion sans afficher de contenu de la salle ; écran intérieur dans le shell de l'élève connecté (flèche retour), page d'entrée sans compte %>
+<%# UDR : 0197, 0173 §3 (règles 4, 5, 6) %>
 <% page_title t(".title") %>
-<main class="mx-auto max-w-lg space-y-4 px-5 py-8">
-  <h1 class="text-xl font-medium text-ink"><%= t(".title") %></h1>
-  <%= form_with url: study_room_invitation_path, class: "space-y-3" do |form| %>
+<% code_label = t(".code") %>
+<% submit_label = t(@invitation&.teacher? ? ".guest" : ".join") %>
+<%= render layout: "classroom/study_rooms/screen", locals: { shell: in_shell?, title: t(".title"), back_href: (study_room_path if in_shell?) } do %>
+  <%= form_with url: study_room_invitation_path, class: "space-y-4 rounded-card bg-white p-4" do |form| %>
     <% if @code.present? %>
       <%= form.hidden_field :code, value: @code %>
     <% else %>
-      <%= form.label :code, t(".code"), class: "block text-sm font-medium text-ink" %>
-      <%= form.text_field :code, required: true, maxlength: 48, autocomplete: "off",
-                          class: "min-h-tap w-full rounded-ln border border-line px-3" %>
+      <div>
+        <%= form.label :code, code_label, class: "mb-1 block text-sm font-medium text-mute" %>
+        <%= form.text_field :code, required: true, maxlength: 48, autocomplete: "off",
+                            class: "block min-h-tap w-full rounded-ln border-0 bg-line px-3 text-ink" %>
+      </div>
     <% end %>
-    <%= ui_button t(@invitation&.teacher? ? ".guest" : ".join"), type: :submit %>
+    <%= ui_button submit_label, type: :submit, full: true %>
   <% end %>
-</main>
+<% end %>
