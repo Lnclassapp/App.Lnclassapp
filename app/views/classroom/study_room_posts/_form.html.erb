@@ -1,0 +1,10 @@
+<%# locals: (kind:, reply_to:, subject:) -%>
+<%= form_with url: study_room_recreation_path(@access.kind, @access.room), class: "space-y-2" do |form| %>
+  <%= form.hidden_field :post_kind, value: kind, id: nil %>
+  <%= form.hidden_field :reply_to, value: reply_to.public_id, id: nil if reply_to %>
+  <%= form.hidden_field :subject, value: subject.public_id, id: nil if subject %>
+  <%= form.label :body, t("study_rooms.compose_#{kind}"), for: "recreation-#{kind}" %>
+  <%= form.text_area :body, id: "recreation-#{kind}", rows: 2, maxlength: 2000, required: true,
+                     class: "block min-h-tap w-full rounded-ln border border-line bg-white px-3 py-2 text-ink" %>
+  <%= ui_button t("study_rooms.send_#{kind}"), type: :submit %>
+<% end %>

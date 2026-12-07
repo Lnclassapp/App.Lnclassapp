@@ -1,0 +1,17 @@
+<% page_title t("study_rooms.reports") %>
+<%= ui_page_header title: t("study_rooms.reports"), back: { label: t("study_rooms.back_to_team"), href: team_home_path } %>
+<% if @posts.empty? %><p class="text-mute"><%= t("study_rooms.no_reports") %></p><% end %>
+<ul class="space-y-3">
+  <% @posts.each do |post| %>
+    <li class="space-y-2 rounded-card border border-line p-4">
+      <p class="font-medium"><%= post.author_name %> · <%= (post.classroom_id ? post.classroom : post.private_study_room).name %></p>
+      <p class="whitespace-pre-wrap break-words"><%= post.body %></p>
+      <div class="flex flex-wrap gap-3">
+        <%= button_to t("study_rooms.hide"), teams_study_room_report_path(post), method: :patch,
+                      params: { operation: "hide" }, class: "min-h-tap text-brand-strong underline" %>
+        <%= button_to t("study_rooms.dismiss"), teams_study_room_report_path(post), method: :patch,
+                      params: { operation: "dismiss" }, class: "min-h-tap text-brand-strong underline" %>
+      </div>
+    </li>
+  <% end %>
+</ul>

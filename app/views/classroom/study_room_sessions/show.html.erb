@@ -1,0 +1,39 @@
+<% page_title @session.title %>
+<%= ui_page_header title: @session.title, subtitle: @access.room.name,
+                   back: { label: t("study_rooms.sessions"), href: study_room_sessions_path(@access.kind, @access.room) } %>
+<% now = Time.current %>
+<% status = now < @session.starts_at ? :waiting : (now < @session.ends_at ? :running : :closed) %>
+<section class="space-y-3 rounded-card border border-line bg-white p-4">
+  <p class="font-medium"><%= t("study_rooms.#{status}") %></p>
+  <p class="text-sm text-mute"><%= t("study_rooms.window", start: l(@session.starts_at, format: :short), finish: l(@session.ends_at, format: :short)) %></p>
+  <% if @session.instructions.present? %>
+    <h2 class="font-medium"><%= t("study_rooms.instructions") %></h2>
+    <div class="whitespace-pre-wrap break-words"><%= @session.instructions %></div>
+  <% end %>
+  <% if @session.course %>
+    <p><%= t("study_rooms.lesson_source", name: @session.course.name, count: @session.exercise_public_ids.size) %></p>
+  <% end %>
+  <% if @participation&.removed_at %>
+    <p role="status"><%= t("study_rooms.removed") %></p>
+  <% elsif @participation %>
+    <p role="status"><%= t("study_rooms.joined") %></p>
+  <% elsif @access.student? && status != :closed %>
+    <%= button_to t("study_rooms.join"), join_study_room_session_path(@access.kind, @access.room, @session),
+                  method: :post, class: "ln-btn ln-btn-primary min-h-tap" %>
+  <% end %>
+  <%= ui_button t("study_rooms.discuss"), href: study_room_recreation_path(@access.kind, @access.room, subject: @session.public_id), variant: :secondary %>
+</section>
+<% if @participants&.any? %>
+  <section class="mt-4 space-y-3 rounded-card border border-line p-4">
+    <h2 class="font-medium"><%= t("study_rooms.participants") %></h2>
+    <ul class="divide-y divide-line">
+      <% @participants.each do |entry| %>
+        <li class="flex flex-wrap items-center justify-between gap-2 py-2">
+          <span><%= entry.student.first_name %> <%= entry.student.last_name %></span>
+          <%= button_to t("study_rooms.remove"), remove_study_room_participant_path(@access.kind, @access.room, @session, entry.student),
+                        method: :delete, class: "min-h-tap text-brand-strong hover:underline" %>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>

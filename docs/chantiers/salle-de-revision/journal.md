@@ -15,3 +15,13 @@ Ma classe ouvre via les affectations actives du pilote. Un élève hors pilote p
 ## À trancher
 
 - Avant E, fixer la durée de conservation des rendus et les modalités associées.
+
+## 2026-12-07 — Lots B et C
+
+Les séances et la Récré partagent les horaires serveur. Une séance programme un sujet créé par un membre ou les exercices publiés d’une feuille Prépare interro ou Prépare devoirs. La page de séance affiche ses consignes et les élèves s’y inscrivent à leur initiative. Elle conserve les références de source pour le figement au lot D. Le professeur invité peut programmer dans la seule salle associée à son invitation.
+
+La Récré accepte une réponse à un message ou à un sujet et impose trois secondes entre les messages d’un même auteur dans une salle. Une composition active ferme les échanges jusqu’à la fin de la dernière séance en cours. Un professeur affecté peut annoncer, retirer une participation ou suspendre la prise de parole d’un élève pendant une heure. L’équipe traite les messages signalés depuis son accueil.
+
+### À trancher
+
+La V1 démarre avec cinq questions maximum pour un sujet créé dans la salle. Les formats Lnclass sont disponibles, avec un champ de précisions libre pour les propositions ou consignes. La durée de suspension de la Récré est fixée à une heure. Les sujets importés conservent tous les exercices sélectionnés et leurs formats.

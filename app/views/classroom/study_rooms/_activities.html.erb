@@ -1,0 +1,5 @@
+<%# locals: (kind:, room:) -%>
+<nav aria-label="<%= t("study_rooms.activity") %>" class="my-4 flex flex-wrap gap-3">
+  <%= ui_button t("study_rooms.sessions"), href: study_room_sessions_path(kind, room), variant: :secondary %>
+  <%= ui_button t("study_rooms.recreation"), href: study_room_recreation_path(kind, room), variant: :secondary %>
+</nav>

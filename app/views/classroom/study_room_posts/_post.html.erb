@@ -1,0 +1,32 @@
+<%# locals: (post:) -%>
+<article id="post-<%= post.public_id %>" class="space-y-1 border-t border-line py-3">
+  <div class="flex flex-wrap items-baseline gap-2">
+    <p class="text-sm font-medium"><%= post.author_name %></p>
+    <time datetime="<%= post.created_at.iso8601 %>" class="text-xs text-mute"><%= l(post.created_at, format: :short) %></time>
+  </div>
+  <% if post.reply_to_id && !post.reply_to.hidden_at %>
+    <%= link_to t("study_rooms.reply_to_author", name: post.reply_to.author_name), "#post-#{post.reply_to.public_id}", class: "text-sm text-mute underline" %>
+  <% elsif post.study_room_session_id %>
+    <%= link_to t("study_rooms.reply_to_subject", title: post.study_room_session.title),
+                study_room_session_path(@access.kind, @access.room, post.study_room_session), class: "text-sm text-mute underline" %>
+  <% end %>
+  <p class="whitespace-pre-wrap break-words"><%= post.body %></p>
+  <div class="flex flex-wrap gap-3 text-sm text-brand-strong">
+    <% unless @closed || @muted %>
+      <%= link_to t("study_rooms.reply"), study_room_recreation_path(@access.kind, @access.room, reply_to: post.public_id),
+                  class: "inline-flex min-h-tap items-center hover:underline" %>
+    <% end %>
+    <% if @access.actor %>
+      <%= button_to t("study_rooms.report"), report_study_room_post_path(@access.kind, @access.room, post),
+                    method: :post, class: "min-h-tap hover:underline" %>
+    <% end %>
+    <% if @access.moderator %>
+      <%= button_to t("study_rooms.hide"), hide_study_room_post_path(@access.kind, @access.room, post),
+                    method: :delete, class: "min-h-tap hover:underline", form: { data: { turbo_confirm: t("study_rooms.confirm_hide") } } %>
+    <% end %>
+    <% if @access.announce? && post.author_id && post.author.role == "student" %>
+      <%= button_to t("study_rooms.mute"), mute_study_room_author_path(@access.kind, @access.room, post),
+                    method: :patch, class: "min-h-tap hover:underline" %>
+    <% end %>
+  </div>
+</article>
