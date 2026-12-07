@@ -107,6 +107,42 @@ class Classroom::StudyRoomLessonsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "a guest without an account gets no lesson step and cannot schedule from a lesson" do
+    sign_in_as @student
+    post issue_private_study_room_path(@private_room), params: { role: "teacher", guest_name: "Professeur invité" }
+    code = URI.decode_www_form(URI.parse(css_select("#study-room-invite-link").first["value"]).query).to_h.fetch("code")
+    sign_out
+    post study_room_invitation_path, params: { code: }
+
+    get new_study_room_session_path("invite", @private_room, from: "lesson")
+    assert_response :not_found
+    get new_study_room_session_path("invite", @private_room, course_slug: @course.slug, sheet: @sheet)
+    assert_response :not_found
+    assert_no_difference "Orm::StudyRoomSession.count" do
+      post study_room_sessions_path("invite", @private_room), params: session_params.merge(course_slug: @course.slug, sheet: @sheet, exercise_public_id: @exercise.public_id)
+    end
+    assert_response :not_found
+  end
+
+  test "an unpublished course or a course of another series is refused in a private room" do
+    draft = create_course(level: @course.level, material: @course.material, status: "draft")
+    other_series = create_course(level: @course.level, material: @course.material, series: create_series)
+    sign_in_as @student
+    [ draft, other_series ].each do |course|
+      notion = create_essential(course:)
+      exercise = create_exercise(essential: notion)
+      sheet = "notion-#{notion.slug}"
+      get new_study_room_session_path("privees", @private_room, course_slug: course.slug)
+      assert_response :not_found, course.name
+      get new_study_room_session_path("privees", @private_room, course_slug: course.slug, sheet:)
+      assert_response :not_found, course.name
+      assert_no_difference "Orm::StudyRoomSession.count" do
+        post study_room_sessions_path("privees", @private_room), params: session_params.merge(course_slug: course.slug, sheet:, exercise_public_id: exercise.public_id)
+      end
+      assert_response :not_found, course.name
+    end
+  end
+
   private
 
   def session_params
