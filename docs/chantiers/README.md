@@ -336,6 +336,7 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`ux-assignation-enseignant`](ux-assignation-enseignant/memo.md) | — | — | — | ux-assignation-enseignant |
 | [`ux-compte-enseignant`](ux-compte-enseignant/memo.md) | cadrage | feature | 2026-12-05 | UI/UX du compte enseignant |
 | [`ux-pages-eleve`](ux-pages-eleve/) | pas de memo | — | — | — |
+| [`ux-salle-de-revision`](ux-salle-de-revision/) | pas de memo | — | — | — |
 | [`validation-enseignants-en-pause`](validation-enseignants-en-pause/memo.md) | en cours | feature | 2026-10-02 | Validation des enseignants en pause |
 | [`validation-figures-bornee`](validation-figures-bornee/memo.md) | livré | optimisation | 2026-10-30 | Validation des figures bornée |
 | [`validation-pedagogique-agent`](validation-pedagogique-agent/memo.md) | livré | refactoring | 2026-11-14 | Validateur pédagogique des leçons |

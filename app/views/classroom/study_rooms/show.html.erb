@@ -1,6 +1,6 @@
 <%# 🌐 UI · classroom/study_rooms/show — accueil Salle de révision %>
-<%# Rôle : écran intérieur ; Ma classe et les salles privées en lignes plates (groupe vide masqué), puis les actions : créer une salle privée (formulaire replié) et rejoindre avec un code %>
-<%# UDR : 0197, 0173 §3 (règles 2, 4, 5, 7, 8) %>
+<%# Rôle : écran de premier niveau (menu conservé, fond gris posé ici) ; Ma classe et les salles privées en lignes plates (groupe vide masqué), puis les actions : créer une salle privée (formulaire replié) et rejoindre avec un code %>
+<%# UDR : 0197, 0173 §3 (règles 2, 5, 7, 8) %>
 <% page_title t(".title") %>
 <% student = current_actor.student? %>
 <% create_label = t(".create") %>
@@ -10,7 +10,11 @@
 <% private_label = t(".private_rooms") %>
 <% classrooms_label = t(".classrooms", count: @classrooms.size) %>
 <% chevron = tag.span(ui_icon("chevron-right", variant: :mini), class: "text-mute") %>
-<%= render layout: "classroom/study_rooms/screen", locals: { title: t(".title"), back_href: (student ? student_home_path : teacher_home_path) } do %>
+<%# Destination de premier niveau : le menu reste, le fond gris et la colonne sont posés ici (comme teacher_menus/show), pour l'élève et l'enseignant. %>
+<% content_for :wave_home, "1" %>
+<div class="min-h-dvh min-w-0 bg-mist pb-12 lg:min-h-screen">
+  <div class="mx-auto w-full max-w-180 space-y-6 px-gutter pt-4 lg:px-8 lg:pt-8">
+    <h1 class="text-2xl leading-tight font-medium text-balance text-ink"><%= t(".title") %></h1>
   <% if @classrooms.any? %>
     <%= render layout: "shared/screens/group", locals: { id: "study_room_classrooms", title: classrooms_label, total: @classrooms.size } do %>
       <% @classrooms.each_with_index do |classroom, index| %>
@@ -50,4 +54,5 @@
       <%= join_row %>
     <% end %>
   <% end %>
-<% end %>
+  </div>
+</div>

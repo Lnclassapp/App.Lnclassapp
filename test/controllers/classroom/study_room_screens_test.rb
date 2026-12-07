@@ -62,7 +62,11 @@ class Classroom::StudyRoomScreensTest < ActionDispatch::IntegrationTest
     assert_select "#study_room_private li a", text: /Salle du soir/
     assert_select "a[href=?]", study_room_invitation_path
     assert_select "input[name=name].w-full"
-    assert_select "ul.divide-y", 0
+    assert_select "#inner_back", 0
+    assert_select "h1", text: "Salle de révision"
+    assert_select "div.bg-mist"
+    assert_select "aside nav a[href=?]", study_room_path
+    assert_select "main ul.divide-y", 0
 
     @room.destroy!
     get study_room_path
@@ -105,5 +109,15 @@ class Classroom::StudyRoomScreensTest < ActionDispatch::IntegrationTest
     get study_room_sessions_path("classe", @classroom)
     assert_select "body", text: /Aucune séance programmée/, count: 0
     assert_select "#study_room_sessions li a", text: /Fractions/
+  end
+
+  test "the room home of a teacher is a first-level screen on a grey background with the side menu" do
+    sign_in_as @teacher
+    get study_room_path
+    assert_response :success
+    assert_select "#inner_back", 0
+    assert_select "div.bg-mist #study_room_classrooms"
+    assert_select "#study_room_classrooms li a", text: /#{Regexp.escape(@classroom.name)}/
+    assert_select "aside nav a[href=?]", study_room_path
   end
 end
