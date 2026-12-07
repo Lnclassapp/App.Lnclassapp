@@ -1,0 +1,16 @@
+<%# 🌐 UI · classroom/private_study_rooms/issued — affichage unique de l’invitation %>
+<%# Rôle : donner le lien à partager et le code élève à recopier %>
+<%# UDR : 0197 %>
+<% page_title t(".title") %>
+<% link = study_room_invitation_url(code: @issued.code) %>
+<%= ui_page_header title: t(".title"), subtitle: t(".expires", date: l(@issued.invitation.expires_at.to_date)),
+                   back: { label: t(".back"), href: private_study_room_path(@issued.invitation.private_study_room) } %>
+<section class="space-y-3 rounded-card border border-line bg-white p-4 shadow-card">
+  <label for="study-room-invite-link" class="block text-sm font-medium"><%= t(".link") %></label>
+  <input id="study-room-invite-link" type="text" value="<%= link %>" readonly class="min-h-tap w-full rounded-ln border border-line px-3">
+  <%= ui_copy_button link, label: t(".copy_link"), copied: t(".copied") %>
+  <% unless @issued.invitation.teacher? %>
+    <p class="text-sm"><%= t(".code") %> <code id="study-room-student-code"><%= @issued.code %></code></p>
+    <%= ui_copy_button @issued.code, label: t(".copy_code"), copied: t(".copied") %>
+  <% end %>
+</section>

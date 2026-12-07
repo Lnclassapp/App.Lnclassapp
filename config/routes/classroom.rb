@@ -23,6 +23,18 @@ get "students/classroom/change/confirm", to: "classroom/student_classroom_change
 post "students/classroom/change", to: "classroom/student_classroom_changes#create", as: :student_classroom_change
 
 get "salle-de-revision", to: "classroom/study_rooms#show", as: :study_room
+get "salle-de-revision/classe/:public_id", to: "classroom/study_rooms#classroom", as: :classroom_study_room
+get "salle-de-revision/rejoindre", to: "classroom/study_room_invitations#show", as: :study_room_invitation
+post "salle-de-revision/rejoindre", to: "classroom/study_room_invitations#create"
+get "salle-de-revision/invite/:public_id", to: "classroom/study_room_invitations#guest", as: :guest_study_room
+resources :private_study_rooms, param: :public_id, path: "salle-de-revision/privees", controller: "classroom/private_study_rooms", only: %i[create show] do
+  member do
+    post :issue, path: "invitations"
+    delete :revoke, path: "invitations/:invitation_id"
+    patch :member, path: "membres/:student_id"
+  end
+end
+
 
 get "students", to: "classroom/student_homes#show", as: :student_home                       # gelé
 # entree-et-accueil-eleve-allegees (UDR accueil-eleve-qr-fenetre-inviter §3.2) : la fenêtre « Ton premier exercice », cadre différé du shell.

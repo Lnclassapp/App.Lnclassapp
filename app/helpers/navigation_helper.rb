@@ -67,7 +67,10 @@ module NavigationHelper
   def study_room_enabled?
     return false unless respond_to?(:current_actor)
 
-    @study_room_enabled = Queries::Classroom::StudyRoomPilotQuery.new.call(actor: current_actor).exists? if @study_room_enabled.nil?
+    if @study_room_enabled.nil?
+      @study_room_enabled = Queries::Classroom::StudyRoomPilotQuery.new.call(actor: current_actor).exists? ||
+                            Queries::Classroom::PrivateStudyRoomsQuery.new.call(actor: current_actor).exists?
+    end
     @study_room_enabled
   end
 

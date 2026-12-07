@@ -1,0 +1,8 @@
+<%# 🌐 UI · classroom/study_room_invitations/unavailable — état d’accès indisponible %>
+<%# Rôle : retour vers la saisie du code sans exposer la salle %>
+<%# UDR : 0197 %>
+<% page_title t(".title") %>
+<main class="mx-auto max-w-lg space-y-3 px-5 py-8">
+  <h1 class="text-xl font-medium text-ink"><%= t(".title") %></h1>
+  <%= ui_button t(".back"), href: study_room_invitation_path, variant: :secondary %>
+</main>

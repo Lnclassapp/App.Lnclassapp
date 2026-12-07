@@ -112,6 +112,12 @@ module Identity
 
     def signed_in(token)
       start_session(token)
+      pending_cookie = Classroom::StudyRoomInvitationsController::PENDING_COOKIE
+      invitation_code = cookies.encrypted[pending_cookie]
+      return redirect_to study_room_invitation_path, status: :see_other if current_actor&.student? && invitation_code.present?
+
+      cookies.delete(pending_cookie) if invitation_code.present?
+
       redirect_to_home notice: t("identity.sessions.create.signed_in"), status: :see_other
     end
 

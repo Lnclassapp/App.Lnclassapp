@@ -1,0 +1,62 @@
+<%# 🌐 UI · classroom/private_study_rooms/show — salle, membres et invitations %>
+<%# Rôle : donner les actions de gestion aux seuls responsables %>
+<%# UDR : 0197 %>
+<% page_title @room.name %>
+<%= ui_page_header title: @room.name, subtitle: t(".private_room"),
+                   back: { label: t("classroom.study_rooms.show.title"), href: study_room_path } %>
+<div class="space-y-4">
+  <section class="rounded-card border border-line bg-white p-4 shadow-card" aria-labelledby="room-members">
+    <h2 id="room-members" class="font-medium text-ink"><%= t(".members") %></h2>
+    <ul class="mt-2 divide-y divide-line">
+      <li class="py-2 text-sm"><%= @room.owner.first_name %> <%= @room.owner.last_name %> · <%= t(".owner") %></li>
+      <% @memberships.each do |membership| %>
+        <% student = membership.student %>
+        <li class="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+          <span><%= student.first_name %> <%= student.last_name %><%= " · #{t('.admin')}" if membership.admin? %></span>
+          <% if @access.can_manage %>
+            <div class="flex flex-wrap gap-2">
+              <% if @access.owner %>
+                <% operation = membership.admin? ? "demote" : "promote" %>
+                <%= button_to t(".#{operation}"), member_private_study_room_path(@room, student_id: student.public_id),
+                              params: { operation: }, method: :patch, class: "min-h-tap px-2 text-brand-strong hover:underline" %>
+              <% end %>
+              <%= button_to t(".remove"), member_private_study_room_path(@room, student_id: student.public_id),
+                            params: { operation: "remove" }, method: :patch, class: "min-h-tap px-2 text-brand-strong hover:underline",
+                            form: { data: { turbo_confirm: t(".remove_confirm") } } %>
+            </div>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+  <% if @access.can_manage %>
+    <section class="rounded-card border border-line bg-white p-4 shadow-card" aria-labelledby="room-invitations">
+      <h2 id="room-invitations" class="font-medium text-ink"><%= t(".invitations") %></h2>
+      <div class="mt-3 flex flex-wrap items-end gap-3">
+        <%= form_with url: issue_private_study_room_path(@room), data: { turbo: false } do |form| %>
+          <%= form.hidden_field :role, value: "student", id: nil %>
+          <%= ui_button t(".invite_student"), type: :submit, variant: :secondary %>
+        <% end %>
+        <%= form_with url: issue_private_study_room_path(@room), class: "flex flex-wrap items-end gap-2", data: { turbo: false } do |form| %>
+          <%= form.hidden_field :role, value: "teacher", id: nil %>
+          <div>
+            <%= form.label :guest_name, t(".guest_name"), class: "block text-sm font-medium text-ink" %>
+            <%= form.text_field :guest_name, required: true, maxlength: 80,
+                                class: "mt-1 min-h-tap rounded-ln border border-line px-3 text-ink" %>
+          </div>
+          <%= ui_button t(".invite_teacher"), type: :submit, variant: :secondary %>
+        <% end %>
+      </div>
+      <ul class="mt-3 divide-y divide-line">
+        <% @invitations.each do |invitation| %>
+          <li class="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+            <span><%= invitation.teacher? ? invitation.guest_name : t(".student_link") %> · <%= t(".expires", date: l(invitation.expires_at.to_date)) %></span>
+            <%= button_to t(".revoke"), revoke_private_study_room_path(@room, invitation_id: invitation.public_id),
+                          method: :delete, class: "min-h-tap px-2 text-brand-strong hover:underline",
+                          form: { data: { turbo_confirm: t(".revoke_confirm") } } %>
+          </li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+</div>
