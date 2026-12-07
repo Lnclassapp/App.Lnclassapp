@@ -34,8 +34,11 @@ class Classroom::TeacherHomeHelperTest < ActionView::TestCase
     assert_equal levels(8).first(6), shown
     assert more
     assert_equal [ [], false ], course_level_pastilles([])
-    assert_equal [ levels(8), false ], course_level_pastilles(levels(8), invite: false)
-    assert_equal [ levels(9).first(6), true ], course_level_pastilles(levels(9), invite: false)
+    # Salle de révision + « Inviter » : 8 pastilles au plus, « Plus » comprise.
+    assert_equal [ levels(6), false ], course_level_pastilles(levels(6), fixed: 2)
+    assert_equal [ levels(5), true ], course_level_pastilles(levels(7), fixed: 2)
+    assert_equal [ levels(8), false ], course_level_pastilles(levels(8), fixed: 0)
+    assert_equal [ levels(9).first(7), true ], course_level_pastilles(levels(9), fixed: 0)
   end
 
   test "one icon per level, the series of a level sharing it" do

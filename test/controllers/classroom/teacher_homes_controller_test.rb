@@ -344,6 +344,19 @@ class Classroom::TeacherHomesControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # Salle de révision + « Inviter » + 5 niveaux + « Plus » = 8 pastilles.
+  test "Lot G: with the study room and « Inviter », seven levels show five of them, then the study room, « Inviter » and « Plus »" do
+    teacher = teacher_with_levels(7)
+    Orm::Classroom.update_all(study_room_pilot: true)
+    sign_in_as teacher
+
+    get teacher_home_path
+
+    ids = css_select("#teacher_home_course_levels li a").map { it["id"] }
+    assert_equal 8, ids.size
+    assert_equal %w[study_room_home_link course_level_invite course_level_more], ids.last(3)
+  end
+
   test "Lot G: eight levels show six pastilles, « Inviter » and « Plus » last, to all the courses" do
     sign_in_as teacher_with_levels(8)
 
