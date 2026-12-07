@@ -90,3 +90,7 @@ Conformément à la demande de fusion, la branche conserve les choix de la recet
 
 - L’enseignant de la classe ouvre le suivi d’un devoir si sa matière figure dans ses matières déclarées dans l’établissement de la classe. Les compteurs, les copies et les noms d’élèves sont lus après ces deux contrôles.
 - Le contrôle réutilise les matières de l’écran Classe. L’accueil, la classe et la fiche élève ne proposent que les liens correspondant à ces matières. L’équipe conserve l’accès et un autre établissement conserve son refus habituel.
+
+## 2026-12-07 — Accueil, retouches mobiles (en attente de validation)
+- Maquette `maquettes/accueil-v5.html` : espace sous l'avatar, bandeau arrondi, sections rapprochées (12 px), titres visibles sur téléphone, 6 classes puis « Voir plus », plus de 8 pastilles → 6 niveaux + pastille « Voir plus » + Inviter ; « Ajouter une classe » inchangé — retours du porteur.
+- Proposition : sigles de classe uniques (1A1, TA2…). Menu du compte : appliquer `maquettes/compte.html` (lot E).
