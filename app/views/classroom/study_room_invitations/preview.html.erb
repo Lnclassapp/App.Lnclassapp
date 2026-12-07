@@ -1,0 +1,17 @@
+<%# 🌐 UI · classroom/study_room_invitations/preview — accès par lien ou par code %>
+<%# Rôle : confirmer l’adhésion sans afficher de contenu de la salle %>
+<%# UDR : 0197 %>
+<% page_title t(".title") %>
+<main class="mx-auto max-w-lg space-y-4 px-5 py-8">
+  <h1 class="text-xl font-medium text-ink"><%= t(".title") %></h1>
+  <%= form_with url: study_room_invitation_path, class: "space-y-3" do |form| %>
+    <% if @code.present? %>
+      <%= form.hidden_field :code, value: @code %>
+    <% else %>
+      <%= form.label :code, t(".code"), class: "block text-sm font-medium text-ink" %>
+      <%= form.text_field :code, required: true, maxlength: 48, autocomplete: "off",
+                          class: "min-h-tap w-full rounded-ln border border-line px-3" %>
+    <% end %>
+    <%= ui_button t(@invitation&.teacher? ? ".guest" : ".join"), type: :submit %>
+  <% end %>
+</main>

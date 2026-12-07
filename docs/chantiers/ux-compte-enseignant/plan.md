@@ -111,17 +111,26 @@ Lot A Accueil (validé) → Lot B Classe → Lot C Suivi d'un devoir → Lot D C
 - **Maquettes**    : [`maquettes/accueil-v5.html`](maquettes/accueil-v5.html), [`maquettes/pastilles-niveaux.html`](maquettes/pastilles-niveaux.html), [`maquettes/compte.html`](maquettes/compte.html) — validées par le porteur (2026-12-07 ; compte.html au lot E), données fictives
 - **Règles**       : skill `ecrans-wave` ; tokens Tailwind seulement ; `t(".key")` ; en-tête HITL
 - **Couche**       : UI + helpers d'affichage. **Aucune route, aucune migration, aucun droit, aucun use case.**
-- **Fichiers**     : `app/views/classroom/teacher_homes/` (show et partials), `app/views/classroom/teacher_menus/show.html.erb`, `app/views/catalog/courses/` (tuiles de niveau enseignant : `_teacher_levels`, `_teacher_header`…), `app/helpers/classroom/teacher_home_helper.rb`, `app/helpers/components_helper.rb` (pastille ronde à icône), icônes `ui_icon` manquantes au même format, `config/locales/**` touchées, tests associés
+- **Fichiers**     : `app/views/classroom/teacher_homes/` (show et partials), `app/views/classroom/teacher_menus/show.html.erb`, `app/helpers/classroom/teacher_home_helper.rb`, `app/helpers/components_helper.rb` (pastille ronde à icône), icônes `ui_icon` manquantes au même format, `config/locales/**` touchées, tests associés
 - **Ce qui change** :
   1. **Accueil (`/teachers`)** : bandeau orange sous l'avatar et « Besoin d'aide ? », puis feuille `bg-mist` aux coins hauts arrondis posée sur le bandeau ; cartes blanches posées sur la feuille, avec un espace sous la ligne avatar. Espaces entre sections : 12 px sur téléphone. Titres de section cachés sur téléphone, visibles dès `lg`.
   2. **Mes classes** : inchangé (3 classes puis « Voir plus (n) », « + Ajouter une classe »).
-  3. **Règle des pastilles** (niveaux, Inviter, Plus) : rond pastel avec une icône, libellé dessous. Fiches de cours : jusqu'à 8 pastilles (« Inviter » comprise : 7 niveaux au plus), toutes affichées ; au-delà, 6 niveaux + « Inviter » + « Plus » (sans nombre) en dernier. Même règle sur les tuiles de niveau de la liste des cours (lot D).
+  3. **Règle des pastilles** (niveaux, Inviter, Plus) : rond pastel avec une icône, libellé dessous. Fiches de cours : jusqu'à 8 pastilles (« Inviter » comprise : 7 niveaux au plus), toutes affichées ; au-delà, 6 niveaux + « Inviter » + « Plus » (sans nombre) en dernier. La liste des cours n'est pas touchée (lot H).
   4. **Une icône par niveau** : 6e crayon, 5e règle, 4e calculatrice, 3e trophée, 2de livre, 1re ampoule, Tle toque ; les séries gardent l'icône de leur niveau, la couleur pastel les distingue. Icônes du jeu `ui_icon` si elles y sont, sinon ajoutées au même format.
   5. **Sigles de classe uniques** : initiale du niveau + lettre de série + numéro (« 1re A 1 » → « 1A1 », « Tle A 2 » → « TA2 », « 1re D » → « 1D », « Tle D » → « TD ») ; sans série, nom court du niveau + numéro (« 3ème 1 » → « 3e1 »).
   6. **Annonces** : sans nom ni logo de l'auteur (déjà le cas : ne rien casser).
   7. **Menu « Mon compte » (`/teachers/menu`)** : appliquer `maquettes/compte.html` — fond gris, cartes blanches groupées.
 - **Test associé** : helper des sigles (cas ci-dessus, deux classes d'un même niveau et série → sigles distincts) ; règle des pastilles (7 niveaux + Inviter → 8 pastilles ; 8 niveaux → 6 + Inviter + Plus) ; icône par niveau ; menu du compte rendu en cartes groupées ; tests système touchés (`bin/system-changed`)
-- **Done quand**   : accueil, liste des cours et menu du compte rendent les maquettes à 390 et 1440 px, clair et sombre ; captures avant/après envoyées (jamais commitées) ; PR prête avec la ligne de preuve `bin/ci-quiet`
+- **Done quand**   : accueil et menu du compte rendent les maquettes à 390 et 1440 px, clair et sombre ; captures avant/après envoyées (jamais commitées) ; PR prête avec la ligne de preuve `bin/ci-quiet`
+
+## Lot H — Fiches de cours sans puces de niveau (`/courses`)
+
+- **Type**         : retouche · branche `feature/ux-enseignant-cours-sans-puces`
+- **Décision**     : porteur, 2026-12-07 : « rend /courses identique a /courses?level=tle&series=d…, mais garde les niveaux ».
+- **Périmètre**    : sur `/courses` sans niveau, retirer les puces de niveau (« Mes niveaux », 6e … Tle) de `_teacher_header` et le code mort (`teacher_level_chips`, clés `levels_label`/`all_mine`). Les groupes de tuiles par niveau et leur titre restent. Puces de matière du bivalent inchangées (elles existent aussi sur la page d'un niveau).
+- **Hors périmètre** : page d'un niveau, `_teacher_levels`, `_lesson_tile`, élève, accueil ; aucune route, migration ni droit.
+- **Test associé** : tests de contrôleur et système adaptés (`#courses_level_chips` absent, titres de groupe présents), rouges d'abord.
+- **Done quand**   : captures avant/après de `/courses` et d'un niveau à 390 et 1440 px, clair et sombre.
 
 ## Décisions ouvertes
 

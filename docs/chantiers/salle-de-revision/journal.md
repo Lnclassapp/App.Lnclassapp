@@ -8,7 +8,10 @@ Le PRD, l’ADR et l’UDR reprennent les décisions validées après lecture de
 
 Le Référentiel de l’équipe configure le pilote. Le lien est visible directement sur les accueils élève et enseignant, et dans la navigation principale sur ordinateur. Le lien et l’accès direct lisent la même sélection de classes. Les contrats de source des sujets, de temps et de visibilité sont documentés dans le plan.
 
+## 2026-12-07 — Lot A
+
+Ma classe ouvre via les affectations actives du pilote. Un élève hors pilote peut rejoindre la salle privée visée par un lien ou code valide avec son compte. Un enseignant invité sans compte active son lien une seule fois. Les accès invités expirent ou sont révoqués depuis la salle. La durée de sept jours est retenue pour la V1.
+
 ## À trancher
 
-- Avant A, préciser la portée d’une invitation privée vers un élève dont la classe est hors pilote.
 - Avant E, fixer la durée de conservation des rendus et les modalités associées.

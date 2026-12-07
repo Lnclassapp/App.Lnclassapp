@@ -2,7 +2,7 @@
 
 > Tenu par l'orchestrateur ([`docs/workflows/orchestrateur.md`](../../workflows/orchestrateur.md)). Mis à jour une fois, en fin de session ; toute session d'orchestration commence par le lire. Ni secret, ni identifiant.
 
-**Mis à jour le** : 2026-12-07 · **Vague** : 1 · **Où on en est** : lots A à F intégrés dans Develop ; chantier terminé côté Develop.
+**Mis à jour le** : 2026-12-07 · **Vague** : 1 (retouches G, H) · **Où on en est** : lots A à F et H intégrés dans Develop ; lot G (accueil v5) en PR #797.
 
 ## Lots
 
@@ -15,6 +15,8 @@
 | D Liste des cours | executant · session_01Q2c4dpAEEE7TXXXBYQRdke | `feature/ux-enseignant-cours` | #778 | edc40551d | intégré (2026-12-05) |
 | E Retouches + code mort | autre pilote | `feature/ux-enseignant-retouches` | #777 | 856b20d06 | intégré (2026-12-05) |
 | F Accès au suivi d'un devoir (droits) | autre pilote | `fix/ux-enseignant-suivi-matiere` | #780 | 8511700b → c0fc64baf | intégré (2026-12-06) |
+| G Accueil v5, pastilles, sigles, menu du compte | executant · session_01Q2c4dqiEM8StbjTc2z6uS3 | `feature/ux-enseignant-accueil-v5` | #797 | voir PR | fusion accordée par le porteur (2026-12-07) |
+| H Fiches de cours sans puces de niveau | executant · session_01Q2c4dqiEM8StbjTc2z6uS3 | `feature/ux-enseignant-cours-sans-puces` | #798 | 7ffd5297 | intégré (2026-12-07, 5a309bb) |
 
 ## Livraison
 
@@ -41,11 +43,14 @@ Prises :
 - 2026-12-05 · Liste des cours : tuiles par niveau comme l'élève, un niveau = ses leçons dans la matière de l'enseignant, anciennes icônes, sans « Progression DPFC » — par le porteur.
 - 2026-12-05 · Lot E : 4 écrans validés ; fiche élève limitée aux devoirs des matières de l'enseignant ; lot confié à un autre pilote via #777 — par le porteur.
 
+- 2026-12-07 · Accueil v5, règle des pastilles (Inviter compté dans 8, dernière « Plus »), icône par niveau, sigles uniques, menu du compte — par le porteur.
+- 2026-12-07 · `/courses` sans puces de niveau, groupes par niveau gardés — par le porteur.
+
 Ouvertes : `## À trancher` de [`journal.md`](journal.md).
 
 ## Relais
 
-- Lot, PR et SHA vérifié · A à F intégrés (#774, #775, #776, #779, #778, #777, #780)
+- Lot, PR et SHA vérifié · A à F et H intégrés (#774, #775, #776, #779, #778, #777, #780, #798) ; G en #797
 - Preuve et lien · lignes de preuve `bin/ci-quiet` dans chaque PR fusionnée
 - Prochaine action et responsable · train vers Staging
 - Blocage éventuel · aucun
