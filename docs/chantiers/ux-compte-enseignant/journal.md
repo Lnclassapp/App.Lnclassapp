@@ -92,5 +92,5 @@ Conformément à la demande de fusion, la branche conserve les choix de la recet
 - Le contrôle réutilise les matières de l’écran Classe. L’accueil, la classe et la fiche élève ne proposent que les liens correspondant à ces matières. L’équipe conserve l’accès et un autre établissement conserve son refus habituel.
 
 ## 2026-12-07 — Accueil, retouches mobiles (en attente de validation)
-- Maquette `maquettes/accueil-v5.html` : espace sous l'avatar, bandeau arrondi, sections rapprochées (12 px), titres visibles sur téléphone, 6 classes puis « Voir plus », plus de 8 pastilles → 6 niveaux + pastille « Voir plus » + Inviter ; « Ajouter une classe » inchangé — retours du porteur.
+- Maquette `maquettes/accueil-v5.html` : feuille grise aux coins arrondis posée sur le bandeau orange, sections rapprochées (12 px), titres de section cachés sur téléphone, 6 classes puis « Voir plus », plus de 8 pastilles → 6 niveaux + Inviter + pastille « Voir plus » en dernier ; « Ajouter une classe » inchangé — retours du porteur.
 - Proposition : sigles de classe uniques (1A1, TA2…). Menu du compte : appliquer `maquettes/compte.html` (lot E).
