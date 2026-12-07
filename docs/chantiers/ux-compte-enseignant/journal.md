@@ -97,3 +97,4 @@ Conformément à la demande de fusion, la branche conserve les choix de la recet
 - 2026-12-07 · Règle des pastilles : rond pastel avec une icône, libellé dessous, pour toutes les pastilles (niveaux, Inviter, Voir plus) — décision du porteur.
 - 2026-12-07 · Annonces de l'accueil enseignant : sans nom ni logo de l'auteur, comme l'élève (déjà le cas dans l'application ; maquette alignée).
 - 2026-12-07 · Maquette `accueil-v5.html` validée ; retouche confiée à une nouvelle session d'orchestration, sur la PR #795 — décision du porteur.
+- 2026-12-07 · Proposition : une icône par niveau (`maquettes/pastilles-niveaux.html`) — 6e crayon, 5e règle, 4e calculatrice, 3e trophée, 2de livre, 1re ampoule, Tle toque ; séries distinguées par la couleur. En attente de validation.
