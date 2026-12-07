@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_192100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -1411,6 +1411,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_192100) do
     t.check_constraint "code::text ~ '^[a-hjkmnp-z2-9]{8}$'::text", name: "student_invite_codes_code_format"
   end
 
+  create_table "study_room_copies", force: :cascade do |t|
+    t.bigint "study_room_session_id", null: false
+    t.bigint "student_id", null: false
+    t.jsonb "answers", default: {}, null: false
+    t.integer "revision", default: 0, null: false
+    t.datetime "saved_at", null: false
+    t.datetime "frozen_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["student_id"], name: "index_study_room_copies_on_student_id"
+    t.index ["study_room_session_id", "student_id"], name: "study_copies_session_student", unique: true
+    t.check_constraint "revision >= 0", name: "study_copies_revision"
+  end
+
   create_table "study_room_mutes", force: :cascade do |t|
     t.bigint "classroom_id", null: false
     t.bigint "student_id", null: false
@@ -1491,6 +1505,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_192100) do
     t.datetime "ends_at", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "closed_at"
     t.index ["classroom_id"], name: "index_study_room_sessions_on_classroom_id"
     t.index ["course_id"], name: "index_study_room_sessions_on_course_id"
     t.index ["organizer_id"], name: "index_study_room_sessions_on_organizer_id"
@@ -1501,6 +1516,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_192100) do
     t.check_constraint "num_nonnulls(classroom_id, private_study_room_id) = 1", name: "study_session_room"
     t.check_constraint "num_nonnulls(organizer_id, organizer_invitation_id) = 1", name: "study_session_organizer"
     t.check_constraint "starts_at < ends_at", name: "study_session_times"
+  end
+
+  create_table "study_room_subjects", force: :cascade do |t|
+    t.bigint "study_room_session_id", null: false
+    t.jsonb "questions", default: [], null: false
+    t.jsonb "corrections", default: {}, null: false
+    t.datetime "frozen_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["study_room_session_id"], name: "index_study_room_subjects_on_study_room_session_id", unique: true
   end
 
   create_table "subjects", force: :cascade do |t|
@@ -1759,6 +1784,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_192100) do
   add_foreign_key "solid_queue_recurring_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_scheduled_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "student_invite_codes", "users", column: "student_id", on_delete: :cascade
+  add_foreign_key "study_room_copies", "study_room_sessions", on_delete: :restrict
+  add_foreign_key "study_room_copies", "users", column: "student_id", on_delete: :restrict
   add_foreign_key "study_room_mutes", "classrooms", on_delete: :restrict
   add_foreign_key "study_room_mutes", "users", column: "student_id", on_delete: :restrict
   add_foreign_key "study_room_mutes", "users", column: "teacher_id", on_delete: :restrict
@@ -1780,6 +1807,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_192100) do
   add_foreign_key "study_room_sessions", "private_study_room_invitations", column: "organizer_invitation_id", on_delete: :restrict
   add_foreign_key "study_room_sessions", "private_study_rooms", on_delete: :restrict
   add_foreign_key "study_room_sessions", "users", column: "organizer_id", on_delete: :restrict
+  add_foreign_key "study_room_subjects", "study_room_sessions", on_delete: :restrict
   add_foreign_key "subjects", "courses", on_delete: :restrict
   add_foreign_key "teacher_classrooms", "classrooms", on_delete: :restrict
   add_foreign_key "teacher_classrooms", "users", column: "teacher_id", on_delete: :restrict

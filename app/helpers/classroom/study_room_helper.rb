@@ -24,5 +24,34 @@ module Classroom
     end
 
     def study_room_preview_time(preview) = (preview.post&.created_at || preview.session&.starts_at)
+
+    # Lot D : « 12 min 05 s » depuis des secondes, avec les mêmes libellés que le décompte du navigateur.
+    def study_room_duration(seconds)
+      seconds = [ seconds.ceil, 0 ].max
+      hours, rest = seconds.divmod(3600)
+      minutes, secs = rest.divmod(60)
+      return "#{t("classroom.study_room_copies.show.hours", count: hours)} #{t("classroom.study_room_copies.show.minutes", count: format("%02d", minutes))}" if hours.positive?
+      return "#{t("classroom.study_room_copies.show.minutes", count: minutes)} #{t("classroom.study_room_copies.show.seconds", count: format("%02d", secs))}" if minutes.positive?
+
+      t("classroom.study_room_copies.show.seconds", count: secs)
+    end
+
+    # Les libellés que le navigateur reprend tels quels pour ses décomptes.
+    def study_room_duration_labels
+      { hours_value: t("classroom.study_room_copies.show.hours", count: "%{count}"), minutes_value: t("classroom.study_room_copies.show.minutes", count: "%{count}"),
+        seconds_label_value: t("classroom.study_room_copies.show.seconds", count: "%{count}") }
+    end
+
+    # La réponse d'un élève à une question figée, en texte lisible (jamais la correction) : ids de propositions traduits en leur texte.
+    def study_room_answer_text(question, value)
+      return if value.blank?
+
+      texts = (question["options"].to_a + question["choices"].to_a + question["blank_options"].to_a.flatten).to_h { [ it["id"], it["text"] ] }
+      case value
+      when Hash then value.map { |id, answer| "#{texts.fetch(id, id)} → #{texts.fetch(answer, answer)}" }.join(" · ")
+      when Array then value.map { texts.fetch(it, it) }.reject(&:blank?).join(" · ").presence
+      else texts.fetch(value, value)
+      end
+    end
   end
 end

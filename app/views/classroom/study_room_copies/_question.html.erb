@@ -1,0 +1,79 @@
+<%# 🌐 UI · classroom/study_room_copies/_question — une question du sujet figé, dans le champ de réponse de son format %>
+<%# Rôle : une carte blanche ; énoncé, puis le champ du format (choix unique ou multiple, trous, nombre, sélection, ordre, association, texte) ; ne lit que `questions` du sujet figé, jamais la correction %>
+<%# UDR  : 0197 (Composition), 0173 §3 · locals: (question:, answers:) — answers : la copie déjà reçue -%>
+<% s = "classroom.study_room_copies.show" %>
+<% key = question["key"] %>
+<% value = answers[key] %>
+<% field = "answers[#{key}]" %>
+<% input_class = "block min-h-tap w-full rounded-ln border-0 bg-line px-4 py-3 text-base text-ink placeholder:text-mute" %>
+<%= tag.section id: "study_room_#{key}", data: { classroom__study_room_copy_target: "question" }, "aria-labelledby": "study_room_#{key}_prompt", class: "space-y-3 rounded-card bg-white p-4" do %>
+  <% if question["statement"].present? %>
+    <p class="text-sm font-medium text-mute"><%= question["exercise"] %></p>
+    <div class="text-sm break-words whitespace-pre-wrap text-ink"><%= question["statement"] %></div>
+  <% end %>
+  <p class="text-sm text-mute"><%= t("#{s}.question", number: key.delete("q")) %><% if question["points"] %> · <%= t("#{s}.points", count: question["points"].to_s.sub(/\.0\z/, "").to_f == 1 ? 1 : 2, points: question["points"].to_s.sub(/\.0\z/, "")) %><% end %></p>
+  <p id="study_room_<%= key %>_prompt" class="text-base font-medium break-words whitespace-pre-wrap text-ink"><%= question["prompt"] %></p>
+  <% case question["input"] %>
+  <% when "choice_one" %>
+    <fieldset class="space-y-1">
+      <legend class="sr-only"><%= t("#{s}.pick_one") %></legend>
+      <% question["options"].each do |option| %>
+        <label class="flex min-h-tap cursor-pointer items-center gap-3 rounded-ln px-2 text-base text-ink has-checked:bg-brand-soft">
+          <%= radio_button_tag field, option["id"], value == option["id"], id: "study_room_#{key}_#{option["id"]}", class: "size-5 shrink-0 accent-brand" %>
+          <span class="min-w-0 break-words"><%= option["text"] %></span>
+        </label>
+      <% end %>
+    </fieldset>
+  <% when "choice_many" %>
+    <fieldset class="space-y-1">
+      <legend class="text-sm text-mute"><%= t("#{s}.pick", count: question["pick"]) %></legend>
+      <% question["options"].each do |option| %>
+        <label class="flex min-h-tap cursor-pointer items-center gap-3 rounded-ln px-2 text-base text-ink has-checked:bg-brand-soft">
+          <%= check_box_tag "#{field}[]", option["id"], Array(value).include?(option["id"]), id: "study_room_#{key}_#{option["id"]}", class: "size-5 shrink-0 accent-brand" %>
+          <span class="min-w-0 break-words"><%= option["text"] %></span>
+        </label>
+      <% end %>
+    </fieldset>
+  <% when "blanks_text" %>
+    <% question["blanks"].times do |blank| %>
+      <% id = "study_room_#{key}_blank#{blank}" %>
+      <div class="space-y-1">
+        <%= label_tag id, question["blanks"] > 1 ? t("#{s}.blank", number: blank + 1) : t("#{s}.your_answer"), class: "text-sm text-mute" %>
+        <%= text_field_tag "#{field}[]", Array(value)[blank], id:, maxlength: 200, autocomplete: "off", inputmode: ("decimal" if question["type"] == "numeric"), class: input_class %>
+        <% if question["unit"].present? %><p class="text-sm text-mute"><%= t("#{s}.unit", unit: question["unit"]) %></p><% end %>
+      </div>
+    <% end %>
+  <% when "blanks_select" %>
+    <% question["blank_options"].each_with_index do |options, blank| %>
+      <% id = "study_room_#{key}_blank#{blank}" %>
+      <div class="space-y-1">
+        <%= label_tag id, question["blanks"] > 1 ? t("#{s}.blank", number: blank + 1) : t("#{s}.your_answer"), class: "text-sm text-mute" %>
+        <%= select_tag "#{field}[]", options_for_select([ [ t("#{s}.choose"), "" ] ] + options.map { [ it["text"], it["id"] ] }, Array(value)[blank]), id:, class: input_class %>
+      </div>
+    <% end %>
+  <% when "order" %>
+    <% question["options"].each do |option| %>
+      <% id = "study_room_#{key}_#{option["id"]}" %>
+      <div class="flex items-center gap-3">
+        <%= label_tag id, option["text"], class: "min-w-0 flex-1 text-base break-words text-ink" %>
+        <%= select_tag "#{field}[#{option["id"]}]", options_for_select([ [ "…", "" ] ] + (1..question["options"].size).map { [ it, it.to_s ] }, (value || {})[option["id"]]), id:, class: "block min-h-tap w-24 shrink-0 rounded-ln border-0 bg-line px-3 py-3 text-base text-ink" %>
+      </div>
+    <% end %>
+  <% when "match" %>
+    <% question["options"].each do |left| %>
+      <% id = "study_room_#{key}_#{left["id"]}" %>
+      <div class="space-y-1">
+        <%= label_tag id, left["text"], class: "text-base break-words text-ink" %>
+        <%= select_tag "#{field}[#{left["id"]}]", options_for_select([ [ t("#{s}.choose"), "" ] ] + question["choices"].map { [ it["text"], it["id"] ] }, (value || {})[left["id"]]), id:, class: input_class %>
+      </div>
+    <% end %>
+  <% else %>
+    <% id = "study_room_#{key}_text" %>
+    <% if question["details"].present? %>
+      <p class="text-sm text-mute"><%= t("#{s}.details") %> : <span class="whitespace-pre-wrap text-ink"><%= question["details"] %></span></p>
+    <% end %>
+    <% if question["type"] == "notebook" %><p class="text-sm text-mute"><%= t("#{s}.notebook_hint") %></p><% end %>
+    <%= label_tag id, t("#{s}.your_answer"), class: "sr-only" %>
+    <%= text_area_tag field, value.to_s, id:, rows: 4, placeholder: question["starter"].to_s.presence, maxlength: 2000, class: input_class %>
+  <% end %>
+<% end %>
