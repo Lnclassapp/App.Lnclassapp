@@ -91,8 +91,9 @@ Conformément à la demande de fusion, la branche conserve les choix de la recet
 - L’enseignant de la classe ouvre le suivi d’un devoir si sa matière figure dans ses matières déclarées dans l’établissement de la classe. Les compteurs, les copies et les noms d’élèves sont lus après ces deux contrôles.
 - Le contrôle réutilise les matières de l’écran Classe. L’accueil, la classe et la fiche élève ne proposent que les liens correspondant à ces matières. L’équipe conserve l’accès et un autre établissement conserve son refus habituel.
 
-## 2026-12-07 — Accueil, retouches mobiles (en attente de validation)
+## 2026-12-07 — Accueil, retouches mobiles (v5 validée par le porteur le 2026-12-07)
 - Maquette `maquettes/accueil-v5.html` : feuille grise aux coins arrondis posée sur le bandeau orange, sections rapprochées (12 px), titres de section cachés sur téléphone, 3 classes puis « Voir plus », plus de 8 pastilles → 6 niveaux + Inviter + pastille « Voir plus » en dernier, au format d'Inviter (icône, libellé dessous, sans nombre) ; « Ajouter une classe » inchangé — retours du porteur.
 - Proposition : sigles de classe uniques (1A1, TA2…). Menu du compte : appliquer `maquettes/compte.html` (lot E).
 - 2026-12-07 · Règle des pastilles : rond pastel avec une icône, libellé dessous, pour toutes les pastilles (niveaux, Inviter, Voir plus) — décision du porteur.
 - 2026-12-07 · Annonces de l'accueil enseignant : sans nom ni logo de l'auteur, comme l'élève (déjà le cas dans l'application ; maquette alignée).
+- 2026-12-07 · Maquette `accueil-v5.html` validée ; retouche confiée à une nouvelle session d'orchestration, sur la PR #795 — décision du porteur.
