@@ -8,6 +8,9 @@ class SecretResponseTest < ActionDispatch::IntegrationTest
     "Classroom::PrivateStudyRoomsController" => %w[issue show],     # code d'invitation et membres d'une salle privée
     "Classroom::StudyRoomInvitationsController" => %w[create guest show], # lien et accès invité
     "Classroom::StudyRoomsController" => %w[classroom show],        # classes et salles privées accessibles à la personne
+    "Classroom::StudyRoomSessionsController" => %w[create index new show],
+    "Classroom::StudyRoomPostsController" => %w[index],
+    "Teams::StudyRoomReportsController" => %w[index],
     "Identity::SecondFactorEnrollmentsController" => %w[create new], # clé TOTP, QR code, codes de secours
     "Identity::PinRecoveryCodesController" => %w[create],            # code de récupération du PIN
     "Teams::InvitationsController" => %w[create],                    # lien d'invitation de l'équipe

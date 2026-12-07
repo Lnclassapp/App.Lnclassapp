@@ -1,0 +1,13 @@
+<% page_title t("study_rooms.add_to_class") %>
+<%= ui_page_header title: t("study_rooms.add_to_class"),
+                   back: { label: t("study_rooms.back_to_sheet"), href: course_sheet_path(params[:course_slug], params[:sheet]) } %>
+<% if @targets.empty? %>
+  <p class="text-mute"><%= t("study_rooms.no_targets") %></p>
+<% end %>
+<ul class="divide-y divide-line">
+  <% @targets.each do |room, source| %>
+    <li class="py-3">
+      <%= ui_button room.name, href: new_study_room_session_path("classe", room, course_slug: source.course.slug, sheet: source.sheet.dom_id), variant: :secondary %>
+    </li>
+  <% end %>
+</ul>

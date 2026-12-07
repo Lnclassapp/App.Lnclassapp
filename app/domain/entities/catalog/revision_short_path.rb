@@ -15,7 +15,7 @@ module Entities
         conditions-utilisation conditions-vente confidentialite courses design drenas ecole exercise_sessions exercises i identity
         images invitations join known_device_accounts login manifest matieres mission niveaux offline_copies profile
         push_preference push_subscriptions r rails recede_historical_location refresh_historical_location
-        resume_historical_location school-admin school-staff-signup schools service-worker session sessions student
+        resume_historical_location salle-de-revision school-admin school-staff-signup schools service-worker session sessions student
         student-signup students teacher teacher-signup teachers teams up
         android assets
         admin api app apps aide-en-ligne contact fiches lnclass static www

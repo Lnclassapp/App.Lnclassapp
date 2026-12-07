@@ -4,3 +4,4 @@
 <% page_title @classroom.name %>
 <%= ui_page_header title: @classroom.name, subtitle: t(".official"),
                    back: { label: t("classroom.study_rooms.show.title"), href: study_room_path } %>
+<%= render "classroom/study_rooms/activities", kind: "classe", room: @classroom %>

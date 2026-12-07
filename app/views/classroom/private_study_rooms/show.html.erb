@@ -4,6 +4,7 @@
 <% page_title @room.name %>
 <%= ui_page_header title: @room.name, subtitle: t(".private_room"),
                    back: { label: t("classroom.study_rooms.show.title"), href: study_room_path } %>
+<%= render "classroom/study_rooms/activities", kind: "privees", room: @room %>
 <div class="space-y-4">
   <section class="rounded-card border border-line bg-white p-4 shadow-card" aria-labelledby="room-members">
     <h2 id="room-members" class="font-medium text-ink"><%= t(".members") %></h2>

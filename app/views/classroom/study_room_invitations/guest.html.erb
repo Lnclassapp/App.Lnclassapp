@@ -5,4 +5,5 @@
 <main class="mx-auto max-w-lg space-y-3 px-5 py-8">
   <h1 class="text-xl font-medium text-ink"><%= @room.name %></h1>
   <p class="text-sm text-mute"><%= t(".role", name: @invitation.guest_name) %></p>
+  <%= render "classroom/study_rooms/activities", kind: "invite", room: @room %>
 </main>

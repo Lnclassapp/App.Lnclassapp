@@ -1,0 +1,35 @@
+<% page_title t("study_rooms.recreation") %>
+<%= ui_page_header title: t("study_rooms.recreation"), subtitle: @access.room.name,
+                   back: { label: @access.room.name, href: room_location } %>
+<div class="space-y-5">
+  <% if @access.official? %>
+    <section class="space-y-3 rounded-card border border-line bg-white p-4" aria-labelledby="room-announcements">
+      <h2 id="room-announcements" class="font-medium"><%= t("study_rooms.announcements") %></h2>
+      <% if @announcements.empty? %><p class="text-sm text-mute"><%= t("study_rooms.no_announcements") %></p><% end %>
+      <% @announcements.each do |post| %>
+        <%= render "post", post: %>
+      <% end %>
+      <% if @access.announce? %>
+        <%= render "form", kind: "announcement", reply_to: nil, subject: nil %>
+      <% end %>
+    </section>
+  <% end %>
+  <section class="space-y-3 rounded-card border border-line bg-white p-4" aria-labelledby="room-messages">
+    <h2 id="room-messages" class="font-medium"><%= t("study_rooms.messages") %></h2>
+    <% if @closed || @muted %>
+      <p role="status" class="text-sm text-mute"><%= t("classroom.study_room_posts.feedback.#{@closed ? :closed : :suspended}") %></p>
+    <% else %>
+      <% if @reply_to || @subject %>
+        <p class="text-sm">
+          <%= @reply_to ? t("study_rooms.reply_to_author", name: @reply_to.author_name) : t("study_rooms.reply_to_subject", title: @subject.title) %>
+          <%= link_to t("study_rooms.cancel_reply"), study_room_recreation_path(@access.kind, @access.room), class: "ml-2 text-brand-strong underline" %>
+        </p>
+      <% end %>
+      <%= render "form", kind: "message", reply_to: @reply_to, subject: @subject %>
+    <% end %>
+    <% if @messages.empty? %><p class="text-sm text-mute"><%= t("study_rooms.no_messages") %></p><% end %>
+    <% @messages.each do |post| %>
+      <%= render "post", post: %>
+    <% end %>
+  </section>
+</div>
