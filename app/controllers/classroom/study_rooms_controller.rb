@@ -11,7 +11,9 @@ module Classroom
     def show
       @private_rooms = Queries::Classroom::PrivateStudyRoomsQuery.new.call(actor: current_actor).order(:name).to_a
       @classrooms = Queries::Classroom::StudyRoomPilotQuery.new.call(actor: current_actor).order(:name).to_a
-      render_not_found if @classrooms.empty? && @private_rooms.empty?
+      return render_not_found if @classrooms.empty? && @private_rooms.empty?
+
+      @previews = Queries::Classroom::StudyRoomPreviewsQuery.new.call(classrooms: @classrooms, private_rooms: @private_rooms)
     end
 
     def classroom

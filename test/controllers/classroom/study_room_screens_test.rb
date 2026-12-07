@@ -63,7 +63,7 @@ class Classroom::StudyRoomScreensTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", study_room_invitation_path
     assert_select "input[name=name].w-full"
     assert_select "#inner_back", 0
-    assert_select "h1", text: "Salle de révision"
+    assert_select "h1", text: "Révisions"
     assert_select "div.bg-mist"
     assert_select "aside nav a[href=?]", study_room_path
     assert_select "main ul.divide-y", 0
@@ -108,7 +108,7 @@ class Classroom::StudyRoomScreensTest < ActionDispatch::IntegrationTest
                                   custom_questions: [ { "type" => "written", "prompt" => "Q1", "details" => "" } ])
     get study_room_sessions_path("classe", @classroom)
     assert_select "body", text: /Aucune séance programmée/, count: 0
-    assert_select "#study_room_sessions li a", text: /Fractions/
+    assert_select "#study_room_upcoming li a", text: /Fractions/
   end
 
   test "the room home of a teacher is a first-level screen on a grey background with the side menu" do
@@ -160,23 +160,25 @@ class Classroom::StudyRoomScreensTest < ActionDispatch::IntegrationTest
     Orm::StudyRoomPost.create!(classroom: @classroom, kind: "message", body: "Masqué", author_id: @student.id, hidden_at: Time.current)
     get classroom_study_room_path(@classroom)
     values = css_select("#study_room_activities li").to_h { [ it.css("span.block").first.text.strip, it.css(".tabular-nums").text.strip ] }
-    assert_equal({ "Séances" => "2", "Récré" => "1" }, values)
+    assert_equal({ "Séances" => "2", "Messages" => "1" }, values)
   end
 
-  test "four sessions or four messages fold the last row behind « Voir plus (1) »" do
+  test "four upcoming sessions fold the last row behind « Voir plus (1) », while four messages are all read" do
     4.times { |index| schedule_session("Séance #{index}", (index + 1).days.from_now) }
     4.times { |index| Orm::StudyRoomPost.create!(classroom: @classroom, kind: "message", body: "Message #{index}", author_id: @student.id) }
     sign_in_as @student
 
     get study_room_sessions_path("classe", @classroom)
-    assert_select "#study_room_sessions li", 4
-    assert_select "#study_room_sessions li[hidden]", 1
-    assert_select "#study_room_sessions button", text: "Voir plus (1)"
+    assert_select "#study_room_upcoming li", 4
+    assert_select "#study_room_upcoming li[hidden]", 1
+    assert_select "#study_room_upcoming button", text: "Voir plus (1)"
 
+    # Une discussion en bulles se lit en entier, du plus ancien au plus récent : plus de « Voir plus » sur les messages.
     get study_room_recreation_path("classe", @classroom)
     assert_select "#room-messages li", 4
-    assert_select "#room-messages li[hidden]", 1
-    assert_select "#room-messages button", text: "Voir plus (1)"
+    assert_select "#room-messages li[hidden]", 0
+    assert_select "#room-messages button", text: /Voir plus/, count: 0
+    assert_equal (0..3).map { "Message #{it}" }, css_select("#room-messages li summary > span.break-words").map { it.text.strip }
   end
 
   private

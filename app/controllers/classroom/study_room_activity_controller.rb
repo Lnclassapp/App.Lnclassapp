@@ -41,5 +41,9 @@ module Classroom
       end
     end
     helper_method :room_location
+
+    # Chantier ux-salle-de-revision, lot V : le nombre de membres de l'en-tête de la salle.
+    def room_member_count = Queries::Classroom::StudyRoomPreviewsQuery.new.member_count(@access)
+    helper_method :room_member_count
   end
 end

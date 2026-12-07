@@ -23,12 +23,6 @@
     <% else %>
       <%= render "choose_class", form: @form, archived: @archived, overlap: !lnclass_app? %>
     <% end %>
-    <% if study_room_enabled? %>
-      <div class="px-5 pt-4 lg:px-0">
-        <%= ui_button t("shared.navigation.study_room"), href: study_room_path, variant: :secondary,
-                      icon: "light-bulb", id: "study_room_home_link" %>
-      </div>
-    <% end %>
     <% if @home %>
       <div class="px-1 pt-4 pb-6 lg:px-0 lg:pt-8 lg:pb-0">
         <%= render "subjects", subjects: @home.subjects, late_slugs: @home.late_material_slugs, home: @home %>

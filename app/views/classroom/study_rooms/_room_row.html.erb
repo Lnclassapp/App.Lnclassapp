@@ -1,0 +1,7 @@
+<%# 🌐 UI · classroom/study_rooms/_room_row — une salle de la liste, comme une discussion de WhatsApp %>
+<%# Rôle : pastille, nom, dernier message visible (auteur et extrait) ou à défaut la prochaine séance, et l'heure à droite ; toute la ligne mène à l'onglet Salle %>
+<%# UDR  : 0197, 0173 §3 (règle 7) · locals: (room:, kind:, icon:, tint: "bg-brand-soft", preview:, id: nil) -%>
+<% at = study_room_preview_time(preview) %>
+<% time = tag.time(study_room_time(at), datetime: at.iso8601, class: "text-sm text-mute") if at %>
+<%= render "shared/screens/row", id: local_assigns[:id], title: room.name, detail: study_room_preview(preview), href: study_room_sessions_path(kind, room),
+                                 icon:, tint: local_assigns.fetch(:tint, "bg-brand-soft"), trailing: time %>

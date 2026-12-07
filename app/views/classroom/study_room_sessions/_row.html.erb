@@ -1,0 +1,21 @@
+<%# 🌐 UI · classroom/study_room_sessions/_row — une séance de l'onglet Salle : le lien vers la séance et, à droite, « Participer » ou « Inscrit » %>
+<%# Rôle : le lien et l'action sont frères (jamais un formulaire dans un lien) ; une séance terminée n'a qu'un chevron ; masquée (folded) au-delà de 3, révélée par « Voir plus (n) » %>
+<%# UDR  : 0197, 0173 §3 (règles 7 et 8) · locals: (item:, state:, folded: false) — state : :open (Participer), :enrolled (Inscrit), :none -%>
+<% folded = local_assigns.fetch(:folded, false) %>
+<%= tag.li hidden: folded, data: { reveal_target: "item" }, class: "flex items-center pr-4" do %>
+  <%= link_to study_room_session_path(@access.kind, @access.room, item), data: { turbo_prefetch: false },
+              class: "flex min-h-tap min-w-0 flex-1 items-center gap-3 px-4 py-2.5 transition hover:bg-mist focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand" do %>
+    <span class="grid size-10 shrink-0 place-items-center rounded-ln bg-tint-yellow text-brand-strong" aria-hidden="true"><%= ui_icon "calendar-days" %></span>
+    <span class="min-w-0 flex-1">
+      <span class="block text-base leading-snug font-medium text-pretty text-ink"><%= item.title %></span>
+      <span class="block text-sm text-mute"><%= l(item.starts_at, format: :short) %></span>
+    </span>
+    <% if state == :none %><span class="text-mute"><%= ui_icon "chevron-right", variant: :mini %></span><% end %>
+  <% end %>
+  <% if state == :open %>
+    <%= button_to t("study_rooms.join"), join_study_room_session_path(@access.kind, @access.room, item), method: :post,
+                  class: "min-h-tap shrink-0 cursor-pointer rounded-full bg-brand-soft px-4 text-sm font-medium text-brand-strong" %>
+  <% elsif state == :enrolled %>
+    <span class="shrink-0 text-sm font-medium text-success"><%= t("study_rooms.enrolled") %></span>
+  <% end %>
+<% end %>

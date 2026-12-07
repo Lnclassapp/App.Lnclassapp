@@ -1,13 +1,10 @@
-<%# 🌐 UI · classroom/study_room_posts/index — la Récré : annonces et échanges d'une salle %>
-<%# Rôle : écran intérieur ; annonces puis échanges en lignes plates (3 puis « Voir plus »), sections vides masquées, formulaire d'envoi toujours présent (sauf composition en cours ou suspension, où un statut le remplace) %>
-<%# UDR : 0197, 0173 §3 (règles 2, 4, 5, 7, 8) %>
-<% page_title t("study_rooms.recreation") %>
-<% announcements_label = t("study_rooms.announcements") %>
-<% messages_label = t("study_rooms.messages") %>
-<% cancel_label = t("study_rooms.cancel_reply") %>
-<%= render layout: "classroom/study_rooms/screen", locals: { shell: in_shell?, title: t("study_rooms.recreation"), subtitle: @access.room.name, back_href: room_location } do %>
+<%# 🌐 UI · classroom/study_room_posts/index — l'onglet « Messages » (l'ex-Récré) : annonces épinglées, discussion en bulles, champ d'envoi fixé en bas %>
+<%# Rôle : les annonces des professeurs en haut (3 puis « Voir plus »), le formulaire d'annonce pour eux, puis les messages du plus ancien au plus récent (les miens à droite) ; sections vides masquées ; lecture seule pendant une composition ou une suspension (statut dans le champ d'envoi) %>
+<%# UDR  : 0197, 0173 §3 (règles 2, 4, 5, 7, 8), chantier ux-salle-de-revision lot V %>
+<% page_title t("study_rooms.tab_messages") %>
+<%= render layout: "classroom/study_rooms/room", locals: { tab: :messages, shell: in_shell? } do %>
   <% if @access.official? && @announcements.any? %>
-    <%= render layout: "shared/screens/group", locals: { id: "room-announcements", title: announcements_label, total: @announcements.size } do %>
+    <%= render layout: "shared/screens/group", locals: { id: "room-announcements", title: t("study_rooms.announcements"), total: @announcements.size } do %>
       <% @announcements.each_with_index do |post, index| %>
         <%= render "classroom/study_room_posts/post", post:, folded: index >= ComponentsHelper::REVEAL_LIMIT %>
       <% end %>
@@ -16,24 +13,11 @@
   <% if @access.official? && @access.announce? %>
     <section class="rounded-card bg-white p-4"><%= render "classroom/study_room_posts/form", kind: "announcement", reply_to: nil, subject: nil %></section>
   <% end %>
-  <section class="space-y-3 rounded-card bg-white p-4" aria-label="<%= messages_label %>">
-    <% if @closed || @muted %>
-      <p role="status" class="text-sm text-mute"><%= t("classroom.study_room_posts.feedback.#{@closed ? :closed : :suspended}") %></p>
-    <% else %>
-      <% if @reply_to || @subject %>
-        <p class="text-sm text-ink">
-          <%= @reply_to ? t("study_rooms.reply_to_author", name: @reply_to.author_name) : t("study_rooms.reply_to_subject", title: @subject.title) %>
-          <%= link_to cancel_label, study_room_recreation_path(@access.kind, @access.room), class: "ml-2 inline-flex min-h-tap items-center text-brand-strong underline" %>
-        </p>
-      <% end %>
-      <%= render "classroom/study_room_posts/form", kind: "message", reply_to: @reply_to, subject: @subject %>
-    <% end %>
-  </section>
   <% if @messages.any? %>
-    <%= render layout: "shared/screens/group", locals: { id: "room-messages", title: messages_label, total: @messages.size } do %>
-      <% @messages.reverse.each_with_index do |post, index| %>
-        <%= render "classroom/study_room_posts/post", post:, folded: index >= ComponentsHelper::REVEAL_LIMIT %>
-      <% end %>
-    <% end %>
+    <section id="room-messages" aria-label="<%= t("study_rooms.messages") %>">
+      <ul class="space-y-2"><%= render partial: "classroom/study_room_posts/bubble", collection: @messages, as: :post %></ul>
+    </section>
   <% end %>
+  <div class="h-20" aria-hidden="true"></div>
+  <%= render "classroom/study_room_posts/composer" %>
 <% end %>

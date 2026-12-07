@@ -1,0 +1,37 @@
+<%# 🌐 UI · classroom/study_room_posts/_bubble — un message de la salle, en bulle ; les miens à droite sur fond de marque %>
+<%# Rôle : la bulle est le résumé d'un <details> (un toucher découvre les actions : Répondre, Signaler, et pour un professeur ou un responsable Supprimer et Suspendre) ; l'auteur est dit dans les bulles des autres %>
+<%# UDR  : 0197, 0173 §3, chantier ux-salle-de-revision lot V · locals: (post:) -%>
+<% own = post.author_id.present? && post.author_id == @access.actor&.user_id %>
+<%= tag.li id: "post-#{post.public_id}", data: { own: own.presence }, class: class_names("flex", "justify-end" => own) do %>
+  <details class="group max-w-4/5 min-w-0">
+    <summary class="<%= class_names("min-h-tap cursor-pointer list-none rounded-card px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden",
+                                    own ? "rounded-br-sm bg-brand text-on-brand" : "rounded-bl-sm bg-white text-ink") %>">
+      <span class="<%= own ? "sr-only" : "block text-xs font-medium text-mute" %>"><%= post.author_name %></span>
+      <% if post.reply_to_id && !post.reply_to.hidden_at %>
+        <span class="<%= class_names("block text-sm", own ? "text-on-brand/80" : "text-mute") %>"><%= t("study_rooms.reply_to_author", name: post.reply_to.author_name) %></span>
+      <% elsif post.study_room_session_id %>
+        <span class="<%= class_names("block text-sm", own ? "text-on-brand/80" : "text-mute") %>"><%= t("study_rooms.reply_to_subject", title: post.study_room_session.title) %></span>
+      <% end %>
+      <span class="block break-words whitespace-pre-wrap"><%= post.body %></span>
+      <time datetime="<%= post.created_at.iso8601 %>" class="<%= class_names("block text-xs", own ? "text-on-brand/80" : "text-mute") %>"><%= study_room_time(post.created_at) %></time>
+    </summary>
+    <div class="<%= class_names("flex flex-wrap text-sm text-brand-strong", "justify-end" => own) %>">
+      <% unless @closed || @muted %>
+        <%= link_to t("study_rooms.reply"), study_room_recreation_path(@access.kind, @access.room, reply_to: post.public_id),
+                    class: "inline-flex min-h-tap items-center px-3 hover:underline" %>
+      <% end %>
+      <% if @access.actor && !own %>
+        <%= button_to t("study_rooms.report"), report_study_room_post_path(@access.kind, @access.room, post),
+                      method: :post, class: "min-h-tap cursor-pointer px-3 hover:underline" %>
+      <% end %>
+      <% if @access.moderator %>
+        <%= button_to t("study_rooms.hide"), hide_study_room_post_path(@access.kind, @access.room, post),
+                      method: :delete, class: "min-h-tap cursor-pointer px-3 hover:underline", form: { data: { turbo_confirm: t("study_rooms.confirm_hide") } } %>
+      <% end %>
+      <% if @access.announce? && post.author_id && post.author.role == "student" %>
+        <%= button_to t("study_rooms.mute"), mute_study_room_author_path(@access.kind, @access.room, post),
+                      method: :patch, class: "min-h-tap cursor-pointer px-3 hover:underline" %>
+      <% end %>
+    </div>
+  </details>
+<% end %>

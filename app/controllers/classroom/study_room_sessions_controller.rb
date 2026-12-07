@@ -7,7 +7,11 @@ module Classroom
     before_action :load_session, only: %i[show join remove]
 
     def index
-      @sessions = @access.sessions.order(starts_at: :desc).limit(50)
+      now = Time.current
+      @running = @access.sessions.running_at(now).order(:starts_at).to_a
+      @upcoming = @access.sessions.where("starts_at > ?", now).order(:starts_at).limit(50).to_a
+      @finished = @access.sessions.where("ends_at <= ?", now).order(ends_at: :desc).limit(50).to_a
+      @participations = @access.student? ? Orm::StudyRoomParticipation.where(student_id: @access.actor.user_id, study_room_session_id: @upcoming.map(&:id)).index_by(&:study_room_session_id) : {}
     end
 
     def new

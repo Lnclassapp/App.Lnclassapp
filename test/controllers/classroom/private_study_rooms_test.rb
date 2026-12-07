@@ -67,7 +67,7 @@ class Classroom::PrivateStudyRoomsTest < ActionDispatch::IntegrationTest
 
     get study_room_path
     assert_response :success
-    assert_select "a[href=?]", private_study_room_path(@room)
+    assert_select "a[href=?]", study_room_sessions_path("privees", @room)
     assert_select "#study-room-classrooms", count: 0
     get classroom_study_room_path(@classroom)
     assert_response :not_found

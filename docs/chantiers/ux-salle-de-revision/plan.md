@@ -36,3 +36,31 @@ Contrôleurs : layout `shell` pour l'élève connecté, layout actuel pour l'inv
 ### Fini quand
 
 Captures 390 et 1440 px, clair et sombre, élève et enseignant, de chaque écran ; aucun débordement ; `bin/ci-quiet` vert sur le head.
+
+## Suite validée par le porteur (2026-12-07)
+
+Maquette validée : [`maquettes/salle-onglets.html`](maquettes/salle-onglets.html), qui comprend cinq cadres : la liste des salles, l'onglet Messages, l'onglet Salle, la composition et la fenêtre centrale sur ordinateur. Ces lots continuent sur la même branche et la même PR (#801), une PR par chantier et par jour.
+
+## Lot V — « Révisions » : nom, pastille, liste des salles, onglets Messages / Salle, boutons flottants
+
+1. **Nom** : « Salle de révision » devient « Révisions » pour tous les utilisateurs : titres des écrans, pastilles élève et enseignant, liste des salles. **Le menu de gauche garde « Salle de révision »** (correction du porteur, 2026-12-07) ; la clé `shared.navigation.study_room_bubble` porte « Révisions ». Les routes ne changent pas.
+2. **Accueil élève** : la pastille « Révisions » (ampoule, jaune) prend la place d'« Inviter » quand l'élève est pilote, et le bouton cerclé disparaît. Hors pilote, l'accueil élève reste inchangé.
+3. **Liste des salles** (`/salle-de-revision`), sur le modèle de la liste des discussions de WhatsApp :
+   - « Ma classe », puis « Salles privées » ;
+   - chaque ligne montre le dernier message visible, ou à défaut la prochaine séance, avec l'heure à droite ;
+   - « Rejoindre avec un code » sur une ligne à part ;
+   - un bouton flottant « + » crée une salle privée (pour l'élève).
+4. **Salle** (Ma classe et salle privée) : en-tête avec retour, nom et nombre de membres, puis deux onglets.
+   - **Messages** (l'ex-Récré) : annonces épinglées en haut, discussion en bulles (les miennes à droite), champ d'envoi fixé en bas. La lecture seule pendant une séance en cours reste celle d'aujourd'hui.
+   - **Salle** : la séance en cours en tête (temps restant, bouton vers la séance), puis « À venir » avec « Participer » ou « Inscrit », et « Terminées » ; un bouton flottant « Programmer » pour les membres qui en ont le droit.
+   - Les onglets sont deux adresses existantes (`seances` et `recre`) présentées comme deux onglets. Aucune nouvelle route.
+5. L'écran de composition reste au lot D du chantier `salle-de-revision`. La maquette (cadre 4) lui sert de référence.
+
+## Lot W — Fenêtre centrale sur ordinateur
+
+Sur ordinateur (lg et plus), une salle et ses écrans s'ouvrent dans une fenêtre au centre (`<dialog>` et Turbo Frame), par-dessus la liste, sans recharger le menu. L'adresse change, si bien que le lien se partage, que le retour du navigateur ferme la fenêtre et qu'une adresse ouverte directement donne l'écran complet. Sur téléphone, rien ne change : écrans complets.
+
+## Lot X — Exercices des leçons dans la salle
+
+1. Dans « Programmer une séance », un choix « Depuis une leçon » permet de choisir un cours, une fiche Prépare interro ou Prépare devoirs, puis ses exercices (le formulaire sait déjà recevoir `course_slug` et `sheet`).
+2. Depuis la fiche d'une leçon, « Ajouter à une salle » propose « Ma classe » et les salles privées de l'élève (aujourd'hui « Ma classe » seulement).

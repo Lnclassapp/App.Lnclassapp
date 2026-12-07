@@ -10,6 +10,20 @@
 - `test/architecture/layout_test.rb` échoue déjà sur `study_room_posts_controller.rb` (`find_or_create_by!` du signalement, hérité du lot C) : hors lot, non modifié.
 - Messages de la Récré : affichés du plus récent au plus ancien (3 puis « Voir plus (n) »), au lieu de l'ordre chronologique.
 
+- Le porteur valide la maquette `maquettes/salle-onglets.html` : liste des salles, onglets « Messages » et « Salle », bouton flottant, fenêtre centrale sur ordinateur. Il ajoute : « nous devons pouvoir ajouter les exercices des leçons à la salle » (lot X).
+- Décisions du porteur : « Salle de révision » devient « Révisions » pour tous les utilisateurs ; sur l'accueil élève, la pastille « Révisions » remplace « Inviter ». (Cela remplace sa décision antérieure de garder « Salle de révision » dans le menu de gauche.)
+- Ouverture aux salles privées : ajouter des exercices de leçon n'est plus limité à « Ma classe » (demande du porteur, « à la salle »).
+
+- Correction du porteur (2026-12-07) : le menu de gauche garde « Salle de révision » ; « Révisions » vaut pour les titres, les pastilles élève et enseignant et la liste des salles (clé `study_room_bubble`).
+- Lot V exécuté : « Révisions » (titres, pastille enseignant : la clé `study_room_short` disparaît) ; accueil élève : la pastille « Révisions » remplace « Inviter » chez l'élève pilote et le bouton cerclé disparaît, hors pilote rien ne change ; liste des salles à la WhatsApp (dernier message visible ou prochaine séance, heure à droite, lecture groupée par `Queries::Classroom::StudyRoomPreviewsQuery`, deux requêtes par nature de salle) ; salle à deux onglets « Messages » (bulles, annonces épinglées, champ fixé en bas) et « Salle » (séance en cours, À venir avec « Participer » / « Inscrit », Terminées, « Programmer » flottant). Aucune route, migration, policy ni use case.
+- Le bouton flottant « + » de la liste ouvre le formulaire de nom dans la fenêtre `ui_modal` existante (POST sur `private_study_rooms_path`) : aucune route nouvelle.
+- Les lignes de la liste mènent directement à l'onglet Salle. L'écran `classroom_study_room_path` (Ma classe) n'a plus de porte et l'écran de la salle privée ne sert plus qu'aux membres et invitations (porte : « N membres » de l'en-tête) ; à retirer ou à fondre dans un lot suivant.
+- Une discussion en bulles se lit en entier, du plus ancien au plus récent : les messages ne sont plus repliés derrière « Voir plus » (les annonces et les séances le restent). Les actions Répondre, Signaler, Supprimer et Suspendre sont sous la bulle, découvertes par un toucher sur elle (`<details>`).
+- Tests adaptés, sans affaiblissement : libellés « Révisions » ; « Récré » devient « Messages » ; les séances à venir se replient dans `#study_room_upcoming` ; la ligne d'une salle privée mène à `seances`.
+
 ## À trancher
 
-- [ ] Accueil élève : le bouton cerclé « Salle de révision » devient-il une pastille « Révisions » comme chez l'enseignant ? L'accueil élève a déjà 8 pastilles (6 matières, Inviter, Plus) : une matière passerait dans « Plus ». Option prudente appliquée : accueil élève inchangé.
+- [x] Accueil élève : pastille « Révisions » à la place d'« Inviter ». Tranché par le porteur le 2026-12-07 (lot V).
+- [ ] « Cacher toutes les autres pastilles dans Plus jusqu'à leur activation par l'équipe dans l'onglet pilote » : le périmètre n'est pas précisé (Révisions seulement, fonctions en test ou matières). Option prudente appliquée : sans pilote, la pastille « Révisions » est absente et l'accueil reste inchangé. Tout autre masquage demande un réglage par fonction dans l'écran pilote (données), donc un cadrage à part.
+- [ ] Compteur de non-lus sur la liste des salles (maquette, cadre 1) : il faut enregistrer ce que chacun a lu, donc une nouvelle table (migration), ce qui dépasse une retouche. Option prudente appliquée : la ligne montre le dernier message et l'heure, sans compteur.
+- [ ] Accueil enseignant : la pastille « Inviter » reste à côté de « Révisions ». La consigne « remplace Inviter » ne vise que l'accueil élève.
