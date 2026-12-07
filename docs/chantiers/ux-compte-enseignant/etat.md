@@ -17,6 +17,7 @@
 | F Accès au suivi d'un devoir (droits) | autre pilote | `fix/ux-enseignant-suivi-matiere` | #780 | 8511700b → c0fc64baf | intégré (2026-12-06) |
 | G Accueil v5, pastilles, sigles, menu du compte | executant · session_01Q2c4dqiEM8StbjTc2z6uS3 | `feature/ux-enseignant-accueil-v5` | #797 | 251a4df4 | fusionné (e6ab23e), Salle de révision en pastille comprise |
 | H Fiches de cours sans puces de niveau | executant · session_01Q2c4dqiEM8StbjTc2z6uS3 | `feature/ux-enseignant-cours-sans-puces` | #798 | 7ffd5297 | intégré (2026-12-07, 5a309bb) |
+| G' Pastille « Révisions » (libellé court) | executant · session_01Q2c4dqiEM8StbjTc2z6uS3 | `feature/ux-enseignant-pastille-revisions` | #800 | 30186e7d | intégré (2026-12-07, d862e04) |
 
 ## Livraison
 
@@ -50,7 +51,7 @@ Ouvertes : `## À trancher` de [`journal.md`](journal.md).
 
 ## Relais
 
-- Lot, PR et SHA vérifié · A à H intégrés (#774, #775, #776, #779, #778, #777, #780, #797, #798)
+- Lot, PR et SHA vérifié · A à H intégrés (#774, #775, #776, #779, #778, #777, #780, #797, #798, #800)
 - Preuve et lien · lignes de preuve `bin/ci-quiet` dans chaque PR fusionnée
 - Prochaine action et responsable · train vers Staging
 - Blocage éventuel · aucun
