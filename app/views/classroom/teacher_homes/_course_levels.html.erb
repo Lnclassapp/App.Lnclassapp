@@ -24,7 +24,7 @@
       <% if study_room_enabled? %>
         <%# Salle de révision : le pilote seulement (study_room_enabled?), une pastille au format d'« Inviter », avant elle. %>
         <li>
-          <%= ui_subject_bubble label: t("shared.navigation.study_room"), short_label: t("shared.navigation.study_room"), icon: "light-bulb",
+          <%= ui_subject_bubble label: t("shared.navigation.study_room"), short_label: t(".study_room_short"), icon: "light-bulb",
                                 tint: "bg-tint-yellow", href: study_room_path, id: "study_room_home_link" %>
         </li>
       <% end %>
