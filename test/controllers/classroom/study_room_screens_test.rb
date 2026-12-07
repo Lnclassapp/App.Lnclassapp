@@ -120,4 +120,69 @@ class Classroom::StudyRoomScreensTest < ActionDispatch::IntegrationTest
     assert_select "#study_room_classrooms li a", text: /#{Regexp.escape(@classroom.name)}/
     assert_select "aside nav a[href=?]", study_room_path
   end
+
+  test "a signed-in teacher holding a guest cookie still reads the guest screens without shell" do
+    sign_in_as @student
+    post issue_private_study_room_path(@room), params: { role: "teacher", guest_name: "Mme Koffi" }
+    code = URI.decode_www_form(URI.parse(css_select("#study-room-invite-link").first["value"]).query).to_h.fetch("code")
+    sign_out
+    post study_room_invitation_path, params: { code: }
+    sign_in_as @teacher
+
+    get study_room_sessions_path("invite", @room)
+    assert_response :success
+    assert_select SHELL, 0
+    get guest_study_room_path(@room)
+    assert_response :success
+    assert_select SHELL, 0
+  end
+
+  test "a teacher without school gets no shell and no error on the study room screens" do
+    sign_in_as create_teacher(school: nil)
+
+    get study_room_invitation_path
+    assert_response :success
+    assert_select SHELL, 0
+    get study_room_sessions_path("classe", @classroom)
+    assert_response :not_found
+    assert_select SHELL, 0
+  end
+
+  test "the classroom values count upcoming sessions and visible announcements, and show no figure without data" do
+    sign_in_as @student
+    get classroom_study_room_path(@classroom)
+    assert_select "#study_room_activities .tabular-nums", 0
+
+    schedule_session("A", 1.day.from_now)
+    schedule_session("B", 2.days.from_now)
+    schedule_session("Passée", 2.days.ago)
+    Orm::StudyRoomPost.create!(classroom: @classroom, kind: "announcement", body: "Annonce", author_id: @teacher.id)
+    Orm::StudyRoomPost.create!(classroom: @classroom, kind: "message", body: "Masqué", author_id: @student.id, hidden_at: Time.current)
+    get classroom_study_room_path(@classroom)
+    values = css_select("#study_room_activities li").to_h { [ it.css("span.block").first.text.strip, it.css(".tabular-nums").text.strip ] }
+    assert_equal({ "Séances" => "2", "Récré" => "1" }, values)
+  end
+
+  test "four sessions or four messages fold the last row behind « Voir plus (1) »" do
+    4.times { |index| schedule_session("Séance #{index}", (index + 1).days.from_now) }
+    4.times { |index| Orm::StudyRoomPost.create!(classroom: @classroom, kind: "message", body: "Message #{index}", author_id: @student.id) }
+    sign_in_as @student
+
+    get study_room_sessions_path("classe", @classroom)
+    assert_select "#study_room_sessions li", 4
+    assert_select "#study_room_sessions li[hidden]", 1
+    assert_select "#study_room_sessions button", text: "Voir plus (1)"
+
+    get study_room_recreation_path("classe", @classroom)
+    assert_select "#room-messages li", 4
+    assert_select "#room-messages li[hidden]", 1
+    assert_select "#room-messages button", text: "Voir plus (1)"
+  end
+
+  private
+
+  def schedule_session(title, starts_at)
+    Orm::StudyRoomSession.create!(classroom: @classroom, title:, starts_at:, ends_at: starts_at + 1.hour, organizer_id: @teacher.id,
+                                  custom_questions: [ { "type" => "written", "prompt" => "Q1", "details" => "" } ])
+  end
 end
