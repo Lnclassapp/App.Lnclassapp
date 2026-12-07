@@ -162,6 +162,7 @@ Le format de référence est [`TEMPLATE.md`](./TEMPLATE.md). Les décisions d'**
 | [0150](./0150-attribution-premier-contact.md) | Attribution au premier contact (cookie signé longue durée, puis compte) | Proposé | 2026-12-02 | une inscription faite plus de 30 minutes après l'arrivée perd sa source |
 | [0151](./0151-journal-evenements-analytics.md) | Journal d'événements d'usage (contexte analytics) et agrégats quotidiens | Proposé | 2026-12-02 | les indicateurs AARRR sont reconstruits à la lecture depuis les tables métier et ce qui n'est pas une ligne métier n'est pas mesuré |
 | [0152](./0152-mp-fiches-invitees.md) | Fiches de révision en invité | Proposé | 2026-12-03 | Comment partager un entraînement et mesurer son parcours avant inscription ? |
+| [0153](./0153-acces-salle-de-revision.md) | Accès et cycle de vie des séances de révision | Proposé | 2026-12-07 | Figer les rendus à une échéance commune et isoler les accès. |
 <!-- index:end -->
 
 ---

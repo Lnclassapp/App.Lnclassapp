@@ -205,6 +205,7 @@ Le format de référence est [`TEMPLATE.md`](./TEMPLATE.md). Les décisions d'**
 | [0194](./0194-suivi-d-un-devoir-et-remediation-en-classe.md) | Suivi d'un devoir et remédiation en classe | Accepté | 2026-12-05 | [0101](../adr/0101-remediation-implicite-exercice-propose-et-lecture-enseignant.md) | L'écran de suivi d'un devoir comptait de travers (faits + « pas encore » ≠ élèves, médailles à 0, félicitations malgré des copies manquantes) et ne disait pas quoi reprendre en classe. |
 | [0195](./0195-fiches-de-cours-enseignant-tuiles.md) | Fiches de cours de l'enseignant : tuiles par niveau, un niveau cliqué seul | Accepté *(porteur, 2026-12-05)* | 2026-12-05 | [0103](../adr/0103-matieres-de-l-enseignant-par-une-table-de-jointure.md) | La liste des cours de l'enseignant (≈ 10 000 px de cartes à 390 px, « LEÇON 1 » et « Progression DPFC » répétés) prend les tuiles de l'élève, groupées par niveau ; un niveau cliqué sur l'accueil n'affiche que lui. |
 | [0196](./0196-classe-enseignant-wave.md) | Écran Classe de l'enseignant, style Wave | Accepté | 2026-12-05 | [Assignation d'exercices](../adr/0072-assignation-d-exercices-et-echeance-a-la-prochaine-seance.md) | Comment l'écran Classe du compte enseignant suit les écrans minimalistes de l'élève, et que lit l'enseignant d'une classe partagée ? |
+| [0197](./0197-parcours-salle-de-revision.md) | Organiser une révision depuis Plus | Proposé | 2026-12-07 | [0153](../adr/0153-acces-salle-de-revision.md) | Accéder à la salle, composer et comparer les réponses. |
 <!-- index:end -->
 
 ---
