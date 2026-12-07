@@ -2,11 +2,11 @@
 
 **Mis à jour le** · 2026-12-07
 **Vague** · V1
-**Avancement** · Cadrage et lots planifiés.
+**Avancement** · Cadrage intégré. Socle et accès pilote en revue.
 
 | Lot | État | Condition de démarrage |
 |---|---|---|
-| 0 · Socle | À lancer | Cadrage intégré |
+| 0 · Socle | En revue | Cadrage intégré par #788 |
 | A · Salles et invitations | Planifié | Socle intégré |
 | B · Sujets et programmation | Planifié | Accès intégré |
 | C · Annonces et Récré | Planifié | Accès intégré |
@@ -15,4 +15,4 @@
 
 ## Relais
 
-Intégrer le cadrage, puis ouvrir le Lot 0 depuis Develop. Réserver les autres lots à mesure que les dépendances sont intégrées. Aucun lot applicatif lancé.
+Intégrer le Lot 0 avant d’ouvrir le Lot A. Les lots B et C attendent le Lot A.

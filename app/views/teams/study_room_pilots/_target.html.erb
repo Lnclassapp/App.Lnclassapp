@@ -1,0 +1,21 @@
+<%# 🌐 UI · teams/study_room_pilots/_target — une cible de configuration %>
+<%# Rôle : afficher l’état de la cible et le bouton pour l’inverser %>
+<%# UDR : 0197 %>
+<%# locals: (target:, scope:, school:) -%>
+<% enabled = target.study_room_pilot %>
+<% key = scope == "level" ? target.slug : target.public_id %>
+<li class="flex flex-wrap items-center justify-between gap-3 py-2">
+  <span class="text-sm text-ink">
+    <%= target.name %> · <%= t(enabled ? ".enabled" : ".disabled") %>
+    <% if scope == "classroom" && target.level.study_room_pilot %>
+      <span class="block text-mute"><%= t(".enabled_by_level") %></span>
+    <% end %>
+  </span>
+  <%= form_with url: teams_study_room_pilot_path, method: :patch do |form| %>
+    <%= form.hidden_field :scope, value: scope, id: nil %>
+    <%= form.hidden_field :key, value: key, id: nil %>
+    <%= form.hidden_field :enabled, value: enabled ? "0" : "1", id: nil %>
+    <%= form.hidden_field :school, value: school, id: nil %>
+    <%= ui_button t(enabled ? ".disable" : ".enable", name: target.name), type: :submit, variant: :secondary %>
+  <% end %>
+</li>

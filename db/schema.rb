@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_172200) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_180500) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -367,6 +367,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_172200) do
     t.string "link_token", limit: 12, default: -> { "substr(replace((gen_random_uuid())::text, '-'::text, ''::text), 1, 12)" }, null: false
     t.datetime "link_token_rotated_at"
     t.string "join_code", limit: 6, default: -> { "(((((substr('abcdefghjkmnpqrstuvwxyz23456789'::text, ((((get_byte(uuid_send(gen_random_uuid()), 0) * 256) + get_byte(uuid_send(gen_random_uuid()), 1)) % 31) + 1), 1) || substr('abcdefghjkmnpqrstuvwxyz23456789'::text, ((((get_byte(uuid_send(gen_random_uuid()), 0) * 256) + get_byte(uuid_send(gen_random_uuid()), 1)) % 31) + 1), 1)) || substr('abcdefghjkmnpqrstuvwxyz23456789'::text, ((((get_byte(uuid_send(gen_random_uuid()), 0) * 256) + get_byte(uuid_send(gen_random_uuid()), 1)) % 31) + 1), 1)) || substr('abcdefghjkmnpqrstuvwxyz23456789'::text, ((((get_byte(uuid_send(gen_random_uuid()), 0) * 256) + get_byte(uuid_send(gen_random_uuid()), 1)) % 31) + 1), 1)) || substr('abcdefghjkmnpqrstuvwxyz23456789'::text, ((((get_byte(uuid_send(gen_random_uuid()), 0) * 256) + get_byte(uuid_send(gen_random_uuid()), 1)) % 31) + 1), 1)) || substr('abcdefghjkmnpqrstuvwxyz23456789'::text, ((((get_byte(uuid_send(gen_random_uuid()), 0) * 256) + get_byte(uuid_send(gen_random_uuid()), 1)) % 31) + 1), 1))" }, null: false
+    t.boolean "study_room_pilot", default: false, null: false
     t.index ["join_code"], name: "index_classrooms_on_join_code", unique: true
     t.index ["level_id"], name: "index_classrooms_on_level_id"
     t.index ["link_token"], name: "index_classrooms_on_link_token", unique: true
@@ -764,6 +765,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_172200) do
     t.string "cycle", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "study_room_pilot", default: false, null: false
     t.index ["name"], name: "index_levels_on_name", unique: true
     t.index ["position"], name: "index_levels_on_position", unique: true
     t.index ["slug"], name: "index_levels_on_slug", unique: true

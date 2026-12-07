@@ -20,6 +20,12 @@
   <div class="<%= class_names("bg-white lg:bg-transparent", "-mt-wave-lap rounded-t-wave lg:mt-0 lg:rounded-none" => !lnclass_app?) %>">
     <% if @home %>
       <%= render "class_card", home: @home, overlap: !lnclass_app? %>
+      <% if study_room_enabled? %>
+        <div class="px-5 pt-4 lg:px-0">
+          <%= ui_button t("shared.navigation.study_room"), href: study_room_path, variant: :secondary,
+                        icon: "light-bulb", id: "study_room_home_link" %>
+        </div>
+      <% end %>
       <div class="px-1 pt-4 pb-6 lg:px-0 lg:pt-8 lg:pb-0">
         <%= render "subjects", subjects: @home.subjects, late_slugs: @home.late_material_slugs, home: @home %>
       </div>

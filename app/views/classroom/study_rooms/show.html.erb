@@ -1,0 +1,14 @@
+<%# 🌐 UI · classroom/study_rooms/show — entrée du pilote Salle de révision %>
+<%# Rôle : afficher les classes ouvertes à la personne connectée %>
+<%# UDR : 0197 %>
+<% page_title t(".title") %>
+<%= ui_page_header title: t(".title") %>
+
+<section class="rounded-card border border-line bg-white p-4 shadow-card" aria-labelledby="study-room-classrooms">
+  <h2 id="study-room-classrooms" class="text-base font-medium text-ink"><%= t(".classrooms", count: @classrooms.size) %></h2>
+  <ul class="mt-2 divide-y divide-line">
+    <% @classrooms.each do |classroom| %>
+      <li id="<%= dom_id(classroom, :study_room) %>" class="py-3 text-sm text-ink"><%= classroom.name %></li>
+    <% end %>
+  </ul>
+</section>

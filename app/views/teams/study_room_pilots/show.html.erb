@@ -1,0 +1,35 @@
+<%# 🌐 UI · teams/study_room_pilots/show — configuration du pilote de révision %>
+<%# Rôle : activer et désactiver chaque cible depuis le Référentiel %>
+<%# UDR : 0197 %>
+<% page_title t(".title") %>
+<% content_for :nav_key, "referential" %>
+<%= ui_page_header title: t(".title"), subtitle: t(".description"),
+                   back: { label: t(".back"), href: teams_referential_path } %>
+
+<section class="mb-6 rounded-card border border-line bg-white p-4 shadow-card" aria-labelledby="study-room-levels">
+  <h2 id="study-room-levels" class="font-medium text-ink"><%= t(".levels") %></h2>
+  <ul class="divide-y divide-line">
+    <%= render partial: "target", collection: @levels, locals: { scope: "level", school: @school_key } %>
+  </ul>
+</section>
+
+<section class="rounded-card border border-line bg-white p-4 shadow-card" aria-labelledby="study-room-classes">
+  <h2 id="study-room-classes" class="font-medium text-ink"><%= t(".classrooms") %></h2>
+  <%= form_with url: teams_study_room_pilot_path, method: :get, class: "my-4 flex flex-wrap items-end gap-3" do |form| %>
+    <div>
+      <%= form.label :school, t(".school"), class: "block text-sm font-medium text-ink" %>
+      <%= form.select :school, @schools, { selected: @school_key, include_blank: true }, required: true,
+                      class: "mt-1 min-h-tap rounded-ln border border-line px-3 text-ink" %>
+    </div>
+    <%= ui_button t(".filter"), type: :submit, variant: :secondary %>
+  <% end %>
+  <% if @school_key.present? %>
+    <% if @classrooms.empty? %>
+      <p class="text-sm text-mute"><%= t(".empty") %></p>
+    <% else %>
+      <ul class="divide-y divide-line">
+        <%= render partial: "target", collection: @classrooms, locals: { scope: "classroom", school: @school_key } %>
+      </ul>
+    <% end %>
+  <% end %>
+</section>

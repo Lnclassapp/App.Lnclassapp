@@ -22,6 +22,8 @@ get "students/classroom/change", to: "classroom/student_classroom_changes#new", 
 get "students/classroom/change/confirm", to: "classroom/student_classroom_changes#confirm", as: :confirm_student_classroom_change
 post "students/classroom/change", to: "classroom/student_classroom_changes#create", as: :student_classroom_change
 
+get "salle-de-revision", to: "classroom/study_rooms#show", as: :study_room
+
 get "students", to: "classroom/student_homes#show", as: :student_home                       # gelé
 # entree-et-accueil-eleve-allegees (UDR accueil-eleve-qr-fenetre-inviter §3.2) : la fenêtre « Ton premier exercice », cadre différé du shell.
 get "students/first-exercise", to: "classroom/student_first_exercises#show", as: :student_first_exercise

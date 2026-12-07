@@ -5,4 +5,8 @@
 <% content_for :nav_key, "referential" %>
 <%= ui_page_header title: t(".title"), subtitle: t(".subtitle") %>
 
+<% if Policies::Classroom::ManageStudyRoomPilotPolicy.new.call(actor: current_actor).success? %>
+  <div class="mb-4"><%= ui_button t("teams.study_room_pilots.show.title"), href: teams_study_room_pilot_path, variant: :secondary %></div>
+<% end %>
+
 <%= render "teams/referentials/summary", home: @home %>

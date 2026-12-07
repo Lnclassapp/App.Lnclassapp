@@ -10,7 +10,7 @@ Permettre à un élève de lancer une révision collective, de donner rendez-vou
 
 | Capacité | Règle V1 |
 |---|---|
-| Ma classe | Espace permanent accessible automatiquement aux élèves inscrits et aux professeurs affectés à cette classe de cet établissement. |
+| Ma classe | Espace permanent accessible automatiquement aux élèves inscrits et aux professeurs affectés à cette classe de cet établissement. Le lien Salle de révision est visible directement sur leurs accueils, sur téléphone et ordinateur, et dans la navigation principale sur ordinateur. |
 | Salles de révision privées | Chaque élève peut créer et nommer une salle permanente et inviter des élèves de tout Lnclass par lien ou code. Un lien individuel avec le rôle enseignant permet à un professeur à domicile d’y accéder sans compte Lnclass. |
 | Sujets et séances | Tout membre autorisé peut ajouter un sujet et programmer une séance sans validation d’un professeur. La séance apparaît aussitôt dans la salle. La participation est volontaire. Les élèves et professeurs peuvent notamment ajouter à Ma classe les exercices de leçon issus de Prépare interro ou Prépare devoirs. Un organisateur peut aussi préparer son propre sujet. Les questions reprennent les formats pris en charge par Lnclass. |
 | Annonces et Récré | Les professeurs affectés publient les annonces de Ma classe. Chaque organisateur publie les consignes de sa séance. La Récré permet aux membres d’écrire et de répondre aux messages ou aux sujets avant le début. L’écriture ferme à l’ouverture de la composition et reprend après. |
