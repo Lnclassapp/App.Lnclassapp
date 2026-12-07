@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_180500) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_191000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -891,6 +891,45 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_180500) do
     t.index ["user_id"], name: "index_pin_recovery_codes_one_active", unique: true, where: "((used_at IS NULL) AND (revoked_at IS NULL))"
   end
 
+  create_table "private_study_room_invitations", force: :cascade do |t|
+    t.bigint "private_study_room_id", null: false
+    t.string "public_id", limit: 14, null: false
+    t.string "code_digest", limit: 64, null: false
+    t.string "role", limit: 7, null: false
+    t.string "guest_name", limit: 80
+    t.datetime "expires_at", null: false
+    t.datetime "activated_at"
+    t.datetime "revoked_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code_digest"], name: "index_private_study_room_invitations_on_code_digest", unique: true
+    t.index ["private_study_room_id"], name: "index_private_study_room_invitations_on_private_study_room_id"
+    t.index ["public_id"], name: "index_private_study_room_invitations_on_public_id", unique: true
+    t.check_constraint "(role::text = 'teacher'::text) = (guest_name IS NOT NULL)", name: "study_room_invitation_guest_name"
+    t.check_constraint "role::text = ANY (ARRAY['student'::character varying, 'teacher'::character varying]::text[])", name: "study_room_invitation_role"
+  end
+
+  create_table "private_study_room_memberships", force: :cascade do |t|
+    t.bigint "private_study_room_id", null: false
+    t.bigint "student_id", null: false
+    t.boolean "admin", default: false, null: false
+    t.datetime "revoked_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["private_study_room_id", "student_id"], name: "index_study_room_memberships_on_room_and_student", unique: true
+    t.index ["student_id"], name: "index_private_study_room_memberships_on_student_id"
+  end
+
+  create_table "private_study_rooms", force: :cascade do |t|
+    t.string "public_id", limit: 14, null: false
+    t.string "name", limit: 80, null: false
+    t.bigint "owner_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["owner_id"], name: "index_private_study_rooms_on_owner_id"
+    t.index ["public_id"], name: "index_private_study_rooms_on_public_id", unique: true
+  end
+
   create_table "push_approval_recipients", force: :cascade do |t|
     t.bigint "push_approval_id", null: false
     t.bigint "user_id", null: false
@@ -1580,6 +1619,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_180500) do
   add_foreign_key "offline_pack_deliveries", "users", column: "student_id", on_delete: :restrict
   add_foreign_key "pin_recovery_codes", "users", column: "issued_by_id", on_delete: :restrict
   add_foreign_key "pin_recovery_codes", "users", on_delete: :cascade
+  add_foreign_key "private_study_room_invitations", "private_study_rooms", on_delete: :restrict
+  add_foreign_key "private_study_room_memberships", "private_study_rooms", on_delete: :restrict
+  add_foreign_key "private_study_room_memberships", "users", column: "student_id", on_delete: :restrict
+  add_foreign_key "private_study_rooms", "users", column: "owner_id", on_delete: :restrict
   add_foreign_key "push_approval_recipients", "push_approvals", on_delete: :cascade
   add_foreign_key "push_approval_recipients", "users", on_delete: :cascade
   add_foreign_key "push_approvals", "users", column: "approved_by_id", on_delete: :restrict

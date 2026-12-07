@@ -30,6 +30,12 @@ Réutiliser les comptes et affectations Lnclass. L’accès à Ma classe est cal
 
 Les invitations sont limitées à la salle privée visée. Le lien ou code élève exige un compte Lnclass. Le lien enseignant individuel, à usage unique pour l’activation, crée un accès invité distinct d’un compte enseignant Lnclass. Cet accès est limité à la salle, expire à la date prévue et peut être révoqué. Après révocation ou retrait, refuser les lectures et écritures suivantes, y compris celles effectuées depuis un écran déjà ouvert. Les contrôles s’appliquent côté serveur aux sujets, messages, pièces jointes, rendus, corrections et événements diffusés.
 
+## Portée des invitations au lot A
+
+- Un élève d’une classe hors pilote peut rejoindre une salle privée avec une invitation valide. La création de salles et l’accès à Ma classe conservent le ciblage du pilote.
+- Le créateur nomme les admins parmi les membres. Les admins peuvent gérer les invitations et retirer les membres. Un membre retiré ne peut pas se réinscrire avec un lien de la salle.
+- Les invitations expirent au bout de sept jours et les codes ne sont stockés que sous forme d’empreinte. L’élève se connecte avec son compte, puis confirme son adhésion. Un enseignant confirme une fois et reçoit un accès navigateur borné à la salle et à l’échéance de l’invitation. La révocation invalide cet accès au prochain chargement. La simple consultation d’un lien ne l’active pas.
+
 ## Séance et rendus
 
 - La salle est permanente. Une séance contient un sujet, des consignes, un début et une fin. Réutiliser les formats d’exercices et les mécanismes de correction Lnclass. Figer la version des questions et de leur correction au démarrage, pour que chaque participant compose sur la même version.

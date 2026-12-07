@@ -2,12 +2,12 @@
 
 **Mis à jour le** · 2026-12-07
 **Vague** · V1
-**Avancement** · Cadrage intégré. Socle et accès pilote en revue.
+**Avancement** · Cadrage et socle intégrés. Salles et invitations en revue.
 
 | Lot | État | Condition de démarrage |
 |---|---|---|
-| 0 · Socle | En revue | Cadrage intégré par #788 |
-| A · Salles et invitations | Planifié | Socle intégré |
+| 0 · Socle | Intégré par #795 | Cadrage intégré par #788 |
+| A · Salles et invitations | En revue | Socle intégré |
 | B · Sujets et programmation | Planifié | Accès intégré |
 | C · Annonces et Récré | Planifié | Accès intégré |
 | D · Composition et clôture | Planifié | Sujets et Récré intégrés |
@@ -15,4 +15,4 @@
 
 ## Relais
 
-Intégrer le Lot 0 avant d’ouvrir le Lot A. Les lots B et C attendent le Lot A.
+Les lots B et C attendent l’intégration du Lot A.
