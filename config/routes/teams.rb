@@ -12,6 +12,8 @@ get "teams/dashboard/cohorts", to: "teams/dashboards#cohorts", as: :team_dashboa
 get "teams/dashboard/schools", to: "teams/dashboards#schools", as: :team_dashboard_schools
 # UDR-0068 §3.4 : le Référentiel quitte l'accueil pour sa page, atteinte par la carte « Configuration » et le menu « Plus ».
 get "teams/referential", to: "teams/referentials#show", as: :teams_referential
+get "teams/study-room-pilot", to: "teams/study_room_pilots#show", as: :teams_study_room_pilot
+patch "teams/study-room-pilot", to: "teams/study_room_pilots#update"
 # Chantier parametrage-notifications (ADR XXXX, UDR XXXX) : la page « Notifications » de l'équipe. Contrôleurs : Lots B et C.
 get "teams/notifications", to: "teams/push_settings#show", as: :teams_push_settings
 patch "teams/notifications/motives/:motive", to: "teams/push_motive_settings#update", as: :teams_push_motive_setting

@@ -22,6 +22,10 @@
         <% else %>
           <%= render "to_follow", home: @home %>
         <% end %>
+        <% if study_room_enabled? %>
+          <%= ui_button t("shared.navigation.study_room"), href: study_room_path, variant: :secondary,
+                        icon: "light-bulb", id: "study_room_home_link" %>
+        <% end %>
       <% elsif key == :courses %>
         <%# ADR-0103 §4.6 : sans matière dans cet établissement, une invitation à les choisir, jamais une grille vide. %>
         <section id="teacher_home_courses" aria-labelledby="teacher_home_courses_title">

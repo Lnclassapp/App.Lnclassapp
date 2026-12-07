@@ -1,6 +1,6 @@
-# UDR-0197 : Organiser une révision depuis Plus
+# UDR-0197 : Accès direct et parcours de Salle de révision
 <!-- index
-titre: Organiser une révision depuis Plus
+titre: Accès direct et parcours de Salle de révision
 statut: Proposé
 adr-lie: [0153](../adr/0153-acces-salle-de-revision.md)
 problematique: Accéder à la salle, composer et comparer les réponses.
@@ -18,7 +18,8 @@ problematique: Accéder à la salle, composer et comparer les réponses.
 
 | Écran | Contenu et actions |
 |---|---|
-| Plus → Salle de révision | Entrées **Ma classe** et **Salles de révision privées**, prochaines séances et action **Créer une salle privée**. |
+| Accueils élève et enseignant | Afficher le lien **Salle de révision** directement dans l’accueil sur téléphone et ordinateur, et dans la navigation principale sur ordinateur, pour les acteurs éligibles. |
+| Salle de révision | Entrées **Ma classe** et **Salles de révision privées**, prochaines séances et action **Créer une salle privée**. |
 | Ma classe | Annonces des professeurs, séances à venir, sujets et Récré. Actions **Ajouter un sujet** et **Programmer une séance** disponibles pour les membres. Depuis une leçon, un exercice de Prépare interro ou Prépare devoirs peut être ajouté à Ma classe. |
 | Salle privée | Nom, séances, sujets, Récré et membres. Le créateur ou un admin peut **Inviter**, choisir le rôle, copier un lien ou un code élève, et retirer un membre. Le lien enseignant mène à une entrée dédiée sans compte Lnclass. |
 | Programmer une séance | Choisir ou préparer le sujet, saisir les consignes, la date, l’heure et la durée. **Programmer** publie directement dans la salle. Les membres voient l’horaire et peuvent choisir **Participer**. |
