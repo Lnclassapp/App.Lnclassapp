@@ -706,6 +706,16 @@ class ComponentsHelperTest < ActionView::TestCase
     assert_select "a[href='/teachers/invite'] span.sr-only", 0
   end
 
+  # ux-compte-enseignant, Lot G : une pastille ronde pastel avec une icône, le libellé dessous (niveaux, « Voir plus »).
+  test "ui_subject_bubble with an icon draws it in the tinted disc and writes the short label below" do
+    show ui_subject_bubble(label: "Tle D", short_label: "Tle D", href: "/courses?level=tle", icon: "academic-cap", tint: "bg-tint-yellow", id: "lvl")
+
+    assert_select "a#lvl.min-h-tap[title='Tle D'] span.size-15.rounded-full.bg-tint-yellow svg[aria-hidden=true]"
+    assert_select "a#lvl img", 0
+    assert_select "a#lvl span[aria-hidden=true]", text: "Tle D"
+    assert_select "a#lvl span.sr-only", text: "Tle D"
+  end
+
   # UDR-0079 §3.7 : la bulle « Inviter » ouvre WhatsApp dans un nouvel onglet et porte l'action de partage ; les attributs
   # de link_html vont sur le lien, sans rien changer d'autre. Sans link_html, le lien est exactement celui d'avant.
   test "ui_subject_bubble merges link_html on its link, and renders the same link without it" do

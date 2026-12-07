@@ -391,10 +391,11 @@ module ComponentsHelper
   # text: + tint: (UDR accueil-enseignant-actions §3.2) : le rond porte ce texte (« Tle D ») sur cette teinte, sans illustration ;
   # le libellé dessous n'est plus que lu, et en title.
   # link_html (UDR-0079 §3.7) : attributs ajoutés au lien (target, rel, data), vide par défaut : rendu inchangé sans lui.
+  # icon: + tint: (ux-compte-enseignant, Lot G) : le rond porte cette icône `ui_icon` sur cette teinte, le short_label dessous.
   def ui_subject_bubble(label:, href:, illustration: nil, short_label: nil, sr_suffix: nil, id: nil, signal: nil, link_html: {},
-                        text: nil, tint: nil)
+                        text: nil, tint: nil, icon: nil)
     dot = (option!(SIGNAL_DOTS, signal, "ui_subject_bubble signal") if signal)
-    render "components/subject_bubble", label:, short_label:, href:, illustration:, sr_suffix:, id:, dot:, link_html:, text:, tint:
+    render "components/subject_bubble", label:, short_label:, href:, illustration:, sr_suffix:, id:, dot:, link_html:, text:, tint:, icon:
   end
 
   def ui_subject_badge(label, category:, size: :md)

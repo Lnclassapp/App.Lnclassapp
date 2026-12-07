@@ -42,6 +42,14 @@ class Classroom::StudyRoomsControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "without the pilot, the teacher's home has no study room pastille" do
+    sign_in_as create_teacher(classrooms: [ create_classroom ])
+
+    get teacher_home_path
+
+    assert_select "#study_room_home_link", 0
+  end
+
   test "a teacher can only access assigned pilot classrooms in the current school" do
     eligible = create_classroom(study_room_pilot: true)
     other = create_classroom(school: eligible.school, study_room_pilot: true)
@@ -52,6 +60,10 @@ class Classroom::StudyRoomsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "#study_room_home_link[href=?]", study_room_path
     assert_select "aside nav[aria-label=?] a[href=?]", I18n.t("shared.navigation.sidebar.label"), study_room_path
+    # Lot G : une pastille ronde à icône de la grille des fiches de cours, avant « Inviter » ; plus de bouton cerclé.
+    assert_select "#teacher_home_course_levels li a#study_room_home_link svg[aria-hidden=true]"
+    assert_select "a#study_room_home_link.ui-button", 0
+    assert_equal %w[study_room_home_link course_level_invite], css_select("#teacher_home_course_levels li a").map { it["id"] }.last(2)
 
     get study_room_path
     assert_response :success

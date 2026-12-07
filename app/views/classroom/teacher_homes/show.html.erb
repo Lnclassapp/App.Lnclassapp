@@ -1,6 +1,6 @@
 <%# 🌐 UI · classroom/teacher_homes/show — accueil enseignant, style Wave : bandeau orange, « Mes classes », fiches de cours (niveaux et « Inviter »), annonces, Historique %>
 <%# Rôle : le bandeau (hors de la colonne, sous lg), puis, sur fond gris, les sections de HOME_SECTIONS[:teacher] en cartes blanches, jamais vides ; titres masqués sur téléphone (lecteurs d'écran), visibles dès lg ; collègues en attente ; sans classe, la seule carte « Ajoutez vos classes » %>
-<%# ADR  : 0026, 0048, 0063, 0076, 0078, 0103 · UDR : 0006, 0026, 0050, 0069, 0071 §3.5, 0077 §3.1 (la croix des annonces : amendée), 0098 §3.3, 0126, 0143, 0173 §3, écrans enseignant §3.1, §3.3, §3.13, accueil-enseignant-actions §3.1, §3.2, ux-compte-enseignant (accueil) · titre « Accueil · Enseignant · Lnclass » %>
+<%# ADR  : 0026, 0048, 0063, 0076, 0078, 0103 · UDR : 0006, 0026, 0050, 0069, 0071 §3.5, 0077 §3.1 (la croix des annonces : amendée), 0098 §3.3, 0126, 0143, 0173 §3, écrans enseignant §3.1, §3.3, §3.13, accueil-enseignant-actions §3.1, §3.2, ux-compte-enseignant (accueil, Lot G) · titre « Accueil · Enseignant · Lnclass » %>
 <% page_title t(".page_title") %>
 <%# UDR enseignant §3.3 : ni « Bonjour » ni prénom ; la page garde son titre pour les lecteurs d'écran. %>
 <h1 class="sr-only"><%= t(".page_title") %></h1>
@@ -8,9 +8,10 @@
     :wave_home : la page rend elle-même sa colonne, sur fond gris (UDR-0173 §3). %>
 <% content_for :home_band, render("shared/navigation/home_band", role: :teacher, user: shell_user) %>
 <% content_for :wave_home, "1" %>
-<%# flow-root : le -mt-20 de la colonne déborde sur le bandeau sans entraîner le fond gris ; data-bleed-keep : les cartes restent dans la marge, arrondies. %>
-<div class="flow-root min-w-0 bg-mist pb-12 lg:min-h-screen">
-  <div id="teacher_home" data-bleed-keep class="<%= class_names("mx-auto w-full max-w-180 space-y-6 px-gutter lg:max-w-228 lg:px-8 lg:py-8", "-mt-20 lg:mt-0" => !lnclass_app?, "pt-6" => lnclass_app?) %>">
+<%# ux-compte-enseignant, Lot G (accueil-v5) : la feuille grise aux coins hauts arrondis recouvre le bandeau de 28 px ; cartes blanches posées
+    dessus, 12 px entre sections sous lg ; data-bleed-keep : les cartes restent dans la marge, arrondies. %>
+<div id="teacher_home_sheet" class="<%= class_names("min-h-dvh min-w-0 bg-mist pb-12 lg:min-h-screen", "relative -mt-wave-lap rounded-t-wave pt-4 lg:mt-0 lg:rounded-none lg:pt-0" => !lnclass_app?) %>">
+  <div id="teacher_home" data-bleed-keep class="<%= class_names("mx-auto w-full max-w-180 space-y-3 px-gutter lg:max-w-228 lg:space-y-6 lg:px-8 lg:py-8", "pt-6" => lnclass_app?) %>">
     <% home_sections_for(:teacher).each do |key, _icon| %>
       <% if key == :classrooms %>
         <%# UDR accueil-enseignant-actions §3.1 : « Mes classes » ; sans classe, la carte « Ajoutez vos classes ». %>
@@ -21,10 +22,6 @@
           </section>
         <% else %>
           <%= render "to_follow", home: @home %>
-        <% end %>
-        <% if study_room_enabled? %>
-          <%= ui_button t("shared.navigation.study_room"), href: study_room_path, variant: :secondary,
-                        icon: "light-bulb", id: "study_room_home_link" %>
         <% end %>
       <% elsif key == :courses %>
         <%# ADR-0103 §4.6 : sans matière dans cet établissement, une invitation à les choisir, jamais une grille vide. %>

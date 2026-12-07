@@ -41,6 +41,21 @@ class Classroom::TeacherMenusControllerTest < ActionDispatch::IntegrationTest
                             "#{tn('account_panel.entries.add_material')} #{tn('account_panel.counter.under', used: 2, max: 3)}",
                             "#{tn('account_panel.entries.add_school')} #{tn('account_panel.counter.under', used: 1, max: 3)}" ]
     assert_select "main dialog#account_panel", 0
+    # ux-compte-enseignant, Lot G (maquette compte.html) : fond gris, cartes blanches groupées (profil, entrées), plus de carte à ombre.
+    assert_select "main .bg-mist #teacher_menu"
+    assert_select "#teacher_menu #account_profile.rounded-card.bg-white p", "Awa Traoré"
+    assert_select "#teacher_menu nav.rounded-card.bg-white a.min-h-14", 4
+    assert_select "#teacher_menu .rounded-card.shadow-card", 0
+  end
+
+  # Lot G : le panneau <dialog> de l'en-tête a le même fond gris et les mêmes cartes blanches que la page.
+  test "Lot G: the account dialog is grey with the same white cards" do
+    sign_in_as create_teacher(school: create_school(name: "Lycée moderne 2", sigle: "LM2"), materials: [ maths ])
+
+    get teacher_home_path
+
+    assert_select "dialog#account_panel.bg-mist #account_profile.rounded-card.bg-white"
+    assert_select "dialog#account_panel nav.rounded-card.bg-white a.min-h-14"
   end
 
   # CA-H7 (lot P0) : le menu est le contenu d'un frame. Sur la page, rien ne change ; ramené dans le frame du panneau par

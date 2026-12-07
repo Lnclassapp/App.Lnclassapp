@@ -30,6 +30,12 @@
 
 ## À trancher
 
+- [x] 2026-12-07 · Lot G · « Salle de révision » devient une pastille de la grille des fiches de cours (avant « Inviter »), à la demande du porteur (« applique le style wave »). Seuil : 8 pastilles au plus, toutes comptées ; les fixes (Salle de révision si pilote, Inviter) comptent ; si niveaux + fixes ≤ 8 tout s'affiche, sinon autant de niveaux que possible pour que niveaux + fixes + « Plus » = 8. Conséquence : sans matière dans l'établissement (carte « Choisissez vos matières »), la pastille n'apparaît pas. Réversible. — décision du porteur, 2026-12-07 : « oui pour les 8 pastilles inviter et resicion inclut ».
+- [x] 2026-12-07 · Lot G · « Même règle sur les tuiles de niveau de la liste des cours » : `/courses` n'a pas de pastilles de niveau (les niveaux y sont des puces de filtre, les tuiles sont des leçons) et aucune maquette n'en dessine. Option prudente appliquée : liste des cours inchangée ; la règle (6 + Inviter + « Plus ») ne s'applique qu'à l'accueil. À décider si les puces de niveau de `/courses` doivent devenir des pastilles. Réversible. — tranché par le porteur le 2026-12-07 : liste des cours sans puces de niveau, niveaux gardés (lot H, #798).
+- [x] 2026-12-07 · Lot G · Seuil des 8 pastilles : option appliquée, « Inviter » compte dans les 8 (règle du porteur : « jusqu'à 8 pastilles toutes affichées »). 7 niveaux + « Inviter » = tout affiché ; dès 8 niveaux, 6 + « Inviter » + « Plus ». Réversible.
+- [ ] 2026-12-07 · Lot G · Le bandeau orange garde sa hauteur de 132 px (`shared/navigation/_home_band`, fichier hors fiche, partagé avec l'élève) ; la maquette en dessine 120 px. Réversible, à reprendre en retouche si voulu.
+- [ ] 2026-12-07 · Lot G · Le panneau du compte en `<dialog>` (dès lg) passe aussi au fond gris avec cartes blanches, pour rester identique à la page `/teachers/menu` (même partial). Réversible.
+
 - [ ] 2026-12-05 · Lot F · Devoir actif dont la matière est illisible : le suivi est refusé à l’enseignant. Le refus arrive avant la lecture des élèves, des copies et de la remédiation.
 
 - [x] 2026-12-05 · Croix des annonces sur l'accueil enseignant (UDR-0077 §3.1 la refuse) — maquette avec la croix validée par le porteur après signalement : croix gardée.
@@ -98,4 +104,7 @@ Conformément à la demande de fusion, la branche conserve les choix de la recet
 - 2026-12-07 · Annonces de l'accueil enseignant : sans nom ni logo de l'auteur, comme l'élève (déjà le cas dans l'application ; maquette alignée).
 - 2026-12-07 · Maquette `accueil-v5.html` validée ; retouche confiée à une nouvelle session d'orchestration, sur sa propre branche depuis Develop (pas #795, qui traite la Salle de révision) — décision du porteur.
 - 2026-12-07 · Proposition : une icône par niveau (`maquettes/pastilles-niveaux.html`) — 6e crayon, 5e règle, 4e calculatrice, 3e trophée, 2de livre, 1re ampoule, Tle toque ; séries distinguées par la couleur. Validée par le porteur le 2026-12-07 (règle des pastilles de niveau).
+- 2026-12-07 · Dernière pastille au-delà de 8 niveaux : libellé « Plus » (et non « Voir plus ») sur la pastille ; le « Voir plus (n) » sous les 3 classes de « Mes classes » ne change pas — décision du porteur (« gardons Plus uniquement sur la pastille et non 'voir plus' dans l'accueil »).
+- 2026-12-07 · Lot G exécuté : accueil v5 (feuille grise `-mt-wave-lap rounded-t-wave`, 12 px entre sections sous lg), pastilles à icône (`ui_subject_bubble icon:`, règle 8 / 6 + Inviter + Plus), icône par niveau (`ruler` ajoutée à `vendor/lnclass-icons`), sigles uniques (1A1, TA2, 3e1), menu du compte en cartes groupées sur fond gris. Aucune route, migration, droit ni use case.
+
 - 2026-12-07 · Fiches de cours (lot H) : `/courses` perd les puces de niveau (« Mes niveaux », 6e à Tle) et devient identique à la page d'un niveau, en gardant les groupes de tuiles par niveau et leurs titres ; puces de matière du bivalent gardées (présentes aussi sur la page d'un niveau) — décision du porteur.
