@@ -130,7 +130,7 @@ module Classroom
         end
     end
 
-    # « Depuis une leçon » : le cours puis la fiche se choisissent avant le formulaire, qui reçoit alors course_slug et sheet.
+    # « Depuis un cours » : le cours puis la fiche se choisissent avant le formulaire, qui reçoit alors course_slug et sheet.
     def lesson_picking?
       action_name == "new" && (params[:from] == "lesson" || (@input[:course_slug].present? && @input[:sheet].blank? && @input[:exercise_public_id].blank?))
     end

@@ -13,7 +13,7 @@ export default class extends Controller {
   connect() {
     this.depth = 0
     this.lastHref = window.location.href
-    this.popped = () => { this.depth = 0 }
+    this.popped = () => { this.depth = 0; this.lastHref = window.location.href }
     window.addEventListener("popstate", this.popped)
   }
 
@@ -32,11 +32,10 @@ export default class extends Controller {
   }
 
   // Le frame a reçu un écran : la fenêtre s'ouvre, nommée par le h1 de l'écran ; chaque adresse nouvelle est une entrée d'historique.
+  // Turbo peut avancer l'adresse après `turbo:frame-load` : on compte aussi au tour suivant et à la fermeture.
   loaded() {
-    if (window.location.href !== this.lastHref) {
-      this.lastHref = window.location.href
-      this.depth += 1
-    }
+    this.track()
+    setTimeout(() => this.track(), 0)
     const title = this.frameTarget.querySelector("h1")?.textContent.trim()
     if (title) this.dialogTarget.setAttribute("aria-label", title)
     if (!this.dialogTarget.open) this.modal?.open()
@@ -53,6 +52,7 @@ export default class extends Controller {
 
   // Fermée (Échap, croix, fond, flèche retour) : le frame est vidé et l'adresse revient à la liste en reculant des entrées ouvertes.
   closed() {
+    this.track()
     const steps = this.depth
     this.depth = 0
     this.frameTarget.removeAttribute("src")
@@ -68,6 +68,13 @@ export default class extends Controller {
     this.depth = 0
     this.frameTarget.replaceChildren()
     if (this.dialogTarget.open) this.dialogTarget.close()
+  }
+
+  track() {
+    if (!this.dialogTarget.open && this.depth === 0 && !this.frameTarget.hasChildNodes()) return
+    if (window.location.href === this.lastHref) return
+    this.lastHref = window.location.href
+    this.depth += 1
   }
 
   get modal() {
