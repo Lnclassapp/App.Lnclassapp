@@ -48,6 +48,16 @@ class Classroom::TeacherMenusControllerTest < ActionDispatch::IntegrationTest
     assert_select "#teacher_menu .rounded-card.shadow-card", 0
   end
 
+  # Lot G : le panneau <dialog> de l'en-tête a le même fond gris et les mêmes cartes blanches que la page.
+  test "Lot G: the account dialog is grey with the same white cards" do
+    sign_in_as create_teacher(school: create_school(name: "Lycée moderne 2", sigle: "LM2"), materials: [ maths ])
+
+    get teacher_home_path
+
+    assert_select "dialog#account_panel.bg-mist #account_profile.rounded-card.bg-white"
+    assert_select "dialog#account_panel nav.rounded-card.bg-white a.min-h-14"
+  end
+
   # CA-H7 (lot P0) : le menu est le contenu d'un frame. Sur la page, rien ne change ; ramené dans le frame du panneau par
   # « ‹ Mon compte », il en sort par ses liens et ses envois, sauf l'écran de retrait, qui reste dans le frame dès lg (à 3 sur 3).
   test "CA-H7: the page has no frame; returned in the frame of the panel, the menu leaves it, except the removal screens from lg" do

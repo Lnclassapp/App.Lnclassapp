@@ -3,7 +3,7 @@
 # UDR  : ux-compte-enseignant (accueil enseignant, Lots A et G)
 module Classroom
   module TeacherHomeHelper
-    # Au-delà de ce nombre de niveaux, on n'en montre que LEVEL_PASTILLES_SHOWN, puis « Inviter » et « Plus ».
+    # « Inviter » compte dans les 8 pastilles : au-delà, on ne montre que LEVEL_PASTILLES_SHOWN niveaux, puis « Inviter » et « Plus ».
     LEVEL_PASTILLES_LIMIT = 8
     LEVEL_PASTILLES_SHOWN = 6
     # Une icône par niveau, lue dans le début de son slug (« 6eme », « 2nde », « 1ere », « tle ») ; les séries la partagent.
@@ -14,15 +14,16 @@ module Classroom
     # la série et le numéro ; sans série, le nom court du niveau et le numéro. Deux classes distinctes n'ont jamais le même sigle.
     def classroom_sigle(name, level_name)
       words = name.to_s.scan(/[[:alnum:]]+/)
-      return "#{words[0][0]}#{words[1]}#{words[2]}" if words.size > 1 && words[1].match?(/\A[[:alpha:]]\z/)
+      # « Tle A 2 », mais aussi « Tle D1 » : la lettre de la série, collée ou non à son numéro.
+      return "#{words[0][0]}#{words[1]}#{words[2]}" if words.size > 1 && words[1].match?(/\A[[:alpha:]]\d*\z/)
 
       short = Entities::Classroom::LevelShortName.for(level: level_name.to_s).first(3).presence || name.to_s.first(2)
       "#{short}#{words[1] if words.size > 1 && words[1].match?(/\A\d+\z/)}"
     end
 
-    # → [niveaux montrés, « Plus » ?] : jusqu'à 8 niveaux, tous ; au-delà, les 6 premiers et « Plus » en dernier.
-    def course_level_pastilles(levels)
-      return [ levels, false ] if levels.size <= LEVEL_PASTILLES_LIMIT
+    # → [niveaux montrés, « Plus » ?] : jusqu'à 8 pastilles (« Inviter » comprise, si `invite`), tous les niveaux ; au-delà, les 6 premiers et « Plus » en dernier.
+    def course_level_pastilles(levels, invite: true)
+      return [ levels, false ] if levels.size + (invite ? 1 : 0) <= LEVEL_PASTILLES_LIMIT
 
       [ levels.first(LEVEL_PASTILLES_SHOWN), true ]
     end

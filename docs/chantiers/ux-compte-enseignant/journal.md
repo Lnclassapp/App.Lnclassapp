@@ -31,7 +31,7 @@
 ## À trancher
 
 - [ ] 2026-12-07 · Lot G · « Même règle sur les tuiles de niveau de la liste des cours » : `/courses` n'a pas de pastilles de niveau (les niveaux y sont des puces de filtre, les tuiles sont des leçons) et aucune maquette n'en dessine. Option prudente appliquée : liste des cours inchangée ; la règle (6 + Inviter + « Plus ») ne s'applique qu'à l'accueil. À décider si les puces de niveau de `/courses` doivent devenir des pastilles. Réversible.
-- [ ] 2026-12-07 · Lot G · Seuil des 8 pastilles : compté sur les niveaux (8 niveaux + « Inviter » = tout affiché ; 9 niveaux → 6 + « Inviter » + « Plus »). Réversible.
+- [x] 2026-12-07 · Lot G · Seuil des 8 pastilles : option appliquée, « Inviter » compte dans les 8 (règle du porteur : « jusqu'à 8 pastilles toutes affichées »). 7 niveaux + « Inviter » = tout affiché ; dès 8 niveaux, 6 + « Inviter » + « Plus ». Réversible.
 - [ ] 2026-12-07 · Lot G · Le bandeau orange garde sa hauteur de 132 px (`shared/navigation/_home_band`, fichier hors fiche, partagé avec l'élève) ; la maquette en dessine 120 px. Réversible, à reprendre en retouche si voulu.
 - [ ] 2026-12-07 · Lot G · Le panneau du compte en `<dialog>` (dès lg) passe aussi au fond gris avec cartes blanches, pour rester identique à la page `/teachers/menu` (même partial). Réversible.
 

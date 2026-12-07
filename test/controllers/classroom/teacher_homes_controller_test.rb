@@ -162,13 +162,16 @@ class Classroom::TeacherHomesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "Lot A: the announcements to teachers are the student's card, with its cross to hide them (amends UDR-0077 §3.1)" do
-    create_message(author: create_team_member(second_factor: false), title: "Conseil de classe", audience: "teachers")
+    author = create_team_member(second_factor: false, first_name: "Zanzibar", last_name: "Quuxington")
+    create_message(author:, title: "Conseil de classe", audience: "teachers")
     create_message(author: create_team_member(second_factor: false), title: "Pour les élèves", audience: "students")
     sign_in_as @teacher
 
     get teacher_home_path
 
     assert_select "#student_home_announcements li article h3", text: "Conseil de classe"
+    # Sans nom ni logo de l'auteur.
+    assert_select "#student_home_announcements", text: /Zanzibar|Quuxington/, count: 0
     assert_select "#student_home_announcements", text: including("Pour les élèves"), count: 0
     assert_select "#student_home_announcements li article form[action*='dismissal'] button"
     assert_select "#student_home_announcements a[href=?]", announcements_path, 0
@@ -308,14 +311,41 @@ class Classroom::TeacherHomesControllerTest < ActionDispatch::IntegrationTest
     assert_select "a#teacher_home_courses", 0
   end
 
-  # Lot G : plus de 8 niveaux, les 6 premiers, « Inviter », puis « Plus » (sans nombre) en dernier, vers tous les cours.
-  test "Lot G: nine levels and series show six pastilles, « Inviter » and « Plus » last" do
-    levels = [ create_level(name: "2nde", position: 5), create_level(name: "1ère", position: 6), @tle ]
-    series = %w[A C D].index_with { create_series(name: it) }
-    classrooms = levels.product(series.to_a).map do |level, (name, one)|
-      create_classroom(school: @school, level:, series: one, name: "#{level.name} #{name}")
+  # Lot G : « Inviter » compte dans les 8 pastilles ; ses n niveaux (n pastilles de plus sans série, une par série).
+  def teacher_with_levels(count)
+    names = { "6ème" => 1, "5ème" => 2, "4ème" => 3, "3ème" => 4, "2nde" => 5, "1ère" => 6 }.map { |name, position| create_level(name:, position:) }
+    classrooms = (names + [ @tle ]).map { |level| create_classroom(school: @school, level:, name: "#{level.name} 1") }
+    classrooms << create_classroom(school: @school, level: @tle, series: create_series(name: "D"), name: "Tle D 3") if count > 7
+    classrooms << create_classroom(school: @school, level: @tle, series: create_series(name: "A"), name: "Tle A 3") if count > 8
+    create_teacher(school: @school, material: create_material(name: "Mathématiques"), classrooms:)
+  end
+
+  def path_of(name) = Nokogiri::HTML.fragment(ApplicationController.helpers.ui_icon(name)).at("path")["d"]
+
+  test "Lot G: seven levels and « Inviter » make eight pastilles, all shown, without « Plus »" do
+    sign_in_as teacher_with_levels(7)
+
+    get teacher_home_path
+
+    assert_equal 8, bubble_ids.size
+    assert_equal "course_level_invite", bubble_ids.last
+    assert_select "a#course_level_more", 0
+  end
+
+  # Les icônes rendues, pas la table du helper : crayon, règle, calculatrice, trophée.
+  test "Lot G: the level pastilles draw their own icon" do
+    sign_in_as teacher_with_levels(7)
+
+    get teacher_home_path
+
+    { "6eme" => "pencil", "5eme" => "ruler", "4eme" => "calculator", "3eme" => "trophy", "2nde" => "book-open",
+      "1ere" => "light-bulb", "tle" => "academic-cap" }.each do |slug, icon|
+      assert_select "a#course_level_#{slug} svg path[d=?]", path_of(icon)
     end
-    sign_in_as create_teacher(school: @school, material: create_material(name: "Mathématiques"), classrooms:)
+  end
+
+  test "Lot G: eight levels show six pastilles, « Inviter » and « Plus » last, to all the courses" do
+    sign_in_as teacher_with_levels(8)
 
     get teacher_home_path
 

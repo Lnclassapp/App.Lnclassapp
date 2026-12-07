@@ -15,6 +15,9 @@ class Classroom::TeacherHomeHelperTest < ActionView::TestCase
     assert_equal "TD1", classroom_sigle("Tle D 1", "Tle")
     assert_equal "3e1", classroom_sigle("3ème 1", "3ème")
     assert_equal "6e", classroom_sigle("6ème", "6ème")
+    assert_equal "TD1", classroom_sigle("Tle D1", "Tle")
+    assert_equal "1A2", classroom_sigle("1ère A2", "1ère")
+    assert_equal "6A", classroom_sigle("6ème A", "6ème")
     assert_equal "Cl", classroom_sigle("Classe", nil)
   end
 
@@ -24,13 +27,15 @@ class Classroom::TeacherHomeHelperTest < ActionView::TestCase
     assert_equal sigles.size, sigles.uniq.size
   end
 
-  test "up to 8 level pastilles are all shown; beyond, the first 6 and a « Plus » pastille" do
-    assert_equal [ levels(8), false ], course_level_pastilles(levels(8))
-    shown, more = course_level_pastilles(levels(9))
+  test "« Inviter » counts in the 8 pastilles: up to 7 levels all shown, from 8 the first 6 and « Plus »" do
+    assert_equal [ levels(7), false ], course_level_pastilles(levels(7))
+    shown, more = course_level_pastilles(levels(8))
 
-    assert_equal levels(9).first(6), shown
+    assert_equal levels(8).first(6), shown
     assert more
     assert_equal [ [], false ], course_level_pastilles([])
+    assert_equal [ levels(8), false ], course_level_pastilles(levels(8), invite: false)
+    assert_equal [ levels(9).first(6), true ], course_level_pastilles(levels(9), invite: false)
   end
 
   test "one icon per level, the series of a level sharing it" do
