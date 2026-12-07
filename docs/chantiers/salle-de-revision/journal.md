@@ -25,3 +25,7 @@ La Récré accepte une réponse à un message ou à un sujet et impose trois sec
 ### À trancher
 
 La V1 démarre avec cinq questions maximum pour un sujet créé dans la salle. Les formats Lnclass sont disponibles, avec un champ de précisions libre pour les propositions ou consignes. La durée de suspension de la Récré est fixée à une heure. Les sujets importés conservent tous les exercices sélectionnés et leurs formats.
+
+## 2026-12-07 — Lot R (correctif)
+
+Le signalement d’un message de la Récré passe par `UseCases::Classroom::ReportStudyRoomPost` et `Repositories::Classroom::StudyRoomReportRepository` : verrou sur le message, insertion idempotente adossée à l’index unique `study_reports_post_reporter`. Le contrôleur ne fait plus d’écriture ; les réponses HTTP et messages sont inchangés. Le test d’architecture sur `find_or_create_by` repasse.

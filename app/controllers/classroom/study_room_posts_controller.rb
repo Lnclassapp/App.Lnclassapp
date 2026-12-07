@@ -54,12 +54,10 @@ module Classroom
       return render_forbidden unless @access.actor
 
       result = with_current_room do
-        @post.with_lock do
-          next :not_found if @post.hidden_at
-
-          Orm::StudyRoomReport.find_or_create_by!(study_room_post: @post, reporter_id: @access.actor.user_id)
-          :reported
-        end
+        outcome = UseCases::Classroom::ReportStudyRoomPost
+                  .new(policy: ->(reporter_id) { reporter_id.present? }, reports: Repositories::Classroom::StudyRoomReportRepository.new)
+                  .call(post_id: @post.id, reporter_id: @access.actor.user_id)
+        outcome.success? ? :reported : outcome.code
       end
       finish_moderation(result)
     end

@@ -22,6 +22,7 @@ flowchart TD
 | C · Annonces et Récré | Annonces, messages et réponses, modération et signalements | A | Annonce par un professeur affecté, limitation de débit, fermeture et reprise des échanges, droits de modération | La Récré est ouverte avant la composition, en lecture seule pendant celle-ci et rouverte ensuite. |
 | D · Composition et clôture | Sujet figé, sauvegarde, minuterie, rappel et traitement de clôture | B et C | Arrivée tardive, changement d’écran, perte de réseau, concurrence à l’échéance, clôture répétée | Tous partagent l’heure de fin. La dernière réponse reçue avant l’échéance est figée même en l’absence de l’organisateur. |
 | E · Réponses et corrigé | Comparaison par question, lecture des rendus, correction et publication | D | Visibilité avant et après échéance, profil absent, corrigés automatique et manuel, note individuelle privée | Les participants voient les réponses après clôture et consultent le corrigé une fois disponible. |
+| R · Signalement par use case (correctif) | `UseCases::Classroom::ReportStudyRoomPost`, port et repository des signalements de la Récré, contrôleur des messages | C | Signalement créé, double signalement du même auteur sans doublon, message masqué refusé | L’écriture quitte le contrôleur ; mêmes réponses HTTP. |
 
 ## Contrats livrés par le socle
 
