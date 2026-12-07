@@ -105,6 +105,15 @@ Lot A Accueil (validé) → Lot B Classe → Lot C Suivi d'un devoir → Lot D C
 - **Test associé** : tests de policy rouges d'abord (enseignant de la matière → accès ; autre enseignant de la classe → refus ; sans matière déclarée → refus ; équipe → accès ; direction → refus ; élève → refus) ; test de contrôleur sur l'adresse directe (403) ; aucun lien de l'application vers un suivi refusé (écran Classe, accueil, fiche élève).
 - **Done quand**   : PR prête avec la ligne de preuve `bin/ci-quiet` ; revue `security-reviewer` (policy et contrôleur touchés).
 
+## Lot H — Fiches de cours sans puces de niveau (`/courses`)
+
+- **Type**         : retouche · branche `feature/ux-enseignant-cours-sans-puces`
+- **Décision**     : porteur, 2026-12-07 : « rend /courses identique a /courses?level=tle&series=d…, mais garde les niveaux ».
+- **Périmètre**    : sur `/courses` sans niveau, retirer les puces de niveau (« Mes niveaux », 6e … Tle) de `_teacher_header` et le code mort (`teacher_level_chips`, clés `levels_label`/`all_mine`). Les groupes de tuiles par niveau et leur titre restent. Puces de matière du bivalent inchangées (elles existent aussi sur la page d'un niveau).
+- **Hors périmètre** : page d'un niveau, `_teacher_levels`, `_lesson_tile`, élève, accueil ; aucune route, migration ni droit.
+- **Test associé** : tests de contrôleur et système adaptés (`#courses_level_chips` absent, titres de groupe présents), rouges d'abord.
+- **Done quand**   : captures avant/après de `/courses` et d'un niveau à 390 et 1440 px, clair et sombre.
+
 ## Décisions ouvertes
 
 - [x] Croix des annonces sur l'accueil enseignant (UDR-0077 §3.1 la refusait) — le porteur a validé la maquette qui la montre, après signalement du conflit : on la met et l'UDR du lot amende UDR-0077 §3.1.
