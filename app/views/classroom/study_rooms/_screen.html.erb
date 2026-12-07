@@ -1,0 +1,11 @@
+<%# 🌐 UI · classroom/study_rooms/_screen — la coque d'un écran intérieur de la Salle de révision (flèche retour, grand titre, colonne) %>
+<%# Rôle : rendu avec `layout:` ; dans le shell, colonne de l'écran intérieur sur fond gris du shell ; hors shell (invité sans compte), la page porte <main> et son propre fond gris %>
+<%# UDR  : 0197, 0173 §3 (règles 4 et 5) · locals: (title:, back_href: nil, subtitle: nil, shell: true) -%>
+<% content_for :inner, "1" %>
+<% shell = local_assigns.fetch(:shell, true) %>
+<%= content_tag shell ? :div : :main, class: class_names("min-h-dvh bg-mist px-5 py-6" => !shell) do %>
+  <div class="mx-auto w-full max-w-180 space-y-6 pb-12">
+    <%= render "shared/screens/inner_header", title:, back_href: local_assigns[:back_href], subtitle: local_assigns[:subtitle] %>
+    <%= yield %>
+  </div>
+<% end %>

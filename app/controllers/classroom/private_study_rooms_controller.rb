@@ -3,6 +3,10 @@
 # ADR : 0153 · UDR : 0197
 module Classroom
   class PrivateStudyRoomsController < AuthenticatedController
+    include StudyRoomWindow
+
+    # Chantier ux-salle-de-revision, lot W : servi dans la fenêtre de la liste, l'écran n'a ni menu ni barre.
+    layout -> { study_room_window? ? StudyRoomWindow::LAYOUT : (turbo_frame_request? && !document_reload? ? "turbo_rails/frame" : "shell") }
     allow_roles :student
     secret_response :show, :issue
     before_action :set_room, only: :show

@@ -3,7 +3,7 @@
 # UDR  : ux-compte-enseignant (accueil enseignant, Lots A et G)
 module Classroom
   module TeacherHomeHelper
-    # 8 pastilles au plus, toutes comptées : les pastilles fixes (« Salle de révision », « Inviter ») et « Plus » en font partie.
+    # 8 pastilles au plus, toutes comptées : les pastilles fixes (« Révisions », « Inviter ») et « Plus » en font partie.
     LEVEL_PASTILLES_LIMIT = 8
     # Une icône par niveau, lue dans le début de son slug (« 6eme », « 2nde », « 1ere », « tle ») ; les séries la partagent.
     LEVEL_ICONS = { "6" => "pencil", "5" => "ruler", "4" => "calculator", "3" => "trophy", "2" => "book-open",

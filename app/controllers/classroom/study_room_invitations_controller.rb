@@ -6,7 +6,14 @@ module Classroom
     PENDING_COOKIE = :pending_study_room_invitation
     GUEST_COOKIE = :study_room_guest
 
+    include ShellLayout
+    include FirstExercisePrompt
+
     allow_unauthenticated_access
+    # UDR-0197, chantier ux-salle-de-revision : l'élève connecté rejoint une salle dans son shell ; le visiteur sans
+    # compte et l'enseignant invité (écran guest) gardent le layout d'entrée.
+    layout -> { in_shell? ? "shell" : "application" }
+    helper_method :in_shell?
     secret_response :show, :create, :guest
     before_action :private_response
     rate_limit to: 20, within: 1.minute, only: %i[show create]
@@ -43,6 +50,8 @@ module Classroom
     end
 
     private
+
+    def in_shell? = action_name != "guest" && current_actor.present? && !(current_actor.teacher? && current_actor.school_id.nil?)
 
     def code = params.permit(:code)[:code].to_s.strip.downcase
     def repository = Repositories::Classroom::PrivateStudyRoomRepository.new

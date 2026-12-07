@@ -1,5 +1,10 @@
-<%# locals: (kind:, room:) -%>
-<nav aria-label="<%= t("study_rooms.activity") %>" class="my-4 flex flex-wrap gap-3">
-  <%= ui_button t("study_rooms.sessions"), href: study_room_sessions_path(kind, room), variant: :secondary %>
-  <%= ui_button t("study_rooms.recreation"), href: study_room_recreation_path(kind, room), variant: :secondary %>
-</nav>
+<%# 🌐 UI · classroom/study_rooms/_activities — les deux portes d'une salle : Séances et Récré, en lignes plates %>
+<%# Rôle : la valeur de chaque ligne (séances à venir, échanges) n'est donnée que si elle existe, à droite, avant le chevron %>
+<%# UDR  : 0197, 0173 §3 (règles 3 et 7) · locals: (kind:, room:, sessions_count: nil, posts_count: nil) -%>
+<% end_of_row = ->(count) { tag.span(class: "flex items-center") { safe_join([ (tag.span(count, class: "mr-2 text-base font-medium text-ink tabular-nums") if count.to_i.positive?), tag.span(ui_icon("chevron-right", variant: :mini), class: "text-mute") ].compact) } } %>
+<%= render layout: "shared/screens/group", locals: { id: "study_room_activities", title: nil, label: t("study_rooms.activity"), total: 0 } do %>
+  <%= render "shared/screens/row", title: t("study_rooms.sessions"), href: study_room_sessions_path(kind, room),
+                                   icon: ui_icon("calendar-days"), trailing: end_of_row.call(local_assigns[:sessions_count]) %>
+  <%= render "shared/screens/row", title: t("study_rooms.recreation"), href: study_room_recreation_path(kind, room),
+                                   icon: ui_icon("chat-bubble-left-right"), tint: "bg-tint-green", trailing: end_of_row.call(local_assigns[:posts_count]) %>
+<% end %>

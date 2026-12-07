@@ -11,12 +11,20 @@ module Classroom
     def show
       @private_rooms = Queries::Classroom::PrivateStudyRoomsQuery.new.call(actor: current_actor).order(:name).to_a
       @classrooms = Queries::Classroom::StudyRoomPilotQuery.new.call(actor: current_actor).order(:name).to_a
-      render_not_found if @classrooms.empty? && @private_rooms.empty?
+      return render_not_found if @classrooms.empty? && @private_rooms.empty?
+
+      @previews = Queries::Classroom::StudyRoomPreviewsQuery.new.call(classrooms: @classrooms, private_rooms: @private_rooms)
     end
 
     def classroom
       @classroom = Queries::Classroom::StudyRoomPilotQuery.new.call(actor: current_actor).find_by(public_id: params[:public_id])
-      render_not_found unless @classroom
+      return render_not_found unless @classroom
+
+      room = Orm::StudyRoomSession.where(classroom_id: @classroom.id)
+      @upcoming_sessions = room.where("ends_at > ?", Time.current).order(:starts_at).limit(50).to_a
+      @posts = Orm::StudyRoomPost.where(classroom_id: @classroom.id).visible
+      @announcement_count = @posts.where(kind: "announcement").count
+      @message_count = @posts.where(kind: "message").count
     end
 
     private

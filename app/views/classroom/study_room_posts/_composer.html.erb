@@ -1,0 +1,29 @@
+<%# 🌐 UI · classroom/study_room_posts/_composer — le champ d'envoi, fixé en bas de l'onglet Messages %>
+<%# Rôle : pendant une composition ou une suspension, un statut le remplace (lecture seule) ; sinon, le contexte d'une réponse, le champ gris plein et le bouton d'envoi en rond (aria-label) ; ces écrans n'ont pas de barre basse %>
+<%# UDR  : 0197, 0173 §3 (règle 6), chantier ux-salle-de-revision lot V -%>
+<div id="study_room_composer" class="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-mist pb-safe">
+  <div class="mx-auto w-full max-w-180 space-y-2 px-5 py-3 lg:px-8">
+    <% if @closed || @muted %>
+      <p role="status" class="py-2 text-center text-sm text-mute"><%= t("classroom.study_room_posts.feedback.#{@closed ? :closed : :suspended}") %></p>
+    <% else %>
+      <% if @reply_to || @subject %>
+        <p class="text-sm text-ink">
+          <%= @reply_to ? t("study_rooms.reply_to_author", name: @reply_to.author_name) : t("study_rooms.reply_to_subject", title: @subject.title) %>
+          <%= link_to t("study_rooms.cancel_reply"), study_room_recreation_path(@access.kind, @access.room), class: "ml-2 inline-flex min-h-tap items-center text-brand-strong underline" %>
+        </p>
+      <% end %>
+      <%= form_with url: study_room_recreation_path(@access.kind, @access.room), class: "flex items-end gap-2" do |form| %>
+        <%= form.hidden_field :post_kind, value: "message", id: nil %>
+        <%= form.hidden_field :reply_to, value: @reply_to.public_id, id: nil if @reply_to %>
+        <%= form.hidden_field :subject, value: @subject.public_id, id: nil if @subject %>
+        <%= form.label :body, t("study_rooms.compose_message"), for: "recreation-message", class: "sr-only" %>
+        <%= form.text_area :body, id: "recreation-message", rows: 1, maxlength: 2000, required: true, placeholder: t("study_rooms.compose_message"),
+                           class: "block min-h-tap min-w-0 flex-1 rounded-ln border-0 bg-line px-4 py-3 text-ink placeholder:text-mute" %>
+        <%= button_tag type: :submit, "aria-label": t("study_rooms.send_message"),
+                       class: "grid size-tap shrink-0 cursor-pointer place-items-center rounded-full bg-brand text-on-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" do %>
+          <%= ui_icon "paper-airplane" %>
+        <% end %>
+      <% end %>
+    <% end %>
+  </div>
+</div>

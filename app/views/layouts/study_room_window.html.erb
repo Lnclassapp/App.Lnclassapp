@@ -1,0 +1,15 @@
+<%# 🌐 UI · layouts/study_room_window — layout d'une requête du frame « study_room_window » (fenêtre centrale de la liste Révisions) %>
+<%# Rôle : enveloppe l'écran dans le frame du même nom, que Turbo y retrouve ; ni menu ni barre, la page en dessous les garde %>
+<%# UDR  : 0197 · chantier ux-salle-de-revision, lot W %>
+<html>
+  <head>
+    <%= csrf_meta_tags %>
+    <%= document_reload_tag %>
+    <title><%= document_title %></title>
+  </head>
+  <body>
+    <%= turbo_frame_tag StudyRoomWindow::FRAME do %>
+      <%= yield %>
+    <% end %>
+  </body>
+</html>

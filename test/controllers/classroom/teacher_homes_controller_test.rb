@@ -357,7 +357,7 @@ class Classroom::TeacherHomesControllerTest < ActionDispatch::IntegrationTest
     assert_equal %w[study_room_home_link course_level_invite course_level_more], ids.last(3)
   end
 
-  test "the study room pastille shows « Révisions » while its accessible name stays « Salle de révision »" do
+  test "the study room pastille is named « Révisions » everywhere, with no other name" do
     teacher = teacher_with_levels(2)
     Orm::Classroom.update_all(study_room_pilot: true)
     sign_in_as teacher
@@ -365,9 +365,9 @@ class Classroom::TeacherHomesControllerTest < ActionDispatch::IntegrationTest
     get teacher_home_path
 
     link = css_select("a#study_room_home_link").first
-    assert_equal "Salle de révision", link["title"]
-    assert_equal "Révisions", link.css("span[aria-hidden=true]").last.text.strip
-    assert_equal "Salle de révision", link.css("span.sr-only").first.text.strip
+    assert_equal "Révisions", link.text.strip
+    assert_nil link["title"]
+    assert_no_match(/Salle de révision/, link.to_html)
   end
 
   test "Lot G: eight levels show six pastilles, « Inviter » and « Plus » last, to all the courses" do

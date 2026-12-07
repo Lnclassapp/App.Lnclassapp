@@ -1,13 +1,28 @@
+<%# 🌐 UI · classroom/study_room_lesson_targets/show — choisir la classe qui recevra la séance tirée d'une feuille %>
+<%# Rôle : écran intérieur ; les classes pilotes en lignes plates (3 puis « Voir plus »), ou une seule ligne d'état s'il n'y en a aucune %>
+<%# UDR : 0197, 0173 §3 (règles 2, 4, 7, 8) %>
 <% page_title t("study_rooms.add_to_class") %>
-<%= ui_page_header title: t("study_rooms.add_to_class"),
-                   back: { label: t("study_rooms.back_to_sheet"), href: course_sheet_path(params[:course_slug], params[:sheet]) } %>
-<% if @targets.empty? %>
-  <p class="text-mute"><%= t("study_rooms.no_targets") %></p>
-<% end %>
-<ul class="divide-y divide-line">
-  <% @targets.each do |room, source| %>
-    <li class="py-3">
-      <%= ui_button room.name, href: new_study_room_session_path("classe", room, course_slug: source.course.slug, sheet: source.sheet.dom_id), variant: :secondary %>
-    </li>
+<% empty_label = t("study_rooms.no_targets") %>
+<% targets_label = t("study_rooms.add_to_class") %>
+<% chevron = tag.span(ui_icon("chevron-right", variant: :mini), class: "text-mute") %>
+<%= render layout: "classroom/study_rooms/screen", locals: { title: targets_label, back_href: course_sheet_path(params[:course_slug], params[:sheet]) } do %>
+  <%= render layout: "shared/screens/group", locals: { id: "study_room_targets", title: nil, label: targets_label, total: @targets.size } do %>
+    <% if @targets.empty? && @private_targets.empty? %>
+      <%= render "shared/screens/row", title: empty_label, href: nil, icon: ui_icon("user-group"), tint: "bg-mist" %>
+    <% end %>
+    <% @targets.each_with_index do |(room, source), index| %>
+      <%= render "shared/screens/row", title: room.name, icon: ui_icon("user-group"), trailing: chevron,
+                                       href: new_study_room_session_path("classe", room, course_slug: source.course.slug, sheet: source.sheet.dom_id),
+                                       folded: index >= ComponentsHelper::REVEAL_LIMIT %>
+    <% end %>
   <% end %>
-</ul>
+  <% if @private_targets.any? %>
+    <%= render layout: "shared/screens/group", locals: { id: "study_room_private_targets", title: t("study_rooms.private_targets"), total: @private_targets.size } do %>
+      <% @private_targets.each_with_index do |(room, source), index| %>
+        <%= render "shared/screens/row", title: room.name, icon: ui_icon("lock-closed"), trailing: chevron,
+                                         href: new_study_room_session_path("privees", room, course_slug: source.course.slug, sheet: source.sheet.dom_id),
+                                         folded: index >= ComponentsHelper::REVEAL_LIMIT %>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>
