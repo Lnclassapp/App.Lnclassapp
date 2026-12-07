@@ -2,7 +2,7 @@
 
 > Tenu par l'orchestrateur ([`docs/workflows/orchestrateur.md`](../../workflows/orchestrateur.md)). Mis à jour une fois, en fin de session ; toute session d'orchestration commence par le lire. Ni secret, ni identifiant.
 
-**Mis à jour le** : 2026-12-06 · **Vague** : 1 · **Où on en est** : lots A à E intégrés dans Develop ; lot F (droits) ouvert en PR #780, à reprendre.
+**Mis à jour le** : 2026-12-07 · **Vague** : 1 · **Où on en est** : lots A à F intégrés dans Develop ; chantier terminé côté Develop.
 
 ## Lots
 
@@ -14,7 +14,7 @@
 | C' Correctif tests du suivi | executant · session_01Q2c4dpgeJytuQiYUZY2hfz | `fix/ux-enseignant-suivi-tests` | #779 | 837c84a9 → 8071701d | intégré (2026-12-05) |
 | D Liste des cours | executant · session_01Q2c4dpAEEE7TXXXBYQRdke | `feature/ux-enseignant-cours` | #778 | edc40551d | intégré (2026-12-05) |
 | E Retouches + code mort | autre pilote | `feature/ux-enseignant-retouches` | #777 | 856b20d06 | intégré (2026-12-05) |
-| F Accès au suivi d'un devoir (droits) | à reprendre (s'assigner avant de pousser) | `fix/ux-enseignant-suivi-matiere` | #780 | — | plan écrit, code à écrire ; conflit de journal avec Develop à résoudre |
+| F Accès au suivi d'un devoir (droits) | autre pilote | `fix/ux-enseignant-suivi-matiere` | #780 | 8511700b → c0fc64baf | intégré (2026-12-06) |
 
 ## Livraison
 
@@ -45,7 +45,7 @@ Ouvertes : `## À trancher` de [`journal.md`](journal.md).
 
 ## Relais
 
-- Lot, PR et SHA vérifié · A à E intégrés (#774, #775, #776, #779, #778, #777) ; F #780 ouvert, code à écrire
+- Lot, PR et SHA vérifié · A à F intégrés (#774, #775, #776, #779, #778, #777, #780)
 - Preuve et lien · lignes de preuve `bin/ci-quiet` dans chaque PR fusionnée
-- Prochaine action et responsable · pilote de #780 : fusionner origin/Develop, écrire le lot F, revue `security-reviewer` ; orchestrateur : vérifier et fusionner
-- Blocage éventuel · #780 en attente d'un pilote
+- Prochaine action et responsable · train vers Staging
+- Blocage éventuel · aucun
