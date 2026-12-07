@@ -5,6 +5,7 @@ module Classroom
     include ReadsOwnLevel
     secret_response :index, :new, :show, :create
     before_action :load_session, only: %i[show join remove]
+    helper_method :lesson_classrooms
 
     def index
       now = Time.current
@@ -16,7 +17,10 @@ module Classroom
 
     def new
       @input = session_input
-      render :new if load_source
+      return unless load_source
+
+      load_lesson_step if lesson_picking?
+      render :new unless performed?
     end
 
     def create
@@ -99,20 +103,59 @@ module Classroom
     end
 
     def load_source
-      return true if @input[:course_slug].blank? && @input[:sheet].blank? && @input[:exercise_public_id].blank?
-      unless @access.official?
-        render_not_found
-        return false
-      end
+      return true if lesson_picking? || (@input[:course_slug].blank? && @input[:sheet].blank? && @input[:exercise_public_id].blank?)
+      return refuse_lesson if lesson_classrooms.empty?
       return false if refuse_out_of_level(course_slug: @input[:course_slug]) || refuse_out_of_material(course_slug: @input[:course_slug])
 
-      @source = Queries::Classroom::StudyRoomLessonSourceQuery.new.call(classroom: @access.room,
-                                                                       course_slug: @input[:course_slug], sheet_key: @input[:sheet],
-                                                                       exercise_public_id: @input[:exercise_public_id], actor: current_actor)
-      return true if @source
+      query = Queries::Classroom::StudyRoomLessonSourceQuery.new
+      @source = lesson_classrooms.lazy.filter_map do |classroom|
+        query.call(classroom:, course_slug: @input[:course_slug], sheet_key: @input[:sheet],
+                   exercise_public_id: @input[:exercise_public_id], actor: current_actor)
+      end.first
+      @source ? true : refuse_lesson
+    end
 
+    def refuse_lesson
       render_not_found
       false
+    end
+
+    # Chantier ux-salle-de-revision, lot X : les classes dont le niveau et la série bornent les leçons proposables. « Ma classe » : la
+    # classe elle-même ; une salle privée : les classes pilotes de l'élève, qui en est membre (l'accès est déjà vérifié) ; l'invité : aucune.
+    def lesson_classrooms
+      @lesson_classrooms ||=
+        if @access.official? then [ @access.room ]
+        elsif @access.kind == "privees" && @access.student? then Queries::Classroom::StudyRoomPilotQuery.new.call(actor: current_actor).order(:name).to_a
+        else []
+        end
+    end
+
+    # « Depuis une leçon » : le cours puis la fiche se choisissent avant le formulaire, qui reçoit alors course_slug et sheet.
+    def lesson_picking?
+      action_name == "new" && (params[:from] == "lesson" || (@input[:course_slug].present? && @input[:sheet].blank? && @input[:exercise_public_id].blank?))
+    end
+
+    def load_lesson_step
+      return refuse_lesson if lesson_classrooms.empty?
+
+      courses = lesson_courses
+      return @lesson_courses = courses.order(:name).to_a if @input[:course_slug].blank?
+
+      @lesson_course = courses.find_by(slug: @input[:course_slug])
+      return refuse_lesson unless @lesson_course
+      return if refuse_out_of_level(course_slug: @lesson_course.slug) || refuse_out_of_material(course_slug: @lesson_course.slug)
+
+      @lesson_sheets = Queries::Catalog::PrepareSheetsQuery.new.call(course_slug: @lesson_course.slug, actor: current_actor).sheets.select { it.exercises.any? }
+    end
+
+    def lesson_courses
+      scope = Orm::Course.where(status: "published", level_id: lesson_classrooms.map(&:level_id))
+      series = lesson_classrooms.map(&:series_id)
+      scope = scope.where(series_id: [ nil, *series.compact ])
+      return scope unless current_actor.teacher?
+
+      slugs = Queries::Catalog::TeacherAudienceQuery.new.call(teacher_id: current_actor.user_id, school_id: current_actor.school_id).materials.map(&:slug)
+      scope.joins(:material).where(materials: { slug: slugs })
     end
 
     def save_session(access:, source:, questions:, **attributes)

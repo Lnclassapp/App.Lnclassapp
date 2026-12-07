@@ -1,0 +1,33 @@
+<%# 🌐 UI · classroom/study_room_sessions/_lesson_picker — « Depuis une leçon » : le cours, puis la fiche, avant le formulaire de la séance %>
+<%# Rôle : deux étapes en lignes plates (cours, puis fiches Prépare interro et Prépare devoirs) ; la dernière mène au formulaire qui reçoit course_slug et sheet %>
+<%# UDR : 0197, 0173 §3 (règles 4, 7, 8) %>
+<% chevron = tag.span(ui_icon("chevron-right", variant: :mini), class: "text-mute") %>
+<% if @lesson_course %>
+  <% { interros: @lesson_sheets.reject { it.kind == :subject }, devoirs: @lesson_sheets.select { it.kind == :subject } }.each do |kind, sheets| %>
+    <% next if sheets.empty? %>
+    <%= render layout: "shared/screens/group", locals: { id: "study_room_sheets_#{kind}", title: t("study_rooms.sheet_#{kind}"), total: sheets.size } do %>
+      <% sheets.each_with_index do |sheet, index| %>
+        <%= render "shared/screens/row", title: t("catalog.courses.sheets.numbered_title.#{kind}", number: sheet.number), detail: sheet.title,
+                                         icon: ui_icon("document-text"), trailing: chevron,
+                                         href: new_study_room_session_path(@access.kind, @access.room, course_slug: @lesson_course.slug, sheet: sheet.dom_id),
+                                         folded: index >= ComponentsHelper::REVEAL_LIMIT %>
+      <% end %>
+    <% end %>
+  <% end %>
+  <% if @lesson_sheets.empty? %>
+    <%= render layout: "shared/screens/group", locals: { id: "study_room_sheets_none", title: nil, label: t("study_rooms.pick_sheet"), total: 1 } do %>
+      <%= render "shared/screens/row", title: t("study_rooms.no_sheets"), href: nil, icon: ui_icon("document-text"), tint: "bg-mist" %>
+    <% end %>
+  <% end %>
+<% else %>
+  <%= render layout: "shared/screens/group", locals: { id: "study_room_courses", title: nil, label: t("study_rooms.pick_course"), total: @lesson_courses.size } do %>
+    <% if @lesson_courses.empty? %>
+      <%= render "shared/screens/row", title: t("study_rooms.no_courses"), href: nil, icon: ui_icon("book-open"), tint: "bg-mist" %>
+    <% end %>
+    <% @lesson_courses.each_with_index do |course, index| %>
+      <%= render "shared/screens/row", title: course.name, icon: ui_icon("book-open"), trailing: chevron,
+                                       href: new_study_room_session_path(@access.kind, @access.room, course_slug: course.slug),
+                                       folded: index >= ComponentsHelper::REVEAL_LIMIT %>
+    <% end %>
+  <% end %>
+<% end %>
