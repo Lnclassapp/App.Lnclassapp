@@ -94,3 +94,5 @@ Conformément à la demande de fusion, la branche conserve les choix de la recet
 ## 2026-12-07 — Accueil, retouches mobiles (en attente de validation)
 - Maquette `maquettes/accueil-v5.html` : feuille grise aux coins arrondis posée sur le bandeau orange, sections rapprochées (12 px), titres de section cachés sur téléphone, 3 classes puis « Voir plus », plus de 8 pastilles → 6 niveaux + Inviter + pastille « Voir plus » en dernier, au format d'Inviter (icône, libellé dessous, sans nombre) ; « Ajouter une classe » inchangé — retours du porteur.
 - Proposition : sigles de classe uniques (1A1, TA2…). Menu du compte : appliquer `maquettes/compte.html` (lot E).
+- 2026-12-07 · Règle des pastilles : rond pastel avec une icône, libellé dessous, pour toutes les pastilles (niveaux, Inviter, Voir plus) — décision du porteur.
+- 2026-12-07 · Annonces de l'accueil enseignant : sans nom ni logo de l'auteur, comme l'élève (déjà le cas dans l'application ; maquette alignée).
