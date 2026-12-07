@@ -4,4 +4,5 @@
 <% at = study_room_preview_time(preview) %>
 <% time = tag.time(study_room_time(at), datetime: at.iso8601, class: "text-sm text-mute") if at %>
 <%= render "shared/screens/row", id: local_assigns[:id], title: room.name, detail: study_room_preview(preview), href: study_room_sessions_path(kind, room),
-                                 icon:, tint: local_assigns.fetch(:tint, "bg-brand-soft"), trailing: time %>
+                                 icon:, tint: local_assigns.fetch(:tint, "bg-brand-soft"), trailing: time,
+                                 link_data: { window_link: "" } %>
