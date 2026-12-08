@@ -98,7 +98,7 @@ class Teams::HomesControllerTest < ActionDispatch::IntegrationTest
 
     get team_home_path
 
-    assert_select "#team_home_shortcuts a", 7
+    assert_select "#team_home_shortcuts a", 8
     assert_select "a[href='#{new_teams_invitation_path}']", 0
   end
 

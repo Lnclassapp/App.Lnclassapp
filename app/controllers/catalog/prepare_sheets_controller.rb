@@ -9,6 +9,7 @@ module Catalog
     def show
       open_sheet do
         @assignment_success = assignment_success_by_classroom if current_actor.teacher?
+        @study_room_available = Queries::Classroom::StudyRoomPilotQuery.new.call(actor: current_actor).exists?
         render :show
       end
     end

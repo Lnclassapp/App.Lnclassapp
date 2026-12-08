@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 # Lot D (ux-compte-enseignant) : les Fiches de cours de l'enseignant. Un rond de niveau de l'accueil ouvre ce niveau seul, titré
-# « Tle D » ; un bivalent change de matière par les puces ; une tuile mène à la leçon. Le reste (puces de niveau, numéros,
+# « Tle D » ; un bivalent change de matière par les puces ; une tuile mène à la leçon. Le reste (numéros,
 # absence de « Progression DPFC ») est lu dans test/controllers/catalog/courses_controller_test.rb.
 class Catalog::TeacherCoursesTest < ApplicationSystemTestCase
   setup do
@@ -43,6 +43,8 @@ class Catalog::TeacherCoursesTest < ApplicationSystemTestCase
       assert_no_selector "#course_#{@limits.slug}"
 
       find("#courses_material_chips a", text: "Maths").click
+      assert_selector "#courses_material_chips a[aria-current=true]", text: "Maths"
+      assert_no_selector "#course_#{@mechanics.slug}"
       find("#course_#{@limits.slug} a").click
       assert_current_path course_path(@limits.slug)
     end
@@ -57,6 +59,8 @@ class Catalog::TeacherCoursesTest < ApplicationSystemTestCase
     with_window([ 1280, 900 ]) do
       visit courses_path
       assert_selector "h1", text: "Fiches de cours"
+      assert_no_selector "#courses_level_chips"
+      assert_selector "#courses_list h2", text: "Tle D · 3 leçons"
 
       assert_selector "aside a[aria-current=page]", text: I18n.t("shared.navigation.courses")
       assert_selector "aside a[aria-current=page]", count: 1

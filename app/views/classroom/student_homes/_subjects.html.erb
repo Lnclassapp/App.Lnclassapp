@@ -29,8 +29,14 @@
         <% end %>
       </li>
     <% end %>
-    <%# UDR accueil-eleve-grille-plus §3 : « Inviter » (avec une classe seulement), puis « Plus » ; la feuille vit dans la case : son déclencheur doit être dans le contrôleur modal. %>
-    <% if home %>
+    <%# UDR accueil-eleve-grille-plus §3 : « Révisions » (pilote) ou « Inviter » (avec une classe seulement), puis « Plus » ; la feuille vit dans la case : son déclencheur doit être dans le contrôleur modal. %>
+    <%# Chantier ux-salle-de-revision, lot V : chez un élève pilote, « Révisions » prend la place d'« Inviter » ; hors pilote, rien ne change. %>
+    <% if study_room_enabled? %>
+      <li id="student_study_room_cell">
+        <%= ui_subject_bubble label: t("shared.navigation.study_room_bubble"), icon: "light-bulb", tint: "bg-tint-yellow", href: study_room_path,
+                              id: "study_room_home_link" %>
+      </li>
+    <% elsif home %>
       <li id="student_invite_cell">
         <%= button_to class_invite_path, method: :post, id: "student_invite_tile", class: class_names(tile, "w-full cursor-pointer"), form_class: "contents",
                       form: { target: "_blank", data: { turbo: false } }, "aria-label": t("classroom.student_homes.invite_tile.action_label", classroom: home.classroom_name) do %>

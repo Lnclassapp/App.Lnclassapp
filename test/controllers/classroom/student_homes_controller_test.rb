@@ -822,9 +822,9 @@ class Classroom::StudentHomesControllerTest < ActionDispatch::IntegrationTest
     end
 
     soon = NavigationHelper::STUDENT_MORE.reject(&:route)
-    assert_equal 4, soon.size
+    assert_equal 3, soon.size
     assert_select "#{MORE_SHEET} [data-controller=soon][data-soon-message-value=?]", I18n.t("shared.navigation.more.soon") do
-      assert_select "button[type=button][data-action='soon#say']", 4
+      assert_select "button[type=button][data-action='soon#say']", 3
       assert_select "a", 2
       assert_select "a[href=?]", student_revision_sheets_path, text: "Fiches de révision"
       assert_select "p#student_more_status[role=status][aria-live=polite][data-soon-target=status]", text: ""

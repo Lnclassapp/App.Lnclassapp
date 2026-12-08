@@ -58,6 +58,24 @@ class Identity::SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", new_student_entry_path, 0
   end
 
+  test "a pending study room invitation is forgotten when a teacher signs in instead of a student" do
+    classroom = create_classroom(study_room_pilot: true)
+    owner = create_student(classroom:)
+    room = Orm::PrivateStudyRoom.create!(owner:, name: "Révision en groupe")
+    sign_in_as owner
+    post issue_private_study_room_path(room), params: { role: "student" }
+    code = URI.decode_www_form(URI.parse(css_select("#study-room-invite-link").first["value"]).query).to_h.fetch("code")
+    sign_out
+    post study_room_invitation_path, params: { code: }
+    assert_redirected_to new_session_path
+    assert cookies[Classroom::StudyRoomInvitationsController::PENDING_COOKIE].present?
+
+    sign_in_as create_teacher(classrooms: [ classroom ])
+
+    assert_redirected_to teacher_home_path
+    assert cookies[Classroom::StudyRoomInvitationsController::PENDING_COOKIE].blank?
+  end
+
   # CA-3: the sign-in serves every role, so its own words say « vous », never « tu ».
   # Neither « tu » nor its imperatives.
   TUTOIEMENT = /\b(tu|te|toi|ton|ta|tes|saisis|entre|choisis|clique|appuie)\b|\bt'|-toi\b/i

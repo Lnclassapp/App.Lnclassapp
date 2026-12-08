@@ -1,9 +1,14 @@
 <%# 🌐 UI · classroom/teacher_menus/show — panneau du compte de l'enseignant, en page (/teachers/menu) %>
-<%# Rôle : même contenu que la <dialog> de l'en-tête ; l'app l'ouvre en modale, le site sans JavaScript y mène par l'avatar %>
-<%# UDR  : 0082 §3.2, 0080 §3.5, accueil-enseignant-actions §3.4 (retour à l'accueil) · titre « Mon compte · Lnclass » %>
+<%# Rôle : même contenu que la <dialog> de l'en-tête ; l'app l'ouvre en modale, le site sans JavaScript y mène par l'avatar ; fond gris, cartes blanches groupées (maquette compte.html) %>
+<%# UDR  : 0082 §3.2, 0080 §3.5, accueil-enseignant-actions §3.4 (retour à l'accueil), ux-compte-enseignant (Lot G) · titre « Mon compte · Lnclass » %>
 <% page_title t("shared.navigation.account_panel.title") %>
-<%= ui_page_header title: t("shared.navigation.account_panel.title"), back: { label: t("shared.navigation.home"), href: teacher_home_path } %>
-
-<%= ui_card id: "teacher_menu", class: "max-w-md" do %>
-  <%= render "shared/navigation/account_panel", user: shell_user, page: true %>
-<% end %>
+<%# :wave_home : la page rend sa colonne, sur fond gris (comme l'accueil) ; le retour et le titre restent en tête. %>
+<% content_for :wave_home, "1" %>
+<div class="min-h-dvh min-w-0 bg-mist pb-12 lg:min-h-screen">
+  <div class="mx-auto w-full max-w-md px-gutter pt-4 lg:max-w-lg lg:px-8 lg:pt-8">
+    <%= ui_page_header title: t("shared.navigation.account_panel.title"), back: { label: t("shared.navigation.home"), href: teacher_home_path } %>
+    <div id="teacher_menu">
+      <%= render "shared/navigation/account_panel", user: shell_user, page: true %>
+    </div>
+  </div>
+</div>

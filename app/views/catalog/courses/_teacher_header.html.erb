@@ -1,6 +1,6 @@
 <%# 🌐 UI · catalog/courses/_teacher_header — en-tête des Fiches de cours de l'enseignant, hors du frame « courses » %>
-<%# Rôle : flèche retour vers l'accueil, grand titre (« Fiches de cours », ou le niveau cliqué sur l'accueil) et sous-titre (la matière, ou « matière · N leçons »), recherche grise, puces de niveau (« Mes niveaux », 6e à Tle) et de matière du bivalent ; un niveau cliqué n'a ni puces de niveau ni autre filtre %>
-<%# ADR  : 0103 · UDR : 0134 écrans enseignant sans répétition §3.7 (amendé), 0126 §3.1 (amendé), 0173 §3 (composants), ux-compte-enseignant Lot D (Fiches de cours en tuiles) %>
+<%# Rôle : flèche retour vers l'accueil, grand titre (« Fiches de cours », ou le niveau cliqué sur l'accueil) et sous-titre (la matière, ou « matière · N leçons »), recherche grise et puces de matière du bivalent ; jamais de puces de niveau (les niveaux sont les groupes de tuiles de la liste) %>
+<%# ADR  : 0103 · UDR : 0134 écrans enseignant sans répétition §3.7 (amendé), 0126 §3.1 (amendé), 0173 §3 (composants), ux-compte-enseignant Lot D (Fiches de cours en tuiles), Lot H (sans puces de niveau) %>
 <%# locals: (title:, teacher:, level_screen:) -%>
 <% active = teacher_material %>
 <% subtitle = if level_screen
@@ -38,17 +38,6 @@
                     "aria-current": (true if current),
                     class: class_names("inline-flex min-h-tap shrink-0 items-center rounded-full border px-4 text-sm font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-brand",
                                        "border-brand bg-brand text-on-brand" => current, "border-line bg-white text-ink" => !current) %>
-      <% end %>
-    </nav>
-  <% end %>
-  <%# Niveaux : « Mes niveaux » (tous ceux de ses classes) puis un niveau par puce ; un niveau cliqué (depuis l'accueil ou ici) n'en montre aucune. %>
-  <% unless level_screen %>
-    <nav id="courses_level_chips" aria-label="<%= t(".levels_label") %>" class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 mask-r-from-90%">
-      <%= link_to t(".all_mine"), courses_path(**@filters.slice(:material).compact_blank), "aria-current": true,
-                  class: "inline-flex min-h-tap shrink-0 items-center rounded-full border border-brand bg-brand px-4 text-sm font-medium whitespace-nowrap text-on-brand focus-visible:outline-2 focus-visible:outline-brand" %>
-      <% teacher_level_chips.each do |chip| %>
-        <%= link_to chip[:label], courses_path(**{ level: chip[:level], series: chip[:series], material: @filters[:material] }.compact_blank),
-                    class: "inline-flex min-h-tap shrink-0 items-center rounded-full border border-line bg-white px-4 text-sm font-medium whitespace-nowrap text-ink focus-visible:outline-2 focus-visible:outline-brand" %>
       <% end %>
     </nav>
   <% end %>

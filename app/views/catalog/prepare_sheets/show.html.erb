@@ -15,6 +15,11 @@
 <% if targets && classrooms.empty? %>
   <p id="assign_targets_none" class="mb-4 text-mute"><%= t("catalog.courses.show.assign_targets_none", level: targets.scope_label) %></p>
 <% end %>
+<% if @study_room_available %>
+  <div class="my-3">
+    <%= ui_button t("study_rooms.add_to_class"), href: study_room_lesson_targets_path(course.slug, @sheet.dom_id), variant: :secondary %>
+  </div>
+<% end %>
 <div class="ps-page">
   <%= render "catalog/prepare_sheets/sheet", prepare: @prepare, sheet: @sheet, mode: (fillable ? :reading : sheet_mode), targets:, classrooms:, heading: :h1 %>
   <% if fillable %>

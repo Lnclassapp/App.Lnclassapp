@@ -1,0 +1,22 @@
+<%# 🌐 UI · classroom/private_study_rooms/issued — affichage unique de l’invitation %>
+<%# Rôle : écran intérieur ; donner le lien à partager et le code élève à recopier, dans une carte blanche %>
+<%# UDR : 0197, 0173 §3 (règles 4, 5, 6) %>
+<% page_title t(".title") %>
+<% link = study_room_invitation_url(code: @issued.code) %>
+<% link_label = t(".link") %>
+<% code_label = t(".code") %>
+<% copy_link_label = t(".copy_link") %>
+<% copy_code_label = t(".copy_code") %>
+<% copied_label = t(".copied") %>
+<%= render layout: "classroom/study_rooms/screen", locals: { title: t(".title"), subtitle: t(".expires", date: l(@issued.invitation.expires_at.to_date)),
+                                                             back_href: private_study_room_path(@issued.invitation.private_study_room) } do %>
+  <section class="space-y-3 rounded-card bg-white p-4">
+    <label for="study-room-invite-link" class="block text-sm font-medium text-mute"><%= link_label %></label>
+    <input id="study-room-invite-link" type="text" value="<%= link %>" readonly class="block min-h-tap w-full rounded-ln border-0 bg-line px-3 text-ink">
+    <%= ui_copy_button link, label: copy_link_label, copied: copied_label %>
+    <% unless @issued.invitation.teacher? %>
+      <p class="text-sm text-mute"><%= code_label %> <code id="study-room-student-code" class="text-base font-medium text-ink"><%= @issued.code %></code></p>
+      <%= ui_copy_button @issued.code, label: copy_code_label, copied: copied_label %>
+    <% end %>
+  </section>
+<% end %>
