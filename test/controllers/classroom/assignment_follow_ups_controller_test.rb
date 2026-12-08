@@ -145,7 +145,7 @@ class Classroom::AssignmentFollowUpsControllerTest < ActionDispatch::Integration
 
     get follow_up_path(open)
     assert_select "#inner_subtitle", text: /sans date limite/
-    assert_select "body", text: /En retard/, count: 0
+    assert_no_match(/En retard/, document_root_element.text)
   end
 
   # --- Bugfix : des compteurs qui s'additionnent ---------------------------------------------------------------------------------
@@ -176,7 +176,7 @@ class Classroom::AssignmentFollowUpsControllerTest < ActionDispatch::Integration
     assert_select "#follow_up_progress dd", text: "6"
     assert_select "#follow_up_progress dd", text: "4"
     assert_select "#follow_up_progress dd", text: "10"
-    assert_select "body", text: /a atteint l'Argent/, count: 0
+    assert_no_match(/a atteint l'Argent/, document_root_element.text)
     assert_select "#follow_up_progress a#comprehension_remind[target=_blank][rel=noopener]", text: "Relancer les 4 sur WhatsApp"
   end
 
@@ -209,7 +209,7 @@ class Classroom::AssignmentFollowUpsControllerTest < ActionDispatch::Integration
     assert_select "#follow_up_progress dd", text: "4", count: 2
     assert_select "#follow_up_progress dd", text: "0"
     assert_select "a#comprehension_remind", 0
-    assert_select "body", text: /Pas encore fait/, count: 0
+    assert_no_match(/Pas encore fait/, document_root_element.text)
     assert_select "nav a", text: /Pas encore faits/, count: 0
   end
 
@@ -382,7 +382,7 @@ class Classroom::AssignmentFollowUpsControllerTest < ActionDispatch::Integration
     assert_select "#comprehension_students li", text: /En retard/, count: 1
 
     travel_to(Time.zone.local(2026, 10, 8, 20)) { get follow_up_path }
-    assert_select "body", text: /En retard/, count: 0
+    assert_no_match(/En retard/, document_root_element.text)
   end
 
   # --- Droits : l'enseignant de la classe et l'équipe seulement ---------------------------------------------------------------
