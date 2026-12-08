@@ -71,7 +71,7 @@ class Classroom::StudyRoomScreensTest < ActionDispatch::IntegrationTest
     @room.destroy!
     get study_room_path
     assert_select "#study_room_private", 0
-    assert_select "body", text: /Aucune salle privée/, count: 0
+    assert_not_includes response.body, "Aucune salle privée"
   end
 
   test "the classroom screen shows two flat rows with their values and the next session first" do
@@ -94,7 +94,7 @@ class Classroom::StudyRoomScreensTest < ActionDispatch::IntegrationTest
   test "empty sections are absent on the sessions and recreation screens" do
     sign_in_as @student
     get study_room_recreation_path("classe", @classroom)
-    assert_select "body", text: /Aucune annonce/, count: 0
+    assert_not_includes response.body, "Aucune annonce"
     assert_select "#room-announcements", 0
     assert_select "#room-messages", 0
     # Lot Y : un fil vide dit une seule ligne d'état, au-dessus du champ d'envoi.
@@ -109,7 +109,7 @@ class Classroom::StudyRoomScreensTest < ActionDispatch::IntegrationTest
                                   organizer_id: @teacher.id,
                                   custom_questions: [ { "type" => "written", "prompt" => "Q1", "details" => "" } ])
     get study_room_sessions_path("classe", @classroom)
-    assert_select "body", text: /Aucune séance programmée/, count: 0
+    assert_not_includes response.body, "Aucune séance programmée"
     assert_select "#study_room_upcoming li a", text: /Fractions/
   end
 

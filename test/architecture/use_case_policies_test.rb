@@ -23,6 +23,7 @@ class UseCasePoliciesTest < ActiveSupport::TestCase
     "UseCases::Communication::PurgePushData" => "job sans acteur : purge de données périmées (notifications-push)",
     "UseCases::Catalog::ResolveRevisionCampaign" => "fiche invitée ouverte sans compte depuis une vidéo : lecture seule d'une campagne publiée dont la notion et la fiche de cours sont publiées (ADR-0152)",
     "UseCases::Classroom::CloseStudyRoomSession" => "job sans acteur : fige les copies à l'échéance de la séance ; l'heure serveur décide, la clôture est idempotente (ADR-0153)",
+    "UseCases::Classroom::PurgeStudyRoomResults" => "job sans acteur : purge des rendus des années scolaires révolues, conservation jusqu'à la fin de l'année scolaire (ADR-0153)",
     "UseCases::School::GrantSecondCycle" => "réparation unique lancée en console (schools:grant_second_cycle), sans acteur ; n'ajoute que les classes du second cycle (import-second-cycle-force)"
   }.freeze
   # Modules shared by use cases, not use cases: the adapter contract of the import engine, the session renewal of the

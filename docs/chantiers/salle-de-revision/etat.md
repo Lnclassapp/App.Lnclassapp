@@ -11,7 +11,7 @@
 | B · Sujets et programmation | Intégré par #799 | Accès intégré |
 | C · Annonces et Récré | Intégré par #799 | Accès intégré |
 | D · Composition et clôture | Intégré par #804 | Sujets et Récré intégrés par #799 |
-| E · Réponses et corrigé | Repris par une autre session (#794) | Composition intégrée |
+| E · Réponses et corrigé | Codé sur `feature/salle-de-revision-lot-e`, PR à ouvrir (#794) | Composition intégrée |
 
 ## Relais
 

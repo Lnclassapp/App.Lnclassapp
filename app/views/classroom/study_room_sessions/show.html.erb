@@ -1,6 +1,6 @@
 <%# 🌐 UI · classroom/study_room_sessions/show — une séance : attente, composition (porte d'entrée), séance terminée %>
 <%# Rôle : une carte blanche pour la séance ; attente = horaire, compte à rebours serveur, consignes ; en cours = « Composer » ou « Reprendre » ; terminée = version retenue ; participants (professeur) en lignes plates, 3 puis « Voir plus » %>
-<%# UDR  : 0197 (Attente, Retours d'interface), 0173 §3 (règles 2, 4, 5, 7, 8) · Stimulus : classroom--study-room-countdown, classroom--study-room-leftovers · lot Y : « Participer » prend les classes du bouton principal %>
+<%# UDR  : 0197 (Attente, Retours d'interface, Réponses et corrigé), 0173 §3 (règles 2, 4, 5, 7, 8) · Stimulus : classroom--study-room-countdown, classroom--study-room-leftovers · lot Y : « Participer » prend les classes du bouton principal %>
 <% page_title @session.title %>
 <% now = Time.current %>
 <% status = @window.state(now) %>
@@ -46,9 +46,14 @@
       <%= ui_button(late ? t("study_rooms.composition.start_late", time: study_room_duration(@window.remaining(now))) : t(@copy ? "study_rooms.composition.resume" : "study_rooms.composition.compose"),
                     href: study_room_copy_path(@access.kind, @access.room, @session), variant: :primary, id: "study_room_compose") %>
     <% end %>
+    <% if @results_open %>
+      <%= ui_button t("study_rooms.terminee.see_results"), href: study_room_results_path(@access.kind, @access.room, @session), variant: :primary, id: "study_room_results_link" %>
+    <% elsif @retention_over %>
+      <p id="study_room_retention_over" class="text-sm text-mute"><%= t("study_rooms.terminee.retention_over") %></p>
+    <% end %>
     <%= ui_button t("study_rooms.discuss"), href: study_room_recreation_path(@access.kind, @access.room, subject: @session.public_id), variant: :secondary %>
   </section>
-  <% if status == :closed && enrolled %>
+  <% if status == :closed && enrolled && !@retention_over %>
     <section id="study_room_retained" aria-labelledby="study_room_retained_title" class="space-y-3"
              data-controller="classroom--study-room-leftovers" data-classroom--study-room-leftovers-storage-key-value="<%= @storage_key %>">
       <h2 id="study_room_retained_title" class="px-4 text-sm font-medium text-mute"><%= t("study_rooms.terminee.retained") %></h2>
