@@ -1,6 +1,6 @@
 <%# 🌐 UI · classroom/study_room_sessions/show — une séance : attente, composition (porte d'entrée), séance terminée %>
 <%# Rôle : une carte blanche pour la séance ; attente = horaire, compte à rebours serveur, consignes ; en cours = « Composer » ou « Reprendre » ; terminée = version retenue ; participants (professeur) en lignes plates, 3 puis « Voir plus » %>
-<%# UDR  : 0197 (Attente, Retours d'interface), 0173 §3 (règles 2, 4, 5, 7, 8) · Stimulus : classroom--study-room-countdown, classroom--study-room-leftovers %>
+<%# UDR  : 0197 (Attente, Retours d'interface), 0173 §3 (règles 2, 4, 5, 7, 8) · Stimulus : classroom--study-room-countdown, classroom--study-room-leftovers · lot Y : « Participer » prend les classes du bouton principal %>
 <% page_title @session.title %>
 <% now = Time.current %>
 <% status = @window.state(now) %>
@@ -39,7 +39,7 @@
       <p role="status" class="text-sm text-mute"><%= t(status == :waiting ? "study_rooms.attente.joined_hint" : "study_rooms.joined") %></p>
     <% elsif @access.student? && status != :closed %>
       <%= button_to t("study_rooms.join"), join_study_room_session_path(@access.kind, @access.room, @session),
-                    method: :post, class: "ln-btn ln-btn-primary min-h-tap" %>
+                    method: :post, class: "ui-button ui-button-primary ui-button-md" %>
     <% end %>
     <% if enrolled && status == :running %>
       <% late = @copy.nil? && now - @session.starts_at > 60 %>
