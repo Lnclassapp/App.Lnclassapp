@@ -19,6 +19,15 @@ class Teams::StudyRoomPilotsControllerTest < ActionDispatch::IntegrationTest
     assert_not classroom.reload.study_room_pilot?
   end
 
+  test "without a selected school the page lists no classroom" do
+    classroom = create_classroom
+    sign_in_as create_team_member
+
+    get teams_study_room_pilot_path
+    assert_response :success
+    assert_select "button", text: "Activer #{classroom.name}", count: 0
+  end
+
   test "an admin can enable a level without editing its classrooms" do
     classroom = create_classroom
     sign_in_as create_team_member

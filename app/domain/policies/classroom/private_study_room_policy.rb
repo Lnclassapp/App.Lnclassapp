@@ -9,7 +9,7 @@ module Policies
       end
 
       def self.manage?(actor:, owner_id:, membership:)
-        read?(actor:, owner_id:, membership:) && (actor.user_id == owner_id || membership&.admin)
+        read?(actor:, owner_id:, membership:) && (actor.user_id == owner_id || membership.admin)
       end
     end
   end

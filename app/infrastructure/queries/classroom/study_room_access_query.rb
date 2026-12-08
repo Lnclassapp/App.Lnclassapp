@@ -5,7 +5,7 @@ module Queries
     class StudyRoomAccessQuery
       Access = Data.define(:room, :kind, :actor, :guest, :moderator) do
         def official? = kind == "classe"
-        def announce? = official? && actor&.teacher?
+        def announce? = official? && actor.teacher?
         def student? = actor&.student?
         def scope = official? ? { classroom_id: room.id } : { private_study_room_id: room.id }
 

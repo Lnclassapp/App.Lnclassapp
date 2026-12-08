@@ -21,7 +21,6 @@ module Queries
         owner = room.owner_id == actor.user_id
         membership = room.memberships.active.find_by(student_id: actor.user_id) unless owner
         allowed = Policies::Classroom::PrivateStudyRoomPolicy
-        return unless allowed.read?(actor:, owner_id: room.owner_id, membership:)
 
         Access.new(room:, can_manage: allowed.manage?(actor:, owner_id: room.owner_id, membership:), owner:)
       end
