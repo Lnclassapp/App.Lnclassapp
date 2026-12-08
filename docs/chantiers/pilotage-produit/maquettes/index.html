@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pilotage produit Lnclass</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main style="margin:0 auto;max-width:980px">
+  <div class="top"><div><h1>Pilotage produit : écrans, événements, tableaux de bord</h1>
+  <p class="mute small">Chantier <code>pilotage-produit</code> · cadrage du 8 décembre 2026 · maquettes HTML, chiffres fictifs, aucune donnée réelle</p></div></div>
+
+  <section class="hero">
+    <p class="t">North Star proposée</p>
+    <p class="v" style="font-size:30px">Élèves apprenants de la semaine</p>
+    <p class="t">Élèves distincts qui terminent au moins un exercice du lundi au dimanche (heure d'Abidjan). Contre-mesure : enseignants actifs de la semaine. À valider par le porteur.</p>
+  </section>
+
+  <p class="label">Les 5 écrans prioritaires de l'équipe</p>
+  <div class="card"><ul class="rows">
+    <li><span class="dot" style="background:var(--tint-indigo)">1</span><div class="main"><a href="equipe-cockpit.html">Cockpit de la semaine</a><div class="d">Grandit-on cette semaine, et par quel levier ? → où mettre l'effort la semaine suivante</div></div></li>
+    <li><span class="dot" style="background:var(--tint-indigo)">2</span><div class="main"><a href="equipe-retention.html">Rétention par cohorte (élèves, enseignants)</a><div class="d">La courbe s'aplatit-elle ? → a-t-on un product-market fit, et sur quel segment</div></div></li>
+    <li><span class="dot" style="background:var(--tint-indigo)">3</span><div class="main"><a href="equipe-entonnoir.html">De l'enseignant au premier exercice</a><div class="d">Où les nouvelles classes cassent-elles ? → quelle étape du démarrage corriger</div></div></li>
+    <li><span class="dot" style="background:var(--tint-indigo)">4</span><div class="main"><a href="equipe-etablissements.html">Santé des établissements</a><div class="d">Qui grandit, qui décroche ? → tournée terrain et relance des directions</div></div></li>
+    <li><span class="dot" style="background:var(--tint-indigo)">5</span><div class="main"><a href="equipe-fonctionnalites.html">Usage des fonctionnalités</a><div class="d">Quoi est utilisé et retient ? → construire, améliorer ou retirer</div></div></li>
+  </ul></div>
+
+  <p class="label">Écrans suivants de l'équipe</p>
+  <div class="card"><ul class="rows">
+    <li><div class="main"><a href="equipe-accueil.html">Accueil de l'équipe</a><div class="d">« À traiter », pouls de la semaine, recherche globale</div></div></li>
+    <li><div class="main"><a href="equipe-contenus.html">Contenus</a><div class="d">Questions ratées, abandons, couverture du programme</div></div></li>
+    <li><div class="main"><a href="equipe-support-sante.html">Support et santé</a><div class="d">Signalements, échéances, demandes d'aide, lenteurs, erreurs</div></div></li>
+  </ul></div>
+
+  <p class="label">Accueils des autres rôles</p>
+  <div class="card"><ul class="rows">
+    <li><div class="main"><a href="eleve-accueil.html">Élève</a><div class="d">Une action en tête : « Ton prochain exercice »</div></div></li>
+    <li><div class="main"><a href="enseignant-accueil.html">Enseignant</a><div class="d">« À faire aujourd'hui » et liste de démarrage en 4 étapes</div></div></li>
+    <li><div class="main"><a href="direction-accueil.html">Direction</a><div class="d">« 4 enseignants sur 6 ont donné un devoir » et un geste par enseignant</div></div></li>
+  </ul></div>
+
+  <p class="label">Événements manquants les plus importants</p>
+  <div class="card"><ul class="rows">
+    <li><div class="main"><code>followup_viewed</code><div class="d">L'enseignant qui suit sans donner de devoir paraît inactif aujourd'hui</div></div></li>
+    <li><div class="main"><code>reminder_sent</code> · <code>class_link_shared</code><div class="d">Les deux boucles qui remplissent et font travailler les classes</div></div></li>
+    <li><div class="main"><code>onboarding_step</code> · <code>school_joined</code><div class="d">Le démarrage de l'enseignant, étape par étape</div></div></li>
+    <li><div class="main"><code>exercise_abandoned</code><div class="d">Le statut existe en base, aucun événement</div></div></li>
+    <li><div class="main"><code>help_requested</code> · <code>feature_interest</code> 🔒<div class="d">Pour les élèves mineurs : en attente de la décision du porteur</div></div></li>
+  </ul></div>
+  <p class="note">Documents : <code>docs/chantiers/pilotage-produit/</code> — inventaire.md, evenements.md, tableaux-de-bord.md, memo.md, prd.md, journal.md (À trancher).</p>
+</main>
+</body>
+</html>
