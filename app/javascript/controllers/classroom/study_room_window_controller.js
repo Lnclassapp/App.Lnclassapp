@@ -10,10 +10,11 @@ export default class extends Controller {
   static targets = ["dialog", "frame"]
   static values = { listUrl: String }
 
+  // `base` : longueur de l'historique à l'ouverture. Chaque écran, envoi de formulaire ou redirection dans la fenêtre ajoute
+  // une entrée ; à la fermeture on recule d'autant, quel que soit le rythme de Turbo.
   connect() {
-    this.depth = 0
-    this.lastHref = window.location.href
-    this.popped = () => { this.depth = 0; this.lastHref = window.location.href }
+    this.base = null
+    this.popped = () => { this.base = null }
     window.addEventListener("popstate", this.popped)
   }
 
@@ -32,10 +33,8 @@ export default class extends Controller {
   }
 
   // Le frame a reçu un écran : la fenêtre s'ouvre, nommée par le h1 de l'écran ; chaque adresse nouvelle est une entrée d'historique.
-  // Turbo peut avancer l'adresse après `turbo:frame-load` : on compte aussi au tour suivant et à la fermeture.
   loaded() {
-    this.track()
-    setTimeout(() => this.track(), 0)
+    if (this.base === null) this.base = window.history.length - (window.location.pathname === this.listUrlValue ? 0 : 1)
     const title = this.frameTarget.querySelector("h1")?.textContent.trim()
     if (title) this.dialogTarget.setAttribute("aria-label", title)
     if (!this.dialogTarget.open) this.modal?.open()
@@ -52,29 +51,18 @@ export default class extends Controller {
 
   // Fermée (Échap, croix, fond, flèche retour) : le frame est vidé et l'adresse revient à la liste en reculant des entrées ouvertes.
   closed() {
-    this.track()
-    const steps = this.depth
-    this.depth = 0
+    const steps = this.base === null ? 0 : window.history.length - this.base
+    this.base = null
     this.frameTarget.removeAttribute("src")
     this.frameTarget.replaceChildren()
-    if (steps > 0) {
-      window.history.go(-steps)
-      this.lastHref = window.location.href
-    }
+    if (steps > 0) window.history.go(-steps)
   }
 
   // Avant que Turbo ne garde la page en cache : une fenêtre ouverte ne doit pas y figurer.
   reset() {
-    this.depth = 0
+    this.base = null
     this.frameTarget.replaceChildren()
     if (this.dialogTarget.open) this.dialogTarget.close()
-  }
-
-  track() {
-    if (!this.dialogTarget.open && this.depth === 0 && !this.frameTarget.hasChildNodes()) return
-    if (window.location.href === this.lastHref) return
-    this.lastHref = window.location.href
-    this.depth += 1
   }
 
   get modal() {
