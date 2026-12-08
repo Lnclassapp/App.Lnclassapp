@@ -165,6 +165,44 @@ class Classroom::PrivateStudyRoomsTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
+  test "a room without a name, an invitation without a guest name and an unknown operation are refused" do
+    sign_in_as @owner
+    assert_no_difference "Orm::PrivateStudyRoom.count" do
+      post private_study_rooms_path, params: { name: "   " }
+    end
+    assert_redirected_to study_room_path
+    assert_equal I18n.t("classroom.private_study_rooms.create.invalid"), flash[:alert]
+
+    assert_no_difference "Orm::PrivateStudyRoomInvitation.count" do
+      post issue_private_study_room_path(@room), params: { role: "teacher", guest_name: " " }
+    end
+    assert_redirected_to private_study_room_path(@room)
+    assert_equal I18n.t("classroom.private_study_rooms.issue.invalid"), flash[:alert]
+
+    student = create_student
+    code = issue("student")
+    sign_in_as student
+    post study_room_invitation_path, params: { code: }
+    sign_in_as @owner
+    patch member_private_study_room_path(@room, student_id: student.public_id), params: { operation: "ban" }
+    assert_response :unprocessable_content
+    assert_not @room.memberships.last.admin?
+    assert_nil @room.memberships.last.revoked_at
+  end
+
+  test "a room opened by a frame other than the study room window keeps the bare frame layout" do
+    sign_in_as @owner
+    get private_study_room_path(@room), headers: { "Turbo-Frame" => "modal" }
+    assert_response :success
+    assert_select "[data-controller~=offline-session]", 0
+    assert_select "h1", text: @room.name
+  end
+
+  test "the guest screen of a room that does not exist is not found" do
+    get guest_study_room_path("inconnue")
+    assert_response :not_found
+  end
+
   private
 
   def issue(role, guest_name = nil)

@@ -59,6 +59,39 @@ class Classroom::StudyRoomLessonsTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", new_study_room_session_path("privees", @foreign_room, course_slug: @course.slug, sheet: @sheet), count: 0
   end
 
+  test "the lesson sheet offers no target for an unknown sheet and is not found outside the level of the student" do
+    sign_in_as @student
+    get study_room_lesson_targets_path(@course.slug, "notion-inconnue")
+    assert_response :ok
+    assert_select "#study_room_targets", text: /#{Regexp.escape(I18n.t("study_rooms.no_targets"))}/
+    assert_select "#study_room_private_targets", count: 0
+    assert_select "a[href=?]", new_study_room_session_path("classe", @classroom, course_slug: @course.slug, sheet: "notion-inconnue"), count: 0
+
+    other = create_course(level: create_level(name: "Autre niveau"))
+    get study_room_lesson_targets_path(other.slug, @sheet)
+    assert_response :not_found
+  end
+
+  test "a student of two pilot classes only picks a course whose level and series belong to one same class" do
+    level1 = create_level(name: "Niveau un")
+    level2 = create_level(name: "Niveau deux")
+    series1 = create_series
+    series2 = create_series
+    first = create_classroom(level: level1, series: series1, study_room_pilot: true)
+    second = create_classroom(level: level2, series: series2, study_room_pilot: true)
+    student = create_student(classroom: first)
+    Orm::ClassroomStudent.create!(classroom: second, student:, primary: false, joined_at: Time.current, joined_via: "standard")
+    room = Orm::PrivateStudyRoom.create!(owner: student, name: "Deux classes")
+    crossed = create_course(level: level1, series: series2)
+    normal = create_course(level: level1, series: series1)
+    sign_in_as student
+
+    get new_study_room_session_path("privees", room, course_slug: normal.slug)
+    assert_response :ok
+    get new_study_room_session_path("privees", room, course_slug: crossed.slug)
+    assert_response :not_found
+  end
+
   test "a private room the student does not belong to refuses the lesson form and the publication" do
     sign_in_as @student
     get new_study_room_session_path("privees", @foreign_room, from: "lesson")

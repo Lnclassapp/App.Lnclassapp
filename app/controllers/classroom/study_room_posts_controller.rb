@@ -63,7 +63,7 @@ module Classroom
     end
 
     def mute
-      return render_forbidden unless @access.announce? && @post.author&.role == "student"
+      return render_forbidden unless @access.announce? && @post.author.role == "student"
 
       result = with_current_room do
         next :forbidden unless @access.announce?

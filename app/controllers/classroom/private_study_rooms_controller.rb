@@ -48,7 +48,7 @@ module Classroom
 
     private
 
-    def can_create?(actor:) = actor&.student? && Queries::Classroom::StudyRoomPilotQuery.new.call(actor:).exists?
+    def can_create?(actor:) = actor.student? && Queries::Classroom::StudyRoomPilotQuery.new.call(actor:).exists?
     def repository = Repositories::Classroom::PrivateStudyRoomRepository.new
 
     def hide_private_responses
