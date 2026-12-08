@@ -34,13 +34,8 @@ module Classroom
 
     def access_query = Queries::Classroom::StudyRoomAccessQuery.new
 
-    def room_location
-      case @access.kind
-      when "classe" then classroom_study_room_path(@access.room)
-      when "privees" then private_study_room_path(@access.room)
-      when "invite" then guest_study_room_path(@access.room)
-      end
-    end
+    # Le seul appelant (_room) l'utilise pour l'invité, qui n'a pas d'autre page d'accueil que l'écran de sa salle.
+    def room_location = guest_study_room_path(@access.room)
     helper_method :room_location
 
     # Chantier ux-salle-de-revision, lot V : le nombre de membres de l'en-tête de la salle.
