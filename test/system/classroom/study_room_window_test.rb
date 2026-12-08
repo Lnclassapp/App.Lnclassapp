@@ -66,6 +66,34 @@ class Classroom::StudyRoomWindowSystemTest < ApplicationSystemTestCase
     assert_selector "h1", text: "Révisions"
   end
 
+  test "the browser back button after switching to Messages returns to the list" do
+    page.current_window.resize_to(1440, 900)
+    visit study_room_path
+    click_on @classroom.name
+    click_on "Messages"
+    assert_selector "dialog[open] #study_room_composer"
+
+    page.go_back
+    assert_no_selector "dialog[open]"
+    assert_current_path study_room_path
+    assert_selector "h1", text: "Révisions"
+  end
+
+  test "the browser back button after sending a message returns to the list" do
+    page.current_window.resize_to(1440, 900)
+    visit study_room_path
+    click_on @classroom.name
+    click_on "Messages"
+    fill_in "recreation-message", with: "On révise ce soir ?"
+    find("#study_room_composer button[type=submit]").click
+    assert_selector "dialog[open]", text: "On révise ce soir ?"
+
+    page.go_back
+    assert_no_selector "dialog#study_room_window_dialog[open]"
+    assert_current_path study_room_path
+    assert_selector "h1", text: "Révisions"
+  end
+
   test "an address opened directly is the full screen, with no window" do
     page.current_window.resize_to(1440, 900)
     visit study_room_sessions_path("classe", @classroom)
