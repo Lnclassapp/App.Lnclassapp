@@ -16,6 +16,7 @@ module Entities
         school_staff.registered school_staff.archived school_staff.restored school_staff.deleted school_staff.position_set
         message.published message.withdrawn
         classroom.student_moved
+        study_room.pilot_changed
         billing.relay_point_saved billing.card_batch_created billing.card_activated billing.card_cancelled
         billing.remittance_recorded billing.card_batch_printed
         crm.stage_changed crm.owner_changed

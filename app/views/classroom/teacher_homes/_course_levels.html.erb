@@ -1,23 +1,31 @@
 <%# 🌐 UI · classroom/teacher_homes/_course_levels — bulles de la section « Cours » de l'accueil enseignant %>
-<%# Rôle : en carte blanche, une bulle par couple niveau-série enseigné (son nom court sur une teinte), vers le catalogue filtré, puis « Inviter » : WhatsApp avec le lien /i/<jeton> %>
-<%# ADR  : 0026, 0063, 0083, 0103 · UDR : 0069 (§3.3, §3.5), 0079 (§3.7), 0126 (§3.3 : plusieurs matières), accueil-enseignant-actions (§3.2) · Stimulus : identity--share (partage compté « whatsapp ») %>
+<%# Rôle : en carte blanche, une pastille par couple niveau-série enseigné (rond pastel, icône du niveau, nom court dessous), vers le catalogue filtré, puis « Révisions » (pilote) et « Inviter » (WhatsApp, lien /i/<jeton>) ; à partir de 8 pastilles (« Inviter » comprise) : 6 niveaux puis « Inviter » et « Plus » %>
+<%# ADR  : 0026, 0063, 0083, 0103 · UDR : 0069 (§3.3, §3.5), 0079 (§3.7), 0126 (§3.3 : plusieurs matières), accueil-enseignant-actions (§3.2), ux-compte-enseignant (Lot G : pastilles à icône) · Stimulus : identity--share (partage compté « whatsapp ») %>
 <%# locals: (home:, invite:) -%>
 <%# UDR-0126 §3.3 : une matière, son filtre ; plusieurs, toutes ses matières. %>
 <% single = home.materials.first unless home.several_materials? %>
 <% if home.course_levels.empty? %>
   <p id="teacher_home_courses_empty" class="mb-4 text-sm text-mute"><%= t(".empty") %></p>
 <% end %>
-<% if home.course_levels.any? || invite %>
+<% if home.course_levels.any? || invite || study_room_enabled? %>
   <%# ux-compte-enseignant, Lot A : la grille est dans une carte blanche, comme les autres sections de l'accueil. %>
   <nav id="teacher_home_course_levels" aria-label="<%= t(".label") %>" class="rounded-card bg-white px-2 py-4">
     <ul class="grid grid-cols-4 gap-y-4 sm:grid-cols-6 lg:grid-cols-8">
-      <%# UDR accueil-enseignant-actions §3.2 : le nom court du niveau dans le rond, une teinte par rond, en rotation. %>
-      <% home.course_levels.each_with_index do |level, index| %>
+      <%# Lot G : l'icône du niveau dans le rond, une teinte par rond en rotation, le nom court dessous ; les séries d'un niveau partagent l'icône. %>
+      <% shown, more = course_level_pastilles(home.course_levels, fixed: (study_room_enabled? ? 1 : 0) + (invite ? 1 : 0)) %>
+      <% shown.each_with_index do |level, index| %>
         <li>
-          <%= ui_subject_bubble label: level.label, text: level.short_label, tint: level_tint(index),
+          <%= ui_subject_bubble label: level.label, short_label: level.short_label, icon: level_icon(level.level_slug), tint: level_tint(index),
                                 href: courses_path({ level: level.level_slug, series: level.series_slug, material: single&.slug }.compact),
                                 sr_suffix: single ? t(".sr_level", material: single.name) : t(".sr_level_many"),
                                 id: "course_level_#{[ level.level_slug, level.series_slug ].compact.join('_')}" %>
+        </li>
+      <% end %>
+      <% if study_room_enabled? %>
+        <%# Révisions : le pilote seulement (study_room_enabled?), une pastille au format d'« Inviter », avant elle. %>
+        <li>
+          <%= ui_subject_bubble label: t("shared.navigation.study_room_bubble"), icon: "light-bulb",
+                                tint: "bg-tint-yellow", href: study_room_path, id: "study_room_home_link" %>
         </li>
       <% end %>
       <% if invite %>
@@ -30,6 +38,12 @@
                                 sr_suffix: t(".invite_sr"), id: "course_level_invite",
                                 link_html: { target: "_blank", rel: "noopener",
                                              data: { action: "identity--share#record", "identity--share-channel-param": "whatsapp" } } %>
+        </li>
+      <% end %>
+      <% if more %>
+        <li>
+          <%= ui_subject_bubble label: t(".more"), short_label: t(".more"), icon: "ellipsis-horizontal", tint: "bg-tint-lavender",
+                                href: courses_path({ material: single&.slug }.compact), sr_suffix: t(".more_sr"), id: "course_level_more" %>
         </li>
       <% end %>
     </ul>

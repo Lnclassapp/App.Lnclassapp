@@ -18,11 +18,21 @@ module Repositories
         assert_equal 1, Orm::StudentInviteCode.where(student_id: @student.id).count
       end
 
+      # Le code est le tirage aléatoire tel quel : rien de l'identifiant n'y entre. On fige le tirage plutôt que de chercher
+      # l'identifiant dans le code, qu'un tirage de 8 signes contient parfois par hasard (« xe74b292 » pour l'élève 292).
       test "the code carries neither the id nor the public id" do
+        drawn = Entities::Classroom::InviteCode.generate
+        generator = Entities::Classroom::InviteCode.singleton_class
+        generator.alias_method :real_generate, :generate
+        generator.define_method(:generate) { |**| drawn }
+
         code = @repository.code_for(student_id: @student.id).value
 
+        assert_equal drawn, code
         assert_not_includes code, @student.public_id.to_s.downcase
-        assert_not_includes code, @student.id.to_s
+      ensure
+        generator.alias_method :generate, :real_generate
+        generator.remove_method :real_generate
       end
 
       test "the inviter is found by code, written in any case" do

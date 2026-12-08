@@ -35,7 +35,7 @@ class Classroom::StudentHomeMoreTest < ApplicationSystemTestCase
       visit student_home_path
       path = page.current_path
       find("#student_more_button").click
-      click_button more("entries.study_room")
+      click_button more("entries.littera")
 
       assert_selector "#student_more_status[role=status]", text: more("soon")
       assert_equal path, page.current_path

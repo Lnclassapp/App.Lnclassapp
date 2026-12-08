@@ -1,0 +1,10 @@
+<%# 🌐 UI · classroom/study_room_invitations/unavailable — état d’accès indisponible %>
+<%# Rôle : retour vers la saisie du code sans exposer la salle ; écran intérieur, un seul état et une seule action %>
+<%# UDR : 0197, 0173 §3 (règles 2, 3, 4) %>
+<% page_title t(".title") %>
+<% back_label = t(".back") %>
+<%= render layout: "classroom/study_rooms/screen", locals: { shell: in_shell?, title: t(".title"), back_href: (study_room_path if in_shell?) } do %>
+  <div class="rounded-card bg-white p-4">
+    <%= ui_button back_label, href: study_room_invitation_path, variant: :secondary, full: true %>
+  </div>
+<% end %>

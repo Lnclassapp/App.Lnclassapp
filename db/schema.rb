@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_172200) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_192100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -367,6 +367,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_172200) do
     t.string "link_token", limit: 12, default: -> { "substr(replace((gen_random_uuid())::text, '-'::text, ''::text), 1, 12)" }, null: false
     t.datetime "link_token_rotated_at"
     t.string "join_code", limit: 6, default: -> { "(((((substr('abcdefghjkmnpqrstuvwxyz23456789'::text, ((((get_byte(uuid_send(gen_random_uuid()), 0) * 256) + get_byte(uuid_send(gen_random_uuid()), 1)) % 31) + 1), 1) || substr('abcdefghjkmnpqrstuvwxyz23456789'::text, ((((get_byte(uuid_send(gen_random_uuid()), 0) * 256) + get_byte(uuid_send(gen_random_uuid()), 1)) % 31) + 1), 1)) || substr('abcdefghjkmnpqrstuvwxyz23456789'::text, ((((get_byte(uuid_send(gen_random_uuid()), 0) * 256) + get_byte(uuid_send(gen_random_uuid()), 1)) % 31) + 1), 1)) || substr('abcdefghjkmnpqrstuvwxyz23456789'::text, ((((get_byte(uuid_send(gen_random_uuid()), 0) * 256) + get_byte(uuid_send(gen_random_uuid()), 1)) % 31) + 1), 1)) || substr('abcdefghjkmnpqrstuvwxyz23456789'::text, ((((get_byte(uuid_send(gen_random_uuid()), 0) * 256) + get_byte(uuid_send(gen_random_uuid()), 1)) % 31) + 1), 1)) || substr('abcdefghjkmnpqrstuvwxyz23456789'::text, ((((get_byte(uuid_send(gen_random_uuid()), 0) * 256) + get_byte(uuid_send(gen_random_uuid()), 1)) % 31) + 1), 1))" }, null: false
+    t.boolean "study_room_pilot", default: false, null: false
     t.index ["join_code"], name: "index_classrooms_on_join_code", unique: true
     t.index ["level_id"], name: "index_classrooms_on_level_id"
     t.index ["link_token"], name: "index_classrooms_on_link_token", unique: true
@@ -764,6 +765,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_172200) do
     t.string "cycle", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "study_room_pilot", default: false, null: false
     t.index ["name"], name: "index_levels_on_name", unique: true
     t.index ["position"], name: "index_levels_on_position", unique: true
     t.index ["slug"], name: "index_levels_on_slug", unique: true
@@ -887,6 +889,45 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_172200) do
     t.datetime "created_at", null: false
     t.index ["issued_by_id"], name: "index_pin_recovery_codes_on_issued_by_id"
     t.index ["user_id"], name: "index_pin_recovery_codes_one_active", unique: true, where: "((used_at IS NULL) AND (revoked_at IS NULL))"
+  end
+
+  create_table "private_study_room_invitations", force: :cascade do |t|
+    t.bigint "private_study_room_id", null: false
+    t.string "public_id", limit: 14, null: false
+    t.string "code_digest", limit: 64, null: false
+    t.string "role", limit: 7, null: false
+    t.string "guest_name", limit: 80
+    t.datetime "expires_at", null: false
+    t.datetime "activated_at"
+    t.datetime "revoked_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code_digest"], name: "index_private_study_room_invitations_on_code_digest", unique: true
+    t.index ["private_study_room_id"], name: "index_private_study_room_invitations_on_private_study_room_id"
+    t.index ["public_id"], name: "index_private_study_room_invitations_on_public_id", unique: true
+    t.check_constraint "(role::text = 'teacher'::text) = (guest_name IS NOT NULL)", name: "study_room_invitation_guest_name"
+    t.check_constraint "role::text = ANY (ARRAY['student'::character varying, 'teacher'::character varying]::text[])", name: "study_room_invitation_role"
+  end
+
+  create_table "private_study_room_memberships", force: :cascade do |t|
+    t.bigint "private_study_room_id", null: false
+    t.bigint "student_id", null: false
+    t.boolean "admin", default: false, null: false
+    t.datetime "revoked_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["private_study_room_id", "student_id"], name: "index_study_room_memberships_on_room_and_student", unique: true
+    t.index ["student_id"], name: "index_private_study_room_memberships_on_student_id"
+  end
+
+  create_table "private_study_rooms", force: :cascade do |t|
+    t.string "public_id", limit: 14, null: false
+    t.string "name", limit: 80, null: false
+    t.bigint "owner_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["owner_id"], name: "index_private_study_rooms_on_owner_id"
+    t.index ["public_id"], name: "index_private_study_rooms_on_public_id", unique: true
   end
 
   create_table "push_approval_recipients", force: :cascade do |t|
@@ -1370,6 +1411,98 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_172200) do
     t.check_constraint "code::text ~ '^[a-hjkmnp-z2-9]{8}$'::text", name: "student_invite_codes_code_format"
   end
 
+  create_table "study_room_mutes", force: :cascade do |t|
+    t.bigint "classroom_id", null: false
+    t.bigint "student_id", null: false
+    t.bigint "teacher_id", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["classroom_id", "student_id"], name: "index_study_room_mutes_on_classroom_id_and_student_id", unique: true
+    t.index ["student_id"], name: "index_study_room_mutes_on_student_id"
+    t.index ["teacher_id"], name: "index_study_room_mutes_on_teacher_id"
+  end
+
+  create_table "study_room_participations", force: :cascade do |t|
+    t.bigint "study_room_session_id", null: false
+    t.bigint "student_id", null: false
+    t.datetime "removed_at"
+    t.bigint "removed_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["removed_by_id"], name: "index_study_room_participations_on_removed_by_id"
+    t.index ["student_id"], name: "index_study_room_participations_on_student_id"
+    t.index ["study_room_session_id", "student_id"], name: "study_participations_session_student", unique: true
+  end
+
+  create_table "study_room_posts", force: :cascade do |t|
+    t.string "public_id", limit: 14, null: false
+    t.bigint "classroom_id"
+    t.bigint "private_study_room_id"
+    t.bigint "author_id"
+    t.bigint "author_invitation_id"
+    t.bigint "reply_to_id"
+    t.bigint "study_room_session_id"
+    t.bigint "hidden_by_id"
+    t.datetime "hidden_at"
+    t.string "kind", limit: 12, null: false
+    t.text "body", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["author_id"], name: "index_study_room_posts_on_author_id"
+    t.index ["author_invitation_id"], name: "index_study_room_posts_on_author_invitation_id"
+    t.index ["classroom_id"], name: "index_study_room_posts_on_classroom_id"
+    t.index ["hidden_by_id"], name: "index_study_room_posts_on_hidden_by_id"
+    t.index ["private_study_room_id"], name: "index_study_room_posts_on_private_study_room_id"
+    t.index ["public_id"], name: "index_study_room_posts_on_public_id", unique: true
+    t.index ["reply_to_id"], name: "index_study_room_posts_on_reply_to_id"
+    t.index ["study_room_session_id"], name: "index_study_room_posts_on_study_room_session_id"
+    t.check_constraint "kind::text = ANY (ARRAY['message'::character varying, 'announcement'::character varying]::text[])", name: "study_post_kind"
+    t.check_constraint "num_nonnulls(author_id, author_invitation_id) = 1", name: "study_post_author"
+    t.check_constraint "num_nonnulls(classroom_id, private_study_room_id) = 1", name: "study_post_room"
+    t.check_constraint "num_nonnulls(reply_to_id, study_room_session_id) <= 1", name: "study_post_reply_target"
+  end
+
+  create_table "study_room_reports", force: :cascade do |t|
+    t.bigint "study_room_post_id", null: false
+    t.bigint "reporter_id", null: false
+    t.bigint "resolved_by_id"
+    t.datetime "resolved_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["reporter_id"], name: "index_study_room_reports_on_reporter_id"
+    t.index ["resolved_by_id"], name: "index_study_room_reports_on_resolved_by_id"
+    t.index ["study_room_post_id", "reporter_id"], name: "study_reports_post_reporter", unique: true
+  end
+
+  create_table "study_room_sessions", force: :cascade do |t|
+    t.string "public_id", limit: 14, null: false
+    t.bigint "classroom_id"
+    t.bigint "private_study_room_id"
+    t.bigint "organizer_id"
+    t.bigint "organizer_invitation_id"
+    t.bigint "course_id"
+    t.string "sheet_key", limit: 150
+    t.string "exercise_public_ids", default: [], null: false, array: true
+    t.jsonb "custom_questions", default: [], null: false
+    t.string "title", limit: 120, null: false
+    t.text "instructions", default: "", null: false
+    t.datetime "starts_at", null: false
+    t.datetime "ends_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["classroom_id"], name: "index_study_room_sessions_on_classroom_id"
+    t.index ["course_id"], name: "index_study_room_sessions_on_course_id"
+    t.index ["organizer_id"], name: "index_study_room_sessions_on_organizer_id"
+    t.index ["organizer_invitation_id"], name: "index_study_room_sessions_on_organizer_invitation_id"
+    t.index ["private_study_room_id"], name: "index_study_room_sessions_on_private_study_room_id"
+    t.index ["public_id"], name: "index_study_room_sessions_on_public_id", unique: true
+    t.check_constraint "course_id IS NULL AND sheet_key IS NULL AND cardinality(exercise_public_ids) = 0 AND jsonb_array_length(custom_questions) > 0 OR course_id IS NOT NULL AND sheet_key IS NOT NULL AND cardinality(exercise_public_ids) > 0 AND jsonb_array_length(custom_questions) = 0", name: "study_session_source"
+    t.check_constraint "num_nonnulls(classroom_id, private_study_room_id) = 1", name: "study_session_room"
+    t.check_constraint "num_nonnulls(organizer_id, organizer_invitation_id) = 1", name: "study_session_organizer"
+    t.check_constraint "starts_at < ends_at", name: "study_session_times"
+  end
+
   create_table "subjects", force: :cascade do |t|
     t.bigint "course_id", null: false
     t.integer "position", null: false
@@ -1578,6 +1711,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_172200) do
   add_foreign_key "offline_pack_deliveries", "users", column: "student_id", on_delete: :restrict
   add_foreign_key "pin_recovery_codes", "users", column: "issued_by_id", on_delete: :restrict
   add_foreign_key "pin_recovery_codes", "users", on_delete: :cascade
+  add_foreign_key "private_study_room_invitations", "private_study_rooms", on_delete: :restrict
+  add_foreign_key "private_study_room_memberships", "private_study_rooms", on_delete: :restrict
+  add_foreign_key "private_study_room_memberships", "users", column: "student_id", on_delete: :restrict
+  add_foreign_key "private_study_rooms", "users", column: "owner_id", on_delete: :restrict
   add_foreign_key "push_approval_recipients", "push_approvals", on_delete: :cascade
   add_foreign_key "push_approval_recipients", "users", on_delete: :cascade
   add_foreign_key "push_approvals", "users", column: "approved_by_id", on_delete: :restrict
@@ -1622,6 +1759,27 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_172200) do
   add_foreign_key "solid_queue_recurring_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_scheduled_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "student_invite_codes", "users", column: "student_id", on_delete: :cascade
+  add_foreign_key "study_room_mutes", "classrooms", on_delete: :restrict
+  add_foreign_key "study_room_mutes", "users", column: "student_id", on_delete: :restrict
+  add_foreign_key "study_room_mutes", "users", column: "teacher_id", on_delete: :restrict
+  add_foreign_key "study_room_participations", "study_room_sessions", on_delete: :restrict
+  add_foreign_key "study_room_participations", "users", column: "removed_by_id", on_delete: :restrict
+  add_foreign_key "study_room_participations", "users", column: "student_id", on_delete: :restrict
+  add_foreign_key "study_room_posts", "classrooms", on_delete: :restrict
+  add_foreign_key "study_room_posts", "private_study_room_invitations", column: "author_invitation_id", on_delete: :restrict
+  add_foreign_key "study_room_posts", "private_study_rooms", on_delete: :restrict
+  add_foreign_key "study_room_posts", "study_room_posts", column: "reply_to_id", on_delete: :restrict
+  add_foreign_key "study_room_posts", "study_room_sessions", on_delete: :restrict
+  add_foreign_key "study_room_posts", "users", column: "author_id", on_delete: :restrict
+  add_foreign_key "study_room_posts", "users", column: "hidden_by_id", on_delete: :restrict
+  add_foreign_key "study_room_reports", "study_room_posts", on_delete: :restrict
+  add_foreign_key "study_room_reports", "users", column: "reporter_id", on_delete: :restrict
+  add_foreign_key "study_room_reports", "users", column: "resolved_by_id", on_delete: :restrict
+  add_foreign_key "study_room_sessions", "classrooms", on_delete: :restrict
+  add_foreign_key "study_room_sessions", "courses", on_delete: :restrict
+  add_foreign_key "study_room_sessions", "private_study_room_invitations", column: "organizer_invitation_id", on_delete: :restrict
+  add_foreign_key "study_room_sessions", "private_study_rooms", on_delete: :restrict
+  add_foreign_key "study_room_sessions", "users", column: "organizer_id", on_delete: :restrict
   add_foreign_key "subjects", "courses", on_delete: :restrict
   add_foreign_key "teacher_classrooms", "classrooms", on_delete: :restrict
   add_foreign_key "teacher_classrooms", "users", column: "teacher_id", on_delete: :restrict

@@ -26,15 +26,6 @@ class Catalog::CoursesControllerTest < ActionDispatch::IntegrationTest
   # L'ancien écran « Assigner un cours » (UDR-0030, dépréciée) : sa route n'existe plus.
   def assignments_href(slug) = "/courses/#{slug}/assignments"
 
-  test "the teacher level chips are empty for a student" do
-    sign_in_as create_student_for(@course)
-
-    get courses_path
-
-    assert_response :success
-    assert_empty @controller.view_context.teacher_level_chips
-  end
-
   # CA-12 : l'ancienne adresse de la fiche mène à la fiche de révision (301) ; mêmes refus que la page, sans rien révéler.
   test "CA-12: /fiche of a draft lesson answers 404 to a student" do
     draft = create_course(name: "Brouillon fiche", level: @tle, material: @svt, status: "draft")
@@ -688,7 +679,7 @@ class Catalog::CoursesControllerTest < ActionDispatch::IntegrationTest
     assert_select "#course_#{foreign.slug}", 0
   end
 
-  test "Lot D: all levels at once — « Fiches de cours », the subject, level chips, then a titled card of tiles per level numbered « Leçon N »" do
+  test "Lot D: all levels at once — « Fiches de cours », the subject, no level chips, then a titled card of tiles per level numbered « Leçon N »" do
     maths = create_material(name: "Mathématiques", shortname: "Maths")
     sixth = create_level(name: "6e", position: 1)
     lessons = [ [ sixth, "Fractions", 2 ], [ sixth, "Entiers", 1 ], [ @seconde, "Vecteurs", 1 ] ].map do |level, name, number|
@@ -702,9 +693,8 @@ class Catalog::CoursesControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1", text: "Fiches de cours"
     assert_select "#inner_subtitle", text: "Mathématiques"
     assert_select "a#inner_back[href='#{teacher_home_path}']"
-    assert_equal [ "Mes niveaux", "6e", "2nde" ], css_select("#courses_level_chips a").map { it.text.strip }
-    assert_select "#courses_level_chips a[aria-current]", 1
-    assert_select "#courses_level_chips a[href='#{courses_path(level: "2nde", material: maths.slug)}']", text: "2nde"
+    assert_select "#courses_level_chips", 0
+    assert_select "nav[aria-label='Niveau']", 0
     assert_equal [ "6e · 2 leçons", "2nde · 1 leçon" ], css_select("#courses_list h2").map { it.text.strip }
     sixth_tiles = css_select("#courses_level_6e li").map { [ it["id"], it.text.squish ] }
     assert_equal [ "course_#{lessons[1].slug}", "course_#{lessons[0].slug}" ], sixth_tiles.map(&:first)

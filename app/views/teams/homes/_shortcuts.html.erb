@@ -8,6 +8,7 @@
   <%= ui_button t(".imports"), href: teams_imports_path, variant: :secondary, icon: "arrow-up-tray" %>
   <%# ADR-0152, UDR-0191 : les campagnes de fiche invitée (adresse courte, groupe WhatsApp). %>
   <%= ui_button t(".revision_campaigns"), href: teams_revision_campaigns_path, variant: :secondary, icon: "link" %>
+  <%= ui_button t("study_rooms.reports"), href: teams_study_room_reports_path, variant: :secondary %>
   <%= ui_button t(".growth"), href: teams_growth_path, variant: :secondary, icon: "arrow-trending-up" %>
   <% if can_manage_blog %>
     <%= ui_button t(".blog"), href: teams_articles_path, variant: :secondary, icon: "newspaper", id: "team_home_blog_shortcut" %>

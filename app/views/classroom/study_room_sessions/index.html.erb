@@ -1,0 +1,45 @@
+<%# 🌐 UI · classroom/study_room_sessions/index — l'onglet « Salle » : les séances d'une salle %>
+<%# Rôle : la séance en cours en tête (carte bleue, temps restant, lien vers la séance), puis « À venir » (« Participer » ou « Inscrit »), puis « Terminées » ; sections vides masquées, une seule ligne d'état vide s'il n'y a aucune séance ; bouton flottant « Programmer » %>
+<%# UDR  : 0197, 0173 §3 (règles 2, 4, 7, 8), chantier ux-salle-de-revision lot V %>
+<% page_title t("study_rooms.sessions") %>
+<% now = Time.current %>
+<%= render layout: "classroom/study_rooms/room", locals: { tab: :room, shell: in_shell? } do %>
+  <% @running.each do |item| %>
+    <%= tag.section id: ("study_room_live" if item == @running.first), "aria-label": t("study_rooms.live"), class: "space-y-3 rounded-card bg-brand p-4 text-on-brand" do %>
+      <p class="text-xs font-medium tracking-wide uppercase"><%= t("study_rooms.live") %></p>
+      <h2 class="text-xl leading-snug font-medium text-balance"><%= item.title %></h2>
+      <div class="flex items-center justify-between gap-3">
+        <p class="text-base"><%= t("study_rooms.remaining", time: distance_of_time_in_words(now, item.ends_at)) %></p>
+        <%= link_to t("study_rooms.open_session"), study_room_session_path(@access.kind, @access.room, item),
+                    class: "inline-flex min-h-tap items-center rounded-full bg-white px-5 text-sm font-medium text-brand-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" %>
+      </div>
+    <% end %>
+  <% end %>
+  <% if @upcoming.any? %>
+    <%= render layout: "shared/screens/group", locals: { id: "study_room_upcoming", title: t("study_rooms.upcoming"), total: @upcoming.size } do %>
+      <% @upcoming.each_with_index do |item, index| %>
+        <% participation = @participations[item.id] %>
+        <% state = if !@access.student? || participation&.removed_at then :none else (participation ? :enrolled : :open) end %>
+        <%= render "classroom/study_room_sessions/row", item:, state:, folded: index >= ComponentsHelper::REVEAL_LIMIT %>
+      <% end %>
+    <% end %>
+  <% end %>
+  <% if @finished.any? %>
+    <%= render layout: "shared/screens/group", locals: { id: "study_room_finished", title: t("study_rooms.finished"), total: @finished.size } do %>
+      <% @finished.each_with_index do |item, index| %>
+        <%= render "classroom/study_room_sessions/row", item:, state: :none, folded: index >= ComponentsHelper::REVEAL_LIMIT %>
+      <% end %>
+    <% end %>
+  <% end %>
+  <% if @running.empty? && @upcoming.empty? && @finished.empty? %>
+    <%= render layout: "shared/screens/group", locals: { id: "study_room_empty", title: nil, label: t("study_rooms.sessions"), total: 0 } do %>
+      <%= render "shared/screens/row", title: t("study_rooms.empty_sessions"), href: nil, icon: ui_icon("calendar-days"), tint: "bg-mist" %>
+    <% end %>
+  <% end %>
+  <div class="h-20" aria-hidden="true"></div>
+  <%# Le bouton flottant « Programmer » : 56 px de haut, en bas à droite (ces écrans n'ont pas de barre basse). %>
+  <%= link_to new_study_room_session_path(@access.kind, @access.room), id: "study_room_schedule_fab",
+              class: "fixed right-5 bottom-6 z-30 inline-flex h-14 items-center gap-2 rounded-card bg-brand px-5 text-base font-medium text-on-brand shadow-lift transition active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" do %>
+    <%= ui_icon "plus" %><%= t("study_rooms.schedule_short") %>
+  <% end %>
+<% end %>

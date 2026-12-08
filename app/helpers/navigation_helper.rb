@@ -49,7 +49,6 @@ module NavigationHelper
   MoreEntry = Data.define(:key, :route, :icon, :tint)
   STUDENT_MORE = [
     MoreEntry.new(key: :subscribe, route: :billing_subscription_path, icon: "credit-card", tint: "bg-tint-indigo"),
-    MoreEntry.new(key: :study_room, route: nil, icon: "light-bulb", tint: "bg-tint-yellow"),
     MoreEntry.new(key: :littera, route: nil, icon: "language", tint: "bg-tint-lilac"),
     MoreEntry.new(key: :composa, route: nil, icon: "pencil-square", tint: "bg-tint-green"),
     MoreEntry.new(key: :homework_ci, route: nil, icon: "clipboard-document-check", tint: "bg-tint-lavender"),
@@ -61,7 +60,18 @@ module NavigationHelper
   def more_entry_route(entry)
     return nil if entry.route == :billing_subscription_path && billing_beta_open?
 
+
     entry.route
+  end
+
+  def study_room_enabled?
+    return false unless respond_to?(:current_actor)
+
+    if @study_room_enabled.nil?
+      @study_room_enabled = Queries::Classroom::StudyRoomPilotQuery.new.call(actor: current_actor).exists? ||
+                            Queries::Classroom::PrivateStudyRoomsQuery.new.call(actor: current_actor).exists?
+    end
+    @study_room_enabled
   end
 
   def billing_beta_open?(on: Date.current)
@@ -133,8 +143,12 @@ module NavigationHelper
   }.freeze
   NAV_GRIDS = { 1 => "grid-cols-1", 2 => "grid-cols-2", 3 => "grid-cols-3", 4 => "grid-cols-4", 5 => "grid-cols-5" }.freeze
 
+  STUDY_ROOM_DESTINATION = Destination.new(key: :study_room, route: :study_room_path, icon: "light-bulb")
+
   def navigation_for(role)
-    DESTINATIONS.fetch(role.to_sym).map { |key, route, icon| Destination.new(key:, route:, icon:) }
+    destinations = DESTINATIONS.fetch(role.to_sym).map { |key, route, icon| Destination.new(key:, route:, icon:) }
+    destinations << STUDY_ROOM_DESTINATION if %i[student teacher].include?(role.to_sym) && study_room_enabled?
+    destinations
   end
 
   # Liste secondaire du rôle (UDR-0068) ; vide pour un rôle qui n'en a pas.

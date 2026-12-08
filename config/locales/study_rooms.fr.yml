@@ -1,0 +1,77 @@
+fr:
+  classroom:
+    study_rooms:
+      show:
+        title: "Révisions"
+        classrooms:
+          one: "Ma classe"
+          other: "Mes classes"
+        private_rooms: "Salles privées"
+        new_room: "Nouvelle salle"
+        name: "Nom de la salle"
+        create: "Créer une salle privée"
+        join: "Rejoindre avec un code"
+      classroom:
+        official: "Révisions de la classe"
+        next: "Prochaine séance"
+    private_study_rooms:
+      create:
+        invalid: "Entre un nom de salle de 1 à 80 caractères."
+      issue:
+        invalid: "Vérifie le rôle et le nom de l’enseignant invité."
+      show:
+        private_room: "Salle privée"
+        members: "Membres"
+        owner: "Créateur"
+        admin: "Admin"
+        promote: "Rendre admin"
+        demote: "Retirer le rôle admin"
+        remove: "Retirer de la salle"
+        remove_confirm: "Retirer l’accès à cette salle ?"
+        invitations: "Invitations"
+        invite_student: "Inviter un élève"
+        invite_teacher: "Inviter un enseignant"
+        guest_name: "Nom de l’enseignant invité"
+        student_link: "Invitation élève"
+        expires: "Expire le %{date}"
+        revoke: "Révoquer"
+        revoke_confirm: "Révoquer ce lien et son éventuel accès invité ?"
+      issued:
+        title: "Invitation créée"
+        expires: "Expire le %{date}. Copie le lien avant de quitter cette page."
+        back: "Retour à la salle"
+        link: "Lien d’invitation"
+        code: "Code élève"
+        copy_link: "Copier le lien"
+        copy_code: "Copier le code"
+        copied: "Copié."
+    study_room_invitations:
+      preview:
+        title: "Rejoindre une salle privée"
+        code: "Code d’invitation"
+        join: "Rejoindre la salle"
+        guest: "Activer mon accès enseignant"
+      guest:
+        role: "Enseignant invité · %{name}"
+      unavailable:
+        title: "Cette invitation ou cet accès est indisponible."
+        back: "Saisir un autre code"
+  teams:
+    study_room_pilots:
+      show:
+        title: "Pilote Révisions"
+        description: "Ouvrez le pilote pour une classe ou pour toutes les classes actives d’un niveau."
+        back: "Référentiel"
+        levels: "Par niveau"
+        classrooms: "Par classe"
+        school: "Établissement"
+        filter: "Afficher les classes"
+        empty: "Aucune classe active dans cet établissement."
+      target:
+        enabled: "Activé"
+        disabled: "Désactivé"
+        enabled_by_level: "Accès également ouvert par le niveau."
+        enable: "Activer %{name}"
+        disable: "Désactiver %{name}"
+      update:
+        saved: "Périmètre du pilote mis à jour."

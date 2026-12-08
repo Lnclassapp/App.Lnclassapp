@@ -20,6 +20,7 @@ Rails.application.routes.draw do
   draw :identity
   draw :school
   draw :classroom
+  draw :study_rooms
   draw :catalog
   draw :assessment
   draw :communication

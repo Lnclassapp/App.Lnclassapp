@@ -1,6 +1,6 @@
 <%# 🌐 UI · shared/navigation/_account_panel — « Mon compte » de l'enseignant : l'avatar de l'en-tête ouvre un panneau (<dialog>) : plein écran, panneau latéral droit de 400 px dès lg %>
 <%# Rôle : nom, « Maths · PC · sigle », établissement en cours (dès deux), six entrées avec « N sur 3 » (grisées à 3, elles mènent à l'écran de retrait, ouvert dès lg dans le Turbo Frame du panneau), thème, déconnexion ; `page: true` rend le seul contenu (/teachers/menu, ou le menu rendu dans le frame du panneau) %>
-<%# UDR  : écrans enseignant sans répétition §3.4 · 0098 §3.1 (changer d'établissement) · 0061 (déclencheur-lien : sans JavaScript, l'avatar mène à la page) · Stimulus : modal (Échap, croix, voile, focus rendu à l'avatar), autofocus, panel-focus (focus sur le titre de chaque écran du frame), theme · locals : user, page %>
+<%# UDR  : ux-compte-enseignant (Lot G : cartes groupées) · écrans enseignant sans répétition §3.4 · 0098 §3.1 (changer d'établissement) · 0061 (déclencheur-lien : sans JavaScript, l'avatar mène à la page) · Stimulus : modal (Échap, croix, voile, focus rendu à l'avatar), autofocus, panel-focus (focus sur le titre de chaque écran du frame), theme · locals : user, page %>
 <%# locals: (user:, page: false) -%>
 <% max = { materials: Entities::Identity::TeacherMaterials::MAX, schools: Entities::School::TeacherSchools::MAX } %>
 <% links = account_panel_links(user.role) %>
@@ -13,35 +13,35 @@
 <% frame = NavigationHelper::ACCOUNT_PANEL_FRAME %>
 <% in_panel = !local_assigns[:page] || turbo_frame_request_id == frame %>
 <% leave_frame = ("_top" if in_panel) %>
-<% link_class = "flex min-h-14 w-full items-center gap-4 rounded-ln py-2 text-ink hover:bg-mist focus-visible:outline-2 focus-visible:outline-brand" %>
+<% link_class = "flex min-h-14 w-full items-center gap-4 py-2 text-ink focus-visible:outline-2 focus-visible:outline-brand" %>
 <% pill = "grid size-10 shrink-0 place-items-center rounded-full bg-brand-soft text-brand-strong" %>
 <% content = capture do %>
-  <div class="flex items-center gap-4 pb-4">
+<div class="space-y-3">
+  <section id="account_profile" class="flex items-center gap-4 rounded-card bg-white p-4">
     <%= ui_avatar user.name, src: user.avatar_url, size: :lg, tone: :teacher %>
     <div class="min-w-0">
       <%# Titre du menu : le nom. Le panneau y remet le focus quand « ‹ Mon compte » ramène le menu dans le frame. %>
       <p class="truncate font-display text-lg font-medium text-ink" data-panel-focus-title><%= user.name %></p>
       <% if detail.present? %><p class="truncate text-sm text-mute"><%= detail %></p><% end %>
     </div>
-  </div>
+  </section>
   <%# UDR-0098 §3.1, UDR enseignant §3.4 : dès deux établissements, une ligne par établissement ; le courant est coché et désactivé, toucher une autre le rend courant. %>
   <% if schools.size > 1 %>
-    <section id="account_schools" aria-labelledby="account_schools_title" class="pb-4">
-      <h2 id="account_schools_title" class="text-xs font-medium tracking-wide text-mute uppercase">
+    <section id="account_schools" aria-labelledby="account_schools_title">
+      <h2 id="account_schools_title" class="px-1 pb-2 text-sm font-medium text-mute">
         <%= t("shared.navigation.account_panel.schools.current_heading") %>
       </h2>
-      <ul class="mt-2 flex flex-col gap-2">
+      <ul class="divide-y divide-line overflow-hidden rounded-card bg-white">
         <% schools.each do |school| %>
           <li>
             <%= button_to teacher_current_school_path, method: :patch, params: { school_public_id: school.public_id },
                           form: { id: "switch-school-#{school.public_id}", data: { turbo_frame: leave_frame } }, disabled: school.current, title: school.name,
                           "aria-current": ("true" if school.current),
                           "aria-label": t("shared.navigation.account_panel.schools.#{school.current ? 'current' : 'switch'}", school: school.name),
-                          class: class_names("flex min-h-tap w-full items-center gap-3 rounded-ln border px-4 py-3 text-left text-ink",
-                                             "border-brand-strong bg-brand-soft": school.current,
-                                             "cursor-pointer border-line hover:bg-mist": !school.current) do %>
+                          class: class_names("flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left text-ink",
+                                             "cursor-default": school.current, "cursor-pointer hover:bg-mist": !school.current) do %>
               <span class="<%= class_names("grid size-5 shrink-0 place-items-center rounded-full border-2",
-                                           "border-brand-strong": school.current, "border-line": !school.current) %>" aria-hidden="true">
+                                           "border-brand-strong": school.current, "border-line-strong": !school.current) %>" aria-hidden="true">
                 <% if school.current %><span class="size-2.5 rounded-full bg-brand"></span><% end %>
               </span>
               <span class="min-w-0 flex-1">
@@ -54,8 +54,8 @@
       </ul>
     </section>
   <% end %>
-  <nav aria-label="<%= t("shared.navigation.account_panel.label") %>" class="border-t border-line py-2">
-    <ul class="divide-y divide-line">
+  <nav aria-label="<%= t("shared.navigation.account_panel.label") %>" class="overflow-hidden rounded-card bg-white">
+    <ul class="divide-y divide-line px-4">
       <% links.each_with_index do |link, index| %>
         <% cap = link[:cap] %>
         <% full = cap && used.fetch(cap) >= max.fetch(cap) %>
@@ -107,6 +107,7 @@
       </li>
     </ul>
   </nav>
+</div>
 <% end %>
 <%# Le contenu du panneau est un Turbo Frame : l'écran de retrait y remplace le menu (CA-H7), « ‹ Mon compte » le ramène. %>
 <%# Après chaque chargement du frame, le contrôleur panel-focus met le focus sur le titre du nouvel écran (clavier, lecteur d'écran). %>
@@ -132,7 +133,7 @@
     <dialog id="account_panel" aria-labelledby="account_panel_title" data-modal-target="dialog"
             data-action="close->modal#closed modal:opened->autofocus#focus click->modal#backdrop"
             data-controller="autofocus" data-autofocus-mode-value="dialog"
-            class="m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto bg-white p-0 text-ink backdrop:bg-ink/40
+            class="m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto bg-mist p-0 text-ink backdrop:bg-ink/40
                    motion-safe:open:animate-fade-in lg:ml-auto lg:w-100">
       <div class="mx-auto flex min-h-full w-full max-w-md flex-col px-gutter pb-6">
         <div class="flex items-center justify-between gap-4 py-3">

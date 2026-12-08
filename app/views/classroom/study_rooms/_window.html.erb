@@ -1,0 +1,17 @@
+<%# 🌐 UI · classroom/study_rooms/_window — la fenêtre centrale où s'ouvre une salle, sur ordinateur (lg et plus) %>
+<%# Rôle : <dialog> modale (focus piégé, Échap, fond cliquable par le contrôleur `modal`) portant le Turbo Frame « study_room_window » ; vide tant qu'aucune salle n'est ouverte ; le nom de la salle (h1 de l'écran) nomme la fenêtre %>
+<%# UDR  : 0197, 0173 §3 · Stimulus : modal, classroom--study-room-window · chantier ux-salle-de-revision, lot W -%>
+<%# Le conteneur défile ; la fenêtre porte un transform pour que « Programmer » et le champ d'envoi (position fixe) se posent dans elle, pas dans la page. %>
+<dialog id="study_room_window_dialog" aria-label="<%= t("classroom.study_rooms.show.title") %>" data-modal-target="dialog" data-classroom--study-room-window-target="dialog"
+        data-action="click->modal#backdrop close->modal#closed close->classroom--study-room-window#closed"
+        class="m-auto h-5/6 w-full max-w-xl transform-gpu flex-col overflow-hidden rounded-sheet bg-mist p-0 text-ink shadow-pop backdrop:bg-ink/50 open:flex">
+  <div class="flex shrink-0 justify-end px-2 pt-2">
+    <button type="button" data-action="modal#close" aria-label="<%= t("components.modal.close") %>" class="ui-icon-button">
+      <%= ui_icon "x-mark" %>
+    </button>
+  </div>
+  <div class="min-h-0 flex-1 overflow-y-auto px-5 pb-6">
+    <%= turbo_frame_tag StudyRoomWindow::FRAME, data: { turbo_action: "advance", classroom__study_room_window_target: "frame",
+                                                          action: "turbo:frame-load->classroom--study-room-window#loaded turbo:frame-missing->classroom--study-room-window#missing" } %>
+  </div>
+</dialog>

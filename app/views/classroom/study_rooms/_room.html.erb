@@ -1,0 +1,19 @@
+<%# 🌐 UI · classroom/study_rooms/_room — la salle : en-tête (retour, nom, nombre de membres) et ses deux onglets « Messages » et « Salle » %>
+<%# Rôle : rendu avec `layout:` ; les onglets sont deux adresses existantes (recre et seances) en contrôle segmenté, l'onglet courant porte aria-current ; le nombre de membres d'une salle privée mène à ses membres et invitations %>
+<%# UDR  : 0197, 0173 §3 (règles 4 et 5), chantier ux-salle-de-revision lot V · locals: (tab:, shell: true) — tab : :messages ou :room -%>
+<% kind = @access.kind %>
+<% count = t("study_rooms.members", count: room_member_count) %>
+<% subtitle = kind == "privees" ? link_to(count, private_study_room_path(@access.room), class: "underline") : count %>
+<% tabs = { messages: [ t("study_rooms.tab_messages"), study_room_recreation_path(kind, @access.room) ],
+            room: [ t("study_rooms.tab_room"), study_room_sessions_path(kind, @access.room) ] } %>
+<%= render layout: "classroom/study_rooms/screen", locals: { shell: local_assigns.fetch(:shell, true), title: @access.room.name, subtitle:,
+                                                              back_href: (kind == "invite" ? room_location : study_room_path) } do %>
+  <nav id="study_room_tabs" aria-label="<%= t("study_rooms.tabs_label") %>" class="flex gap-1 rounded-full bg-line p-1">
+    <% tabs.each do |key, (label, href)| %>
+      <%= link_to label, href, "aria-current": ("page" if key == tab),
+                  class: class_names("flex min-h-tap flex-1 items-center justify-center rounded-full text-base font-medium focus-visible:outline-2 focus-visible:outline-brand",
+                                     key == tab ? "bg-white text-ink" : "text-mute") %>
+    <% end %>
+  </nav>
+  <%= yield %>
+<% end %>

@@ -162,13 +162,16 @@ class Classroom::TeacherHomesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "Lot A: the announcements to teachers are the student's card, with its cross to hide them (amends UDR-0077 §3.1)" do
-    create_message(author: create_team_member(second_factor: false), title: "Conseil de classe", audience: "teachers")
+    author = create_team_member(second_factor: false, first_name: "Zanzibar", last_name: "Quuxington")
+    create_message(author:, title: "Conseil de classe", audience: "teachers")
     create_message(author: create_team_member(second_factor: false), title: "Pour les élèves", audience: "students")
     sign_in_as @teacher
 
     get teacher_home_path
 
     assert_select "#student_home_announcements li article h3", text: "Conseil de classe"
+    # Sans nom ni logo de l'auteur.
+    assert_select "#student_home_announcements", text: /Zanzibar|Quuxington/, count: 0
     assert_select "#student_home_announcements", text: including("Pour les élèves"), count: 0
     assert_select "#student_home_announcements li article form[action*='dismissal'] button"
     assert_select "#student_home_announcements a[href=?]", announcements_path, 0
@@ -285,23 +288,109 @@ class Classroom::TeacherHomesControllerTest < ActionDispatch::IntegrationTest
     assert_select "h2#teacher_home_courses_title.sr-only.lg\\:not-sr-only", text: "Fiches de cours · Mathématiques"
     assert_select "nav#teacher_home_course_levels[aria-label='Vos niveaux et actions'] > ul.grid.grid-cols-4"
     assert_equal %w[course_level_3eme course_level_1ere_a course_level_tle_d course_level_invite], bubble_ids
-    { "3eme" => [ "3ème", "3e", "bg-tint-indigo", courses_path(level: "3eme", material: "mathematiques") ],
-      "1ere_a" => [ "1ère A", "1re A", "bg-tint-green", courses_path(level: "1ere", series: "a", material: "mathematiques") ],
-      "tle_d" => [ "Tle D", "Tle D", "bg-tint-yellow", courses_path(level: "tle", series: "d", material: "mathematiques") ] }
-      .each do |key, (label, short, tint, href)|
+    { "3eme" => [ "3ème", "3e", "bg-tint-indigo", "trophy", courses_path(level: "3eme", material: "mathematiques") ],
+      "1ere_a" => [ "1ère A", "1re A", "bg-tint-green", "light-bulb", courses_path(level: "1ere", series: "a", material: "mathematiques") ],
+      "tle_d" => [ "Tle D", "Tle D", "bg-tint-yellow", "academic-cap", courses_path(level: "tle", series: "d", material: "mathematiques") ] }
+      .each do |key, (label, short, tint, icon, href)|
       assert_select "a#course_level_#{key}[href='#{href}'][title='#{label}']" do
-        assert_select "span.#{tint} span[aria-hidden=true]", text: short
+        # Lot G : un rond pastel avec l'icône du niveau, le nom court dessous.
+        assert_select "span.#{tint} svg[aria-hidden=true]"
+        assert_select "span[aria-hidden=true]", text: short
         assert_select "img", 0
         assert_select ".sr-only", text: label
         assert_select ".sr-only", text: ", fiches de cours de Mathématiques"
       end
+      assert_equal icon, ApplicationController.helpers.level_icon(key.split("_").first)
     end
     assert_select "a#course_level_invite", text: including("Inviter") do
       assert_select "img[src='#{illustration('inviter')}']"
     end
+    assert_select "a#course_level_more", 0
     assert_select "#teacher_home_course_levels", text: including("4ème"), count: 0
     assert_select "#teacher_home_courses_empty", 0
     assert_select "a#teacher_home_courses", 0
+  end
+
+  # Lot G : « Inviter » compte dans les 8 pastilles ; ses n niveaux (n pastilles de plus sans série, une par série).
+  def teacher_with_levels(count)
+    names = { "6ème" => 1, "5ème" => 2, "4ème" => 3, "3ème" => 4, "2nde" => 5, "1ère" => 6 }.map { |name, position| create_level(name:, position:) }
+    classrooms = (names + [ @tle ]).map { |level| create_classroom(school: @school, level:, name: "#{level.name} 1") }
+    classrooms << create_classroom(school: @school, level: @tle, series: create_series(name: "D"), name: "Tle D 3") if count > 7
+    classrooms << create_classroom(school: @school, level: @tle, series: create_series(name: "A"), name: "Tle A 3") if count > 8
+    create_teacher(school: @school, material: create_material(name: "Mathématiques"), classrooms:)
+  end
+
+  def path_of(name) = Nokogiri::HTML.fragment(ApplicationController.helpers.ui_icon(name)).at("path")["d"]
+
+  test "Lot G: seven levels and « Inviter » make eight pastilles, all shown, without « Plus »" do
+    sign_in_as teacher_with_levels(7)
+
+    get teacher_home_path
+
+    assert_equal 8, bubble_ids.size
+    assert_equal "course_level_invite", bubble_ids.last
+    assert_select "a#course_level_more", 0
+  end
+
+  # Les icônes rendues, pas la table du helper : crayon, règle, calculatrice, trophée.
+  test "Lot G: the level pastilles draw their own icon" do
+    sign_in_as teacher_with_levels(7)
+
+    get teacher_home_path
+
+    { "6eme" => "pencil", "5eme" => "ruler", "4eme" => "calculator", "3eme" => "trophy", "2nde" => "book-open",
+      "1ere" => "light-bulb", "tle" => "academic-cap" }.each do |slug, icon|
+      assert_select "a#course_level_#{slug} svg path[d=?]", path_of(icon)
+    end
+  end
+
+  # Salle de révision + « Inviter » + 5 niveaux + « Plus » = 8 pastilles.
+  test "Lot G: with the study room and « Inviter », seven levels show five of them, then the study room, « Inviter » and « Plus »" do
+    teacher = teacher_with_levels(7)
+    Orm::Classroom.update_all(study_room_pilot: true)
+    sign_in_as teacher
+
+    get teacher_home_path
+
+    ids = css_select("#teacher_home_course_levels li a").map { it["id"] }
+    assert_equal 8, ids.size
+    assert_equal %w[study_room_home_link course_level_invite course_level_more], ids.last(3)
+  end
+
+  test "the study room pastille is named « Révisions » everywhere, with no other name" do
+    teacher = teacher_with_levels(2)
+    Orm::Classroom.update_all(study_room_pilot: true)
+    sign_in_as teacher
+
+    get teacher_home_path
+
+    link = css_select("a#study_room_home_link").first
+    assert_equal "Révisions", link.text.strip
+    assert_nil link["title"]
+    assert_no_match(/Salle de révision/, link.to_html)
+  end
+
+  test "Lot G: eight levels show six pastilles, « Inviter » and « Plus » last, to all the courses" do
+    sign_in_as teacher_with_levels(8)
+
+    get teacher_home_path
+
+    ids = bubble_ids
+    assert_equal 8, ids.size
+    assert_equal %w[course_level_invite course_level_more], ids.last(2)
+    assert_select "a#course_level_more[href='#{courses_path(material: 'mathematiques')}']", text: including("Plus") do
+      assert_select "svg[aria-hidden=true]"
+      assert_select "*", text: /\(\d+\)/, count: 0
+    end
+  end
+
+  # Lot G : la feuille grise aux coins hauts arrondis posée sur le bandeau ; titres de section cachés sur téléphone, 12 px entre sections.
+  test "Lot G: the grey sheet overlaps the band with rounded top corners and sections 12 px apart" do
+    sign_in_as @teacher
+
+    get teacher_home_path
+
+    assert_select "#teacher_home_sheet.-mt-wave-lap.rounded-t-wave.bg-mist #teacher_home.space-y-3"
   end
 
   test "IE-20: « Inviter » opens WhatsApp in a new tab with the invitation message and its /i/<token> link, the share counted" do

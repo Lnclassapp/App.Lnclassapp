@@ -20,14 +20,15 @@
   <div class="<%= class_names("bg-white lg:bg-transparent", "-mt-wave-lap rounded-t-wave lg:mt-0 lg:rounded-none" => !lnclass_app?) %>">
     <% if @home %>
       <%= render "class_card", home: @home, overlap: !lnclass_app? %>
+    <% else %>
+      <%= render "choose_class", form: @form, archived: @archived, overlap: !lnclass_app? %>
+    <% end %>
+    <% if @home %>
       <div class="px-1 pt-4 pb-6 lg:px-0 lg:pt-8 lg:pb-0">
         <%= render "subjects", subjects: @home.subjects, late_slugs: @home.late_material_slugs, home: @home %>
       </div>
-    <% else %>
-      <%= render "choose_class", form: @form, archived: @archived, overlap: !lnclass_app? %>
-      <% if @subjects.present? %>
-        <div class="px-1 pt-6 pb-6 lg:px-0 lg:pb-0"><%= render "subjects", subjects: @subjects, late_slugs: [], home: nil %></div>
-      <% end %>
+    <% elsif @subjects.present? %>
+      <div class="px-1 pt-6 pb-6 lg:px-0 lg:pb-0"><%= render "subjects", subjects: @subjects, late_slugs: [], home: nil %></div>
     <% end %>
     <%# Les avis, sous la grille : la carte de la classe garde le haut de la jonction. %>
     <div class="space-y-3 px-5 empty:hidden lg:px-0">

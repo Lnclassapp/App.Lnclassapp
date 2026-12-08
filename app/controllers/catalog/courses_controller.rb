@@ -19,7 +19,7 @@ module Catalog
 
     helper_method :list_frame_request?, :filter_options, :student_audience, :teacher_scope, :student_material,
                   :after_material, :teacher_material, :teacher_level_label, :lesson_materials, :lesson_material, :lessons_page,
-                  :student_material_screen?, :teacher_level_chips
+                  :student_material_screen?
 
     def index
       @filters = params.permit(*FILTERS).to_h.symbolize_keys
@@ -149,21 +149,6 @@ module Catalog
 
       series = filter_options.series_by_level.fetch(level.id, []).find { it.slug == @filters[:series] }
       [ level.name, series&.name ].compact.join(" ")
-    end
-
-    # ux-compte-enseignant, Lot D : un chip par niveau (et série) de ses classes de l'année, dans l'ordre des niveaux ; [{ label:, level:, series: }].
-    # « Tous » n'existe pas : il montrerait des niveaux sans classe (UDR-0077 §3.2), voir le journal du chantier.
-    def teacher_level_chips
-      return [] unless teacher_scope
-
-      pairs = teacher_scope.audience.pairs
-      filter_options.levels.flat_map do |level|
-        series_ids = pairs.select { it.first == level.id }.map(&:last)
-        next [] if series_ids.empty?
-
-        named = filter_options.series_by_level.fetch(level.id, []).select { series_ids.include?(it.id) }
-        series_ids.include?(nil) || named.empty? ? [ { label: level.name, level: level.slug, series: nil } ] : named.map { { label: "#{level.name} #{it.name}", level: level.slug, series: it.slug } }
-      end
     end
 
     # UDR-0085 §3.1 : la vue d'une matière de l'élève (?material=<slug>, l'adresse des bulles « Mes matières ») ; nil sur
