@@ -26,6 +26,8 @@
 - Limite connue : un retour du navigateur entre deux écrans de la fenêtre (ex. Programmer vers Salle) restaure l'écran complet de la salle, pas la fenêtre. Option prudente retenue (voir « À trancher »).
 - Retouche fenêtre : le retour du navigateur, depuis n'importe quel écran de la fenêtre (Messages, après un envoi), ferme la fenêtre et revient à la liste d'un coup. Position repérée par l'index de Turbo (plus `history.length`) ; l'écouteur `popstate` du contrôleur est posé devant celui de Turbo (qui passait avant le nôtre) et saute à l'entrée de la liste ; arrivé sur la liste, la fenêtre est fermée à la main (Turbo ne rend rien : l'écran dessous n'a pas changé). Limite ci-dessus levée.
 
+- Lot Y (défauts de la recette Develop) : « Participer » en `ui-button-primary` ; fond gris fixe dans `_screen` (l'enseignant n'avait pas celui du layout, réservé à l'élève) ; Messages défile sur le dernier message (contrôleur `classroom--scroll-end`, fenêtre centrale comprise) et dit « Aucun message pour l’instant » quand il est vide ; annonce repliée ; salles 3 puis « Voir plus (n) » ; toasts en bas sur téléphone (`bottom-24`, global au layout), au-dessus du champ d'envoi.
+
 ## À trancher
 
 - [x] Accueil élève : pastille « Révisions » à la place d'« Inviter ». Tranché par le porteur le 2026-12-07 (lot V).
@@ -35,3 +37,4 @@
 - [ ] Salle privée et niveau : les leçons proposées dans une salle privée sont celles du niveau des classes pilotes de l'élève, pas celles d'un autre niveau choisi par le créateur. Option prudente appliquée. Une autre règle (niveau propre à la salle) demanderait une colonne, donc une migration.
 - [ ] Libellé du bouton de la fiche : il reste « Ajouter aux Révisions » (nom retenu au lot V) et non « Ajouter à une salle ».
 - [ ] Retour du navigateur entre deux écrans de la fenêtre centrale : il rouvre l'écran complet de la salle (restauration Turbo), pas la fenêtre. Option prudente appliquée ; la fenêtre sur l'historique demande un contrôleur de navigation à part (lot ultérieur, réversible).
+- [ ] Enseignant, onglet Messages : deux champs d'envoi (annonce et message). Option prudente appliquée au lot Y : l'annonce est repliée derrière « Publier une annonce », le champ du bas reste le seul visible. Autre choix possible : un seul champ avec un interrupteur « Annonce ».

@@ -94,9 +94,11 @@ class Classroom::StudyRoomScreensTest < ActionDispatch::IntegrationTest
   test "empty sections are absent on the sessions and recreation screens" do
     sign_in_as @student
     get study_room_recreation_path("classe", @classroom)
-    assert_select "body", text: /Aucune annonce|Aucun message/, count: 0
+    assert_select "body", text: /Aucune annonce/, count: 0
     assert_select "#room-announcements", 0
     assert_select "#room-messages", 0
+    # Lot Y : un fil vide dit une seule ligne d'état, au-dessus du champ d'envoi.
+    assert_select "#room-empty", text: "Aucun message pour l’instant"
     assert_select "form textarea#recreation-message"
 
     get study_room_sessions_path("classe", @classroom)
@@ -179,6 +181,53 @@ class Classroom::StudyRoomScreensTest < ActionDispatch::IntegrationTest
     assert_select "#room-messages li[hidden]", 0
     assert_select "#room-messages button", text: /Voir plus/, count: 0
     assert_equal (0..3).map { "Message #{it}" }, css_select("#room-messages li summary > span.break-words").map { it.text.strip }
+  end
+
+  test "lot Y : the join button uses the primary button classes" do
+    session = schedule_session("Fractions", 1.day.from_now)
+    sign_in_as @student
+    get study_room_session_path("classe", @classroom, session)
+    assert_select "form[action=?] button.ui-button.ui-button-primary", join_study_room_session_path("classe", @classroom, session)
+    assert_select ".ln-btn", 0
+  end
+
+  test "lot Y : a teacher's inner screen has the grey fixed background and the white card" do
+    session = schedule_session("Fractions", 1.day.from_now)
+    sign_in_as @teacher
+    get study_room_session_path("classe", @classroom, session)
+    assert_select "div.fixed.bg-mist"
+    assert_select "section.bg-white"
+  end
+
+  test "lot Y : the announcement card is folded behind « Publier une annonce » and the thread ends on a scroll anchor" do
+    Orm::StudyRoomPost.create!(classroom: @classroom, kind: "message", body: "Salut", author_id: @student.id)
+    sign_in_as @teacher
+    get study_room_recreation_path("classe", @classroom)
+    assert_select "details#room-announcement-form:not([open]) summary", text: "Publier une annonce"
+    assert_select "details#room-announcement-form textarea#recreation-announcement"
+    assert_select "[data-controller=?]", "classroom--scroll-end"
+    assert_select "#study_room_composer textarea#recreation-message"
+  end
+
+  test "lot Y : the room list of a teacher folds the fourth class behind « Voir plus (1) »" do
+    3.times { Orm::TeacherClassroom.create!(teacher: @teacher, classroom: create_classroom(study_room_pilot: true, school: @classroom.school)) }
+    sign_in_as @teacher
+    get study_room_path
+    assert_select "#study_room_classrooms li", 4
+    assert_select "#study_room_classrooms li[hidden]", 1
+    assert_select "#study_room_classrooms button", text: "Voir plus (1)"
+  end
+
+  test "lot Y : on the Messages tab toasts sit at the bottom on a phone, never over the header" do
+    sign_in_as @student
+    get study_room_recreation_path("classe", @classroom)
+    assert_select "#toasts.bottom-24.sm\\:bottom-0"
+    assert_select "#toasts.top-0", 0
+    # Hors de l’onglet Messages (une séance, puis l’accueil de l’élève), le toast reste en haut.
+    get study_room_sessions_path("classe", @classroom)
+    assert_select "#toasts.top-0"
+    get student_home_path
+    assert_select "#toasts.top-0"
   end
 
   private
