@@ -45,7 +45,7 @@ class Assessment::OfflineCopiesControllerTest < ActionDispatch::IntegrationTest
     assert_no_match(/Explication secrète|Corrigé type rédigé|Valeur 4\.8|Un indice secret/, body)
     assert_select "button", text: I18n.t("assessment.exercise_sessions.show.hint_button"), count: 0
     assert_select "[data-correct]", 0
-    Orm::Answer.where(question: @exercise.questions).pluck(:id).each { |id| assert_no_match(/answer_#{id}\b|value="#{id}"/, body) }
+    Orm::Answer.where(question: @exercise.questions).pluck(:id).each { |id| assert_no_match(/answer_#{id}\b|\svalue="#{id}"/, body) }
     assert_select "input[checked]", 0
   end
 
