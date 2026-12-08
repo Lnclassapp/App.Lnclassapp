@@ -4,6 +4,8 @@ scope "salle-de-revision/:kind/:room_public_id", constraints: { kind: /classe|pr
   post "seances", to: "classroom/study_room_sessions#create"
   get "seances/nouvelle", to: "classroom/study_room_sessions#new", as: :new_study_room_session
   get "seances/:public_id", to: "classroom/study_room_sessions#show", as: :study_room_session
+  get "seances/:public_id/copie", to: "classroom/study_room_copies#show", as: :study_room_copy
+  patch "seances/:public_id/copie", to: "classroom/study_room_copies#update"
   post "seances/:public_id/participation", to: "classroom/study_room_sessions#join", as: :join_study_room_session
   delete "seances/:public_id/participants/:student_public_id", to: "classroom/study_room_sessions#remove", as: :remove_study_room_participant
   get "recre", to: "classroom/study_room_posts#index", as: :study_room_recreation

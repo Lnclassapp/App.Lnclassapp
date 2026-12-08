@@ -3,12 +3,14 @@
 module Classroom
   class StudyRoomSessionsController < StudyRoomActivityController
     include ReadsOwnLevel
+    include StudyRoomLifecycle
     secret_response :index, :new, :show, :create
     before_action :load_session, only: %i[show join remove]
     helper_method :lesson_classrooms
 
     def index
       now = Time.current
+      @access.sessions.where(closed_at: nil).where("ends_at <= ?", now).find_each { settle_session(it) }
       @running = @access.sessions.running_at(now).order(:starts_at).to_a
       @upcoming = @access.sessions.where("starts_at > ?", now).order(:starts_at).limit(50).to_a
       @finished = @access.sessions.where("ends_at <= ?", now).order(ends_at: :desc).limit(50).to_a
@@ -44,7 +46,10 @@ module Classroom
     end
 
     def show
+      settle_session(@session)
+      @window = Entities::Classroom::StudyRoomWindow.new(starts_at: @session.starts_at, ends_at: @session.ends_at)
       @participation = @session.participations.find_by(student_id: @access.actor.user_id) if @access.student?
+      load_own_copy if @participation
       @participants = @session.participations.where(removed_at: nil).includes(:student) if @access.announce?
     end
 
@@ -79,6 +84,13 @@ module Classroom
     end
 
     private
+
+    # Le rendu de l'élève : sa copie, et le sujet figé pour la lire. Jamais la correction, jamais la copie d'un autre (lot E).
+    def load_own_copy
+      @copy = @session.copies.find_by(student_id: @access.actor.user_id)
+      @subject = @session.subject if @window.state(Time.current) == :closed
+      @storage_key = "lnclass:study-room:#{@session.public_id}:#{@access.actor.user_id}"
+    end
 
     def session_input
       params.permit(:title, :instructions, :starts_at, :ends_at, :course_slug, :sheet, :exercise_public_id)
@@ -167,6 +179,8 @@ module Classroom
                                 course: source&.course, sheet_key: source&.sheet&.dom_id,
                                 exercise_public_ids: source&.exercise_public_ids || [], custom_questions: questions)
       end
+      # ADR-0153 : la clôture se joue à l'échéance ; si le job tarde ou se perd, toute lecture ou écriture la rattrape.
+      Classroom::CloseStudyRoomSessionJob.set(wait_until: item.ends_at).perform_later(item.id)
       Shared::Result.success(item)
     end
 
