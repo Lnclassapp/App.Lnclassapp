@@ -43,6 +43,8 @@ class Catalog::TeacherCoursesTest < ApplicationSystemTestCase
       assert_no_selector "#course_#{@limits.slug}"
 
       find("#courses_material_chips a", text: "Maths").click
+      assert_selector "#courses_material_chips a[aria-current=true]", text: "Maths"
+      assert_no_selector "#course_#{@mechanics.slug}"
       find("#course_#{@limits.slug} a").click
       assert_current_path course_path(@limits.slug)
     end
