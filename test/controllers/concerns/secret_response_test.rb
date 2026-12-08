@@ -11,6 +11,7 @@ class SecretResponseTest < ActionDispatch::IntegrationTest
     "Classroom::StudyRoomSessionsController" => %w[create index new show],
     "Classroom::StudyRoomPostsController" => %w[index],
     "Classroom::StudyRoomCopiesController" => %w[show update],
+    "Classroom::StudyRoomResultsController" => %w[show],              # réponses des autres, corrigé et note privée (salle-de-revision, lot E)
     "Teams::StudyRoomReportsController" => %w[index],
     "Identity::SecondFactorEnrollmentsController" => %w[create new], # clé TOTP, QR code, codes de secours
     "Identity::PinRecoveryCodesController" => %w[create],            # code de récupération du PIN

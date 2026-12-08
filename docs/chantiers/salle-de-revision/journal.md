@@ -14,7 +14,7 @@ Ma classe ouvre via les affectations actives du pilote. Un élève hors pilote p
 
 ## À trancher
 
-- Avant E, fixer la durée de conservation des rendus et les modalités associées.
+- ~~Avant E, fixer la durée de conservation des rendus et les modalités associées.~~ Tranché par le porteur le 2026-12-08 : jusqu'à la fin de l'année scolaire (appliqué au lot E).
 
 ## 2026-12-07 — Lots B et C
 
@@ -44,8 +44,28 @@ Côté écran : l'attente affiche un compte à rebours calculé sur les secondes
 - **Tranché par le porteur le 2026-12-08** · Durée de conservation des copies et des sujets figés : jusqu'à la fin de l'année scolaire. Le lot D conserve tout sans purge (clés étrangères `restrict`) ; la purge et la lecture des rendus arrivent avec le lot E.
 - **Réversible** · La participation reste volontaire et réservée aux élèves inscrits ; un professeur affecté ou invité ne compose pas. Leur lecture du sujet et des copies relève du lot E.
 - **Réversible** · Un membre absent de la séance n'accède pas encore au sujet figé : l'écran « Séance terminée » ne montre que la version retenue de l'élève inscrit. Le sujet et le corrigé des absents arrivent avec le lot E.
+- **Réversible** · Sur un sujet à correction automatique, un participant voit le corrigé et les réponses des autres après la clôture et peut recalculer leurs points ; ni points ni verdicts des autres ne sont affichés (règle du porteur : réponses visibles après clôture).
 - **Fichiers hors fiche touchés** · `config/routes/study_rooms.rb` (une route `copie` en lecture et en écriture), `app/controllers/classroom/study_room_sessions_controller.rb` et sa vue `show`, `test/architecture/use_case_policies_test.rb` (exemption de la clôture, job sans acteur), `test/controllers/concerns/secret_response_test.rb`, `test/infrastructure/orm/models_test.rb`. Locale ajoutée dans un nouveau fichier `study_room_composition.fr.yml`.
 
 ## 2026-12-08 — Revues du lot D
 
 Corrections après revues : l'écran lit `stored` (une version ignorée par le serveur alors que le contenu diffère est renvoyée en N+1, jamais affichée « enregistrée ») ; un refus définitif 404/422 a son propre message et n'est pas renvoyé ; le job de clôture lit son Result (replanifié à l'échéance relue en base avant l'heure, séance absente journalisée sans donnée personnelle, autre échec levé) ; tout échec du figement refuse l'écriture ; tests de refus (autre classe, autre établissement, salle privée, invité, invitation révoquée), de concurrence à l'échéance (même verrou, vérifié par mutation) et assertions resserrées.
+
+## 2026-12-08 — Lot E
+
+Après la clôture (même seconde exacte `ends_at`, y compris quand le job n'a pas tourné : la lecture rattrape la clôture), l'écran « Après la séance » (`/seances/:id/resultats`) montre, par question, le corrigé puis la réponse de chaque participant. Règles du porteur appliquées : les réponses des autres sont visibles des participants non retirés et des correcteurs (professeur affecté à Ma classe, professeur invité de la salle) ; un membre absent voit le sujet et le corrigé, pas les copies ; un participant retiré de la séance ne voit rien. Entre élèves les noms sont « Prénom I. », les correcteurs voient le nom entier.
+
+Corrigé automatique : toute séance tirée d'un cours (le sujet libre n'en a jamais, décision du lot D). Il est lu dans les corrections figées à la clôture (jamais avant) : bonne réponse en texte et explication. L'élève voit son verdict par question et ses points (« 3 sur 3 points », toute la question ou rien, les réponses rédigées n'entrent pas dans le total) ; les correcteurs voient le verdict de chacun ; un élève ne voit jamais le verdict d'un autre. Corrigé manuel (sujet libre) : l'organisateur (élève ou professeur) ou un correcteur le publie une seule fois, texte par question, visible de tous les membres de la salle. Note individuelle : un correcteur saisit une note sur 20 et/ou une appréciation par participant inscrit ; seul l'élève concerné la lit (la requête ne charge que la note du lecteur).
+
+Conservation : copies, sujets figés, corrigés et notes sont supprimés pour les séances terminées avant le 1er septembre de l'année scolaire en cours (`Classroom::PurgeStudyRoomResultsJob`, ligne `purge_study_room_results` de `config/recurring.yml`, chaque nuit à 4 h 15). Avant même la purge, la lecture est refusée au-delà (l'écran de la séance dit que les rendus ne sont plus conservés) et la liste des séances terminées ne remonte plus les années révolues. Les séances elles-mêmes, leurs participations et la Récré restent. Pour Ma classe, l'accès disparaît de toute façon au changement d'année de la classe ; la règle pèse surtout sur les salles privées, permanentes.
+
+Revues : la copie (et le nom) d'un participant retiré s'affichait chez les autres et chez le correcteur (formulaire de note en 404) : le dépôt n'en lit plus aucune, pour tous les lecteurs ; les assertions `assert_select "body", text:, count: 0` du lot réussissaient toujours (rails-dom-testing) et sont remplacées par `assert_not_includes response.body` ; une publication en conflit redirigeait sans message (alerte « Un corrigé était déjà publié… ») ; la correction automatique jugeait « faux » une question dont la correction manque ou est incomplète (clé absente, liste sans bonne réponse, valeur numérique vide, ordre vide) : verdict nil et question sortie du total, `else` de `correct?` remplacé par `when "match"` puis `ArgumentError`, `points` lu par `fetch` ; le job de purge lève s'il ne reçoit pas un succès ; tests ajoutés : professeur de l'école non affecté (refusé, la policy était déjà juste), invitation élève, membre privé absent, retiré noté, refus avant clôture, arguments de `load`, points exacts, verdict unique, corrigé manuel lu par un élève.
+
+### À trancher
+
+- **Réversible** · Le corrigé manuel est publié une seule fois et ne peut plus être modifié (option prudente : une coquille se corrige en recréant une séance). Si le porteur veut une correction après publication, ajouter une mise à jour qui garde `published_at`.
+- **Réversible** · La note individuelle est sur 20, avec décimale (« 14,5 »), et/ou une appréciation de 1 000 caractères au plus ; un correcteur peut la modifier tant que la conservation court. Le barème sur 20 est un défaut ivoirien : à confirmer.
+- **Réversible** · Un participant retiré de la séance (modération) ne voit ni sujet, ni corrigé, ni copies. Le PRD dit seulement que les absents voient sujet et corrigé : le retiré est traité plus strictement par prudence.
+- **Réversible** · Le correcteur est tout professeur affecté à la classe (Ma classe) ou invité de la salle (salle privée) ; il n'y a pas de désignation individuelle. Un élève organisateur publie le corrigé manuel mais ne lit pas les copies s'il n'a pas participé et ne note pas.
+- **Réversible** · Correction automatique : une question juste rapporte tous ses points, sinon zéro (pas de points partiels). Les textes à trous se comparent sans majuscules, accents ni espaces superflus ; les nombres avec la marge de la question.
+- **Fichiers hors fiche touchés** · `config/routes/study_rooms.rb` (trois routes), `config/recurring.yml` (purge nocturne), `app/controllers/classroom/study_room_sessions_controller.rb` et sa vue `show` (lien vers les résultats, filtre de conservation), `test/architecture/use_case_policies_test.rb` (exemption du job de purge), `test/controllers/concerns/secret_response_test.rb`, `test/infrastructure/orm/models_test.rb`, `db/schema.rb`. Locale ajoutée dans un nouveau fichier `study_room_results.fr.yml`.

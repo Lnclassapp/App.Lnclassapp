@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -1411,6 +1411,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_090000) do
     t.check_constraint "code::text ~ '^[a-hjkmnp-z2-9]{8}$'::text", name: "student_invite_codes_code_format"
   end
 
+  create_table "study_room_answer_keys", force: :cascade do |t|
+    t.bigint "study_room_session_id", null: false
+    t.jsonb "entries", default: {}, null: false
+    t.bigint "published_by_id"
+    t.bigint "published_by_invitation_id"
+    t.datetime "published_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["published_by_id"], name: "index_study_room_answer_keys_on_published_by_id"
+    t.index ["published_by_invitation_id"], name: "index_study_room_answer_keys_on_published_by_invitation_id"
+    t.index ["study_room_session_id"], name: "index_study_room_answer_keys_on_study_room_session_id", unique: true
+    t.check_constraint "(published_by_id IS NOT NULL) <> (published_by_invitation_id IS NOT NULL)", name: "study_answer_keys_one_author"
+  end
+
   create_table "study_room_copies", force: :cascade do |t|
     t.bigint "study_room_session_id", null: false
     t.bigint "student_id", null: false
@@ -1423,6 +1437,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_090000) do
     t.index ["student_id"], name: "index_study_room_copies_on_student_id"
     t.index ["study_room_session_id", "student_id"], name: "study_copies_session_student", unique: true
     t.check_constraint "revision >= 0", name: "study_copies_revision"
+  end
+
+  create_table "study_room_grades", force: :cascade do |t|
+    t.bigint "study_room_session_id", null: false
+    t.bigint "student_id", null: false
+    t.decimal "mark", precision: 4, scale: 2
+    t.text "comment"
+    t.bigint "graded_by_id"
+    t.bigint "graded_by_invitation_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["graded_by_id"], name: "index_study_room_grades_on_graded_by_id"
+    t.index ["graded_by_invitation_id"], name: "index_study_room_grades_on_graded_by_invitation_id"
+    t.index ["student_id"], name: "index_study_room_grades_on_student_id"
+    t.index ["study_room_session_id", "student_id"], name: "study_grades_session_student", unique: true
+    t.check_constraint "(graded_by_id IS NOT NULL) <> (graded_by_invitation_id IS NOT NULL)", name: "study_grades_one_author"
+    t.check_constraint "mark IS NOT NULL OR comment IS NOT NULL", name: "study_grades_content"
+    t.check_constraint "mark IS NULL OR mark >= 0::numeric AND mark <= 20::numeric", name: "study_grades_mark_range"
   end
 
   create_table "study_room_mutes", force: :cascade do |t|
@@ -1784,8 +1816,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_090000) do
   add_foreign_key "solid_queue_recurring_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_scheduled_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "student_invite_codes", "users", column: "student_id", on_delete: :cascade
+  add_foreign_key "study_room_answer_keys", "private_study_room_invitations", column: "published_by_invitation_id", on_delete: :restrict
+  add_foreign_key "study_room_answer_keys", "study_room_sessions", on_delete: :restrict
+  add_foreign_key "study_room_answer_keys", "users", column: "published_by_id", on_delete: :restrict
   add_foreign_key "study_room_copies", "study_room_sessions", on_delete: :restrict
   add_foreign_key "study_room_copies", "users", column: "student_id", on_delete: :restrict
+  add_foreign_key "study_room_grades", "private_study_room_invitations", column: "graded_by_invitation_id", on_delete: :restrict
+  add_foreign_key "study_room_grades", "study_room_sessions", on_delete: :restrict
+  add_foreign_key "study_room_grades", "users", column: "graded_by_id", on_delete: :restrict
+  add_foreign_key "study_room_grades", "users", column: "student_id", on_delete: :restrict
   add_foreign_key "study_room_mutes", "classrooms", on_delete: :restrict
   add_foreign_key "study_room_mutes", "users", column: "student_id", on_delete: :restrict
   add_foreign_key "study_room_mutes", "users", column: "teacher_id", on_delete: :restrict

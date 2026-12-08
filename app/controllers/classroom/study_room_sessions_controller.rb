@@ -13,7 +13,7 @@ module Classroom
       @access.sessions.where(closed_at: nil).where("ends_at <= ?", now).find_each { settle_session(it) }
       @running = @access.sessions.running_at(now).order(:starts_at).to_a
       @upcoming = @access.sessions.where("starts_at > ?", now).order(:starts_at).limit(50).to_a
-      @finished = @access.sessions.where("ends_at <= ?", now).order(ends_at: :desc).limit(50).to_a
+      @finished = @access.sessions.where(ends_at: Entities::Classroom::StudyRoomRetention.cutoff(now)..now).order(ends_at: :desc).limit(50).to_a
       @participations = @access.student? ? Orm::StudyRoomParticipation.where(student_id: @access.actor.user_id, study_room_session_id: @upcoming.map(&:id)).index_by(&:study_room_session_id) : {}
     end
 
@@ -50,6 +50,9 @@ module Classroom
       @window = Entities::Classroom::StudyRoomWindow.new(starts_at: @session.starts_at, ends_at: @session.ends_at)
       @participation = @session.participations.find_by(student_id: @access.actor.user_id) if @access.student?
       load_own_copy if @participation
+      now = Time.current
+      @retention_over = Entities::Classroom::StudyRoomRetention.expired?(@session.ends_at, now)
+      @results_open = @window.state(now) == :closed && !@retention_over && @session.subject.present? && (@participation.nil? || @participation.removed_at.nil?)
       @participants = @session.participations.where(removed_at: nil).includes(:student) if @access.announce?
     end
 

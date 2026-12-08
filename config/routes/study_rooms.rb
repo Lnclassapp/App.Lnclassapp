@@ -6,6 +6,9 @@ scope "salle-de-revision/:kind/:room_public_id", constraints: { kind: /classe|pr
   get "seances/:public_id", to: "classroom/study_room_sessions#show", as: :study_room_session
   get "seances/:public_id/copie", to: "classroom/study_room_copies#show", as: :study_room_copy
   patch "seances/:public_id/copie", to: "classroom/study_room_copies#update"
+  get "seances/:public_id/resultats", to: "classroom/study_room_results#show", as: :study_room_results
+  patch "seances/:public_id/corrige", to: "classroom/study_room_results#publish", as: :study_room_answer_key
+  patch "seances/:public_id/notes/:student_public_id", to: "classroom/study_room_results#grade", as: :study_room_grade
   post "seances/:public_id/participation", to: "classroom/study_room_sessions#join", as: :join_study_room_session
   delete "seances/:public_id/participants/:student_public_id", to: "classroom/study_room_sessions#remove", as: :remove_study_room_participant
   get "recre", to: "classroom/study_room_posts#index", as: :study_room_recreation

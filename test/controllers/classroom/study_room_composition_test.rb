@@ -149,7 +149,7 @@ class Classroom::StudyRoomCompositionTest < ActionDispatch::IntegrationTest
       assert_select "section#study_room_q1", text: /Question 1/
       exercise.questions.first.update!(content: "<p>Changé après le début</p>")
       get study_room_copy_path("classe", @classroom, session)
-      assert_select "body", text: /Changé après le début/, count: 0
+      assert_not_includes response.body, "Changé après le début"
       assert_select "body", text: /Question 1/
     end
     assert_equal 1, Orm::StudyRoomSubject.where(study_room_session: session).count
@@ -333,7 +333,7 @@ class Classroom::StudyRoomCompositionTest < ActionDispatch::IntegrationTest
     travel_to @ends + 1.minute do
       get study_room_session_path("classe", @classroom, session)
       assert_select "body", text: /Tu n’as rendu aucune copie/
-      assert_select "body", text: /copie du camarade/, count: 0
+      assert_not_includes response.body, "copie du camarade"
     end
     assert_equal({ "q1" => "copie du camarade" }, copy_of(session, student: @peer).answers)
   end
