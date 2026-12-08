@@ -24,6 +24,7 @@
 - Lot W exécuté : sur ordinateur (lg et plus), une ligne de la liste « Révisions » ouvre la salle dans une fenêtre centrale (`<dialog>` du contrôleur `modal` + Turbo Frame `study_room_window`, `data-turbo-action="advance"`) ; l'adresse change, Échap, la croix, le fond et le retour du navigateur ferment, une adresse ouverte directement donne l'écran complet, téléphone inchangé. Layout `study_room_window` servi aux requêtes de ce frame (séances, messages, programmer, séance, membres et invitations de la salle privée) ; aucune route, migration, policy ni use case.
 - La fenêtre reste dans les écrans de la salle : un lien qui en sort (flèche retour vers la liste) ferme la fenêtre, tout autre lien prend l'écran entier. Rejoindre avec un code et l'invité sans compte gardent l'écran complet.
 - Limite connue : un retour du navigateur entre deux écrans de la fenêtre (ex. Programmer vers Salle) restaure l'écran complet de la salle, pas la fenêtre. Option prudente retenue (voir « À trancher »).
+- Retouche fenêtre : le retour du navigateur, depuis n'importe quel écran de la fenêtre (Messages, après un envoi), ferme la fenêtre et revient à la liste d'un coup. Position repérée par l'index de Turbo (plus `history.length`) ; l'écouteur `popstate` du contrôleur est posé devant celui de Turbo (qui passait avant le nôtre) et saute à l'entrée de la liste ; arrivé sur la liste, la fenêtre est fermée à la main (Turbo ne rend rien : l'écran dessous n'a pas changé). Limite ci-dessus levée.
 
 ## À trancher
 
