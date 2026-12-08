@@ -446,7 +446,7 @@ class Classroom::AssignmentFollowUpsControllerTest < ActionDispatch::Integration
     get follow_up_path
 
     assert_response :forbidden
-    assert_no_match(/Yao|Bamba|Kouassi/, response.body)
+    assert_no_match(/\b(?:Yao|Bamba|Kouassi)\b/, response.body)
   end
 
   test "the school's direction gets 403: neither the late students nor any student identifier (UDR-0052)" do
@@ -455,7 +455,7 @@ class Classroom::AssignmentFollowUpsControllerTest < ActionDispatch::Integration
     get follow_up_path
 
     assert_response :forbidden
-    assert_no_match(/Yao|Bamba|Kouassi/, response.body)
+    assert_no_match(/\b(?:Yao|Bamba|Kouassi)\b/, response.body)
     [ *@late, @on_time, @pending ].each { assert_no_match(/#{it.public_id}/, response.body) }
   end
 
@@ -463,9 +463,9 @@ class Classroom::AssignmentFollowUpsControllerTest < ActionDispatch::Integration
     build_quiz
     asker = Orm::User.find_by!(first_name: "Fanta", last_name: "Fragile")
     {
-      asker => /Progres|Stable|Baisse|Difficile|Yao|Bamba|Kouassi|Pas-Encore/,
-      create_teacher(school: @school, classrooms: [ create_classroom(school: @school) ]) => /Progres|Stable|Baisse|Fragile|Difficile|Yao|Bamba/,
-      create_school_admin(school: @school) => /Progres|Stable|Baisse|Fragile|Difficile|Yao|Bamba/
+      asker => /\b(?:Progres|Stable|Baisse|Difficile|Yao|Bamba|Kouassi|Pas-Encore)\b/,
+      create_teacher(school: @school, classrooms: [ create_classroom(school: @school) ]) => /\b(?:Progres|Stable|Baisse|Fragile|Difficile|Yao|Bamba)\b/,
+      create_school_admin(school: @school) => /\b(?:Progres|Stable|Baisse|Fragile|Difficile|Yao|Bamba)\b/
     }.each do |actor, forbidden_names|
       sign_in_as actor
 

@@ -285,7 +285,7 @@ class Classroom::StudyRoomActivityTest < ActionDispatch::IntegrationTest
     assert_nil message.reload.hidden_by_id
 
     visible = Orm::StudyRoomPost.create!(classroom: @classroom, author: @student, kind: "message", body: "Encore visible")
-    with_second_access(->(access) { access.with(actor: nil) }) { patch mute_study_room_author_path("classe", @classroom, visible) }
+    with_second_access(->(access) { access.with(actor: access.actor.with(role: :student)) }) { patch mute_study_room_author_path("classe", @classroom, visible) }
     assert_response :forbidden
     assert_equal 0, Orm::StudyRoomMute.count
     sign_in_as @peer
