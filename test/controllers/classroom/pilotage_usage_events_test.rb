@@ -33,7 +33,8 @@ class Classroom::PilotageUsageEventsTest < ActionDispatch::IntegrationTest
     event = events("followup_viewed").sole
     assert_equal [ @teacher.id, "teacher", @school.id, @classroom.id, { "object" => "assignment" } ],
                  [ event.user_id, event.role, event.school_id, event.classroom_id, event.properties ]
-    assert_equal "view:#{@teacher.id}:assignment:#{@assignment.public_id}:#{Time.current.utc.to_date.iso8601}", event.dedup_key
+    assert_equal "view:#{Digest::SHA256.hexdigest("#{@teacher.id}:assignment:#{@assignment.public_id}:#{Time.current.utc.to_date.iso8601}")}", event.dedup_key
+    refute_includes event.dedup_key, @assignment.public_id
   end
 
   test "un accès refusé au suivi n'écrit pas followup_viewed" do
@@ -117,6 +118,17 @@ class Classroom::PilotageUsageEventsTest < ActionDispatch::IntegrationTest
     event = events("reminder_sent").sole
     assert_equal [ @teacher.id, @classroom.id, { "assignment_id" => @assignment.id, "count" => 2, "channel" => "whatsapp" } ],
                  [ event.user_id, event.classroom_id, event.properties ]
+  end
+
+  test "au-delà de 10 relances par minute, la requête est refusée (429) et rien n'est écrit" do
+    sign_in_as @teacher
+
+    10.times { post reminder_path }
+    assert_equal 10, events("reminder_sent").count
+    post reminder_path
+
+    assert_response :too_many_requests
+    assert_equal 10, events("reminder_sent").count
   end
 
   test "une destination passée en paramètre est ignorée : la redirection reste wa.me" do

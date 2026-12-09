@@ -62,3 +62,7 @@ Lancés en parallèle, une branche et une PR chacun, sans fichier partagé entre
 - `followup_viewed`, `reminder_sent`, `class_link_shared`, `school_joined`, `exercise_abandoned` : déclencheurs, clés et propriétés de l'ADR §4.1 ; migration du CHECK ; use case `Analytics::RecordView` ; route « enregistrer puis rediriger » pour la relance et le partage WhatsApp ; copie du lien par l'entrée navigateur existante.
 - `active_day` inchangé. `onboarding_step` non créé.
 - **Preuve** : tests de l'ADR §7 ; aucun JavaScript de mesure ajouté hors de l'entrée navigateur existante.
+
+### Lot E2 — Suites de la revue sécurité de #822 (feature, Develop e9ad006f)
+- `followup_viewed` : clé `view:` + SHA-256 de « acteur:objet:id:jour » (plus d'identifiant public dans la clé, unicité par jour intacte) ; `class_link_shared` copie : `kind: school` réservé à la direction ; `reminder_sent` : `rate_limit` de 10 par minute et par enseignant (429).
+- **Preuve** : trois tests rouges puis verts (clé sans `public_id`, refus du genre `school` pour l'enseignant, 11e relance refusée sans écriture).

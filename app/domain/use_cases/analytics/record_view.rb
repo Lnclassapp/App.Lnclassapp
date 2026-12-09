@@ -14,7 +14,7 @@ module UseCases
         @clock = clock
       end
 
-      # object : « assignment » ou « student » ; object_id : l'identifiant public de l'objet (clé d'unicité, jamais une propriété) ;
+      # object : « assignment » ou « student » ; object_id : l'identifiant public de l'objet (haché dans la clé d'unicité, jamais une propriété) ;
       # classroom_id : l'identifiant interne de la classe regardée.
       # → Result(true : écrit ou déjà écrit | false : rien à écrire, l'équipe par exemple : la page reste lue) | :invalid (objet hors liste)
       def call(actor:, object:, object_id:, classroom_id: nil)
@@ -22,10 +22,12 @@ module UseCases
         return Shared::Result.success(false) if @policy.call(actor:).failure?
 
         now = @clock.now
+        # La clé ne porte aucun identifiant public : elle est l'empreinte de « acteur, objet, id, jour » (ADR §4.1).
+        fingerprint = Digest::SHA256.hexdigest("#{actor.user_id}:#{object}:#{object_id}:#{now.utc.to_date.iso8601}")
         # Le résultat du journal n'est pas une erreur : un échec est déjà signalé par l'adaptateur, la consultation continue.
         @event_log.record(event: Entities::Analytics::Event.new(
           name: NAME, user_id: actor.user_id, role: actor.role.to_s, school_id: actor.school_id, classroom_id:, occurred_at: now,
-          dedup_key: "view:#{actor.user_id}:#{object}:#{object_id}:#{now.utc.to_date.iso8601}", properties: { object: }
+          dedup_key: "view:#{fingerprint}", properties: { object: }
         ))
         Shared::Result.success(true)
       end
