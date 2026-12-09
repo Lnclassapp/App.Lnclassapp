@@ -45,3 +45,38 @@ Lot B Assignation et jours de séance               ┘  feature/ux-enseignant-a
   9. L'équipe garde sa bascule unitaire actuelle (revue) ; la direction ne voit toujours ni « Choisir » ni bandeau.
 - **Test associé** : un seul contrôle par exercice ; envoi par lot sans jours de séance → panneau des jours puis assignation (plus de refus) ; date affichée avant envoi = date enregistrée ; « Retirer » ; refus inchangés (direction, autre établissement, élève) ; test système du parcours complet à 390 px
 - **Done quand**   : le parcours du compte enseignant de recette rend les 5 maquettes à 390 px et 1440 px, clair et sombre ; captures envoyées ; PR prête avec la ligne de preuve `bin/ci-quiet` ; revues `security-reviewer` et `silent-failure-hunter` (contrôleurs et use case touchés)
+
+---
+
+## Vague 2 — L'exercice en carte, assigné en un appui (demande du porteur, 2026-12-09)
+
+> Maquette validée par le porteur le 2026-12-09 : [`maquettes/exercice-carte.html`](maquettes/exercice-carte.html). Inspiration : une publication de réseau social (en-tête, aperçu, « Voir plus », barre d'actions) ; flèche « Assigner » de type vote, médailles comme statistique. Icônes **dessinées pour Lnclass** (aucun asset d'un autre produit).
+
+```
+Lot C La carte de l'exercice (aperçu, Voir plus, médailles)  →  Lot D Assigner en un appui (Annuler, choix de la classe)
+```
+Une seule branche, une seule PR, un commit par lot, C puis D (mêmes fichiers de vue).
+
+### Lot C — La carte de l'exercice, vue enseignant
+
+- **Type**         : feature · **Couche** : ui + lecture (query). Aucune route, aucune migration, aucun droit changé.
+- **Écran**        : la feuille d'une leçon, vue enseignant (`…/courses/:slug/feuilles/:sheet`, dans une classe et hors classe). L'élève, le visiteur et l'équipe ne changent pas.
+- **Ce qui change** :
+  1. Chaque exercice est une carte blanche (rayon 20 px) : en-tête (pastille du numéro, « Exercice N », « N points · N questions »), aperçu de l'énoncé et des premières questions **replié à environ 120 px** avec un fondu, lien « Voir plus » / « Voir moins » (Stimulus, sans requête ; le contenu complet est déjà dans la page), étiquettes des formats de questions (QCM, Vrai ou faux, Relier…) quand elles existent.
+  2. Barre d'actions en pied de carte (séparée par un filet) : à gauche la commande d'assignation (lot D ; au lot C, la commande actuelle déplacée dans la barre), à droite la statistique.
+  3. **Statistique** : exercice assigné à la classe → médailles **Or, Argent, Bronze** (icône médaille dessinée, nombre d'élèves présents par médaille, lues par `Queries::Assessment::Medals.by_assignment`), le tout lien vers le suivi du devoir ; « N/M faits » en étiquette. Non assigné → « N/M faits » s'il y en a (`ClassExerciseSuccessQuery`), sinon « Pas encore fait ». Hors classe : pas de statistique. Une médaille à 0 n'est pas affichée.
+  4. Le sujet complet au format « épreuve » (UDR sujet-comme-une-épreuve) reste accessible à l'impression (`@media print`) — voir « À trancher ».
+- **Test associé** : carte rendue pour l'enseignant seulement ; « Voir plus » présent ; médailles justes pour la classe (pas d'une autre classe, pas d'élève parti) ; « Pas encore fait » ; aucune statistique hors classe ; élève et équipe inchangés.
+- **Done quand**   : maquette rendue à 390 px et 1440 px, clair et sombre, captures envoyées.
+
+### Lot D — Assigner en un appui
+
+- **Type**         : feature · **Couche** : ui + contrôleur `classroom/assignments` (création et retrait existants). **Aucune route nouvelle**, aucune migration, policies inchangées.
+- **Ce qui change** :
+  1. Dans une classe : bouton pilule « ▲ Assigner » avec, dessous, « pour <date de la prochaine séance> » **calculée et affichée avant l'appui** (décision du 2026-12-06 conservée). Un appui crée l'assignation (POST actuel), sans confirmation.
+  2. Après l'appui : la pilule devient pleine « ▲ Assigné · pour <date> » avec ✕ (retrait actuel), et un bandeau « Assigné à la <classe> · pour <date> — Annuler » reste 5 s ; « Annuler » retire l'assignation qui vient d'être créée.
+  3. Classe sans jours de séance : le premier appui ouvre le panneau des jours (lot B), puis assigne.
+  4. Hors classe (page d'un cours, plusieurs classes du niveau) : le premier appui ouvre la liste des classes ; un appui sur une classe assigne. Une seule classe : un appui.
+  5. Le choix multiple (« Choisir » + bandeau « Assigner à <classe> ») est retiré de la feuille de l'enseignant : le geste unitaire le remplace — voir « À trancher ».
+- **Test associé** : un appui → assignation à la date affichée ; « Annuler » → retirée ; sans jours de séance → panneau puis assignation ; hors classe → choix de la classe ; refus inchangés (direction, autre établissement, élève) ; test système du parcours à 390 px.
+- **Done quand**   : captures 390 px et 1440 px envoyées ; revues `security-reviewer` et `silent-failure-hunter` (contrôleur touché) ; PR prête avec la ligne de preuve `bin/ci-quiet`.

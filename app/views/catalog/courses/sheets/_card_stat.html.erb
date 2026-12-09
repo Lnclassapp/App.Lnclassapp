@@ -1,0 +1,23 @@
+<%# 🌐 UI · catalog/courses/sheets/_card_stat — la statistique de la classe au pied de la carte d'un exercice (vue enseignant, dans une classe) %>
+<%# Rôle : assigné → médailles Or, Argent, Bronze (élèves présents, un palier à 0 n'est pas montré), le tout lien vers le suivi du devoir ; non assigné → « n/N faits » s'il y en a, sinon « Pas encore fait » ; jamais une couleur selon le taux %>
+<%# ADR  : 0097 (§4.5), lecture-de-la-classe-par-la-direction · UDR : ux-assignation-enseignant (carte de l'exercice) · Icône : vendor/lnclass-icons/24/solid/medal %>
+<%# locals: (exercise:, classroom:, assignment_public_id:, success:, medals:) -%>
+<% medals ||= {} %>
+<% faits = t(".done", done: success.done_count, total: success.present_count) %>
+<% empty = success.done? ? faits : t(".none") %>
+<%= tag.div id: "sheet-stat-#{exercise.public_id}", class: "ps-xcard-stat" do %>
+  <% if assignment_public_id %>
+    <%= link_to classroom_assignment_path(classroom.public_id, assignment_public_id), class: "ps-xcard-medals",
+                title: t(".follow_up", done: success.done_count, total: success.present_count) do %>
+      <% shown = %i[gold silver bronze].select { medals.fetch(it, 0).positive? } %>
+      <% shown.each do |tier| %>
+        <span class="ps-xcard-medal" data-medal="<%= tier %>" role="img" aria-label="<%= t(".medal", count: medals.fetch(tier), level: badge_label(tier)) %>">
+          <%= ui_icon "medal", variant: :solid, class: "ps-xcard-medal-icon" %><span aria-hidden="true"><%= medals.fetch(tier) %></span>
+        </span>
+      <% end %>
+      <% if shown.empty? %><span class="ps-xcard-none"><%= empty %></span><% end %>
+    <% end %>
+  <% else %>
+    <span class="ps-xcard-none"><%= empty %></span>
+  <% end %>
+<% end %>

@@ -1,0 +1,31 @@
+<%# 🌐 UI · classroom/assignments/_card_pick — hors classe, plusieurs classes du niveau : la pilule « Assigner » ouvre la liste des classes %>
+<%# Rôle : <details> natif (sans JavaScript) ; un appui sur une classe assigne tout de suite à sa prochaine séance, ou ouvre le panneau des jours de cette classe %>
+<%# ADR  : 0048, 0072 · UDR : ux-assignation-enseignant (assigner en un appui) %>
+<%# classrooms : les Target (CatalogAssignmentTargetsQuery) pas encore assignées pour cet exercice %>
+<%# locals: (exercise_id:, title:, classrooms:) -%>
+<details class="ps-xcard-pick" id="pick_<%= exercise_id %>">
+  <summary class="ps-xcard-up" aria-label="<%= t(".label", title:) %>">
+    <span class="ps-xcard-up-label">
+      <%= ui_icon "assign-up", class: "ps-xcard-up-icon" %>
+      <span><%= t(".assign") %><small><%= t(".choose_class") %></small></span>
+    </span>
+  </summary>
+  <ul class="ps-xcard-pick-list">
+    <% classrooms.each do |target| %>
+      <% next_on = target.next_session_on %>
+      <li>
+        <% if target.needs_session_days || next_on.nil? %>
+          <%= link_to new_classroom_assignment_path(target.public_id, assignable_key: exercise_id, card: "1"), class: "ps-xcard-pick-row",
+                      data: { turbo_frame: "modal" } do %>
+            <span><%= target.name %></span><small><%= t(".choose_days") %></small>
+          <% end %>
+        <% else %>
+          <%= button_to classroom_assignments_path(target.public_id), params: { assignment: { assignable_type: "Exercise", assignable_key: exercise_id }, card: "1" },
+                        form_class: "contents", class: "ps-xcard-pick-row" do %>
+            <span><%= target.name %></span><small><%= t("classroom.assignments.card.due", date: l(next_on, format: :due_short)) %></small>
+          <% end %>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+</details>

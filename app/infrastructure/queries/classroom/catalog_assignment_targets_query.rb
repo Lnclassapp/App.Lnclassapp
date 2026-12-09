@@ -10,6 +10,10 @@ module Queries
       # needs_session_days : l'enseignant n'a aucun jour de séance pour cette classe ; « Assigner » ouvre la modale (ADR-0072 §4.2).
       Target = Data.define(:public_id, :name, :needs_session_days, :weekdays) do
         def initialize(weekdays: [], **) = super
+
+        # La prochaine séance, strictement après `today` : la date que « Assigner » écrit avant l'appui et que le use case enregistre
+        # (même règle, SessionDays#next_after) ; nil sans jours.
+        def next_session_on(today = Time.zone.today) = Entities::Classroom::SessionDays.new(weekdays:).next_after(today)
       end
       State = Data.define(:assignment_public_id, :due_on)
 

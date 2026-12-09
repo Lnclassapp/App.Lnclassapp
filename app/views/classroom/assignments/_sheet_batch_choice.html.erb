@@ -1,7 +1,0 @@
-<%# 🌐 UI · classroom/assignments/_sheet_batch_choice — commande de sélection du devoir %>
-<%# Rôle : Stimulus annonce et affiche le choix sans encore créer une assignation %>
-<%# ADR : 0121 · UDR : ux-assignation-enseignant, lot B %>
-<%# locals: (exercise_id:, title:) -%>
-<%= ui_button t(".choose"), variant: :secondary, size: :md, class: "font-sans", role: "checkbox",
-              aria: { checked: false, label: t(".label", title:) },
-              data: { batch_choice: exercise_id, batch_title: title, batch_choose_label: t(".choose"), batch_chosen_label: t(".chosen") } %>

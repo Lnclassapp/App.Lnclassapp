@@ -209,14 +209,13 @@ class Catalog::SheetPaperTest < ActionDispatch::IntegrationTest
     [ @first, @second ].each do |exercise|
       assert_select "section#sheet-exercise-#{exercise.public_id}" do
         assert_select "#assignment_#{@classroom.public_id}_Exercise_#{exercise.public_id}"
-        assert_select "button[data-batch-choice=?]", exercise.public_id
+        assert_select "#assignment_#{@classroom.public_id}_Exercise_#{exercise.public_id}", text: /Assigner/
       end
     end
-    assert_select "#sheet-batch-bar"
+    assert_select "#sheet-batch-bar", 0
     assert_select "a.ps-start", 0
     assert_select ".ps-paper-exercise input:not([type=hidden]):not([name='weekdays[]']), .ps-paper-exercise textarea, " \
                   ".ps-paper-exercise select, .ps-paper-exercise fieldset:not([data-batch-days])", 0
-    assert_select "#sheet-batch-bar fieldset input[type=checkbox]", 6
   end
 
   test "the team sees « Brouillon » on a draft exercise" do

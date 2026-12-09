@@ -75,10 +75,14 @@ module Classroom
       render_result result, success: ->(outcome) { render_toggle(outcome) }
     end
 
+    # La carte de l'exercice (feuille de l'enseignant) envoie card=1 : toast avec « Annuler », puis la page se rafraîchit.
+    def card? = params[:card] == "1" && current_actor.teacher?
+
     def render_toggle(outcome)
       @assignment = outcome.assignment
       @classroom = outcome.classroom
       @message = toggle_message
+      @undo = undo_action if action_name == "create" && card?
       @needs_session_days = needs_session_days? if action_name == "archive"
       respond_to do |format|
         format.turbo_stream { render action_name }
@@ -90,8 +94,15 @@ module Classroom
     def toggle_message
       names = { name: @assignment.assignable.name, classroom: @classroom.name }
       return t(".done", **names) unless action_name == "create" && @assignment.due_on
+      return t(".card_done", classroom: @classroom.name, date: l(@assignment.due_on, format: :due_short)) if card?
 
       t(".done_due", **names, date: helpers.due_closing(@assignment.due_on))
+    end
+
+    # « Annuler » : le retrait existant de l'assignation tout juste créée (même route que le ✕).
+    def undo_action
+      { label: t(".undo"), method: :patch,
+        href: archive_assignment_path(@assignment.public_id, classroom_public_id: @classroom.public_id, batch_sheet: "1") }
     end
 
     # Retirée, la bascule redevient « Assigner » : la modale des jours tant que l'enseignant de la classe ne les a pas donnés.
