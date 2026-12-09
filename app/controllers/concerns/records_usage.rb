@@ -1,6 +1,6 @@
 # 🌐 DELIVERY · RecordsUsage — écrit un fait d'usage du pilotage depuis un contrôleur, une fois l'accès autorisé
 # Rôle : consultation (followup_viewed) et lien sortant (reminder_sent, class_link_shared) : monte les use cases Analytics::RecordView et Analytics::RecordOutboundShare
-# ADR  : ADR-XXXX-evenements-d-usage-v2 (§4.1, §4.3 : jamais avant l'autorisation ; §6 : la destination d'un lien est calculée par le serveur)
+# ADR  : ADR-0154 (§4.1, §4.3 : jamais avant l'autorisation ; §6 : la destination d'un lien est calculée par le serveur)
 module RecordsUsage
   extend ActiveSupport::Concern
 

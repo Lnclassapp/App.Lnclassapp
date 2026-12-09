@@ -1,6 +1,6 @@
 # 🔌 INFRA · Queries::Classroom::TeacherGettingStartedQuery
 # Rôle : les faits de la liste de démarrage de l'accueil enseignant : classes déclarées, lien partagé, élèves inscrits, premier devoir, première classe active
-# ADR  : 0041, 0072 (§4.4), ADR-XXXX-evenements-d-usage-v2 · UDR : accueil-enseignant-a-faire-aujourd-hui (§3.3, §3.8) · lit les événements existants, n'en écrit aucun ; au plus 5 requêtes
+# ADR  : 0041, 0072 (§4.4), ADR-0154 · UDR : accueil-enseignant-a-faire-aujourd-hui (§3.3, §3.8) · lit les événements existants, n'en écrit aucun ; au plus 5 requêtes
 module Queries
   module Classroom
     class TeacherGettingStartedQuery

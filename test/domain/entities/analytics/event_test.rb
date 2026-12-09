@@ -80,7 +80,7 @@ module Entities
                      [ event.name, event.dedup_key, event.user_id, event.role, event.school_id, event.properties ]
       end
 
-      # ADR-XXXX-evenements-d-usage-v2 §4.1 : cinq noms de la vague 1 ; chacun refuse une propriété interdite et une inconnue.
+      # ADR-0154 §4.1 : cinq noms de la vague 1 ; chacun refuse une propriété interdite et une inconnue.
       test "the v2 names accept their own properties" do
         {
           "followup_viewed" => { "object" => "assignment" },
@@ -100,7 +100,7 @@ module Entities
         end
       end
 
-      # ADR-XXXX-evenements-d-usage-v2 §4.2 (vague 2, Lot 0) : seize noms P2, propriétés de evenements.md §3, élèves compris.
+      # ADR-0154 §4.2 (vague 2, Lot 0) : seize noms P2, propriétés de evenements.md §3, élèves compris.
       P2_PROPERTIES = {
         "correction_opened" => { "exercise_id" => 9, "medal" => "gold" },
         "remediation_assigned" => { "exercise_id" => 9, "classroom_id" => 4 },

@@ -44,7 +44,7 @@ module UseCases
       def audited(change) = { action: "school.changed", actor_id: 7, at: NOW, subject_type: "School", subject_id: 31,
                               metadata: { change:, join_request: "req-5", teacher_id: 41 } }
 
-      # ADR-XXXX-evenements-d-usage-v2 §4.1 : une demande validée écrit school_joined (via request) ; un refus n'écrit rien.
+      # ADR-0154 §4.1 : une demande validée écrit school_joined (via request) ; un refus n'écrit rien.
       test "reject writes no school_joined" do
         review(decision: "reject")
 

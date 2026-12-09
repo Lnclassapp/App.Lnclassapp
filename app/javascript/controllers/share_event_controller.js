@@ -1,6 +1,6 @@
 // ⚡ FRONT · share_event_controller — signale la copie du code ou du lien, ou l'ouverture du QR, de la classe (ou de l'établissement) au journal d'usage
 // Rôle : écoute clipboard:copied et l'ouverture de la fenêtre du QR (modal:opened, posé sur elle seule) et poste « class_link_shared » (genre, et canal « qr » pour le QR) à l'entrée navigateur existante ; jamais bloquant, rien n'est lu en retour
-// ADR  : ADR-XXXX-evenements-d-usage-v2 (§4.1) · le serveur décide qui écrit (enseignant, direction) et ajoute lui-même le canal « copy » quand il est absent ; aucun tiers, aucune valeur copiée n'est envoyée
+// ADR  : ADR-0154 (§4.1) · le serveur décide qui écrit (enseignant, direction) et ajoute lui-même le canal « copy » quand il est absent ; aucun tiers, aucune valeur copiée n'est envoyée
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {

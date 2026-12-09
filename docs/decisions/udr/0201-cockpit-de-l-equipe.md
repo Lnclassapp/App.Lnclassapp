@@ -1,8 +1,8 @@
-# UDR-XXXX : Cockpit de l'équipe — une semaine, une North Star, six onglets
+# UDR-0201 : Cockpit de l'équipe — une semaine, une North Star, six onglets
 <!-- index
 titre: Cockpit de l'équipe
 statut: Accepté
-adr-lie: [XXXX](../adr/XXXX-evenements-d-usage-v2.md)
+adr-lie: [0154](../adr/0154-evenements-d-usage-v2.md)
 problematique: le tableau AARRR dit combien, pas si l'on grandit cette semaine ni par quel levier
 -->
 
