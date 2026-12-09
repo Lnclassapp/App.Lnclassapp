@@ -71,7 +71,23 @@ module Health
 
     private
 
+    # Garde de réentrance, propre au fil : un signalement fait pendant une mesure passe par ErrorCounter, qui rappellerait `record`
+    # (boucle, puis SystemStackError, qui n'est pas une StandardError). Pendant une mesure, une autre est simplement perdue.
     def record(kind, key, ms:, failures:)
+      return if Thread.current[:health_recording]
+
+      Thread.current[:health_recording] = true
+      begin
+        add(kind, key, ms:, failures:)
+      rescue StandardError => error
+        # Une mesure ne casse jamais la requête de l'élève : signalée (hors du Mutex, déjà relâché), perdue.
+        Rails.error.report(error, handled: true, severity: :error, source: "health.record")
+      ensure
+        Thread.current[:health_recording] = nil
+      end
+    end
+
+    def add(kind, key, ms:, failures:)
       return unless @enabled.call
 
       key = key.to_s.strip.first(MAX_KEY)
@@ -89,9 +105,6 @@ module Health
         bucket.duration_ms_max = ms if ms > bucket.duration_ms_max
         bucket.histogram.add(ms)
       end
-    rescue StandardError => error
-      # Une mesure ne casse jamais la requête de l'élève : signalée, perdue.
-      Rails.error.report(error, handled: true, severity: :error, source: "health.record")
     end
 
     # Appelé sous le Mutex, à la première mesure du processus : un worker Puma forké repart de zéro (ses fils n'existent plus).

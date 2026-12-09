@@ -7,6 +7,14 @@ class Health::CollectionTest < ActionDispatch::IntegrationTest
     def perform = raise("échec de la tâche 4242 pour 0612345678")
   end
 
+  class ErrorSpy
+    attr_reader :reports
+
+    def initialize = @reports = []
+
+    def report(error, handled:, severity:, context:, source: nil) = @reports << [ error, handled, source ]
+  end
+
   setup do
     Rails.configuration.x.health.enabled = true
     @collector = Health::Collector.instance
@@ -48,15 +56,34 @@ class Health::CollectionTest < ActionDispatch::IntegrationTest
     assert_equal 0, Orm::HealthSample.count
   end
 
-  test "a response of 500 or more, or an exception, is a failure; a 404 is not" do
+  test "a response of 500 or more is a failure; a 404, even raised as an exception, is not" do
     instrument(controller: "Catalog::CoursesController", action: "show", status: 503, path: "/courses/secret?q=1", params: { "q" => "1" })
-    instrument(controller: "Catalog::CoursesController", action: "show", status: 200, exception: [ "RuntimeError", "boom 42" ])
-    instrument(controller: "Catalog::CoursesController", action: "show", status: 404)
+    # Rails range le statut de l'exception dans le payload : un RecordNotFound non attrapé est un 404, pas une panne.
+    instrument(controller: "Catalog::CoursesController", action: "show", status: 404, exception: [ "ActiveRecord::RecordNotFound", "x" ])
+    instrument(controller: "Catalog::CoursesController", action: "show", status: 500, exception: [ "RuntimeError", "boom 42" ])
     instrument(controller: "Catalog::CoursesController", action: "show", status: 200)
 
     row = @collector.drain.sole
 
     assert_equal [ "catalog/courses#show", 4, 2 ], [ row.key, row.count, row.failures ]
+  end
+
+  test "a collector that fails to answer never breaks the request, a job or an error report: the failure is reported" do
+    spy = ErrorSpy.new
+    Rails.error.subscribe(spy)
+    log = capture_log do
+      stub_method(Health::Collector, :instance, -> { raise "collecteur indisponible" }) do
+        get student_revision_sheets_path
+        assert_response :success
+        assert_nothing_raised { Health::PurgeSamplesJob.perform_now }
+      end
+    end
+
+    assert_includes log, "[Health] error counter failed: RuntimeError"
+
+    assert_includes spy.reports.map { |error, handled, source| [ error.message, handled, source ] }, [ "collecteur indisponible", true, "health.subscriber" ]
+  ensure
+    Rails.error.unsubscribe(spy)
   end
 
   test "the health check, Mission Control and Active Storage are not measured" do

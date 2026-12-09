@@ -176,6 +176,18 @@ class Health::CollectorTest < ActiveSupport::TestCase
     Rails.error.unsubscribe(spy)
   end
 
+  test "a collector that fails every time, wired to Rails.error as in production, answers without looping" do
+    failing = Health::Collector.new(store: nil, clock: -> { raise "horloge cassée" })
+    counter = Health::ErrorCounter.new(collector: failing)
+    Rails.error.subscribe(counter)
+
+    assert_nothing_raised { failing.record_request(key: "a#show", ms: 10, failed: false) }
+    assert_nothing_raised { failing.record_job(key: "J", ms: 10, failed: false) }
+    assert_nothing_raised { failing.record_error(key: "E@x", unhandled: true) }
+  ensure
+    Rails.error.unsubscribe(counter)
+  end
+
   test "the flusher is not started without an interval" do
     c = collector
     c.record_request(key: "a#show", ms: 10, failed: false)
