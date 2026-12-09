@@ -1,5 +1,5 @@
 # 🌐 DELIVERY · Annonces, échanges et modération de la Récré
-# ADR : 0153
+# ADR : 0153, XXXX-evenements-d-usage-v2 (study_room_reported)
 module Classroom
   class StudyRoomPostsController < StudyRoomActivityController
     secret_response :index
@@ -57,8 +57,10 @@ module Classroom
 
       result = with_current_room do
         outcome = UseCases::Classroom::ReportStudyRoomPost
-                  .new(policy: ->(reporter_id) { reporter_id.present? }, reports: Repositories::Classroom::StudyRoomReportRepository.new)
-                  .call(post_id: @post.id, reporter_id: @access.actor.user_id)
+                  .new(policy: ->(reporter_id) { reporter_id.present? }, reports: Repositories::Classroom::StudyRoomReportRepository.new,
+                       event_log: Repositories::Analytics::EventLogRepository.new, clock: Time.zone)
+                  .call(post_id: @post.id, reporter_id: @access.actor.user_id, actor: @access.actor,
+                        kind: @access.official? ? "classroom" : "private", classroom_id: (@access.room.id if @access.official?))
         outcome.success? ? :reported : outcome.code
       end
       finish_moderation(result)

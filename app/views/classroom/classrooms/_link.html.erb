@@ -1,6 +1,6 @@
 <%# 🌐 UI · classroom/classrooms/_link — carte « Inscrire vos élèves » : partager sur WhatsApp, copier le lien, changer (menu ⋮, confirmation) %>
 <%# Rôle : l'adresse /c/<jeton> n'est portée que par les boutons, jamais affichée ; le code de la classe (#classroom_code) y est, copiable (il n'est plus sur l'accueil) ; vu par l'enseignant, la direction et l'équipe %>
-<%# ADR  : 0063, 0085 (§4.1), ADR-XXXX-evenements-d-usage-v2 · UDR : enseignant §3.5, 0054 (§3.5), 0081 (§3.6), accueil-enseignant-actions (§3.5) · classroom : public_id, name, link_token, join_code · rendu par qui l'accorde · WhatsApp : route serveur qui écrit puis redirige ; copie : Stimulus share-event %>
+<%# ADR  : 0063, 0085 (§4.1), ADR-0154 · UDR : enseignant §3.5, 0054 (§3.5), 0081 (§3.6), accueil-enseignant-actions (§3.5) · classroom : public_id, name, link_token, join_code · rendu par qui l'accorde · WhatsApp : route serveur qui écrit puis redirige ; copie : Stimulus share-event %>
 <%# QR : l'ouverture de sa fenêtre (modal:opened, écouté sur un div autour d'elle seule, pas sur la fenêtre « Changer le lien ») s'écrit canal qr (Lot E4) %>
 <%# locals: (classroom:, menu: true) -%>
 <%# menu false : classe sans élève, « Changer le lien » est dans le menu ⋮ de l'en-tête (un seul menu à l'écran) ; la fenêtre de confirmation reste ici. %>

@@ -1,6 +1,6 @@
 # 🧠 DOMAINE · UseCases::School::ReviewJoinRequest
 # Rôle : l'équipe valide (rattache) ou refuse un enseignant inscrit sans code, depuis la fiche ; chaque décision est auditée
-# ADR  : 0026, 0028, 0063, 0103, ADR-XXXX-evenements-d-usage-v2 (school_joined) · UDR : 0050 · audit B-015
+# ADR  : 0026, 0028, 0063, 0103, ADR-0154 (school_joined) · UDR : 0050 · audit B-015
 module UseCases
   module School
     class ReviewJoinRequest

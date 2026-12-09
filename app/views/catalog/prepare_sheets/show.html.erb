@@ -1,6 +1,6 @@
 <%# 🌐 UI · catalog/prepare_sheets/show — le sujet d'une feuille de la leçon, à lire avant de commencer %>
-<%# Rôle : retour à la case de la leçon, la feuille en lecture (champs désactivés), puis « Commencer l'exercice » (toujours ce libellé, UDR feuille-pleine-largeur-sur-telephone §3) ; l'enseignant garde ses bascules d'envoi et le bandeau, sans bouton %>
-<%# ADR  : 0121 · UDR : feuilles-en-cases-lues-avant-de-commencer §3 · Stimulus : math %>
+<%# Rôle : retour à la case de la leçon, la feuille en lecture (champs désactivés), chaque exercice en carte, dont la barre de l'élève porte « Commencer » (à l'ancre de l'exercice) ou « Voir ma correction », sa médaille et sa note (plus de bouton unique en bas) ; l'enseignant garde ses bascules d'envoi et le bandeau, sans bouton %>
+<%# ADR  : 0121 · UDR : feuilles-en-cases-lues-avant-de-commencer §3, ux-assignation-enseignant · Stimulus : math %>
 <% course = @detail.course %>
 <% targets = @prepare.targets %>
 <% classrooms = targets ? targets.classrooms : [] %>
@@ -21,8 +21,5 @@
   </div>
 <% end %>
 <div class="ps-page">
-  <%= render "catalog/prepare_sheets/sheet", prepare: @prepare, sheet: @sheet, mode: (fillable ? :reading : sheet_mode), targets:, classrooms:, heading: :h1 %>
-  <% if fillable %>
-    <%= link_to t("catalog.courses.sheets.start"), fill_course_sheet_path(course.slug, @sheet.dom_id), class: "ps-start" %>
-  <% end %>
+  <%= render "catalog/prepare_sheets/sheet", prepare: @prepare, sheet: @sheet, mode: (fillable ? :reading : sheet_mode), targets:, classrooms:, heading: :h1, students_done: @students_done, student: (({ results: @student_results, fill_path: fill_course_sheet_path(course.slug, @sheet.dom_id) } if @student_results)) %>
 </div>

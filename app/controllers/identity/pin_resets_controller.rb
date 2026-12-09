@@ -1,6 +1,6 @@
 # 🌐 DELIVERY · Identity::PinResetsController
 # Rôle : nouveau PIN par le code de récupération à 8 chiffres remis par l'enseignant ou l'équipe
-# ADR  : 0026, 0032, 0050
+# ADR  : 0026, 0032, 0050, ADR-XXXX-evenements-d-usage-v2 (§4.2 : pin_reset_completed écrit par ResetPinWithCode)
 module Identity
   class PinResetsController < ApplicationController
     allow_unauthenticated_access
@@ -32,7 +32,7 @@ module Identity
         push_subscriptions: Repositories::Communication::PushSubscriptionRepository.new, login_attempts: Repositories::Identity::LoginAttemptRepository.new,
         audit_log: Repositories::Identity::AuditLogRepository.new, transaction: Repositories::Shared::Transaction.new,
         digest_key: secret_digest_key, clock: Time.zone,
-        devices: Repositories::Identity::KnownDeviceRepository.new
+        devices: Repositories::Identity::KnownDeviceRepository.new, event_log: Repositories::Analytics::EventLogRepository.new
       )
     end
   end

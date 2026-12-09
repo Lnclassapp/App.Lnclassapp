@@ -1,6 +1,6 @@
 require "test_helper"
 
-# ADR-XXXX-evenements-d-usage-v2 §4.1, §7 (Lot E1, pilotage-produit) : le suivi d'un devoir et la fiche d'un élève écrivent
+# ADR-0154 §4.1, §7 (Lot E1, pilotage-produit) : le suivi d'un devoir et la fiche d'un élève écrivent
 # `followup_viewed` après l'autorisation seulement ; « Relancer » et « Partager sur WhatsApp » passent par une route serveur qui
 # écrit puis redirige vers WhatsApp, la destination étant calculée côté serveur (jamais lue dans les paramètres).
 class Classroom::PilotageUsageEventsTest < ActionDispatch::IntegrationTest

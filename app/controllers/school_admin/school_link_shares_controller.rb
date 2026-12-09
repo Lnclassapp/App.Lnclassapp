@@ -1,6 +1,6 @@
 # 🌐 DELIVERY · SchoolAdmin::SchoolLinkSharesController
 # Rôle : « Partager sur WhatsApp » du lien d'invitation des enseignants : écrit class_link_shared (canal whatsapp, genre school) puis 303 vers WhatsApp ; le message est celui du serveur, au prénom d'un enseignant de l'établissement si `teacher` le désigne
-# ADR  : 0071, 0083 (§4.1), ADR-XXXX-evenements-d-usage-v2 (§4.1, §6) · UDR : 0056, 0079 (§3.7), accueil-direction-adoption-des-enseignants (§3.2) · l'établissement est celui du compte, jamais un paramètre ; `teacher` n'est qu'un identifiant lu dans cet établissement (404 sinon), jamais du texte
+# ADR  : 0071, 0083 (§4.1), ADR-0154 (§4.1, §6) · UDR : 0056, 0079 (§3.7), accueil-direction-adoption-des-enseignants (§3.2) · l'établissement est celui du compte, jamais un paramètre ; `teacher` n'est qu'un identifiant lu dans cet établissement (404 sinon), jamais du texte
 module SchoolAdmin
   class SchoolLinkSharesController < BaseController
     include RecordsUsage
