@@ -38,7 +38,8 @@ class Classroom::TeamAssignsFromSheetTest < ActionDispatch::IntegrationTest
     get sheet_in_class
 
     assert_response :success
-    assert_select ".ps-status", text: I18n.t("catalog.content_status.draft")
+    # Carte de l'équipe (ux-assignation-enseignant, lot F) : le statut passe dans le panneau de l'en-tête de la carte.
+    assert_select "#content_status_exercise_#{draft.public_id}", text: /#{I18n.t("catalog.content_status.draft")}/
     assert_select "#assignment_#{@classroom.public_id}_Exercise_#{draft.public_id}", count: 0
     assert_select "button[role=checkbox][data-batch-choice='#{draft.public_id}']", count: 0
     assert_select "##{toggle_id(@classroom)}"
