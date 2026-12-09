@@ -14,7 +14,7 @@
     <% classrooms.each do |target| %>
       <% next_on = target.next_session_on %>
       <li>
-        <% if target.needs_session_days %>
+        <% if target.needs_session_days || next_on.nil? %>
           <%= link_to new_classroom_assignment_path(target.public_id, assignable_key: exercise_id, card: "1"), class: "ps-xcard-pick-row",
                       data: { turbo_frame: "modal" } do %>
             <span><%= target.name %></span><small><%= t(".choose_days") %></small>

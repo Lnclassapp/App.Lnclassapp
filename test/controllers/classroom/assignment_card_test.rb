@@ -75,6 +75,34 @@ class Classroom::AssignmentCardTest < ActionDispatch::IntegrationTest
     assert_select "turbo-stream[action=refresh]"
   end
 
+  test "a second press on « Assigner » is refused with an error toast, nothing refreshed" do
+    know_days
+    sign_in_as @teacher
+    params = { assignment: { assignable_type: "Exercise", assignable_key: @exercise.public_id }, card: "1" }
+    post create_path, params:, as: :turbo_stream
+
+    post create_path, params:, as: :turbo_stream
+
+    assert_response :unprocessable_content
+    assert toast, "un toast d'erreur"
+    assert_select "turbo-stream[action=refresh]", 0
+    assert_equal 1, Orm::ClassroomAssignment.where(assignable_id: @exercise.id).count
+  end
+
+  test "a second « Annuler » is refused with an error toast, nothing refreshed" do
+    know_days
+    sign_in_as @teacher
+    post create_path, params: { assignment: { assignable_type: "Exercise", assignable_key: @exercise.public_id }, card: "1" }, as: :turbo_stream
+    href = css_select("turbo-stream[action=append][target=toasts] form").last["action"]
+    patch href, as: :turbo_stream
+
+    patch href, as: :turbo_stream
+
+    assert_response :unprocessable_content
+    assert toast, "un toast d'erreur"
+    assert_select "turbo-stream[action=refresh]", 0
+  end
+
   test "the date displayed is the one recorded, whatever the day of the week" do
     know_days(weekdays: [ 2, 5 ])
     sign_in_as @teacher

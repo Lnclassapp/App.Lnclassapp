@@ -16,7 +16,8 @@
         <%= ui_icon "x-mark", size: :sm %>
       <% end %>
     </div>
-  <% elsif needs_session_days %>
+  <%# Sans date à écrire (aucun jour connu), on demande les jours : jamais une pilule sans sa date. %>
+  <% elsif needs_session_days || next_on.nil? %>
     <%= link_to new_classroom_assignment_path(classroom_public_id, assignable_key: exercise_id, card: "1"), class: "ps-xcard-up",
                 data: { turbo_frame: "modal" }, aria: { label: label } do %>
       <span class="ps-xcard-up-label">

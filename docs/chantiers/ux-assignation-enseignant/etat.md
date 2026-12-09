@@ -11,7 +11,7 @@
 | A Liste des feuilles (leçon) | autre pilote | `feature/ux-enseignant-assignation` | #781 | a3bf6caf → f861b4fdb | intégré (2026-12-06) |
 | B Assignation et jours de séance | autre pilote | `feature/ux-enseignant-assignation` | #781 | a3bf6caf → f861b4fdb | intégré (2026-12-06) |
 | C L'exercice en carte | session du 2026-12-09 | `claude/wizardly-goldberg-oy97kf` | | 02765f52 | intégré à la branche |
-| D Assigner en un appui | session du 2026-12-09 | `claude/wizardly-goldberg-oy97kf` | | 9f5d6816 | livré sur la branche, revues à faire |
+| D Assigner en un appui | session du 2026-12-09 | `claude/wizardly-goldberg-oy97kf` | | f39cfccf | livré sur la branche, revues faites (rien de bloquant) |
 
 ## Livraison
 
