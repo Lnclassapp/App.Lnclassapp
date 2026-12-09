@@ -1,13 +1,13 @@
 # ADR-XXXX : La santé technique se mesure dans l'application, par une table de mesures agrégées par route et par heure
 <!-- index
 titre: Mesure de santé technique (latence par écran, erreurs, tâches en échec, push, cumul nocturne)
-statut: Proposé
+statut: Accepté
 problematique: L'équipe ne sait ni quel écran est lent, ni combien d'erreurs ou de tâches échouent ; les journaux de l'hébergeur sont éphémères et un outil tiers ferait sortir des requêtes d'élèves mineurs
 -->
 
 | | |
 |---|---|
-| **Statut** | Proposé |
+| **Statut** | Accepté (ratifié par le porteur le 2026-12-09) |
 | **Date** | 2026-12-09 |
 | **Chantier** | `docs/chantiers/pilotage-produit` (vague 4, Lot L) |
 | **Remplace** | — (complète ADR-0049, ADR-0010 et ADR-XXXX-evenements-d-usage-v2 ; `evenements.md` §4 renvoie ici) |
@@ -126,7 +126,7 @@ Hypothèse haute (ADR-0151 §4.5, 10× aujourd'hui) : 15 000 élèves actifs par
 
 ## 6. Notes d'implémentation
 
-Rangement : la collecte est technique (pas de règle métier) et vit dans l'infrastructure ; le calcul des percentiles est du Ruby pur, dans le domaine ; la lecture est une query CQRS servie par un use case de l'équipe, comme le Cockpit (politique injectée, ADR-0028). Namespace proposé : `Health` (voir le journal, À trancher).
+Rangement : la collecte est technique (pas de règle métier) et vit dans l'infrastructure ; le calcul des percentiles est du Ruby pur, dans le domaine ; la lecture est une query CQRS servie par un use case de l'équipe, comme le Cockpit (politique injectée, ADR-0028). Namespace retenu (option prudente, le porteur ratifie l'ADR) : `Health` (voir le journal, À trancher).
 
 | Fichier | Rôle |
 |---|---|
