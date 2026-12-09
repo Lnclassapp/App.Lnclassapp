@@ -15,6 +15,8 @@ module Classroom
       input = reply_input
       @reply_to = @access.posts.visible.find_by(public_id: input[:reply_to]) if input[:reply_to].present?
       @subject = @access.sessions.find_by(public_id: input[:subject]) if input[:subject].present? && !@reply_to
+      @can_announce = @access.official? && @access.announce?
+      @announcing = @can_announce && (@closed || params[:mode] == "announcement")
     end
 
     def create

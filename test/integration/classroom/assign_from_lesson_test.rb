@@ -28,7 +28,7 @@ class Classroom::AssignFromLessonTest < ActionDispatch::IntegrationTest
   test "the sheet choice uses the batch route and shows the assignment due on the next session" do
     travel_to Time.zone.local(2026, 10, 5, 10) do
       get sheet_path(@exercises[1])
-      assert_select "##{toggle_id(@classroom, @exercises[1])}", text: "Choisir"
+      assert_select "##{toggle_id(@classroom, @exercises[1])}", text: /Assigner.*pour jeu\. 8 oct\./m
 
       assert_difference -> { Orm::ClassroomAssignment.where(status: "active").count }, 1 do
         post classroom_assignment_batches_path(@classroom.public_id),
@@ -39,13 +39,13 @@ class Classroom::AssignFromLessonTest < ActionDispatch::IntegrationTest
       assignment = Orm::ClassroomAssignment.find_by!(assignable_type: "Exercise", assignable_id: @exercises[1].id)
       assert_equal [ @classroom.id, "active", Date.new(2026, 10, 8) ], [ assignment.classroom_id, assignment.status, assignment.due_on ]
       assert_select "turbo-stream[action=replace][target='#{toggle_id(@classroom, @exercises[1])}']" do
-        assert_select "template", text: /#{I18n.t("classroom.assignments.toggle.assigned")}/
+        assert_select "template", text: /#{I18n.t("classroom.assignments.card_assign.assigned")}/
       end
 
       get sheet_path(@exercises[1])
-      assert_select "##{toggle_id(@classroom, @exercises[1])}", text: /#{I18n.t("classroom.assignments.toggle.assigned")}/
+      assert_select "##{toggle_id(@classroom, @exercises[1])}", text: /#{I18n.t("classroom.assignments.card_assign.assigned")}/
       get sheet_path(@exercises[0])
-      assert_select "##{toggle_id(@classroom, @exercises[0])}", text: "Choisir"
+      assert_select "##{toggle_id(@classroom, @exercises[0])}", text: /Assigner/
     end
   end
 

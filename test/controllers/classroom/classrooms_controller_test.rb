@@ -555,7 +555,8 @@ class Classroom::ClassroomsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#classroom_link" do
       assert_select "#classroom_link_label", text: "Inscrire vos élèves"
       assert_select "p", text: "Ils s'inscrivent avec le lien, classe déjà choisie."
-      assert_select "a#classroom_whatsapp_share", text: "Partager sur WhatsApp"
+      assert_select "form[action=?][method=post][target=_blank] button#classroom_whatsapp_share", classroom_link_shares_path(@classroom.public_id),
+                    text: "Partager sur WhatsApp"
       assert_select "[data-clipboard-text-value='#{join_classroom_url(@classroom.reload.link_token)}'] button", text: "Copier le lien"
     end
   end

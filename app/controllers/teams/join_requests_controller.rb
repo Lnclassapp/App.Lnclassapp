@@ -35,7 +35,8 @@ module Teams
         join_requests: Repositories::School::JoinRequestRepository.new, audit_log: Repositories::Identity::AuditLogRepository.new,
         policy: Policies::School::ManageSchoolPolicy.new, transaction: Repositories::Shared::Transaction.new, clock: Time.zone,
         teacher_materials: Repositories::Identity::TeacherMaterialRepository.new,
-        schools: Repositories::School::SchoolRepository.new, departures: Repositories::School::TeacherDepartureRepository.new
+        schools: Repositories::School::SchoolRepository.new, departures: Repositories::School::TeacherDepartureRepository.new,
+        event_log: Repositories::Analytics::EventLogRepository.new
       )
     end
   end

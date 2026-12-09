@@ -1,0 +1,24 @@
+<%# 🌐 UI · teams/cockpit/cockpit/_moved — « Ce qui a bougé » : trois lignes au plus, flèche et mot dits en texte, lien « Voir » vers l'onglet qui l'explique %>
+<%# Rôle : masqué quand aucun levier ne dépasse ±10 % : jamais de section vide ; un taux (rétention) se dit en points, un compte en pour cent %>
+<%# UDR  : XXXX (cockpit de l'équipe) § Cockpit · locals: (summary:, links:) %>
+<% if summary.movements.any? %>
+  <section data-moved aria-labelledby="moved_title">
+    <h2 id="moved_title" class="mb-2 text-sm font-medium text-ink"><%= t(".title") %></h2>
+    <ul class="divide-y divide-line rounded-card border border-line bg-white">
+      <% summary.movements.each do |move| %>
+        <li class="flex items-center justify-between gap-3 px-5 py-3">
+          <span class="text-sm text-ink">
+            <span aria-hidden="true"><%= move[:direction] == :up ? "↑" : "↓" %></span>
+            <% lever = t("teams.cockpit.cockpit.levers.#{move[:key]}.label") %>
+            <% if move[:unit] == :points %>
+              <%= t(".#{move[:direction]}_points", lever:, value: move[:points].abs.round) %>
+            <% else %>
+              <%= t(".#{move[:direction]}", lever:, value: number_with_precision(move[:change].abs, precision: 1, separator: ","), nbsp: Teams::CockpitHelper::NBSP) %>
+            <% end %>
+          </span>
+          <%= link_to t(".see"), links.fetch(move[:key]), class: "inline-flex min-h-tap min-w-tap shrink-0 items-center justify-center text-sm font-medium text-brand-strong underline focus-visible:outline-2 focus-visible:outline-brand" %>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>

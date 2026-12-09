@@ -9,34 +9,87 @@ fr:
       tips:
         submission_rate: "Les devoirs rendus : un devoir est rendu quand l'élève a terminé au moins un exercice de ce devoir. Le total est celui des élèves × devoirs donnés."
         medals: "Les médailles gagnées par exercice dans la classe : Bronze, Argent, Or, Diamant. « Pas encore » : aucun exercice traité."
-      # Accueil de la direction (chantier accueil-direction, Lot A) — UDR-0074 §3.2, §3.11
+      # Accueil de la direction : l'adoption des enseignants d'abord, plus de rouge (pilotage-produit, vague 3, lot K) — UDR accueil-direction-adoption-des-enseignants
       index:
         page_title: "Accueil"
         greeting: "Bonjour, %{name}"
+        subtitle: "%{school} · 7 derniers jours (du %{from} au %{to})"
         # UDR-0070 §3.3 : bandeau d'arrivée d'une autre direction, 7 jours.
         arrivals:
           line: "%{name} a rejoint la direction le %{date} (%{via})."
           via:
             code: "avec le code de l'établissement"
             invitation: "sur invitation de l'équipe"
-        activity:
-          title: "Activité récente"
-          subtitle: "Les 30 derniers jours dans votre établissement"
-      # Carte « Établissement » de l'accueil — UDR-0074 §3.3
-      school_card:
-        subtitle: "%{type} · Année %{year}"
-        figures:
-          classrooms:
-            one: "classe"
-            other: "classes"
-          students:
-            one: "élève"
-            other: "élèves"
-          teachers:
-            one: "enseignant"
-            other: "enseignants"
-        alerts_title: "À surveiller"
-        all_clear: "Rien à signaler"
+        # §3.7 : la lecture a échoué ; le bandeau d'arrivée et la recherche restent là.
+        error:
+          title: "Les chiffres de votre établissement ne se sont pas chargés."
+          message: "Vos données ne sont pas perdues."
+          retry: "Réessayer"
+      # Carte d'adoption — §3.2, §3.5
+      adoption:
+        label: "Vos enseignants, 7 derniers jours"
+        title:
+          zero: "%{adopted} sur %{total} ont donné un devoir"
+          one: "%{adopted} sur %{total} a donné un devoir"
+          other: "%{adopted} sur %{total} ont donné un devoir"
+        nudges_label: "Enseignants à relancer"
+        empty:
+          title: "Aucun enseignant inscrit"
+          description: "Partagez le lien de votre établissement : ils s'inscrivent en une minute."
+          action: "Inviter vos enseignants"
+        classes:
+          one: "1 classe"
+          other: "%{count} classes"
+        gap:
+          weeks:
+            one: "1 semaine"
+            other: "%{count} semaines"
+          months: "%{count} mois"
+        inactive:
+          detail: "aucun devoir depuis %{gap} · %{classes}"
+          never_detail: "n'a jamais donné de devoir · %{classes}"
+        without_classroom:
+          detail: "inscrit, pas encore de classe"
+        write: "Lui écrire"
+        write_label: "Écrire à %{name} sur WhatsApp"
+        write_message: "Bonjour %{first_name}, je n'ai pas vu de devoir sur Lnclass ces dernières semaines. Je peux vous aider ?"
+        send_link: "Envoyer le lien"
+        send_link_label: "Envoyer le lien de l'établissement à %{name} sur WhatsApp"
+        send_link_message: "Bonjour %{first_name}, déclarez vos classes sur Lnclass : %{link}"
+      # Trois chiffres — §3.3
+      figures:
+        students_worked: "Élèves qui ont travaillé"
+        submitted: "Devoirs rendus"
+        classrooms:
+          one: "classe"
+          other: "classes"
+        ratio: "%{done} sur %{total}"
+        none: "—"
+        change:
+          up:
+            one: "↑ %{count} de plus"
+            other: "↑ %{count} de plus"
+          down:
+            one: "↓ %{count} de moins"
+            other: "↓ %{count} de moins"
+          same: "= autant que la semaine d'avant"
+      # « Devoirs rendus par niveau » — §3.4
+      levels:
+        title: "Devoirs rendus par niveau"
+        row_label: "%{level}, %{ratio}"
+        weakest:
+          one: "%{level} : %{submitted} devoir rendu sur %{expected} attendus ces 7 jours"
+          other: "%{level} : %{submitted} devoirs rendus sur %{expected} attendus ces 7 jours"
+        empty:
+          title: "Aucune classe cette année"
+          description: "Ajoutez des classes depuis la page Établissement."
+          action: "Voir l'établissement"
+      # « Chercher un élève » — §3.6 ; le lien « Anciens élèves » (ADR-0036) y a gardé sa place
+      student_search:
+        departed: "Anciens élèves"
+      # « À surveiller » — §3.5
+      watch:
+        title: "À surveiller"
         alerts:
           inactive: "Votre établissement n'est pas actif : les enseignants ne peuvent pas s'y inscrire."
           without_teacher:
@@ -45,36 +98,17 @@ fr:
           without_students:
             one: "1 classe sans élève : %{names}"
             other: "%{count} classes sans élève : %{names}"
-          red_signal:
-            one: "1 classe avec peu d'activité : %{names}"
-            other: "%{count} classes avec peu d'activité : %{names}"
-          teachers_without_classroom:
-            one: "1 enseignant n'a déclaré aucune classe"
-            other: "%{count} enseignants n'ont déclaré aucune classe"
+          idle_classrooms:
+            one: "1 classe sans devoir depuis 7 jours : %{names}"
+            other: "%{count} classes sans devoir depuis 7 jours : %{names}"
           names_more:
             one: "%{names} et %{count} autre"
             other: "%{names} et %{count} autres"
         links:
           school: "Voir l'établissement"
           invite: "Inviter des enseignants"
-          teachers: "Voir les enseignants"
-          departed: "Anciens élèves"
-      # Section « Niveaux » de l'accueil — UDR-0074 §3.4
-      levels:
-        title: "Niveaux"
-        subtitle: "Les classes de chaque niveau et leur travail"
-        label: "Vos niveaux"
-        empty:
-          title: "Aucune classe cette année"
-          description: "Ajoutez des classes depuis la page Établissement."
-          action: "Voir l'établissement"
-        sr_level:
-          one: ", 1 classe"
-          other: ", %{count} classes"
-        # UDR-0084 §3.7 (accueil-eleve, ADR-0089 §4.2) : sessions terminées sans avoir été données, 7 derniers jours.
-        self_practice:
-          name: "Faits seul"
-          value: "(7 j) : %{count}"
+          classroom: "Voir la classe"
+          level: "Voir le niveau"
       show:
         subtitle:
           one: "%{level} · %{count} élève"

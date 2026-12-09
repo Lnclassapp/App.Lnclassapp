@@ -1,0 +1,24 @@
+<%# 🌐 UI · classroom/teacher_homes/_today_row — un geste d'« À faire aujourd'hui » : un verbe, une classe, une fin %>
+<%# Rôle : relancer (bouton WhatsApp qui poste vers la route « enregistrer puis rediriger »), revoir une question (lien « Préparer » vers la remédiation du suivi, aucun bouton « Donner »), donner le prochain devoir (lien vers le catalogue du niveau) %>
+<%# ADR  : 0101 · UDR : accueil-enseignant-a-faire-aujourd-hui (§3.2, §3.6), 0194 (remédiation sans bouton), accueil-enseignant-actions (§3.6) · locals: (gesture: TeacherToday::Gesture, folded:, material_slug:) -%>
+<% scope = "classroom.teacher_homes.today.#{gesture.kind}" %>
+<% row = { id: "today_#{gesture.kind}_#{gesture.classroom_public_id}", folded: } %>
+<% if gesture.kind == :chase %>
+  <%# La ligne n'est pas un lien : l'action est un POST (reminder_sent, puis wa.me), dans un nouvel onglet. %>
+  <%= render "shared/screens/row", **row, href: nil, tint: "bg-warning-soft", icon: tag.span(gesture.count, class: "text-sm font-medium text-warning"),
+                                   title: t("#{scope}.title", count: gesture.count, classroom: gesture.classroom_name),
+                                   detail: t("#{scope}.detail", assignment: gesture.assignment_title, when: overdue_when(gesture.due_on)),
+                                   trailing: ui_outbound_button(t("#{scope}.action"), classroom_assignment_reminder_path(gesture.classroom_public_id, gesture.assignment_public_id),
+                                                                variant: :secondary, size: :sm, class: "min-h-tap") %>
+<% elsif gesture.kind == :remediate %>
+  <%= render "shared/screens/row", **row, href: classroom_assignment_path(gesture.classroom_public_id, gesture.assignment_public_id, anchor: "class_remediation"),
+                                   tint: "bg-tint-pink", icon: tag.span(t("#{scope}.badge", number: gesture.question_number), class: "text-sm font-medium text-ink"),
+                                   title: t("#{scope}.title", number: gesture.question_number, classroom: gesture.classroom_name),
+                                   detail: t("#{scope}.detail", count: gesture.count, answered: gesture.answered),
+                                   trailing: tag.span(t("#{scope}.action"), class: "text-base font-medium text-brand-strong") %>
+<% else %>
+  <%= render "shared/screens/row", **row, href: level_catalogue_path(gesture.level_slug, gesture.series_slug, material_slug),
+                                   tint: "bg-tint-indigo", icon: tag.span(gesture.level_short, class: "text-xs font-medium text-ink"),
+                                   title: t("#{scope}.title", classroom: gesture.classroom_name), detail: t("#{scope}.detail", count: gesture.count),
+                                   trailing: tag.span(t("#{scope}.action"), class: "text-base font-medium text-brand-strong") %>
+<% end %>

@@ -1,35 +1,23 @@
-<%# 🌐 UI · school_admin/classrooms/_levels — section « Niveaux » de l'accueil de la direction (AD-06 à AD-08, AD-22) %>
-<%# Rôle : une bulle illustrée par niveau ayant une classe active, vers la page du niveau, avec la pastille de participation (en mots, jamais un pourcentage) %>
-<%# UDR  : 0069 (§3.3, bulles), 0074 (§3.4, §3.5, §3.12), 0084 (§3.7, « Faits seul (7 j) ») · la pastille est aria-hidden : sr_suffix dit classes et participation %>
-<%# locals: (home:) -%>
-<%= ui_card id: "direction_home_levels", title: t(".title"), subtitle: t(".subtitle"), icon: "squares-2x2" do %>
-  <% if home.levels.empty? %>
+<%# 🌐 UI · school_admin/classrooms/_levels — « Devoirs rendus par niveau » de l'accueil de la direction (§3.4) %>
+<%# Rôle : une ligne plate par niveau ayant une classe active : titre, barre de la couleur de marque, « N sur M » ; un détail pour le seul niveau le plus faible ; toute la ligne mène au niveau %>
+<%# UDR  : accueil-direction-adoption-des-enseignants (§3.4), 0173 (groupes et lignes) · D3 : aucune pastille, aucune légende, aucun mot de couleur ; la ligne est lue « Tle, 2 sur 40 » · locals: (home:) -%>
+<% if home.levels.empty? %>
+  <%= ui_card id: "direction_home_levels", title: t(".title") do %>
     <%= ui_empty_state title: t(".empty.title"), description: t(".empty.description"), icon: "squares-2x2" do %>
       <%= ui_button t(".empty.action"), href: school_admin_school_path, variant: :secondary, size: :sm %>
     <% end %>
-  <% else %>
-    <% signals = home.levels.to_h { [ it.slug, Entities::School::WorkSignal.for(it.submission_rate) ] } %>
-    <nav id="direction_home_level_bubbles" aria-label="<%= t(".label") %>">
-      <ul class="grid grid-cols-4 gap-y-4 sm:grid-cols-7">
-        <% home.levels.each do |level| %>
-          <% signal = signals.fetch(level.slug) %>
-          <% sr = [ t(".sr_level", count: level.classrooms_count) ] %>
-          <% sr << t("school_admin.signals.#{signal}.sr") if signal %>
-          <li>
-            <%= ui_subject_bubble label: level.name, href: school_admin_level_path(level.slug), illustration: level_illustration(level.slug),
-                                  signal:, sr_suffix: sr.join, id: "level_#{level.slug}" %>
-            <%# UDR-0084 §3.7 : sous la bulle et sa pastille de taux, hors du lien ; ADR-0089 §4.2 pour la définition. %>
-            <p id="level_<%= level.slug %>_self_practice" class="mt-1 px-0.5 text-center text-xs leading-tight text-mute">
-              <%# Deux morceaux insécables : sous 640 px, « Faits seul » puis « (7 j) : N », jamais le chiffre seul à la ligne. %>
-              <span class="whitespace-nowrap"><%= t(".self_practice.name") %></span>
-              <span class="whitespace-nowrap"><%= t(".self_practice.value", count: level.self_practice_count) %></span>
-            </p>
-          </li>
-        <% end %>
-      </ul>
-    </nav>
-    <% if signals.values.any? %>
-      <%= render "school_admin/shared/signal_legend" %>
+  <% end %>
+<% else %>
+  <%# Dans le bloc d'un layout, la clé relative se lirait sous shared.screens.group : clés entières. %>
+  <%= render layout: "shared/screens/group", locals: { id: "direction_home_levels", title: t(".title"), total: home.levels.size } do %>
+    <% home.levels.each_with_index do |level, index| %>
+      <% ratio = direction_ratio(Queries::School::DirectionHomeQuery::Ratio.new(done: level.submitted, total: level.expected)) %>
+      <% bar = ui_progress(done: level.submitted, total: level.expected, role: :student, label: t("school_admin.classrooms.levels.row_label", level: level.name, ratio:)) %>
+      <% detail = safe_join([ bar, (tag.span(t("school_admin.classrooms.levels.weakest", level: level.name, count: level.submitted, submitted: level.submitted, expected: level.expected), class: "mt-1 block") if level.weakest) ]) %>
+      <%= render "shared/screens/row", id: "level_#{level.slug}", folded: index >= ComponentsHelper::REVEAL_LIMIT, title: level.name, detail:,
+                                        href: school_admin_level_path(level.slug),
+                                        trailing: tag.span(ratio, class: "font-medium text-ink tabular-nums"),
+                                        aria_label: t("school_admin.classrooms.levels.row_label", level: level.name, ratio:) %>
     <% end %>
   <% end %>
 <% end %>

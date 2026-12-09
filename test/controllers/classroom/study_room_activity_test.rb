@@ -119,7 +119,8 @@ class Classroom::StudyRoomActivityTest < ActionDispatch::IntegrationTest
         post path, params: { post_kind: "message", body: "Composition commencée" }
       end
       get path
-      assert_select "textarea#recreation-message", count: 0
+      assert_select "input[name=post_kind][value=message]", count: 0
+      assert_select "input[name=post_kind][value=announcement]"
 
       travel_to item.ends_at
       post path, params: { post_kind: "message", body: "C’est fini", subject: item.public_id }

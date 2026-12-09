@@ -30,10 +30,10 @@ module UseCases
         Entities::Classroom::Membership.new(classroom_id: 3, student_id: 7, primary: true, joined_at: NOW, left_at: nil, classroom_status: "active")
       end
 
-      def start(sessions: [], restart: false, event_log: @log, access: Base::FakeAccess.new)
+      def start(sessions: [], restart: false, event_log: @log, access: Base::FakeAccess.new, member: membership)
         StartExerciseSession.new(
           exercises: Base::FakeExercises.new(exercise), sessions: Base::FakeSessions.new(*sessions), gaps: Base::FakeGaps.new,
-          memberships: Base::FakeMemberships.new(membership), assignments: Base::FakeAssignments.new,
+          memberships: Base::FakeMemberships.new(member), assignments: Base::FakeAssignments.new,
           policy: Policies::Assessment::StartSessionPolicy.new, transaction: FakeTransaction.new, clock: Clock.new(NOW), access:, event_log:
         ).call(actor: Student, exercise_public_id: "ExErCiCe000040", restart:)
       end
@@ -56,6 +56,37 @@ module UseCases
         start(sessions: [ opened ], restart: true)
 
         assert_equal 1, @log.named("exercise_started").size
+      end
+
+      # ADR-0154 §4.1 : le passage d'une séance à abandoned écrit exercise_abandoned (clé abandon:<séance>).
+      test "recommander abandonne la séance ouverte : exercise_abandoned avec les réponses données et le devoir" do
+        session = Entities::Assessment::ExerciseSession.new(id: 1, public_id: "old1", student_id: 7, exercise_id: 40, status: "started", question_count: 5,
+                                                            answered_count: 2, correct_count: 1, progress_percent: 40, score_percent: nil, kind: "standard",
+                                                            knowledge_gap_id: nil, classroom_assignment_id: 9, started_at: NOW - 60, completed_at: nil)
+        start(sessions: [ session ], restart: true)
+
+        event = @log.named("exercise_abandoned").sole
+        assert_equal [ 7, "student", 3, 3, "abandon:old1", { "exercise_id" => 40, "answered" => 2, "assigned" => true } ],
+                     [ event.user_id, event.role, event.school_id, event.classroom_id, event.dedup_key, event.properties ]
+      end
+
+      test "un élève sans classe principale écrit ses événements sans classe" do
+        start(sessions: [ opened ], restart: true, member: nil)
+
+        assert_equal [ nil ], @log.named("exercise_abandoned").map(&:classroom_id)
+        assert_equal [ nil ], @log.named("exercise_started").map(&:classroom_id)
+      end
+
+      test "sans journal, recommencer réussit et n'écrit rien" do
+        assert_predicate start(sessions: [ opened ], restart: true, event_log: nil), :success?
+        assert_empty @log.events
+      end
+
+      test "sans séance ouverte, ou en reprenant la même, aucun exercise_abandoned" do
+        start
+        start(sessions: [ opened ])
+
+        assert_empty @log.named("exercise_abandoned")
       end
 
       test "un élève bloqué n'écrit rien" do

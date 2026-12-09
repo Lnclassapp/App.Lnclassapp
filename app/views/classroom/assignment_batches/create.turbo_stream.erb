@@ -23,10 +23,10 @@
   <% @created.each do |assignment| %>
     <% assignable = assignment.assignable %>
     <%= turbo_stream.replace "assignment_#{@classroom.public_id}_#{assignable.type}_#{assignable.key}",
-                             partial: "classroom/assignments/sheet_batch_state",
+                             partial: "classroom/assignments/card_assign",
                              locals: { classroom_public_id: @classroom.public_id, exercise_id: assignable.key,
                                        title: assignable.name, assignment_id: assignment.public_id, due_on: assignment.due_on,
-                                       classroom_name: @classroom.name, success: @success[assignable.key] } %>
+                                       classroom_name: @classroom.name } %>
   <% end %>
   <%= turbo_stream.refresh(request_id: nil) if @created.any? || @skipped_titles.any? %>
 <% end %>

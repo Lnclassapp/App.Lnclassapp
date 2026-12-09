@@ -1,26 +1,28 @@
-<%# 🌐 UI · teams/dashboards/show — tableau de bord AARRR de l'équipe %>
-<%# Rôle : titre, filtres, puis le cadre aarrr_content (tuiles, entonnoir, cohortes paresseuses, établissements) ; états vide, chargement, erreur %>
-<%# ADR  : XXXX (journal d'événements) · UDR : XXXX (tableau de bord AARRR) · aucune bibliothèque de graphiques, aucun attribut style %>
-<% page_title t("analytics.dashboard.show.page_title") %>
+<%# 🌐 UI · teams/dashboards/show — Cockpit de la semaine : en-tête, onglets, sélecteur de semaine, North Star, leviers, ce qui a bougé, acquisition, revenu %>
+<%# Rôle : une adresse partageable, des liens et un formulaire GET, aucun JavaScript ; une lecture en échec laisse l'en-tête et les onglets et dit l'erreur à la place des cartes %>
+<%# ADR  : XXXX (événements d'usage v2) §4.3.5 · UDR : XXXX (cockpit de l'équipe) § Cockpit · aucune bibliothèque de graphiques, aucun attribut style %>
+<% page_title t("teams.cockpit.cockpit.show.page_title") %>
 <% content_for :nav_key, "dashboard" %>
-<header class="mb-5">
-  <h1 class="font-display text-2xl font-medium text-ink"><%= t("analytics.dashboard.show.title") %></h1>
-  <p class="mt-1 text-sm text-mute">
-    <%= @rolled_up_at ? t("analytics.dashboard.show.stamp", stamp: aarrr_stamp(@rolled_up_at)) : t("analytics.dashboard.show.no_stamp") %>
-  </p>
-</header>
-
-<%# Les filtres sont dans le cadre : la liste des classes suit l'établissement choisi à chaque réponse. %>
-<turbo-frame id="aarrr_content" aria-live="polite" aria-busy="false" class="block space-y-5">
-  <%= render "filters" %>
-  <% if @failed %>
-    <%= render "frame_error", frame: "aarrr_content", bare: true %>
-  <% else %>
-    <%= render "tiles", tiles: @tiles %>
-    <%= ui_button t("teams.revision_reports.show.title"), href: teams_revision_report_path(period: @period),
-                  variant: :secondary, icon: "book-open", data: { turbo_frame: "_top" } %>
-    <%= render "funnel", funnel: @funnel %>
-    <%= render "cohorts", rows: nil %>
-    <%= render "schools" %>
-  <% end %>
-</turbo-frame>
+<%= render "teams/cockpit/header", title: t("teams.cockpit.cockpit.show.title"), week: @week, holidays: @holidays, rolled_up_at: @rolled_up_at %>
+<%= render "teams/cockpit/tabs", current: :cockpit %>
+<%= render "teams/cockpit/week_picker", url: team_dashboard_path, week: @week, weeks: @weeks, holidays: @holidays %>
+<% if @failed %>
+  <%= render "teams/dashboards/frame_error" %>
+<% else %>
+  <% carried = params[:week].is_a?(String) ? { week: params[:week] } : {} %>
+  <% links = { activated: team_dashboard_funnel_path(carried), retention: team_dashboard_retention_path(carried),
+               teachers: team_dashboard_retention_path(carried.merge(population: "teachers")), classes: team_dashboard_school_health_path(carried) } %>
+  <div class="space-y-5">
+    <%= render "teams/cockpit/cockpit/north_star", summary: @summary, weeks: @weeks, holidays: @holidays %>
+    <%= render "teams/cockpit/cockpit/levers", summary: @summary, links: %>
+    <%= render "teams/cockpit/cockpit/moved", summary: @summary, links: %>
+    <div class="grid gap-5 sm:grid-cols-2">
+      <%= render "teams/cockpit/cockpit/acquisition", sources: @summary.sources %>
+      <%= render "teams/cockpit/cockpit/revenue", cards: @summary.cards_activated %>
+    </div>
+  </div>
+<% end %>
+<p class="mt-5 text-sm text-mute"><%= t("teams.cockpit.cockpit.show.decision") %></p>
+<div class="mt-5">
+  <%= ui_button t("teams.revision_reports.show.title"), href: teams_revision_report_path, variant: :secondary, icon: "book-open" %>
+</div>

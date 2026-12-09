@@ -1,0 +1,17 @@
+<%# 🌐 UI · classroom/teacher_homes/_today — « À faire aujourd'hui » : jusqu'à un geste par classe, le plus urgent d'abord %>
+<%# Rôle : carte blanche (shared/screens/_group, titre visible à toute largeur) de lignes (_today_row), 3 puis « Voir plus (n) » ; absente sans geste, jamais « rien à faire » ; si la lecture a échoué, un état d'erreur avec « Réessayer » %>
+<%# ADR  : 0101 · UDR : accueil-enseignant-a-faire-aujourd-hui (§3.1, §3.2, §3.5, §3.6), 0173 §3 (règles 2 et 8) · locals: (gestures:, home:) ; gestures nil : la lecture a échoué -%>
+<% scope = "classroom.teacher_homes.today" %>
+<% if gestures.nil? %>
+  <section id="teacher_home_today" aria-label="<%= t("#{scope}.error_title") %>" class="min-w-0">
+    <%= ui_error_state title: t("#{scope}.error_title"), message: t("#{scope}.error_message"), retry_href: teacher_home_path, retry_label: t("#{scope}.retry") %>
+  </section>
+<% elsif gestures.any? %>
+  <%# UDR-0126 §3.3 : une matière, son filtre dans le catalogue ; plusieurs, toutes. %>
+  <% material = home.materials.first unless home.several_materials? %>
+  <%= render layout: "shared/screens/group", locals: { id: "teacher_home_today", title: t("#{scope}.heading", count: gestures.size), total: gestures.size } do %>
+    <% gestures.each_with_index do |gesture, index| %>
+      <%= render "classroom/teacher_homes/today_row", gesture:, folded: index >= ComponentsHelper::REVEAL_LIMIT, material_slug: material&.slug %>
+    <% end %>
+  <% end %>
+<% end %>

@@ -1,0 +1,14 @@
+<%# 🌐 UI · classroom/student_classrooms/_practice — « Entraîne-toi seul », quand « Ma classe » n'a rien à montrer %>
+<%# Rôle : évite le cul-de-sac : un seul bouton vers les cours du niveau de l'élève (courses_path, déjà filtré sur son niveau), puis ce qui viendra %>
+<%# ADR  : 0072 · UDR : 0173 règle 2, 0057 R1 (bouton secondaire : « Inviter mon enseignant » reste la seule action principale) · locals: (classroom:) ; sans niveau connu, la phrase seule -%>
+<section id="student_classroom_practice" aria-labelledby="student_classroom_practice_title"
+         class="flex flex-col items-center gap-2 rounded-card border border-line bg-white p-5 text-center shadow-card sm:p-6">
+  <span class="grid size-12 place-items-center rounded-full bg-brand-soft text-brand-strong" aria-hidden="true">
+    <%= ui_icon "light-bulb" %>
+  </span>
+  <h2 id="student_classroom_practice_title" class="font-display text-lg leading-tight font-medium text-balance"><%= t(".title") %></h2>
+  <% if classroom.level_name.present? %>
+    <%= ui_button t(".action"), href: courses_path, id: "student_classroom_practice_action", variant: :secondary, icon_end: "arrow-right", class: "mt-2" %>
+  <% end %>
+  <p class="max-w-prose text-sm text-mute text-balance"><%= t(".description") %></p>
+</section>

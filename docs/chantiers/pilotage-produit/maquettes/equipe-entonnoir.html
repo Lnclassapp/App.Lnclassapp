@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entonnoir des classes</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="shell">
+  <nav class="side" aria-label="Navigation équipe">
+    <div class="logo"><i></i>Lnclass</div>
+    <a href="equipe-accueil.html">Accueil</a><a href="equipe-cockpit.html">Cockpit</a><a href="equipe-retention.html">Rétention</a>
+    <a class="on" href="equipe-entonnoir.html" aria-current="page">Entonnoirs</a>
+    <a href="equipe-etablissements.html">Établissements</a><a href="equipe-fonctionnalites.html">Fonctionnalités</a><a href="equipe-contenus.html">Contenus</a><a href="equipe-support-sante.html">Support et santé</a>
+  </nav>
+  <main>
+    <div class="top">
+      <div><h1>De l'enseignant au premier exercice</h1><p class="mute small">Enseignants inscrits du 2 au 29 nov. · suivis 14 jours · <span class="mock-flag">chiffres fictifs</span></p></div>
+      <div class="seg" role="group" aria-label="Entonnoir"><button aria-pressed="true">Enseignants</button><button aria-pressed="false">Élèves</button></div>
+    </div>
+
+    <div class="card">
+      <ul class="rows" id="funnel"></ul>
+      <p class="note">Chaque marche : part des enseignants de l'étape précédente, et délai médian depuis l'inscription. Toucher une marche ouvre sa ventilation par source et par établissement.</p>
+    </div>
+
+    <div class="grid g2" style="margin-top:12px">
+      <div class="card">
+        <h2>Où ils décrochent le plus</h2>
+        <ul class="rows">
+          <li><span class="pill warn">−38 %</span><div class="main">Classes choisies → lien partagé<div class="d">Le lien n'est proposé qu'après le choix des classes, sans rappel</div></div></li>
+          <li><span class="pill warn">−29 %</span><div class="main">5 élèves → 1er devoir<div class="d">Médiane 4 jours ; 1 enseignant sur 3 n'en donne aucun</div></div></li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2>Par canal d'arrivée</h2>
+        <table>
+          <thead><tr><th>Canal</th><th class="r">Inscrits</th><th class="r">Classe active</th></tr></thead>
+          <tbody>
+            <tr><td>Code d'établissement</td><td class="r">96</td><td class="r">47 %</td></tr>
+            <tr><td>Parrainage d'un collègue</td><td class="r">58</td><td class="r">52 %</td></tr>
+            <tr><td>Sans code (demande)</td><td class="r">41</td><td class="r">17 %</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <p class="why"><b>Décision permise :</b> quelle étape du démarrage corriger d'abord (ici : proposer le partage du lien dès le choix des classes) et quel canal d'arrivée pousser (le parrainage convertit le mieux).</p>
+  </main>
+</div>
+<nav class="bottom" aria-label="Navigation équipe"><a href="equipe-accueil.html"><span class="ic"></span>Accueil</a><a href="#"><span class="ic"></span>Cours</a><a href="#"><span class="ic"></span>Écoles</a><a class="on" href="equipe-cockpit.html"><span class="ic"></span>Pilotage</a><a href="#"><span class="ic"></span>Plus</a></nav>
+<script>
+const steps=[["Enseignants inscrits",195,"—"],["Établissement rejoint",176,"0 j"],["Classes choisies",158,"0 j"],["Lien de classe partagé",98,"1 j"],["5 élèves inscrits",84,"3 j"],["1er devoir donné",60,"4 j"],["Classe active (≥ 5 élèves apprenants)",51,"8 j"]];
+document.getElementById('funnel').innerHTML=steps.map(([l,n,d],i)=>{const p=Math.round(n/195*100),prev=i?Math.round(n/steps[i-1][1]*100):100;
+return `<li><div class="main"><div style="display:flex;justify-content:space-between;gap:8px"><span>${l}</span><span class="num">${n} <span class="mute small">· ${p} %</span></span></div>
+<div class="bar" style="margin-top:6px"><i style="width:${p}%"></i></div><div class="d">${i?`${prev} % de l'étape précédente · `:''}médiane ${d}</div></div></li>`}).join('');
+</script>
+</body>
+</html>

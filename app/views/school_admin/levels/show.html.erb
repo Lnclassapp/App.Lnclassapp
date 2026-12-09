@@ -1,11 +1,10 @@
 <%# 🌐 UI · school_admin/levels/show — page d'un niveau pour la direction (AD-09 à AD-12, AD-22) %>
-<%# Rôle : une carte par classe de l'année du niveau, actives par nom puis archivées récentes, avec sa pastille ; menu ⋮ du niveau et des classes si l'établissement est actif ; la légende si une pastille au moins %>
-<%# ADR  : 0065, 0088, 0092 · UDR : 0052, 0074 (§3.8, §3.12), 0083, 0092 (§3.5) · menus par policy ; les totaux ne comptent pas les archivées %>
+<%# Rôle : une carte par classe de l'année du niveau, actives par nom puis archivées récentes, avec sa barre « N sur M » ; menu ⋮ du niveau et des classes si l'établissement est actif %>
+<%# ADR  : 0065, 0088, 0092 · UDR : 0052, 0074 (§3.8), 0083, 0092 (§3.5), accueil-direction-adoption-des-enseignants (§3.4 : D3, plus de pastille ni de légende) · menus par policy ; les totaux ne comptent pas les archivées %>
 <% page_title @level.level_name %>
 <% content_for :nav_key, "home" %>
 <% illustration = level_illustration(@level.level_slug) %>
 <% active = @level.active_classrooms %>
-<% signals = @level.classrooms.map { Entities::School::WorkSignal.for(it.submission_rate) } %>
 <%= ui_page_header title: @level.level_name,
                    subtitle: t(".subtitle", classrooms: t(".classrooms", count: active.size),
                                             students: t(".students", count: @level.students_count)),
@@ -24,8 +23,8 @@
 <%= render "school_admin/shared/rank_note", note: @rank_note %>
 <% if @level.classrooms.any? %>
   <ul id="level_classrooms" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-    <% @level.classrooms.zip(signals) do |classroom, signal| %>
-      <%= render "classroom_card", classroom:, illustration:, signal:, manageable: @manageable %>
+    <% @level.classrooms.each do |classroom| %>
+      <%= render "classroom_card", classroom:, illustration:, manageable: @manageable %>
     <% end %>
   </ul>
 <% else %>
@@ -36,4 +35,3 @@
                                        show_path: school_admin_level_path(@level.level_slug, archives: 1),
                                        hide_path: school_admin_level_path(@level.level_slug) %>
 </div>
-<%= render "school_admin/shared/signal_legend" if signals.any? %>

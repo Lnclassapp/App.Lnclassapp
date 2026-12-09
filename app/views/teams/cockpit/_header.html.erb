@@ -1,0 +1,10 @@
+<%# 🌐 UI · teams/cockpit/_header — en-tête d'un onglet du Cockpit : titre, semaine, heure d'arrêt des chiffres %>
+<%# Rôle : le <h1> de l'onglet et son sous-titre « Semaine du 30 nov. · Chiffres arrêtés le … » %>
+<%# UDR  : XXXX (cockpit de l'équipe) §3.1 · locals: (title:, week:, holidays:, rolled_up_at:) %>
+<header class="mb-5">
+  <h1 class="font-display text-2xl font-medium text-ink"><%= title %></h1>
+  <% label = cockpit_week_label(week, holidays) %>
+  <p class="mt-1 text-sm text-mute">
+    <%= rolled_up_at ? t(".subtitle", week: label, stamp: cockpit_stamp(rolled_up_at)) : t(".subtitle_no_stamp", week: label) %>
+  </p>
+</header>

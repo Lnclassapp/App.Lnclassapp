@@ -64,3 +64,19 @@ Sur ordinateur (lg et plus), une salle et ses écrans s'ouvrent dans une fenêtr
 
 1. Dans « Programmer une séance », un choix « Depuis une leçon » permet de choisir un cours, une fiche Prépare interro ou Prépare devoirs, puis ses exercices (le formulaire sait déjà recevoir `course_slug` et `sheet`).
 2. Depuis la fiche d'une leçon, « Ajouter à une salle » propose « Ma classe » et les salles privées de l'élève (aujourd'hui « Ma classe » seulement).
+
+## Lot Y — Défauts relevés à la recette Develop avec de vrais comptes (2026-12-08)
+
+Retouche : aucune route, migration, policy ni use case.
+
+1. **« Participer » sur l'écran d'une séance** : le bouton porte la classe `ln-btn`, qui n'existe pas, si bien qu'il s'affiche sans style. Il prend le style du bouton principal (`ui_button` ou les mêmes classes).
+2. **Messages** : l'onglet s'ouvre en haut, sur le message le plus ancien. Il s'ouvre sur le plus récent, juste au-dessus du champ d'envoi (y compris dans la fenêtre centrale sur ordinateur).
+3. **Écran d'une séance côté enseignant** : fond blanc et pas de cartes. Il prend le format Wave de l'élève : fond gris et cartes blanches groupées.
+4. **Deux champs d'envoi chez l'enseignant** (carte « annonce » plus champ fixé en bas) : option prudente, réversible, notée dans « À trancher » du journal. La carte d'annonce est repliée derrière une ligne « Publier une annonce » qui l'ouvre ; un seul champ reste visible par défaut, celui du bas.
+5. **Liste des classes de l'enseignant** (liste des salles) : 3 lignes puis « Voir plus (n) », comme les autres listes.
+6. **Messages vide** : l'écran est blanc. Une seule ligne d'état vide (« Aucun message pour l'instant », par exemple) au-dessus du champ d'envoi.
+7. **Toast à 390 px** : il recouvre l'en-tête (retour, titre). Il se place sous l'en-tête, ou en bas au-dessus du champ d'envoi, sans rien masquer.
+
+### Fini quand
+
+Tests des fichiers touchés et `bin/system-changed` verts ; captures 390 et 1440 px des écrans touchés, élève et enseignant.

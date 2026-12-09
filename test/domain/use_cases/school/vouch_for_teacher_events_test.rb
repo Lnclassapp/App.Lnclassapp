@@ -34,10 +34,23 @@ module UseCases
                      [ event.user_id, event.role, event.school_id, event.dedup_key, event.occurred_at, event.properties ]
       end
 
+      test "la validation par un garant écrit aussi school_joined via request, une fois" do
+        assert vouch.success?
+
+        event = @event_log.named("school_joined").sole
+        assert_equal [ 41, "teacher", 31, "school:41:31", { "via" => "request" } ],
+                     [ event.user_id, event.role, event.school_id, event.dedup_key, event.properties ]
+      end
+
+      test "une demande déjà traitée n'écrit pas school_joined" do
+        assert_equal :conflict, vouch(public_id: "req-6").code
+        assert_empty @event_log.events
+      end
+
       test "un collègue déjà parrainé, ou une demande déjà traitée, n'écrit rien" do
         assert vouch(taken: true).success?
         assert_equal :conflict, vouch(public_id: "req-6").code
-        assert_empty @event_log.events
+        assert_empty @event_log.named("referral_signup")
       end
 
       test "un journal qui échoue ne défait pas la validation" do

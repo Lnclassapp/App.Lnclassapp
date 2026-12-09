@@ -1,19 +1,16 @@
 <%# 🌐 UI · school_admin/levels/_classroom_card — une classe sur la page de son niveau (AD-09, AD-22) %>
-<%# Rôle : illustration du niveau et pastille de participation, effectif, devoirs, devoirs rendus et médailles ; toute la carte mène à la classe, sauf l'archivée (badge, effectif grisé, sans page) ; menu ⋮ au-dessus du lien %>
-<%# ADR  : 0065, 0088, 0098 · UDR : 0074 (§3.5, §3.8), 0083, 0111 · pastille décorative, toujours doublée de son texte sr-only ; sans signal, ni l'une ni l'autre %>
-<%# locals: (classroom:, illustration:, signal:, manageable:) -%>
+<%# Rôle : illustration du niveau, effectif, devoirs, devoirs rendus (« N sur M » et sa barre) et médailles ; toute la carte mène à la classe, sauf l'archivée (badge, effectif grisé, sans page) ; menu ⋮ au-dessus du lien %>
+<%# ADR  : 0065, 0088, 0098 · UDR : 0074 (§3.5, §3.8), 0083, 0111, accueil-direction-adoption-des-enseignants (§3.4 : D3, la barre de marque remplace la pastille) %>
+<%# locals: (classroom:, illustration:, manageable:) -%>
 <% given = classroom.students_count * classroom.assignments_count %>
 <% card_class = "group flex h-full flex-col gap-4 rounded-ln border border-line bg-white p-4 transition focus-visible:outline-2 focus-visible:outline-brand" %>
 <% content = capture do %>
   <div class="flex items-center gap-3 pr-12">
-    <span class="<%= class_names("relative grid size-15 shrink-0 place-items-center rounded-full", illustration.tint, "opacity-60 grayscale" => classroom.archived?) %>">
+    <span class="<%= class_names("grid size-15 shrink-0 place-items-center rounded-full", illustration.tint, "opacity-60 grayscale" => classroom.archived?) %>">
       <%= image_tag illustration.path, alt: "", class: "size-10", "aria-hidden": true, loading: "lazy" %>
-      <%= tag.span(class: [ "absolute -top-0.5 -right-0.5 size-3.5 rounded-full ring-2 ring-white", ComponentsHelper::SIGNAL_DOTS.fetch(signal) ],
-                   "aria-hidden": true) if signal %>
     </span>
     <div class="min-w-0">
       <p class="truncate font-display text-lg font-medium text-ink"><%= classroom.name %></p>
-      <%= tag.span(t("school_admin.signals.#{signal}.label"), class: "sr-only") if signal %>
       <%= ui_badge t(".archived"), size: :sm if classroom.archived? %>
     </div>
   </div>
@@ -30,8 +27,11 @@
         <%= ui_icon "clipboard-document-list", variant: :mini, size: :sm %><%= t(".assignments", count: classroom.assignments_count) %>
       </li>
       <% unless given.zero? %>
-        <li class="inline-flex w-full items-center gap-1.5">
-          <%= ui_icon "chart-bar", variant: :mini, size: :sm %><%= t(".submitted", count: classroom.submitted_count, total: given) %>
+        <li class="space-y-1.5">
+          <span class="inline-flex w-full items-center gap-1.5">
+            <%= ui_icon "chart-bar", variant: :mini, size: :sm %><%= t(".submitted", count: classroom.submitted_count, total: given) %>
+          </span>
+          <%= ui_progress done: classroom.submitted_count, total: given, role: :student, label: t(".submitted", count: classroom.submitted_count, total: given) %>
         </li>
       <% end %>
       <%# UDR médailles §2.4 : la répartition des médailles de la classe, par exercice ; jamais une moyenne. %>

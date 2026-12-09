@@ -1,6 +1,6 @@
 <%# 🌐 UI · classroom/study_rooms/show — accueil Révisions %>
 <%# Rôle : écran de premier niveau (menu conservé, fond gris posé ici) ; liste à la WhatsApp : Ma classe puis les salles privées (dernier message ou prochaine séance, heure à droite), « Rejoindre avec un code » sur une ligne à part, et pour l'élève un bouton flottant « + » qui ouvre le petit écran « Nouvelle salle » %>
-<%# UDR : 0197, 0173 §3 (règles 2, 5, 7, 8) · chantier ux-salle-de-revision, lot V %>
+<%# UDR : 0197, 0173 §3 (règles 2, 5, 7, 8) · chantier ux-salle-de-revision, lots V et Y (3 lignes puis « Voir plus (n) ») %>
 <% page_title t(".title") %>
 <% student = current_actor.student? %>
 <% create_label = t(".create") %>
@@ -18,16 +18,16 @@
     <h1 class="text-2xl leading-tight font-medium text-balance text-ink"><%= t(".title") %></h1>
   <% if @classrooms.any? %>
     <%= render layout: "shared/screens/group", locals: { id: "study_room_classrooms", title: classrooms_label, total: @classrooms.size } do %>
-      <% @classrooms.each do |classroom| %>
+      <% @classrooms.each_with_index do |classroom, index| %>
         <%= render "classroom/study_rooms/room_row", id: dom_id(classroom, :study_room), room: classroom, kind: "classe", icon: ui_icon("user-group"),
-                                                     preview: @previews.fetch([ "classe", classroom.id ]) %>
+                                                     folded: index >= ComponentsHelper::REVEAL_LIMIT, preview: @previews.fetch([ "classe", classroom.id ]) %>
       <% end %>
     <% end %>
   <% end %>
   <% if @private_rooms.any? %>
     <%= render layout: "shared/screens/group", locals: { id: "study_room_private", title: private_label, total: @private_rooms.size } do %>
-      <% @private_rooms.each do |room| %>
-        <%= render "classroom/study_rooms/room_row", room:, kind: "privees", icon: ui_icon("lock-closed"), tint: "bg-tint-lilac",
+      <% @private_rooms.each_with_index do |room, index| %>
+        <%= render "classroom/study_rooms/room_row", room:, kind: "privees", icon: ui_icon("lock-closed"), tint: "bg-tint-lilac", folded: index >= ComponentsHelper::REVEAL_LIMIT,
                                                      preview: @previews.fetch([ "privees", room.id ]) %>
       <% end %>
     <% end %>

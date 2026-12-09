@@ -33,6 +33,7 @@ module UseCases
           next approved if approved.failure?
 
           @teacher_materials.inherit(teacher_id: request.teacher_id, school_id: request.school_id, from_school_id: nil, at: now)
+          log_joined(request, now)
           sponsor(actor, request, now)
           Shared::Result.success(request)
         end
@@ -48,6 +49,14 @@ module UseCases
         @audit_log.record(action: "school.changed", actor_id: actor.user_id, at: now, subject_type: "School",
                           subject_id: request.school_id,
                           metadata: { change: "join_request_vouched", join_request: request.public_id, teacher_id: request.teacher_id })
+      end
+
+      # school_joined (ADR-0154), voie « request » : le collègue rattaché est l'utilisateur du fait.
+      def log_joined(request, now)
+        @event_log.record(event: Entities::Analytics::Event.new(
+          name: "school_joined", user_id: request.teacher_id, role: "teacher", school_id: request.school_id, occurred_at: now,
+          dedup_key: "school:#{request.teacher_id}:#{request.school_id}", properties: { via: "request" }
+        ))
       end
 
       # Le filleul est l'utilisateur du fait (clé referral:<filleul>). Le journal ne fait jamais échouer la validation.

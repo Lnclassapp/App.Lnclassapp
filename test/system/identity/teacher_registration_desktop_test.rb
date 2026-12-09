@@ -37,7 +37,7 @@ class Identity::TeacherRegistrationDesktopTest < ApplicationSystemTestCase
       visit new_teacher_registration_path(confirmed: 1)
 
       within("header") do
-        assert_selector "div.bg-teacher.h-1", visible: true
+        assert_selector "div.bg-brand.h-1", visible: true
         assert_selector "a img[src*='logo']", visible: true
         assert_text "Lnclass"
         assert_selector "a[aria-controls=help-sheet-bar]", text: I18n.t("shared.help_sheet.trigger"), visible: true

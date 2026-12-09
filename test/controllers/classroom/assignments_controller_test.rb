@@ -376,7 +376,7 @@ class Classroom::AssignmentsControllerTest < ActionDispatch::IntegrationTest
   end
 
   # CA-L2 — UDR enseignant §3.13 : une ligne par classe sous chaque exercice de la leçon, un seul « Assigner » plein sur la page.
-  test "the sheet keeps assigned states and gives one choice per exercise for the remaining class" do
+  test "the sheet keeps assigned states and lists the remaining class under « Assigner » for each exercise" do
     travel_to Time.zone.local(2026, 10, 5, 10)
     bilan = create_exercise(essential: @essential, title: "Bilan", position: 2)
     school = create_school
@@ -392,8 +392,10 @@ class Classroom::AssignmentsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select ".ps-sheet [id^='assignment_']", 2
-    assert_select ".ps-sheet [data-batch-choice]", 2
-    assert_select ".ps-sheet button", text: "Assigner à 6ème 3", count: 1
+    # Lot D : plus de « Choisir » ; l'unique classe restante est dans la liste « Assigner » (jours à choisir : le panneau, pas un envoi).
+    assert_select ".ps-sheet [data-batch-choice]", 0
+    assert_select ".ps-sheet details.ps-xcard-pick", 2
+    assert_select ".ps-sheet details.ps-xcard-pick a", text: /6ème 3/, count: 2
     assert_select "form[action=?]", classroom_assignments_path(without_days.public_id), count: 0
   end
 

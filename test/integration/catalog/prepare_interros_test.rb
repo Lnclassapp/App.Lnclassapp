@@ -309,9 +309,9 @@ class Catalog::PrepareInterrosTest < ActionDispatch::IntegrationTest
     assert_select ".ps-sheet input:not([type=hidden])", 0
     assert_select ".ps-sheet .ps-input, .ps-sheet [data-ps-choice]", 0
     assert_select "[id^=assignment_]", 0
-    # sujet-comme-une-epreuve : seul un brouillon porte sa mention, un exercice publié n'en porte plus.
-    assert_select ".ps-paper-exercise-title .ps-status", text: including("Brouillon"), count: 1
-    assert_select ".ps-paper-exercise-title .ps-status", 1
+    # ux-assignation-enseignant, lot F : la pastille de statut est dans l'en-tête de la carte, Brouillon ou Publié.
+    assert_select ".ps-xcard-head [id^=content_status_exercise_]", text: /Brouillon/, count: 1
+    assert_select ".ps-xcard-head [id^=content_status_exercise_]", text: /Publié/, count: 1
     assert_select ".ps-sheet button", text: "Vérifier ma réponse", count: 0
   end
 

@@ -64,6 +64,11 @@ production:
     class: Identity::PurgeKnownDevicesJob
     queue: default
     schedule: every day at 5:30am
+  # salle-de-revision (ADR-0153) : copies, sujets figés, corrigés et notes conservés jusqu'à la fin de l'année scolaire (1er septembre).
+  purge_study_room_results:
+    class: Classroom::PurgeStudyRoomResultsJob
+    queue: default
+    schedule: every day at 4:15am
   # §4.1 : abonnements sans envoi réussi depuis 60 jours et envois de plus de 90 jours.
   purge_push_data:
     class: Communication::PurgePushDataJob

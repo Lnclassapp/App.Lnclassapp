@@ -1,0 +1,68 @@
+<%# 🌐 UI · classroom/study_room_results/_question — une question des résultats, repliée dans la liste %>
+<%# Rôle : la ligne (numéro, énoncé sur deux lignes, points ou verdict du lecteur à droite) ; ouverte : énoncé entier, ta réponse et son verdict, le corrigé, puis les réponses des autres (3, puis « Voir plus (n) ») ; formules rendues (math) %>
+<%# UDR  : 0197 (Réponses et corrigé), 0173 §3 (règles 7, 8) · locals: (question:, index:, own:, key:, s:) -%>
+<% number = question["key"] %>
+<% entry = key.entries[number] %>
+<% verdict_classes = { correct: "bg-success-soft text-ink", wrong: "bg-error-soft text-ink", blank: "bg-line text-mute" } %>
+<% earned = own&.points&.dig(number) %>
+<% verdict = own&.verdicts&.dig(number) %>
+<% value = if earned && @results.scale[number] then "#{study_room_number(earned)}/#{study_room_number(@results.scale[number])}" elsif verdict then t("#{s}.verdict.#{verdict}") end %>
+<% others = @results.can_read_copies ? @results.copies.reject(&:own) : [] %>
+<%= tag.li hidden: index >= ComponentsHelper::REVEAL_LIMIT, data: { reveal_target: "item" } do %>
+  <%= tag.details id: "study_room_result_#{number}", class: "group", data: { controller: "math" } do %>
+    <summary class="flex min-h-tap cursor-pointer list-none items-center gap-3 px-4 py-2.5 hover:bg-mist focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">
+      <span class="min-w-0 flex-1">
+        <span class="block text-base font-medium text-ink"><%= t("classroom.study_room_copies.show.question", number: number.delete("q")) %></span>
+        <span id="study_room_result_<%= number %>_prompt" class="line-clamp-2 text-sm break-words text-mute group-open:hidden"><%= question["prompt"] %></span>
+      </span>
+      <% if value %><span class="shrink-0 text-right text-base font-medium tabular-nums text-ink"><%= value %></span><% end %>
+      <span class="shrink-0 text-mute transition group-open:rotate-180" aria-hidden="true"><%= ui_icon "chevron-down" %></span>
+    </summary>
+    <div class="space-y-3 px-4 pt-1 pb-4">
+      <% if question["statement"].present? %>
+        <p class="text-sm font-medium text-mute"><%= question["exercise"] %></p>
+        <div class="text-sm break-words whitespace-pre-wrap text-ink"><%= question["statement"] %></div>
+      <% end %>
+      <p class="text-base font-medium break-words whitespace-pre-wrap text-ink"><%= question["prompt"] %></p>
+      <% if own %>
+        <% text = study_room_answer_text(question, own.answers[number]) %>
+        <div id="study_room_own_<%= number %>" class="space-y-1">
+          <p class="flex flex-wrap items-center gap-2 text-sm text-mute">
+            <span><%= t("#{s}.your_answer") %></span>
+            <% if verdict %><%= tag.span t("#{s}.verdict.#{verdict}"), id: "study_room_verdict_#{number}", class: "rounded-ln px-2 py-1 text-sm #{verdict_classes.fetch(verdict)}" %><% end %>
+          </p>
+          <p class="text-base break-words whitespace-pre-wrap <%= text ? "text-ink" : "text-mute" %>"><%= text || t("study_rooms.terminee.unanswered") %></p>
+          <% if earned && @results.scale[number] %>
+            <p class="text-sm font-medium tabular-nums text-brand-strong"><%= t("#{s}.points_score", earned: study_room_number(earned), total: study_room_number(@results.scale[number])) %></p>
+          <% end %>
+        </div>
+      <% end %>
+      <% if entry %>
+        <div id="study_room_key_<%= number %>" class="space-y-1 rounded-ln bg-success-soft p-3 text-ink">
+          <p class="text-sm font-medium"><%= t("#{s}.key_label") %></p>
+          <% if entry["text"].present? %><p class="text-base break-words whitespace-pre-wrap"><%= entry["text"] %></p><% end %>
+          <% if entry["explanation"].present? %><p class="text-sm break-words whitespace-pre-wrap"><%= entry["explanation"] %></p><% end %>
+        </div>
+      <% end %>
+      <% if others.any? %>
+        <%= tag.div data: ui_reveal_data do %>
+          <p class="text-sm text-mute"><%= t("#{s}.others", count: others.size) %></p>
+          <ul class="divide-y divide-line">
+            <% others.each_with_index do |copy, rank| %>
+              <% answer = study_room_answer_text(question, copy.answers[number]) %>
+              <% mark = copy.verdicts[number] %>
+              <%= tag.li class: "space-y-1 py-3", **ui_reveal_item(rank) do %>
+                <p class="flex flex-wrap items-center gap-2 text-sm text-mute">
+                  <span><%= copy.name %></span>
+                  <% if mark %><%= tag.span t("#{s}.verdict.#{mark}"), class: "rounded-ln px-2 py-1 text-sm #{verdict_classes.fetch(mark)}" %><% end %>
+                </p>
+                <p class="text-base break-words whitespace-pre-wrap <%= answer ? "text-ink" : "text-mute" %>"><%= answer || t("study_rooms.terminee.unanswered") %></p>
+              <% end %>
+            <% end %>
+          </ul>
+          <%= render "classroom/study_room_results/more", count: [ others.size - ComponentsHelper::REVEAL_LIMIT, 0 ].max %>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>

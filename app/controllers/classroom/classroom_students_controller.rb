@@ -1,8 +1,10 @@
 # 🌐 DELIVERY · Classroom::ClassroomStudentsController
 # Rôle : fiche d'un élève dans sa classe (CL-13) ; retrait (IL-14) en Turbo Stream, ou 303 vers la classe depuis la fiche (origin=file)
-# ADR  : 0028, 0065, 0085 (§4.5), 0097 · UDR : 0006, 0081 (§3.7), 0107 · 403 et 404 par RendersResult ; `q` : la recherche de la liste
+# ADR  : 0028, 0065, 0085 (§4.5), 0097, ADR-0154 (followup_viewed) · UDR : 0006, 0081 (§3.7), 0107 · 403 et 404 par RendersResult ; `q` : la recherche de la liste
 module Classroom
   class ClassroomStudentsController < AuthenticatedController
+    include RecordsUsage
+
     allow_roles :teacher, :school_admin, :team
 
     # ADR-0097 §4.1, §4.2 : classe inconnue ou archivée, 404 ; la policy avant toute lecture de l'élève (un enseignant
@@ -31,6 +33,8 @@ module Classroom
                                                             teacher_id: (current_actor.user_id if current_actor.teacher?))
       return render_not_found if @file.nil?
 
+      # ADR-0154 : la consultation s'écrit après la policy et la lecture de la fiche, jamais avant.
+      record_followup_view(object: "student", object_id: params[:student_public_id], classroom_id: @header.id)
       @can_remove = Policies::Classroom::ManageClassroomMembersPolicy.new.call(actor: current_actor, classroom: @header).success?
     end
 

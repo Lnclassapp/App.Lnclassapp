@@ -8,7 +8,7 @@ module Queries
       # assigned_on, done_on : dates locales d'Abidjan.
       # material_shortname : « Maths », la ligne méta du rapport ; material_slug : l'illustration de la matière ;
       # question_count : « 10 questions » (UDR enseignant §3.8).
-      Row = Data.define(:public_id, :exercise_public_id, :exercise_title, :material_name, :material_category, :due_on,
+      Row = Data.define(:id, :public_id, :exercise_public_id, :exercise_title, :material_name, :material_category, :due_on,
                         :assigned_on, :counts, :late_students, :pending_students, :material_shortname, :material_slug,
                         :question_count, :copies)
       # public_id : celui de l'élève, le lien vers sa fiche dans la classe (ADR-0097 §4.9).
@@ -43,7 +43,7 @@ module Queries
           material_shortname, material_slug, question_count = scope.pick(*COLUMNS, Arel.sql(QUESTION_COUNT))
         return if id.nil?
 
-        Row.new(public_id:, exercise_public_id:, exercise_title:, material_name:, material_category:, due_on:,
+        Row.new(id:, public_id:, exercise_public_id:, exercise_title:, material_name:, material_category:, due_on:,
                 assigned_on: assigned_at.in_time_zone.to_date,
                 counts: self.class.counts(classroom_id:, assignment_ids: [ id ]).fetch(id),
                 late_students: late_students(classroom_id, id, due_on), pending_students: pending_students(classroom_id, id),

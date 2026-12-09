@@ -1,7 +1,8 @@
 <%# 🌐 UI · classroom/study_room_posts/index — l'onglet « Messages » (l'ex-Récré) : annonces épinglées, discussion en bulles, champ d'envoi fixé en bas %>
-<%# Rôle : les annonces des professeurs en haut (3 puis « Voir plus »), le formulaire d'annonce pour eux, puis les messages du plus ancien au plus récent (les miens à droite) ; sections vides masquées ; lecture seule pendant une composition ou une suspension (statut dans le champ d'envoi) %>
-<%# UDR  : 0197, 0173 §3 (règles 2, 4, 5, 7, 8), chantier ux-salle-de-revision lot V %>
+<%# Rôle : les annonces des professeurs en haut (3 puis « Voir plus »), puis les messages du plus ancien au plus récent (les miens à droite) ; sections vides masquées ; l'annonce se rédige dans le champ d'envoi (menu « + » réservé au professeur) ; lecture seule pendant une composition ou une suspension (statut dans le champ d'envoi) %>
+<%# UDR  : 0197, 0173 §3 (règles 2, 4, 5, 7, 8), chantier ux-salle-de-revision lots V et Y, chantier salle-de-revision lot F %>
 <% page_title t("study_rooms.tab_messages") %>
+<% content_for :toasts_bottom, true %>
 <%= render layout: "classroom/study_rooms/room", locals: { tab: :messages, shell: in_shell? } do %>
   <% if @access.official? && @announcements.any? %>
     <%= render layout: "shared/screens/group", locals: { id: "room-announcements", title: t("study_rooms.announcements"), total: @announcements.size } do %>
@@ -10,14 +11,14 @@
       <% end %>
     <% end %>
   <% end %>
-  <% if @access.official? && @access.announce? %>
-    <section class="rounded-card bg-white p-4"><%= render "classroom/study_room_posts/form", kind: "announcement", reply_to: nil, subject: nil %></section>
-  <% end %>
   <% if @messages.any? %>
     <section id="room-messages" aria-label="<%= t("study_rooms.messages") %>">
       <ul class="space-y-2"><%= render partial: "classroom/study_room_posts/bubble", collection: @messages, as: :post %></ul>
     </section>
+  <% else %>
+    <p id="room-empty" class="py-6 text-center text-sm text-mute"><%= t("study_rooms.no_messages_yet") %></p>
   <% end %>
-  <div class="h-20" aria-hidden="true"></div>
+  <%# Lot Y : l'onglet s'ouvre sur le message le plus récent, juste au-dessus du champ d'envoi (page ou fenêtre centrale). %>
+  <div class="h-20" aria-hidden="true" data-controller="classroom--scroll-end"></div>
   <%= render "classroom/study_room_posts/composer" %>
 <% end %>

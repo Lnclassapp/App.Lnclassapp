@@ -12,7 +12,6 @@ class SchoolAdmin::LevelsControllerTest < ActionDispatch::IntegrationTest
   end
 
   def tl(key, **) = I18n.t("school_admin.levels.#{key}", **)
-  def signal_text(signal, key) = I18n.t("school_admin.signals.#{signal}.#{key}")
   def card(classroom) = "li#classroom_#{classroom.public_id}"
 
   def classroom(name, school: @school, level: @level, **) = create_classroom(school:, level:, name:, **)
@@ -60,7 +59,7 @@ class SchoolAdmin::LevelsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "AD-09: one card per classroom, sorted by name, each with the level drawing, its dot, its figures and its link" do
+  test "AD-09: one card per classroom, sorted by name, each with the level drawing, its figures, its bar and its link" do
     third = classroom_with("3ème 3", students: 2)
     first = classroom_with("3ème 1", students: 6, assignments: 1, scores: [ 60, 70, 80, 90, 100 ], medals: %i[bronze bronze silver gold gold]) # 5 / 6 rendus
     second = classroom_with("3ème 2", students: 3, assignments: 2, scores: [ 40, 50 ], medals: %i[bronze])  # 2 / 6 rendus
@@ -85,33 +84,28 @@ class SchoolAdmin::LevelsControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_select card(first) do
-      assert_select "span.bg-signal-green[aria-hidden=true]", count: 1
-      assert_select "span.sr-only", text: signal_text(:green, :label)
+      assert_select "li [role=progressbar][aria-valuenow='5'][aria-valuemax='6'][aria-label=?]", "5 devoirs rendus sur 6"
       assert_select "li", text: "6 élèves"
       assert_select "li", text: "1 devoir donné"
       assert_select "li", text: "5 devoirs rendus sur 6"
       assert_select "li", text: /2 Bronze\s*1 Argent\s*2 Or/
     end
     assert_select card(second) do
-      assert_select "span.bg-signal-red[aria-hidden=true]", count: 1
-      assert_select "span.sr-only", text: signal_text(:red, :label)
+      assert_select "li [role=progressbar][aria-valuenow='2'][aria-valuemax='6']"
       assert_select "li", text: "3 élèves"
       assert_select "li", text: "2 devoirs donnés"
       assert_select "li", text: "2 devoirs rendus sur 6"
       assert_select "li", text: /1 Bronze/
     end
     assert_select card(third) do
-      assert_select "span[class*=bg-signal]", count: 0
-      assert_select "span.sr-only", text: /Signal/, count: 0
+      assert_select "[role=progressbar]", count: 0
       assert_select "li", text: "2 élèves"
       assert_select "li", text: "Aucun devoir donné"
       assert_select "li", text: "Pas encore"
       assert_select "li", text: /rendus sur/, count: 0
     end
-    assert_select "#signal_legend", count: 1 do
-      %i[green yellow red].each { |signal| assert_select "span", text: signal_text(signal, :legend) }
-    end
-    assert_no_match(/%|moyenne|taux de rendu/i, css_select("ul#level_classrooms, #signal_legend").text, "UDR médailles : ni % ni moyenne")
+    assert_no_match(/%|moyenne|taux de rendu/i, css_select("ul#level_classrooms").text, "UDR médailles : ni % ni moyenne")
+    assert_select "[class*=signal-], #signal_legend", count: 0, message: "D3 : plus de pastille, plus de légende"
   end
 
   test "AD-09, AD-20: the page names its tab, marks « Accueil » and returns to the home page" do
@@ -143,7 +137,7 @@ class SchoolAdmin::LevelsControllerTest < ActionDispatch::IntegrationTest
     assert_no_match(/3ème [789]|Lycée Classique/, response.body)
   end
 
-  test "AD-22: each dot is said in text, a yellow one too, and the page keeps a single h1" do
+  test "AD-22, D3: a classroom's work is said in words and a blue bar, never a colour, and the page keeps a single h1" do
     yellow = classroom_with("3ème 1", students: 2, assignments: 1, scores: [ 50 ]) # 1 / 2 → 50 %
     sign_in_as @admin
 
@@ -151,14 +145,13 @@ class SchoolAdmin::LevelsControllerTest < ActionDispatch::IntegrationTest
 
     assert_select "h1", count: 1
     assert_select card(yellow) do
-      assert_select "span.bg-signal-yellow[aria-hidden=true]", count: 1
-      assert_select "span.sr-only", text: signal_text(:yellow, :label)
+      assert_select "[role=progressbar].bg-line span.bg-brand", count: 1
       assert_select "li", text: "1 devoir rendu sur 2"
     end
-    assert_select "#signal_legend", count: 1
+    assert_select "[class*=signal-], #signal_legend", count: 0
   end
 
-  test "AD-22: a level whose classrooms have no rate shows neither dot, nor its text, nor the legend" do
+  test "AD-22: a level whose classrooms have no rate shows no bar and no legend" do
     empty = classroom_with("3ème 1", students: 0, assignments: 1)
     idle = classroom_with("3ème 2", students: 3)
     sign_in_as @admin
@@ -169,9 +162,8 @@ class SchoolAdmin::LevelsControllerTest < ActionDispatch::IntegrationTest
     assert_select card(empty), text: /Aucun élève/
     assert_select card(empty), text: /1 devoir donné/
     assert_select card(idle), text: /Aucun devoir donné/
-    assert_select "span[class*=bg-signal]", count: 0
-    assert_select "span.sr-only", text: /Signal/, count: 0
-    assert_select "#signal_legend", count: 0
+    assert_select "[role=progressbar]", count: 0
+    assert_select "[class*=signal-], #signal_legend", count: 0
     assert_select "p", text: "2 classes · 3 élèves"
   end
 

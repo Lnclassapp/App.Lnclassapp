@@ -1,29 +1,65 @@
 <%# 🌐 UI · classroom/study_room_posts/_composer — le champ d'envoi, fixé en bas de l'onglet Messages %>
-<%# Rôle : pendant une composition ou une suspension, un statut le remplace (lecture seule) ; sinon, le contexte d'une réponse, le champ gris plein et le bouton d'envoi en rond (aria-label) ; ces écrans n'ont pas de barre basse %>
-<%# UDR  : 0197, 0173 §3 (règle 6), chantier ux-salle-de-revision lot V -%>
-<div id="study_room_composer" class="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-mist pb-safe">
+<%# Rôle : pendant une composition ou une suspension, un statut le remplace (lecture seule) ; sinon, le contexte d'une réponse, le menu « + » (professeur qui peut annoncer), le champ gris plein et le bouton d'envoi en rond (aria-label) ; en mode annonce, une ligne d'indication et d'annulation ; ces écrans n'ont pas de barre basse %>
+<%# UDR  : 0197, 0173 §3 (règle 6), chantier ux-salle-de-revision lot V, chantier salle-de-revision lot F (annonce dans le champ d'envoi) -%>
+<% announcing = @announcing %>
+<% show_menu = @can_announce && !@closed && !@reply_to && !@subject %>
+<% room_path = study_room_recreation_path(@access.kind, @access.room) %>
+<% composer_data = @can_announce ? { controller: "classroom--composer-mode", "classroom--composer-mode-announce-value": announcing,
+     "classroom--composer-mode-announce-placeholder-value": t("study_rooms.compose_announcement"), "classroom--composer-mode-message-placeholder-value": t("study_rooms.compose_message"),
+     "classroom--composer-mode-announce-send-value": t("study_rooms.send_announcement"), "classroom--composer-mode-message-send-value": t("study_rooms.send_message") } : {} %>
+<% focus_ring = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" %>
+<%= tag.div id: "study_room_composer", class: "fixed inset-x-0 bottom-0 z-30 border-t border-line bg-mist pb-safe", data: composer_data do %>
   <div class="mx-auto w-full max-w-180 space-y-2 px-5 py-3 lg:px-8">
-    <% if @closed || @muted %>
+    <% if @muted || (@closed && !@can_announce) %>
       <p role="status" class="py-2 text-center text-sm text-mute"><%= t("classroom.study_room_posts.feedback.#{@closed ? :closed : :suspended}") %></p>
     <% else %>
-      <% if @reply_to || @subject %>
+      <% if @closed %>
+        <p role="status" class="text-center text-sm text-mute"><%= t("classroom.study_room_posts.feedback.closed") %></p>
+      <% elsif (@reply_to || @subject) && !announcing %>
         <p class="text-sm text-ink">
           <%= @reply_to ? t("study_rooms.reply_to_author", name: @reply_to.author_name) : t("study_rooms.reply_to_subject", title: @subject.title) %>
-          <%= link_to t("study_rooms.cancel_reply"), study_room_recreation_path(@access.kind, @access.room), class: "ml-2 inline-flex min-h-tap items-center text-brand-strong underline" %>
+          <%= link_to t("study_rooms.cancel_reply"), room_path, class: "ml-2 inline-flex min-h-tap items-center text-brand-strong underline" %>
         </p>
       <% end %>
-      <%= form_with url: study_room_recreation_path(@access.kind, @access.room), class: "flex items-end gap-2" do |form| %>
-        <%= form.hidden_field :post_kind, value: "message", id: nil %>
-        <%= form.hidden_field :reply_to, value: @reply_to.public_id, id: nil if @reply_to %>
-        <%= form.hidden_field :subject, value: @subject.public_id, id: nil if @subject %>
-        <%= form.label :body, t("study_rooms.compose_message"), for: "recreation-message", class: "sr-only" %>
-        <%= form.text_area :body, id: "recreation-message", rows: 1, maxlength: 2000, required: true, placeholder: t("study_rooms.compose_message"),
+      <% if @can_announce %>
+        <%# Indication du mode annonce : visible tant que le champ poste une annonce ; « Annuler » revient au message (lien sans JavaScript). %>
+        <%= tag.p id: "study_room_announce_banner", hidden: !announcing, class: "flex items-center justify-between gap-2 text-sm font-medium text-brand-strong",
+                  data: { "classroom--composer-mode-target": "banner" } do %>
+          <span class="inline-flex items-center gap-2"><%= ui_icon "megaphone", size: :sm %><%= t("study_rooms.announcing") %></span>
+          <%= link_to t("study_rooms.cancel_announcement"), room_path, class: "inline-flex min-h-tap items-center px-2 text-brand-strong underline #{focus_ring}",
+                      data: { action: "classroom--composer-mode#cancel" } unless @closed %>
+        <% end %>
+      <% end %>
+      <%= form_with url: room_path, class: "flex items-end gap-2" do |form| %>
+        <% if show_menu %>
+          <%= tag.details id: "study_room_composer_menu", hidden: announcing, class: "relative shrink-0", data: { "classroom--composer-mode-target": "menu", action: "toggle->classroom--composer-mode#sync keydown.esc->classroom--composer-mode#close" } do %>
+            <summary aria-label="<%= t("study_rooms.composer_menu") %>" aria-expanded="false" data-classroom--composer-mode-target="button"
+                     class="grid size-tap cursor-pointer list-none place-items-center rounded-full bg-line text-ink marker:content-none <%= focus_ring %> [&::-webkit-details-marker]:hidden">
+              <%= ui_icon "plus" %>
+            </summary>
+            <ul role="menu" class="absolute bottom-full left-0 mb-2 w-56 rounded-card bg-white p-1 shadow-pop">
+              <li role="none">
+                <%= link_to "#{room_path}?mode=announcement", role: "menuitem", data: { action: "classroom--composer-mode#announce" },
+                            class: "flex min-h-tap items-center gap-3 rounded-ln px-3 text-base text-ink hover:bg-line #{focus_ring}" do %>
+                  <%= ui_icon "megaphone" %><%= t("study_rooms.announcement_choice") %>
+                <% end %>
+              </li>
+            </ul>
+          <% end %>
+        <% end %>
+        <%= form.hidden_field :post_kind, value: announcing ? "announcement" : "message", id: nil, data: { "classroom--composer-mode-target": "kind" } %>
+        <%= form.hidden_field :reply_to, value: @reply_to.public_id, id: nil if @reply_to && !announcing %>
+        <%= form.hidden_field :subject, value: @subject.public_id, id: nil if @subject && !announcing %>
+        <%= form.label :body, announcing ? t("study_rooms.compose_announcement") : t("study_rooms.compose_message"), for: "recreation-message", class: "sr-only",
+                       data: { "classroom--composer-mode-target": "label" } %>
+        <%= form.text_area :body, id: "recreation-message", rows: 1, maxlength: 2000, required: true, placeholder: announcing ? t("study_rooms.compose_announcement") : t("study_rooms.compose_message"),
+                           data: { "classroom--composer-mode-target": "field" },
                            class: "block min-h-tap min-w-0 flex-1 rounded-ln border-0 bg-line px-4 py-3 text-ink placeholder:text-mute" %>
-        <%= button_tag type: :submit, "aria-label": t("study_rooms.send_message"),
-                       class: "grid size-tap shrink-0 cursor-pointer place-items-center rounded-full bg-brand text-on-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" do %>
+        <%= button_tag type: :submit, "aria-label": announcing ? t("study_rooms.send_announcement") : t("study_rooms.send_message"), data: { "classroom--composer-mode-target": "send" },
+                       class: "grid size-tap shrink-0 cursor-pointer place-items-center rounded-full bg-brand text-on-brand #{focus_ring}" do %>
           <%= ui_icon "paper-airplane" %>
         <% end %>
       <% end %>
     <% end %>
   </div>
-</div>
+<% end %>

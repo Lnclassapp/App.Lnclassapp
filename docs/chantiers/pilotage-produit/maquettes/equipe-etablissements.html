@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Santé des établissements</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="shell">
+  <nav class="side" aria-label="Navigation équipe">
+    <div class="logo"><i></i>Lnclass</div>
+    <a href="equipe-accueil.html">Accueil</a><a href="equipe-cockpit.html">Cockpit</a><a href="equipe-retention.html">Rétention</a><a href="equipe-entonnoir.html">Entonnoirs</a>
+    <a class="on" href="equipe-etablissements.html" aria-current="page">Établissements</a>
+    <a href="equipe-fonctionnalites.html">Fonctionnalités</a><a href="equipe-contenus.html">Contenus</a><a href="equipe-support-sante.html">Support et santé</a>
+  </nav>
+  <main>
+    <div class="top">
+      <div><h1>Santé des établissements</h1><p class="mute small">Semaine du 30 nov. · 7 établissements actifs · <span class="mock-flag">chiffres fictifs</span></p></div>
+      <div class="seg" role="group" aria-label="Filtre"><button aria-pressed="true">Tous</button><button aria-pressed="false">En baisse</button><button aria-pressed="false">Mes écoles</button></div>
+    </div>
+    <div class="grid g3">
+      <div class="card kpi"><div class="t">En croissance</div><div class="v num">3</div><p class="note">élèves apprenants +10 % sur 4 semaines</p></div>
+      <div class="card kpi"><div class="t">Stables</div><div class="v num">2</div></div>
+      <div class="card kpi"><div class="t">À risque</div><div class="v num" style="color:var(--warning)">2</div><p class="note">−20 % sur 4 semaines, ou aucun devoir depuis 14 jours</p></div>
+    </div>
+
+    <p class="label">Par établissement, trié par risque</p>
+    <div class="card scroll">
+      <table>
+        <thead><tr><th>Établissement</th><th class="hide-sm">DRENA</th><th class="r">Élèves apprenants</th><th>4 semaines</th><th class="r">Enseignants actifs</th><th class="r hide-sm">Classes actives</th><th>Prochain geste</th></tr></thead>
+        <tbody>
+          <tr><td>Collège Modèle Les Palmiers</td><td class="hide-sm">Abidjan 2</td><td class="r">84</td><td><svg width="80" height="22" aria-label="en baisse"><polyline fill="none" stroke="var(--warning)" stroke-width="2" points="0,4 26,8 53,14 80,19"/></svg> <span class="pill warn">−31 %</span></td><td class="r">2 / 9</td><td class="r hide-sm">3 / 12</td><td><a href="#">Appeler la direction</a></td></tr>
+          <tr><td>Groupe Scolaire Modèle Savane</td><td class="hide-sm">Bouaké</td><td class="r">63</td><td><svg width="80" height="22" aria-label="en baisse"><polyline fill="none" stroke="var(--warning)" stroke-width="2" points="0,6 26,6 53,12 80,16"/></svg> <span class="pill warn">−22 %</span></td><td class="r">3 / 7</td><td class="r hide-sm">4 / 7</td><td><a href="#">Visite terrain</a></td></tr>
+          <tr><td>Lycée Modèle Horizon</td><td class="hide-sm">Abidjan 1</td><td class="r">412</td><td><svg width="80" height="22" aria-label="en hausse"><polyline fill="none" stroke="var(--success)" stroke-width="2" points="0,18 26,14 53,9 80,4"/></svg> <span class="pill ok">+18 %</span></td><td class="r">6 / 6</td><td class="r hide-sm">11 / 14</td><td><span class="mute">Demander un témoignage</span></td></tr>
+        </tbody>
+      </table>
+      <a class="more" href="#">Voir plus (4)</a>
+    </div>
+    <p class="note">« Enseignants actifs » = devoir donné, suivi consulté ou relance dans la semaine, sur les enseignants rattachés. Un enseignant de deux établissements compte dans chacun.</p>
+    <p class="why"><b>Décision permise :</b> la tournée terrain de la semaine (sous-rôle terrain) et la relance des directions. Le lien « Prochain geste » ouvre la fiche CRM de l'école avec la relance pré-remplie.</p>
+  </main>
+</div>
+<nav class="bottom" aria-label="Navigation équipe"><a href="equipe-accueil.html"><span class="ic"></span>Accueil</a><a href="#"><span class="ic"></span>Cours</a><a class="on" href="#"><span class="ic"></span>Écoles</a><a href="equipe-cockpit.html"><span class="ic"></span>Pilotage</a><a href="#"><span class="ic"></span>Plus</a></nav>
+</body>
+</html>

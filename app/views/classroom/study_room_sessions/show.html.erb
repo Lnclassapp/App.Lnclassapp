@@ -1,14 +1,31 @@
-<%# 🌐 UI · classroom/study_room_sessions/show — une séance : état, horaire, consignes, participation %>
-<%# Rôle : écran intérieur ; une carte blanche pour la séance, les participants (professeur) en lignes plates, 3 puis « Voir plus » %>
-<%# UDR : 0197, 0173 §3 (règles 2, 4, 5, 7, 8) %>
+<%# 🌐 UI · classroom/study_room_sessions/show — une séance : attente, composition (porte d'entrée), séance terminée %>
+<%# Rôle : une carte blanche pour la séance ; attente = horaire, compte à rebours serveur, consignes ; en cours = « Composer » ou « Reprendre » ; terminée = version retenue ; participants (professeur) en lignes plates, 3 puis « Voir plus » %>
+<%# UDR  : 0197 (Attente, Retours d'interface, Réponses et corrigé), 0173 §3 (règles 2, 4, 5, 7, 8) · Stimulus : classroom--study-room-countdown, classroom--study-room-leftovers · lot Y : « Participer » prend les classes du bouton principal %>
 <% page_title @session.title %>
 <% now = Time.current %>
-<% status = now < @session.starts_at ? :waiting : (now < @session.ends_at ? :running : :closed) %>
+<% status = @window.state(now) %>
 <% participants_label = t("study_rooms.participants") %>
+<% title_key = status == :closed ? "study_rooms.terminee.title" : "study_rooms.#{status}" %>
+<% enrolled = @participation && @participation.removed_at.nil? %>
 <%= render layout: "classroom/study_rooms/screen", locals: { shell: in_shell?, title: @session.title, subtitle: @access.room.name, back_href: study_room_sessions_path(@access.kind, @access.room) } do %>
-  <section class="space-y-3 rounded-card bg-white p-4" aria-label="<%= t("study_rooms.#{status}") %>">
-    <p class="text-base font-medium text-ink"><%= t("study_rooms.#{status}") %></p>
-    <p class="text-sm text-mute"><%= t("study_rooms.window", start: l(@session.starts_at, format: :short), finish: l(@session.ends_at, format: :short)) %></p>
+  <section class="space-y-3 rounded-card bg-white p-4" aria-label="<%= t(title_key) %>">
+    <p id="study_room_state" class="text-base font-medium text-ink"><%= t(title_key) %></p>
+    <% if status == :waiting %>
+      <div class="rounded-ln bg-brand-soft p-4 text-brand-strong"
+           data-controller="classroom--study-room-countdown" data-classroom--study-room-countdown-seconds-value="<%= @window.until_start(now) %>"
+           data-classroom--study-room-countdown-hours-value="<%= t("classroom.study_room_copies.show.hours", count: "%{count}") %>"
+           data-classroom--study-room-countdown-minutes-value="<%= t("classroom.study_room_copies.show.minutes", count: "%{count}") %>"
+           data-classroom--study-room-countdown-seconds-label-value="<%= t("classroom.study_room_copies.show.seconds", count: "%{count}") %>">
+        <p class="text-sm"><%= t("study_rooms.attente.opens_in") %></p>
+        <p class="text-2xl font-medium tabular-nums" data-classroom--study-room-countdown-target="display"><%= study_room_duration(@window.until_start(now)) %></p>
+      </div>
+      <p class="text-sm text-ink"><%= t("study_rooms.attente.opens_at", time: l(@session.starts_at, format: :short)) %></p>
+      <p class="text-sm text-ink"><%= t("study_rooms.attente.closes_at", time: l(@session.ends_at, format: :short)) %></p>
+    <% elsif status == :running %>
+      <p class="text-sm text-mute"><%= t("study_rooms.composition.running_hint", time: l(@session.ends_at, format: :short)) %></p>
+    <% else %>
+      <p class="text-sm text-mute"><%= t("study_rooms.terminee.closed_at", time: l(@session.ends_at, format: :short)) %></p>
+    <% end %>
     <% if @session.instructions.present? %>
       <h2 class="text-sm font-medium text-mute"><%= t("study_rooms.instructions") %></h2>
       <div class="break-words whitespace-pre-wrap text-ink"><%= @session.instructions %></div>
@@ -19,13 +36,46 @@
     <% if @participation&.removed_at %>
       <p role="status" class="text-sm text-mute"><%= t("study_rooms.removed") %></p>
     <% elsif @participation %>
-      <p role="status" class="text-sm text-mute"><%= t("study_rooms.joined") %></p>
+      <p role="status" class="text-sm text-mute"><%= t(status == :waiting ? "study_rooms.attente.joined_hint" : "study_rooms.joined") %></p>
     <% elsif @access.student? && status != :closed %>
       <%= button_to t("study_rooms.join"), join_study_room_session_path(@access.kind, @access.room, @session),
-                    method: :post, class: "ln-btn ln-btn-primary min-h-tap" %>
+                    method: :post, class: "ui-button ui-button-primary ui-button-md" %>
+    <% end %>
+    <% if enrolled && status == :running %>
+      <% late = @copy.nil? && now - @session.starts_at > 60 %>
+      <%= ui_button(late ? t("study_rooms.composition.start_late", time: study_room_duration(@window.remaining(now))) : t(@copy ? "study_rooms.composition.resume" : "study_rooms.composition.compose"),
+                    href: study_room_copy_path(@access.kind, @access.room, @session), variant: :primary, id: "study_room_compose") %>
+    <% end %>
+    <% if @results_open %>
+      <%= ui_button t("study_rooms.terminee.see_results"), href: study_room_results_path(@access.kind, @access.room, @session), variant: :primary, id: "study_room_results_link" %>
+    <% elsif @retention_over %>
+      <p id="study_room_retention_over" class="text-sm text-mute"><%= t("study_rooms.terminee.retention_over") %></p>
     <% end %>
     <%= ui_button t("study_rooms.discuss"), href: study_room_recreation_path(@access.kind, @access.room, subject: @session.public_id), variant: :secondary %>
   </section>
+  <% if status == :closed && enrolled && !@retention_over %>
+    <section id="study_room_retained" aria-labelledby="study_room_retained_title" class="space-y-3"
+             data-controller="classroom--study-room-leftovers" data-classroom--study-room-leftovers-storage-key-value="<%= @storage_key %>">
+      <h2 id="study_room_retained_title" class="px-4 text-sm font-medium text-mute"><%= t("study_rooms.terminee.retained") %></h2>
+      <p role="status" hidden data-classroom--study-room-leftovers-target="notice" class="rounded-card bg-tint-yellow p-4 text-sm text-ink"><%= t("study_rooms.terminee.device_leftovers") %></p>
+      <% if @subject && @copy %>
+        <div class="overflow-hidden rounded-card bg-white py-1" data-controller="math">
+          <ul class="divide-y divide-line">
+            <% @subject.questions.each do |question| %>
+              <% text = study_room_answer_text(question, @copy.answers[question["key"]]) %>
+              <li class="space-y-1 px-4 py-3">
+                <p class="text-sm text-mute"><%= t("classroom.study_room_copies.show.question", number: question["key"].delete("q")) %></p>
+                <p class="text-base font-medium break-words text-ink"><%= question["prompt"] %></p>
+                <p class="text-base break-words <%= text ? "text-ink" : "text-mute" %>"><%= text || t("study_rooms.terminee.unanswered") %></p>
+              </li>
+            <% end %>
+          </ul>
+        </div>
+      <% else %>
+        <p class="rounded-card bg-white p-4 text-base text-mute"><%= t("study_rooms.terminee.no_copy") %></p>
+      <% end %>
+    </section>
+  <% end %>
   <% if @participants&.any? %>
     <%= render layout: "shared/screens/group", locals: { id: "study_room_participants", title: participants_label, total: @participants.size } do %>
       <% @participants.each_with_index do |entry, index| %>

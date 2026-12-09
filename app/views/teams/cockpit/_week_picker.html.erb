@@ -1,0 +1,18 @@
+<%# 🌐 UI · teams/cockpit/_week_picker — choix de la semaine : les 12 dernières semaines closes, en GET, adresse partageable %>
+<%# Rôle : s'applique au changement (search#submit) ; le bouton « Afficher » sert au clavier et sans JavaScript ; « · vacances » sur une semaine de vacances %>
+<%# UDR  : XXXX (cockpit de l'équipe) §3.3 · locals: (url:, week:, weeks:, holidays:, extra: {}) — extra : filtres propres à l'onglet, reportés en champs cachés (valeurs déjà validées par le contrôleur) %>
+<% select_class = class_names(ComponentsHelper::FIELD_INPUT, ComponentsHelper::FIELD_SHAPES[:select], ComponentsHelper::FIELD_STATES[:valid]) %>
+<%= form_with url:, method: :get, html: { class: "mb-5" }, data: { controller: "search" } do %>
+  <% local_assigns.fetch(:extra, {}).each do |name, value| %><%= hidden_field_tag name, value, id: nil %><% end %>
+  <div class="flex items-end gap-2">
+    <div class="w-64 max-w-full space-y-1">
+      <%= label_tag "cockpit_week", t(".label"), class: "block text-xs text-mute" %>
+      <div class="relative">
+        <%= select_tag :week, options_for_select(weeks.reverse.map { [ cockpit_week_label(it, holidays), it.to_param ] }, week.to_param),
+                       id: "cockpit_week", class: select_class, data: { action: "change->search#submit" } %>
+        <%= ui_icon "chevron-down", variant: :mini, class: "pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-mute" %>
+      </div>
+    </div>
+    <button type="submit" data-search-target="button" class="min-h-tap shrink-0 rounded-ln bg-ink px-5 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-brand"><%= t(".apply") %></button>
+  </div>
+<% end %>

@@ -267,6 +267,7 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`pentest-strix`](pentest-strix/memo.md) | cadrage | feature | 2026-09-28 | Pentest automatisé de la recette avant la mise en ligne |
 | [`photo-de-profil`](photo-de-profil/memo.md) | en cours | feature | 2026-09-28 | Photo de profil |
 | [`pilotage-equipe`](pilotage-equipe/memo.md) | livré | feature | 2026-09-28 | Pilotage de l'équipe |
+| [`pilotage-produit`](pilotage-produit/memo.md) | décision | feature | 2026-12-08 | Pilotage produit : écrans de décision, événements suivis et refonte des accueils |
 | [`politique-cache`](politique-cache/memo.md) | en cours | optimisation | 2026-10-03 | Politique de cache : ce qui rend les pages lentes, et ce qu'un cache peut y changer |
 | [`premier-exercice-formules-soumission`](premier-exercice-formules-soumission/memo.md) | livré | bugfix | 2026-11-24 | Premier exercice : formules des listes et envoi de la copie |
 | [`premier-exercice-ux`](premier-exercice-ux/memo.md) | prouvé | bugfix | 2026-11-25 | Premier exercice : la fenêtre qui suit partout, la réponse en nombre refusée sans le dire |
