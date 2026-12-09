@@ -124,6 +124,18 @@ module UseCases
         assert_equal [ "share:9:school:qr:2026-12-02" ], @log.named("class_link_shared").map(&:dedup_key)
       end
 
+      # Revue sécurité #825 : l'équipe ne partage pas de lien de classe ; ni copie ni QR, aucun genre, rien n'est écrit.
+      test "class_link_shared : l'équipe n'écrit rien, ni copie ni QR, quel que soit le genre" do
+        team = Entities::Identity::Actor.new(user_id: 10, role: :team, team_role: "content")
+
+        %w[classroom school].each do |kind|
+          assert call("class_link_shared", actor: team, kind:).success?
+          assert call("class_link_shared", actor: team, kind:, channel: "qr").success?
+        end
+
+        assert_empty @log.events
+      end
+
       test "un nom non autorisé est refusé (invalid) et n'écrit rien" do
         [ "exercise_completed", "active_day", "", nil, :pwa_installed ].each do |name|
           assert_equal :invalid, call(name).code, name.inspect
