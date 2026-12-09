@@ -1090,7 +1090,8 @@
 
   .ps-xcard-head {
     display: flex;
-    gap: 12px;
+    flex-wrap: wrap;
+    gap: 8px 12px;
     align-items: center;
     padding: 14px 16px 8px;
   }
@@ -1438,6 +1439,17 @@
   }
 
   .ps-xcard-bar > .ps-xcard-none {
+    margin-left: auto;
+  }
+
+  /* Carte de l'équipe : « Brouillon : pas encore assignable » à la place de la commande, à gauche ; le nombre reste à droite */
+  .ps-xcard-bar > .ps-xcard-draft {
+    margin-left: 0;
+    padding-left: 0;
+    white-space: normal;
+  }
+
+  .ps-xcard-bar > .ps-xcard-draft + .ps-xcard-done {
     margin-left: auto;
   }
 

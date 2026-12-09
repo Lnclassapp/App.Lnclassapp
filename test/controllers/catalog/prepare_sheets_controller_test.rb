@@ -344,6 +344,67 @@ class Catalog::PrepareSheetsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to course_sheet_path(@course.slug, @devoir_sheet)
   end
 
+  # ux-assignation-enseignant, lot F : la carte de l'équipe, son statut éditorial et le nombre d'élèves qui l'ont fait.
+  test "lot F: the team reads each exercise as a card with its status and its assignment command" do
+    draft = create_exercise(subject: @subject, course: @course, title: "Brouillon", status: "draft", position: 50)
+    sign_in_as create_team_member
+
+    get course_sheet_path(@course.slug, @devoir_sheet)
+
+    assert_select ".ps-paper--cards"
+    assert_select "#{paper(@devoirs.first)}.ps-xcard" do
+      assert_select ".ps-xcard-head #content_status_exercise_#{@devoirs.first.public_id}", text: /Publié/
+      assert_select ".ps-xcard-bar .ps-xcard-assign"
+    end
+    assert_select "#{paper(draft)}.ps-xcard" do
+      assert_select ".ps-xcard-head #content_status_exercise_#{draft.public_id}", text: /Brouillon/
+      assert_select ".ps-xcard-assign", 0
+      assert_select ".ps-xcard-bar", text: /#{Regexp.escape(I18n.t("catalog.courses.sheets.paper.card.draft"))}/
+    end
+  end
+
+  test "lot F: the team sees how many distinct students did the exercise, copies finished only" do
+    done = @devoirs.first
+    student = create_student(classroom: create_classroom)
+    [ 40, 90 ].each { |score| create_attempt(session: create_exercise_session(student:, exercise: done, status: "completed", score_percent: score)) }
+    create_attempt(session: create_exercise_session(student: create_student(classroom: create_classroom), exercise: done, status: "started"))
+    create_attempt(session: create_exercise_session(student: create_student(classroom: create_classroom), exercise: @devoirs.last, status: "completed", score_percent: 70))
+    create_attempt(session: create_exercise_session(student: create_student(classroom: create_classroom), exercise: @devoirs.last, status: "completed", score_percent: 70))
+    sign_in_as create_team_member
+
+    get course_sheet_path(@course.slug, @devoir_sheet)
+
+    assert_select "#{paper(done)} .ps-xcard-done", text: I18n.t("catalog.courses.sheets.paper.card.students_done", count: 1)
+    assert_select "#{paper(@devoirs.last)} .ps-xcard-done", text: I18n.t("catalog.courses.sheets.paper.card.students_done", count: 2)
+    assert_equal "1 élève l'a fait", I18n.t("catalog.courses.sheets.paper.card.students_done", count: 1)
+    assert_equal "Personne ne l'a encore fait", I18n.t("catalog.courses.sheets.paper.card.students_done", count: 0)
+  end
+
+  test "lot F: the direction keeps the paper, without the card, the status or the count" do
+    sign_in_as create_school_admin
+
+    get course_sheet_path(@course.slug, @devoir_sheet)
+
+    assert_response :success
+    assert_select ".ps-xcard", 0
+    assert_select ".ps-xcard-done", 0
+    assert_select "[id^=content_status_exercise_]", 0
+  end
+
+  test "lot F: nobody did it says so; the count is read for the team only" do
+    sign_in_as create_team_member
+    get course_sheet_path(@course.slug, @devoir_sheet)
+    assert_select "#{paper(@devoirs.first)} .ps-xcard-done", text: "Personne ne l'a encore fait"
+
+    [ @teacher, create_student(classroom: create_classroom) ].each do |actor|
+      sign_in_as actor
+      stub_any_instance(Queries::Assessment::ExerciseStudentsDoneQuery, :call, ->(**) { flunk "the count is read for the team only" }) do
+        get course_sheet_path(@course.slug, @devoir_sheet)
+      end
+      assert_select ".ps-xcard-done", 0
+    end
+  end
+
   # edition-lecon-equipe : l'exercice se lit dans la feuille (ADR-0121) ; son statut et ses transitions (ADR-0035, UDR-0021) y
   # sont, pour l'équipe seulement.
   test "edition-lecon-equipe: each exercise of the sheet carries its status and its ⋮ menu for the team, not for the teacher" do

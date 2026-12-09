@@ -12,8 +12,8 @@
 | B Assignation et jours de séance | autre pilote | `feature/ux-enseignant-assignation` | #781 | a3bf6caf → f861b4fdb | intégré (2026-12-06) |
 | C L'exercice en carte | session du 2026-12-09 | `claude/wizardly-goldberg-oy97kf` | #826 | b224ac08 | intégré (2026-12-09) |
 | D Assigner en un appui | session du 2026-12-09 | `claude/wizardly-goldberg-oy97kf` | #826 | b224ac08 | intégré (2026-12-09) |
-| E La carte de l'élève | session du 2026-12-09 | `claude/wizardly-goldberg-oy97kf` | | | livré sur la branche |
-| F La carte de l'équipe | session du 2026-12-09 | `claude/wizardly-goldberg-oy97kf` | | | à faire |
+| E La carte de l'élève | session du 2026-12-09 | `claude/wizardly-goldberg-oy97kf` | | fdaa7c48 | livré sur la branche |
+| F La carte de l'équipe | session du 2026-12-09 | `claude/wizardly-goldberg-oy97kf` | | | livré sur la branche |
 
 ## Livraison
 

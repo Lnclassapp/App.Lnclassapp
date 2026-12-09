@@ -226,8 +226,8 @@ class Catalog::SheetPaperTest < ActionDispatch::IntegrationTest
     get classroom_course_sheet_path(@classroom.public_id, @course.slug, "sujet-#{@subject.position}")
 
     assert_response :success
-    assert_select "#{exercise_paper(@second)} h2", text: including("Brouillon")
-    assert_select "#{exercise_paper(@first)} h2", text: /Brouillon/, count: 0
+    assert_select "#{exercise_paper(@second)} .ps-xcard-head #content_status_exercise_#{@second.public_id}", text: /Brouillon/
+    assert_select "#{exercise_paper(@first)} .ps-xcard-head #content_status_exercise_#{@first.public_id}", text: /Publié/
     assert_select "a.ps-start", 0
   end
 end

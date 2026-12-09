@@ -1,6 +1,6 @@
 # 🌐 DELIVERY · Catalog::PrepareSheetsController
 # Rôle : une feuille « Prépare interros » ou « Prépare devoirs » de la leçon : son sujet en lecture (show), puis la feuille à remplir (fill) ; mêmes refus que la leçon
-# ADR  : 0121, 0028, 0035 · UDR : feuilles-en-cases-lues-avant-de-commencer §3, ux-assignation-enseignant (carte de l'élève), 0149 §3, XXXX refaire-ou-continuer §3 · :redo (fill) = l'exercice à refaire, vérifié parmi ceux de la feuille ; :sheet = l'ancre de la feuille (notion-<slug>, toute-la-lecon, sujet-<n>)
+# ADR  : 0121, 0028, 0035 · UDR : feuilles-en-cases-lues-avant-de-commencer §3, ux-assignation-enseignant (cartes de l'élève et de l'équipe), 0149 §3, XXXX refaire-ou-continuer §3 · :redo (fill) = l'exercice à refaire, vérifié parmi ceux de la feuille ; :sheet = l'ancre de la feuille (notion-<slug>, toute-la-lecon, sujet-<n>)
 module Catalog
   class PrepareSheetsController < AuthenticatedController
     include ReadsOwnLevel
@@ -10,6 +10,7 @@ module Catalog
       open_sheet do
         @assignment_success = assignment_success_by_classroom if current_actor.teacher?
         @student_results = student_results if current_actor.student?
+        @students_done = students_done if current_actor.team?
         @study_room_available = Queries::Classroom::StudyRoomPilotQuery.new.call(actor: current_actor).exists?
         render :show
       end
@@ -54,6 +55,11 @@ module Catalog
         student_id: current_actor.user_id, exercise_public_ids: @sheet.exercises.map(&:public_id),
         due_public_ids: @sheet.exercises.select(&:due).map(&:public_id)
       )
+    end
+
+    # La carte de l'équipe : « N élèves l'ont fait », une requête groupée pour la feuille ; l'équipe seule la lit.
+    def students_done
+      Queries::Assessment::ExerciseStudentsDoneQuery.new.call(exercise_public_ids: @sheet.exercises.map(&:public_id))
     end
 
     def assignment_success_by_classroom

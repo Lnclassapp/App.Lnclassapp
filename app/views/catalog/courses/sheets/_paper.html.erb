@@ -2,8 +2,9 @@
 <%# Rôle : rendu par _sheet en lecture (:reading, :teacher, :team) ; aucun champ ni aide (ni « À retenir », ni indice, ni correction) ; les bascules de l'enseignant (_teacher_bar) sous chaque exercice ; locals de _sheet, les autres sont ignorés %>
 <%# Carte (ux-assignation-enseignant, lot C) : à l'écran, l'enseignant (pas la direction, pas l'équipe) lit chaque exercice en carte : en-tête, aperçu replié (Stimulus catalog--exercise-card, aucune requête : tout le sujet est dans la page), barre d'actions (_teacher_bar à gauche, statistique de la classe à droite) ; le sujet complet en épreuve reste celui de l'impression (@media print) %>
 <%# Carte de l'élève (lot E) : `student` ({ results: StudentSheetResultsQuery::Result, fill_path: la feuille à remplir }, page de lecture de l'élève seulement) ; même carte, la barre porte « Commencer » (à l'ancre de l'exercice) ou « Voir ma correction », et à droite sa médaille et sa note, « Pas encore fait » ou « Devoir de la classe » ; jamais la médaille d'un autre élève %>
+<%# Carte de l'équipe (lot F) : `students_done` ({ exercice => nombre }, page de l'équipe seulement) ; même carte, statut « Publié » / « Brouillon » et menu ⋮ dans l'en-tête (content_status_menu), la commande d'assignation actuelle à gauche (brouillon : « pas encore assignable »), « N élèves l'ont fait » à droite %>
 <%# ADR  : 0121 · UDR : sujet-comme-une-epreuve §3 (amende 0151 §3) · Stimulus : math (une fois par exercice) %>
-<%# locals: (kind:, number:, material:, header_left:, header_right:, title:, exercises:, sheet_id:, mode: :reading, targets: nil, classrooms: [], heading: :h1, can_assign: true, success: nil, medals: nil, student: nil, **) -%>
+<%# locals: (kind:, number:, material:, header_left:, header_right:, title:, exercises:, sheet_id:, mode: :reading, targets: nil, classrooms: [], heading: :h1, can_assign: true, success: nil, medals: nil, student: nil, students_done: nil, **) -%>
 <% scope = "catalog.courses.sheets.paper" %>
 <% marker = Entities::Assessment::QuestionKinds::FillBlank::MARKER %>
 <%# Une suite = des questions consécutives de même genre : vrai ou faux, QCM, ou toute autre. %>
@@ -11,7 +12,8 @@
 <% letter = ->(question) { (96 + question.number).chr } %>
 <%# 6 · 2,5 : une virgule, sans zéro inutile. %>
 <% format_points = ->(sum) { (sum.frac.zero? ? sum.to_i : sum.to_s("F")).to_s.tr(".", ",") } %>
-<% card = (mode == :teacher && current_actor&.teacher?) || (mode == :reading && student.present?) %>
+<% team_card = mode == :team && current_actor&.team? && !students_done.nil? %>
+<% card = (mode == :teacher && current_actor&.teacher?) || (mode == :reading && student.present?) || team_card %>
 <% card_kinds = %i[mcq true_false fill_in calculation] %>
 <% class_room = (classrooms.first if classrooms.one?) %>
 <%= tag.div id: sheet_id, class: class_names("ps-sheet ps-paper", "ps-paper--cards": card) do %>
@@ -43,6 +45,10 @@
               <p class="ps-xcard-meta"><%= t("#{scope}.card.meta", points: t("#{scope}.card.points", count: sum, points: format_points.(sum)), questions: t("#{scope}.card.questions", count: exercise.questions.size)) %></p>
             <% end %>
           </div>
+          <% if team_card && exercise.status.present? %>
+            <%= content_status_menu(type: :exercise, key: exercise.public_id, status: exercise.status,
+                                    label: t("catalog.content_status.menu.exercise", number: exercise.number, name: exercise.title)) %>
+          <% end %>
         </div>
         <div class="ps-xcard-body" id="<%= dom_id %>-body" data-catalog--exercise-card-target="body"><div class="ps-xcard-inner" data-catalog--exercise-card-target="inner">
       <% else %>
@@ -53,7 +59,7 @@
       </h2>
       <% end %>
       <%# edition-lecon-equipe : le badge « Brouillon » reste dans le titre ; les transitions de l'exercice sont dans son menu ⋮, pour l'équipe (ADR-0121). %>
-      <% if mode == :team && exercise.status.present? %>
+      <% if mode == :team && exercise.status.present? && !team_card %>
         <%= content_status_menu(type: :exercise, key: exercise.public_id, status: exercise.status,
                                 label: t("catalog.content_status.menu.exercise", number: exercise.number, name: exercise.title)) %>
       <% end %>
@@ -175,6 +181,16 @@
               <% end %>
               <span class="ps-xcard-none"><%= t("#{scope}.card.#{due ? :class_homework : :not_done}") %></span>
             <% end %>
+          </div>
+        <% elsif team_card %>
+          <% draft = exercise.status == "draft" %>
+          <div class="ps-xcard-bar">
+            <% if draft %>
+              <span class="ps-xcard-none ps-xcard-draft"><%= t("#{scope}.card.draft") %></span>
+            <% else %>
+              <div class="ps-xcard-assign"><%= render "catalog/courses/sheets/teacher_bar", exercise:, targets:, classrooms:, can_assign:, success: success&.dig(exercise.public_id) %></div>
+            <% end %>
+            <span class="ps-xcard-none ps-xcard-done"><%= t("#{scope}.card.students_done", count: students_done.fetch(exercise.public_id, 0)) %></span>
           </div>
         <% else %>
         <div class="ps-xcard-bar">
