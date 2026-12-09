@@ -39,6 +39,13 @@
 - [ ] 2026-12-09 · pilotage-produit · Lot 0 · Chiffres : séparateur de milliers et espace avant `%` sont des espaces insécables (comme `Teams::AarrrHelper`) ; la variation s'écrit « +10,0 % vs S-1 » avec une espace insécable avant `%` et le signe moins `−` — appliqué ; recommandé : l'état actuel.
 - [ ] 2026-12-09 · pilotage-produit · Lot 0 · Ports gelés : paramètres nommés (`between(from:, to:)`, `add(holiday:)`, `remove(public_id:)` : la règle « aucune route avec `:id` numérique » impose un `public_id` à la période) ; `WeeklyActivesReadPort#series(role:, weeks:)` prend une liste de `SchoolWeek`, et `rolled_up_at` est le lendemain du dernier jour du cumul quotidien — appliqué.
 
+### Lot D
+
+- [ ] 2026-12-09 · pilotage-produit · Lot D · Établissements listés : ceux qui ont des élèves apprenants à S-4 ou à S, ou des enseignants actifs à S (un établissement tombé à 0 reste listé « −100 % ») ; un établissement sans aucune activité sur ces points n'apparaît pas — appliqué ; recommandé : l'état actuel.
+- [ ] 2026-12-09 · pilotage-produit · Lot D · La comparaison S-4 → S ne saute pas les semaines de vacances (la fiche ne le demande pas ; S-1 des deltas, lui, les saute) : une rentrée juste après des vacances peut faire apparaître une baisse — appliqué ; autre : prendre S-4 hors vacances ; recommandé : le faire si l'équipe voit de faux « à risque » en janvier.
+- [ ] 2026-12-09 · pilotage-produit · Lot D · « Aucun devoir depuis 14 jours » se lit dans `analytics_events` (`assignment_created`, 14 jours qui finissent le dimanche de la semaine choisie) : c'est la seule lecture du journal brut de l'onglet, faute d'agrégat par établissement pour les devoirs (UDR : « aucun onglet ne lit le journal brut ») — appliqué, requête indexée `(name, occurred_on)` ; autre : un agrégat hebdomadaire des devoirs (vague 2) ; recommandé : l'agrégat quand le volume le demande.
+- [ ] 2026-12-09 · pilotage-produit · Lot D · Filtre « En baisse » = à risque ou variation négative ; « Voir plus (n) » recharge la page entière (`more=1`, adresse partageable) — appliqué. Titre de l'onglet resté « Établissements » (clé du Lot 0) plutôt que « Santé des établissements » de la maquette. « Prochain geste » : le lien « Voir la fiche » ouvre la fiche CRM sans relance pré-remplie (la maquette la prévoyait ; la route de relance n'est pas dans ce lot) — appliqué ; recommandé : pré-remplir en lot de suite.
+
 ## Retouches
 
 - …
