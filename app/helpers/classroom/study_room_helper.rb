@@ -17,7 +17,7 @@ module Classroom
     # « Bintou : on révise… » (le dernier message), sinon « Fractions · jeu. 10 déc. » (la prochaine séance) ; nil si la salle est vide.
     def study_room_preview(preview)
       if preview.post
-        "#{preview.post.author_name.split.first} : #{truncate(preview.post.body.squish, length: EXCERPT_LENGTH)}"
+        "#{preview.post.author_name.split.first} : #{truncate(preview.post.body.squish, length: EXCERPT_LENGTH, escape: false)}"
       elsif preview.session
         "#{preview.session.title} · #{l(preview.session.starts_at, format: :short)}"
       end

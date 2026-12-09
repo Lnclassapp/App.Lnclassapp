@@ -59,7 +59,7 @@
       <h2 id="study_room_retained_title" class="px-4 text-sm font-medium text-mute"><%= t("study_rooms.terminee.retained") %></h2>
       <p role="status" hidden data-classroom--study-room-leftovers-target="notice" class="rounded-card bg-tint-yellow p-4 text-sm text-ink"><%= t("study_rooms.terminee.device_leftovers") %></p>
       <% if @subject && @copy %>
-        <div class="overflow-hidden rounded-card bg-white py-1">
+        <div class="overflow-hidden rounded-card bg-white py-1" data-controller="math">
           <ul class="divide-y divide-line">
             <% @subject.questions.each do |question| %>
               <% text = study_room_answer_text(question, @copy.answers[question["key"]]) %>
