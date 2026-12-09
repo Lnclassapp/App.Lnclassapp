@@ -33,4 +33,11 @@ class RecurringTasksTest < ActiveSupport::TestCase
                  tasks.fetch(:deliver_push_notifications))
     assert_equal [ :deliver_push_notifications ], tasks.select { |_, task| task[:class] == "Communication::DeliverPushNotificationsJob" }.keys
   end
+
+  # ADR-0155 §4.1 : les mesures de santé de plus de 90 jours sont purgées chaque nuit.
+  test "the purge of health samples runs every day at 5:45am on the default queue" do
+    task = Rails.application.config_for(:recurring, env: "production").fetch(:purge_health_samples)
+
+    assert_equal({ class: "Health::PurgeSamplesJob", queue: "default", schedule: "every day at 5:45am" }, task)
+  end
 end
