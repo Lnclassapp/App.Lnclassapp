@@ -281,7 +281,7 @@ class Classroom::StudyRoomResultsTest < ActionDispatch::IntegrationTest
       assert_not_includes response.body, third.first_name
       assert_not_includes response.body, "ma copie"
       assert_select "#study_room_result_q1 ul", count: 0
-      assert_select "#study_room_own_copy", count: 0
+      assert_select "[id^=study_room_own_]", count: 0
       sign_in_as @peer
       get study_room_results_path("classe", @classroom, session)
       assert_response :not_found
@@ -297,26 +297,29 @@ class Classroom::StudyRoomResultsTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "the participant reads the corrected copy first: answer, key and points of each question, then the ranking" do
+  test "the participant reads the grade, the ranking, then each question folded: answer, points and key" do
     session = composed_session(questions: 2)
     Orm::StudyRoomAnswerKey.create!(study_room_session: session, entries: { "q1" => "Corrigé un", "q2" => "Corrigé deux" }, published_by: @teacher, published_at: @ends)
     Orm::StudyRoomGrade.create!(study_room_session: session, student: @student, mark: 10, question_points: { "q1" => 10, "q2" => 0 }, graded_by: @teacher)
     sign_in_as @student
     travel_to @ends + 1.minute do
       get study_room_results_path("classe", @classroom, session)
-      assert_select "#study_room_own_copy li", count: 2
-      assert_select "#study_room_own_copy #study_room_own_q1", text: /ma copie.*Corrigé un.*10 sur 10 points/m
-      assert_select "#study_room_own_copy #study_room_own_q2", text: /Corrigé deux.*0 sur 10 points/m
-      assert_select "#study_room_own_copy #study_room_own_q1", text: /ma copie/
-      assert_not_includes css_select("#study_room_own_copy").text, "copie du camarade"
+      assert_select "#study_room_questions details", count: 2
+      assert_select "#study_room_result_q1 summary", text: %r{10/10}
+      assert_select "#study_room_result_q2 summary", text: %r{0/10}
+      assert_select "#study_room_own_q1", text: /ma copie.*10 sur 10 points/m
+      assert_select "#study_room_own_q2", text: /0 sur 10 points/
+      assert_select "#study_room_key_q1", text: /Corrigé un/
+      assert_select "#study_room_key_q2", text: /Corrigé deux/
+      assert_not_includes css_select("#study_room_own_q1").text, "copie du camarade"
       body = response.body
-      assert_operator body.index("study_room_own_copy"), :<, body.index("study_room_ranking")
+      assert_operator body.index("study_room_own_grade"), :<, body.index("study_room_ranking")
       assert_operator body.index("study_room_ranking"), :<, body.index("study_room_result_q1")
     end
     sign_in_as @absent
     travel_to @ends + 1.minute do
       get study_room_results_path("classe", @classroom, session)
-      assert_select "#study_room_own_copy", count: 0
+      assert_select "[id^=study_room_own_]", count: 0
     end
   end
 
@@ -412,14 +415,39 @@ class Classroom::StudyRoomResultsTest < ActionDispatch::IntegrationTest
     assert_raises(ActiveRecord::StatementInvalid) { grade.save!(validate: false) }
   end
 
+  # Recette Develop du 2026-12-09, défaut 2 et 6 : 18 participants × 12 questions faisaient 28 900 px à 390 px, et deux « Bintou D. » se suivaient.
+  test "a long session folds the ranking and the answers behind « Voir plus », keeps the reader visible and tells homonyms apart" do
+    session = composed_session
+    [ %w[Bintou Diallo], %w[Bintou Doumbia], %w[Moussa Traoré], %w[Fatou Bamba], %w[Fatou Bamba] ].each_with_index do |(first, last), index|
+      take_part(session, create_student(classroom: @classroom).tap { it.update!(first_name: first, last_name: last) }, "q1" => "réponse #{index}")
+    end
+    session.copies.each_with_index { |copy, index| Orm::StudyRoomGrade.create!(study_room_session: session, student: copy.student, mark: index.zero? ? 1 : 20 - index, graded_by: @teacher) }
+    sign_in_as @student
+    travel_to @ends + 1.minute do
+      get study_room_results_path("classe", @classroom, session)
+      assert_select "#study_room_ranking li", count: 7
+      assert_select "#study_room_ranking li:not([hidden])", count: 4
+      assert_select "#study_room_ranking li:not([hidden])", text: /Toi/
+      assert_select "#study_room_ranking button", text: "Voir plus (3)"
+      names = css_select("#study_room_ranking li").map { it.text.squish }
+      assert(names.any? { it.include?("Bintou D. 1") } && names.any? { it.include?("Bintou D. 2") }, names.inspect)
+      assert(names.any? { it.include?("Fatou B. 1") } && names.any? { it.include?("Fatou B. 2") }, names.inspect)
+      %w[Diallo Doumbia Bamba Di. Do.].each { assert_not_includes response.body, it }
+      assert_select "#study_room_result_q1 ul li", count: 6
+      assert_select "#study_room_result_q1 ul li[hidden]", count: 3
+      assert_select "#study_room_result_q1 button", text: "Voir plus (3)"
+    end
+  end
+
   test "an ungraded manual copy shows the answer and the key without points" do
     session = composed_session
     Orm::StudyRoomAnswerKey.create!(study_room_session: session, entries: { "q1" => "Corrigé un" }, published_by: @teacher, published_at: @ends)
     sign_in_as @student
     travel_to @ends + 1.minute do
       get study_room_results_path("classe", @classroom, session)
-      assert_select "#study_room_own_copy #study_room_own_q1", text: /Corrigé un/
-      assert_select "#study_room_own_copy", text: /points/, count: 0
+      assert_select "#study_room_own_q1", text: /ma copie/
+      assert_select "#study_room_key_q1", text: /Corrigé un/
+      assert_select "#study_room_result_q1", text: /points/, count: 0
       assert_select "#study_room_own_grade", count: 0
       assert_select "#study_room_ranking", text: /Non noté/
     end
