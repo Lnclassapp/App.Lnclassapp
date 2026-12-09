@@ -1,15 +1,7 @@
-<%# 🌐 UI · teams/dashboards/_frame_error — état d'erreur d'un bloc : une phrase et « Réessayer », sans couleur d'urgence %>
-<%# Rôle : remplace le bloc en échec ; l'écran reste utilisable ; en cadre, la réponse porte le cadre pour que Turbo l'affiche %>
-<%# ADR  : XXXX (journal d'événements) · UDR : XXXX (tableau de bord AARRR) %>
-<%# locals: (frame:, bare: false) -%>
-<% block = capture do %>
-  <div role="alert" class="rounded-card border border-line bg-mist p-5 text-center">
-    <p class="text-sm text-ink"><%= t("analytics.dashboard.error.message") %></p>
-    <p class="mt-3"><%= link_to t("analytics.dashboard.error.retry"), request.fullpath, class: "inline-flex min-h-tap min-w-tap items-center justify-center rounded-ln px-4 text-sm font-medium text-brand-strong underline focus-visible:outline-2 focus-visible:outline-brand" %></p>
-  </div>
-<% end %>
-<% if local_assigns[:bare] %>
-  <%= block %>
-<% else %>
-  <turbo-frame id="<%= frame %>"><%= block %></turbo-frame>
-<% end %>
+<%# 🌐 UI · teams/dashboards/_frame_error — état d'erreur du Cockpit : une phrase et « Réessayer », sans couleur d'urgence %>
+<%# Rôle : remplace les cartes en échec ; l'en-tête, les onglets et le sélecteur de semaine restent utilisables %>
+<%# ADR  : XXXX (événements d'usage v2) §4.3.5 · UDR : XXXX (cockpit de l'équipe) §3 (états) %>
+<div role="alert" class="rounded-card border border-line bg-mist p-5 text-center">
+  <p class="text-sm text-ink"><%= t("analytics.dashboard.error.message") %></p>
+  <p class="mt-3"><%= link_to t("analytics.dashboard.error.retry"), request.fullpath, class: "inline-flex min-h-tap min-w-tap items-center justify-center rounded-ln px-4 text-sm font-medium text-brand-strong underline focus-visible:outline-2 focus-visible:outline-brand" %></p>
+</div>

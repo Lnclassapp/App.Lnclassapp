@@ -46,8 +46,9 @@ class Classroom::TeacherHomesControllerTest < ActionDispatch::IntegrationTest
     assert_select "#teacher_home_course_levels", 0
   end
 
-  # ux-compte-enseignant, Lot A : une liste plate dans une carte blanche, la classe la plus en retard d'abord ; la valeur à droite.
-  test "Lot A: the classrooms are a flat list, the late one first with « 2/3 élèves en retard »; no orange text, no folded <details>" do
+  # ux-compte-enseignant, Lot A : une liste plate dans une carte blanche, la classe la plus en retard d'abord ; pilotage produit, Lot I :
+  # le retard n'est plus écrit sur la ligne (il est devenu un geste d'« À faire aujourd'hui »), la valeur à droite est un chevron.
+  test "Lot A: the classrooms are a flat list, the late one first; no lateness on the row, no orange, no folded <details>" do
     first = create_level(name: "1ère", position: 6)
     busy = create_classroom(school: @school, level: first, series: create_series(name: "D"), name: "1ère D")
     sixth = create_classroom(school: @school, level: create_level(name: "6ème", position: 1), name: "6ème 1")
@@ -69,14 +70,13 @@ class Classroom::TeacherHomesControllerTest < ActionDispatch::IntegrationTest
     end
     assert_select "li#classroom_#{@classroom.public_id}" do
       assert_select "a[href='#{classroom_path(@classroom.public_id)}']", text: including("Tle D 1")
-      assert_select "*", text: including(tl("to_follow.late_assignments_detail", count: 1))
-      assert_select "*", text: including("2/3")
-      assert_select "*", text: including(tl("to_follow.late_students_label"))
+      assert_select "*", text: including("3 élèves")
+      assert_select "svg"
     end
     assert_select "li#classroom_#{busy.public_id}", text: including("1 élève")
-    assert_select "li#classroom_#{busy.public_id}", text: including("2/"), count: 0
-    # Plus de texte orange pour le retard : seul le sigle de la pastille (décoratif) garde la teinte.
-    assert_select "#teacher_home_classrooms [aria-hidden] .text-warning", 3
+    assert_no_match(/en retard/, css_select("#teacher_home_classrooms").to_s)
+    # Plus aucun orange dans « Mes classes » : le sigle est sur une teinte pastel, jamais sur l'ambre.
+    assert_select "#teacher_home_classrooms .text-warning, #teacher_home_classrooms .bg-warning-soft", 0
     assert_select "#teacher_home_classrooms li span.text-mute.text-warning", 0
     assert_select "#teacher_home_classrooms li p.text-warning", 0
     assert_select "details", 0
@@ -117,14 +117,15 @@ class Classroom::TeacherHomesControllerTest < ActionDispatch::IntegrationTest
     create_assignment(classroom: @classroom, assignable: create_exercise(essential: create_essential(course: create_course(material: @svt))),
                       by: @teacher, **due(2))
     student = create_student(classroom: @classroom)
+    create_student(classroom: @classroom) # who did not hand in: « À faire aujourd'hui » opens with « Relancer 1 élève »
     create_exercise_session(student:, exercise:, status: "completed", classroom_assignment: assignment, score_percent: 80)
     sign_in_as @teacher
 
     get teacher_home_path
 
-    assert_select "header.teacher-band.bg-teacher"
-    sections = "#teacher_home_classrooms, #teacher_home_courses, #student_home_announcements, #teacher_home_history"
-    assert_equal %w[teacher_home_classrooms teacher_home_courses student_home_announcements teacher_home_history],
+    assert_select "header.teacher-band.bg-brand"
+    sections = "#teacher_home_today, #teacher_home_classrooms, #teacher_home_courses, #student_home_announcements, #teacher_home_history"
+    assert_equal %w[teacher_home_today teacher_home_classrooms teacher_home_courses student_home_announcements teacher_home_history],
                  css_select(sections).map { it["id"] }
     assert_select "#teacher_home_week", 0
     assert_no_match(/Cette semaine/, response.body)
@@ -133,6 +134,8 @@ class Classroom::TeacherHomesControllerTest < ActionDispatch::IntegrationTest
       id = key.start_with?("student") ? key : "teacher_home_#{key}"
       assert_select "h2##{id}_title.sr-only.lg\\:not-sr-only"
     end
+    # « À faire aujourd'hui » est la seule section dont le titre se lit à toutes les largeurs (UDR accueil enseignant §3.1).
+    assert_select "h2#teacher_home_today_title:not(.sr-only)"
     assert_select "h1.sr-only"
     assert_no_match(/Bonjour, /, response.body)
     assert_select "nav.bottom-0", 0
@@ -143,20 +146,18 @@ class Classroom::TeacherHomesControllerTest < ActionDispatch::IntegrationTest
     assert_select "button", text: I18n.t("shared.navigation.bottom_bar.more"), count: 0
   end
 
-  test "CA-L1, CA-3: without a classroom, the card says « Ajoutez vos classes », a full-width primary button, and no list" do
+  # Pilotage produit, Lot I : la liste de démarrage remplace la carte « Ajoutez vos classes » (une seule porte vers la déclaration des classes) ;
+  # la carte ne reste que pour un enseignant sans classe cette année qui a déjà donné un devoir (teacher_homes_guidance_test).
+  test "CA-L1, CA-3: without a classroom, the getting started list carries « Choisir vos classes » and nothing else asks for them, and no list of classes" do
     @school.update!(sigle: "CSMT")
     sign_in_as create_teacher(school: @school, material: @svt)
 
     get teacher_home_path
 
     assert_response :success
-    assert_select "#teacher_home_classrooms ul", 0
-    assert_select "#teacher_home_classrooms div#add_classroom" do
-      assert_select "*", text: including("CSMT")
-      assert_select "*", text: including(tl("add_classroom_card.empty_title"))
-      assert_select "*", text: including(tl("add_classroom_card.empty_description"))
-      assert_select "a[href='#{teacher_classrooms_path}'].w-full", text: including(tl("add_classroom_card.action"))
-    end
+    assert_select "#teacher_home_classrooms", 0
+    assert_select "#add_classroom", 0
+    assert_select "#teacher_home_getting_started li#getting_started_classrooms a[href='#{teacher_classrooms_path}']", text: "Choisir"
     assert_select "#teacher_home_week", 0
     assert_select "#teacher_home_history", 0
   end
@@ -270,13 +271,14 @@ class Classroom::TeacherHomesControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "CA-G9: no view writes bg-teacher by hand; the band takes it from the role helper" do
+  test "CA-G9: no view writes bg-teacher by hand; the band takes its blue from the role helper (D5)" do
     sign_in_as @teacher
 
     get teacher_home_path
 
     assert_empty Dir["#{Rails.root}/app/views/classroom/teacher_homes/*"].select { File.read(it).include?("bg-teacher") }
-    assert_select "header.teacher-band.bg-teacher"
+    assert_select "header.teacher-band.bg-brand.text-on-brand"
+    assert_select "header.teacher-band.bg-teacher", 0
   end
 
   # RE-13 ; accueil-enseignant-actions (UDR §3.2, CA-4) : un titre visible, le nom court du niveau dans le rond, une teinte par rond.
@@ -494,7 +496,7 @@ class Classroom::TeacherHomesControllerTest < ActionDispatch::IntegrationTest
     get teacher_home_path
 
     assert_response :success
-    assert_select "#teacher_home_classrooms #add_classroom"
+    assert_select "#teacher_home_getting_started li#getting_started_classrooms a[href='#{teacher_classrooms_path}']"
   end
 
   test "a teacher without a primary school: one redirection, to the exit screen, which answers" do

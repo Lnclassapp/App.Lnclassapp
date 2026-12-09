@@ -47,4 +47,30 @@ class Classroom::TeacherHomeHelperTest < ActionView::TestCase
     assert_equal "academic-cap", level_icon("autre")
     assert_equal "academic-cap", level_icon(nil)
   end
+
+  # Pilotage produit, Lot I (UDR « accueil enseignant » §3.2, §3.4).
+  test "overdue_when: the weekday up to 7 days, the date beyond; the day is the given one" do
+    today = Date.new(2026, 12, 9)
+
+    assert_equal "échu lundi", overdue_when(Date.new(2026, 12, 7), today:)
+    assert_equal "échu mercredi", overdue_when(Date.new(2026, 12, 2), today:)
+    assert_equal "échu le 1 déc.", overdue_when(Date.new(2026, 12, 1), today:)
+  end
+
+  test "overdue_when reads today by default" do
+    assert_equal "échu #{I18n.l(Date.current - 1, format: '%A')}", overdue_when(Date.current - 1)
+  end
+
+  test "the catalogue of a level, of its series and of the only subject; without any, all of it" do
+    assert_equal "/courses?level=tle&material=svt&series=d", level_catalogue_path("tle", "d", "svt")
+    assert_equal "/courses?level=3eme", level_catalogue_path("3eme", nil, nil)
+    assert_equal "/courses", level_catalogue_path(nil, nil, nil)
+  end
+
+  test "week returns: copies handed in and expected, added up per classroom" do
+    row = Struct.new(:classroom_public_id, :done, :present)
+
+    assert_equal({ "a" => [ 3, 8 ], "b" => [ 0, 5 ] }, week_returns([ row.new("a", 2, 4), row.new("b", 0, 5), row.new("a", 1, 4) ]))
+    assert_empty week_returns([])
+  end
 end

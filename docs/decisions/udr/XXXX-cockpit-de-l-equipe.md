@@ -1,4 +1,4 @@
-# UDR-XXXX : Cockpit de l'équipe — une semaine, une North Star, quatre onglets
+# UDR-XXXX : Cockpit de l'équipe — une semaine, une North Star, six onglets
 <!-- index
 titre: Cockpit de l'équipe
 statut: Accepté
@@ -23,7 +23,7 @@ Le tableau AARRR (UDR-0192) lit des périodes glissantes (7, 30, 90 jours) et de
 
 ## 2. Décision
 
-- **Une adresse, quatre onglets en vague 1** : Cockpit (`/teams/dashboard`, adresse gelée), Rétention, Entonnoirs, Établissements. Les onglets Fonctionnalités, Contenus, Support et santé n'apparaissent qu'avec leur lot (vagues 2 et 4) : jamais d'onglet vide.
+- **Une adresse, six onglets en vague 2** : Cockpit (`/teams/dashboard`, adresse gelée), Rétention, Entonnoirs, Établissements, Fonctionnalités (`/features`), Contenus (`/contents`). Le Lot 0 de la vague 2 ouvre les deux derniers avec « Pas encore de données sur cette semaine » (le temps que les lots F et G les remplissent, dans la même vague, sans train entre les deux). Support et santé n'apparaissent qu'avec leur lot (vague 4) : jamais d'onglet vide en production.
 - **La semaine scolaire est l'unité** : lundi 0 h – dimanche 24 h, heure d'Abidjan. Par défaut la **dernière semaine close** ; une semaine de vacances est grisée et libellée « vacances ».
 - **North Star en tête** (élèves apprenants de la semaine), sa croissance contre S-1 et son objectif ; puis 4 leviers ; puis « Ce qui a bougé » qui renvoie vers l'onglet qui l'explique.
 - **SVG rendu par le serveur**, aucune bibliothèque de graphiques (ADR-0051) ; tableaux défilants horizontalement à 390 px.
@@ -31,12 +31,12 @@ Le tableau AARRR (UDR-0192) lit des périodes glissantes (7, 30, 90 jours) et de
 
 ## 3. Règles d'implémentation
 
-**Filtres** : `_tabs` ne reporte que `week` (les filtres sont propres à un onglet) ; `_week_picker` reçoit `extra:` (hash rendu en champs cachés) : la Rétention y passe `population` et `split`. Établissements : « Voir plus » liste 200 lignes au plus et le dit à l'écran.
+**Filtres** : `_tabs` ne reporte que `week` (les filtres sont propres à un onglet ; la population de Fonctionnalités passe par `_week_picker`, pas par `_tabs`) ; `_week_picker` reçoit `extra:` (hash rendu en champs cachés) : la Rétention y passe `population` et `split`. Établissements : « Voir plus » liste 200 lignes au plus et le dit à l'écran.
 
 **Structure commune** (`app/views/teams/cockpit/` pour les partials partagés : `_tabs`, `_week_picker`, `_bars`, `_delta`)
 
 1. `<header>` : `h1` du nom de l'onglet (`font-display text-2xl font-medium text-ink`) ; sous-titre `text-sm text-mute` « Semaine du 30 nov. au 6 déc. · Chiffres arrêtés le <date heure> ».
-2. Barre d'onglets `teams/cockpit/_tabs` (composant `components/_tabs`, liens `<a>`, `aria-current="page"` sur l'onglet ouvert), défilante horizontalement (`flex gap-2 overflow-x-auto`), cible ≥ 48 px. Ordre : Cockpit · Rétention · Entonnoirs · Établissements.
+2. Barre d'onglets `teams/cockpit/_tabs` (composant `components/_tabs`, liens `<a>`, `aria-current="page"` sur l'onglet ouvert), défilante horizontalement (`flex gap-2 overflow-x-auto`), cible ≥ 48 px. Ordre : Cockpit · Rétention · Entonnoirs · Établissements · Fonctionnalités · Contenus (six onglets, la barre défile à 390 px).
 3. Sélecteur de semaine `teams/cockpit/_week_picker` : formulaire GET, `<select name="week">` des 12 dernières semaines closes (valeur = date ISO du lundi), libellé « Semaine du 30 nov. », suffixe « · vacances » si c'en est une ; s'applique seul (`requestSubmit` au `change`, contrôleur Stimulus existant d'auto-soumission s'il existe, sinon bouton visible sans JS). Paramètre inconnu ou semaine non close → dernière semaine close.
 4. Contenu en cartes blanches (`ui_card`), une par ligne à 390 px, grille `sm:grid-cols-2` au-delà pour les leviers.
 5. Pied de chaque onglet : une phrase `text-sm text-mute` « Décision permise : … » (texte de la maquette).

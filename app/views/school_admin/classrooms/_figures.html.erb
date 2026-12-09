@@ -1,0 +1,20 @@
+<%# 🌐 UI · school_admin/classrooms/_figures — trois chiffres de l'accueil de la direction (§3.3) %>
+<%# Rôle : élèves qui ont travaillé (avec l'écart en élèves, dit en texte), devoirs rendus, classes ; « — » sans dénominateur, jamais « 0 sur 0 » %>
+<%# UDR  : accueil-direction-adoption-des-enseignants (§3.3) · l'écart n'est jamais dit par la seule couleur · locals: (home:) -%>
+<% figures = home.figures %>
+<% change = direction_change_text(figures.worked_change) %>
+<ul id="direction_home_figures" class="grid grid-cols-3 gap-2 lg:gap-3">
+  <li class="min-w-0 rounded-card border border-line bg-white p-3">
+    <span class="block font-display text-xl font-medium tabular-nums"><%= direction_ratio(figures.students_worked) %></span>
+    <span class="block text-xs text-mute"><%= t(".students_worked") %></span>
+    <% if change %><span class="block text-xs text-mute tabular-nums"><%= change %></span><% end %>
+  </li>
+  <li class="min-w-0 rounded-card border border-line bg-white p-3">
+    <span class="block font-display text-xl font-medium tabular-nums"><%= direction_ratio(figures.submitted) %></span>
+    <span class="block text-xs text-mute"><%= t(".submitted") %></span>
+  </li>
+  <li class="min-w-0 rounded-card border border-line bg-white p-3">
+    <span class="block font-display text-xl font-medium tabular-nums"><%= figures.classrooms %></span>
+    <span class="block text-xs text-mute"><%= t(".classrooms", count: figures.classrooms) %></span>
+  </li>
+</ul>

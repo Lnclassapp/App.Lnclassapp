@@ -5,6 +5,6 @@
   <h1 class="font-display text-2xl font-medium text-ink"><%= title %></h1>
   <% label = cockpit_week_label(week, holidays) %>
   <p class="mt-1 text-sm text-mute">
-    <%= rolled_up_at ? t(".subtitle", week: label, stamp: aarrr_stamp(rolled_up_at)) : t(".subtitle_no_stamp", week: label) %>
+    <%= rolled_up_at ? t(".subtitle", week: label, stamp: cockpit_stamp(rolled_up_at)) : t(".subtitle_no_stamp", week: label) %>
   </p>
 </header>

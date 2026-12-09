@@ -24,6 +24,16 @@ module Teams
       t("teams.cockpit.shared.delta", sign:, value:, nbsp: NBSP)
     end
 
+    # « 09/12/2026 00:00 » : l'heure à laquelle s'arrêtent les chiffres (cumul nocturne).
+    def cockpit_stamp(time) = time.in_time_zone.strftime("%d/%m/%Y %H:%M")
+
+    # Une source du Cockpit se lit par sa traduction si elle est dans la liste fermée de Entities::Analytics::Source, « Autre » sinon :
+    # jamais une clé lue dans un texte venu de la base (un libellé inconnu ou pointé ne trouve aucune traduction).
+    def cockpit_source_label(source)
+      key = Entities::Analytics::Source::ALL.include?(source) ? source : Entities::Analytics::Source::UNKNOWN
+      t("analytics.shared.sources.#{key}")
+    end
+
     # « Semaine du 30 nov. », suivie de « · vacances » pour une semaine de vacances.
     def cockpit_week_label(week, calendar)
       calendar.holiday_week?(week) ? t("teams.cockpit.shared.week_holiday", label: week.label) : week.label

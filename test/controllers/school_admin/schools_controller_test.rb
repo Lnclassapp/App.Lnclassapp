@@ -13,6 +13,21 @@ class SchoolAdmin::SchoolsControllerTest < ActionDispatch::IntegrationTest
   def link = teacher_invite_link_url(@school.reload.direction_invite_token)
   def tn(key) = I18n.t("shared.navigation.#{key}")
 
+  # UDR-0074 §3.11, déplacé de l'accueil (lot K) : le fil d'activité se charge à l'ouverture de « Établissement ».
+  test "AD-17: « Établissement » loads the recent activity later, in a lazy frame towards the activity of the school" do
+    sign_in_as @admin
+
+    get school_admin_school_path
+
+    assert_select "#direction_home_activity" do
+      assert_select "h2", text: t("show.activity.title")
+      assert_select "p", text: t("show.activity.subtitle")
+      assert_select "turbo-frame#direction_home_activity_feed[src=?][loading=lazy][target=_top]", school_admin_activity_path do
+        assert_select "[role=status][aria-busy=true]", count: 1
+      end
+    end
+  end
+
   # AN-22 (chantier annonces, UDR-0071 §3.1): « Annonces » closes the direction's navigation, after its three destinations.
   test "GD-01, AN-22: the direction's navigation has four destinations, all drawn, « Établissement » current on its page" do
     sign_in_as @admin

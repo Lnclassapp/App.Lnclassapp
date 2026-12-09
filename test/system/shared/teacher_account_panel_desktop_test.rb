@@ -29,7 +29,7 @@ class Shared::TeacherAccountPanelDesktopTest < ApplicationSystemTestCase
 
       # CA-G12: the top bar, then the sidebar, which starts with the profile block.
       within("header") do
-        assert_selector "div.bg-teacher.h-1", visible: true
+        assert_selector "div.bg-brand.h-1", visible: true
         assert_selector "a img[src*='logo']", visible: true
         assert_text "Lnclass"
         help = find_link(I18n.t("shared.help_sheet.trigger"))

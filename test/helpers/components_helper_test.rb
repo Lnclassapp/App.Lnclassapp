@@ -604,12 +604,12 @@ class ComponentsHelperTest < ActionView::TestCase
     end
   end
 
-  test "ui_progress fills in yellow for the teacher, from the role's single colour" do
+  test "ui_progress fills in the brand blue for the teacher too, from the role's single colour (D5)" do
     show ui_progress(done: 20, total: 27, role: :teacher)
 
     assert_select "div[role=progressbar][aria-valuenow='20'][aria-valuemax='27']" do
-      assert_select "span.bg-teacher", 20
-      assert_select "span.bg-brand", 0
+      assert_select "span.bg-brand", 20
+      assert_select "span.bg-teacher", 0
     end
   end
 
@@ -623,7 +623,7 @@ class ComponentsHelperTest < ActionView::TestCase
     show ui_progress(done: 50, total: 100, role: :teacher)
     assert_select "div[role=progressbar][aria-valuenow='50'][aria-valuemax='100']" do
       assert_select "span", 30
-      assert_select "span.bg-teacher", 15
+      assert_select "span.bg-brand", 15
     end
   end
 
