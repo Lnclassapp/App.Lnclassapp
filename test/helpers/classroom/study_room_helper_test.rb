@@ -25,5 +25,19 @@ module Classroom
     test "points are written with a comma and no useless zero" do
       assert_equal [ "6,5", "10", "0", "13,33" ], [ 6.5, 10.0, 0.0, 13.333 ].map { study_room_number(it) }
     end
+
+    test "the duration labels keep the placeholder for the browser countdown" do
+      labels = study_room_duration_labels
+
+      assert_equal %i[hours_value minutes_value seconds_label_value], labels.keys
+      labels.each_value { assert_includes it, "%{count}" }
+    end
+
+    test "the answer of a matching question reads as pairs of texts and an unknown id stays as is" do
+      question = { "blank_options" => [ [ { "id" => "o1", "text" => "Abidjan" }, { "id" => "o2", "text" => "Dakar" } ] ] }
+
+      assert_equal "b1 → Abidjan · b2 → Dakar", study_room_answer_text(question, { "b1" => "o1", "b2" => "o2" })
+      assert_nil study_room_answer_text(question, "")
+    end
   end
 end
