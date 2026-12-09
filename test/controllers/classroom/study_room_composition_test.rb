@@ -195,6 +195,23 @@ class Classroom::StudyRoomCompositionTest < ActionDispatch::IntegrationTest
     assert_equal 3, frozen.corrections.dig("q4", "pairs").size
   end
 
+  test "the statement of an exercise leads its first question, and a numeric question without answer freezes an empty value" do
+    exercise = create_exercise(course: @course, lesson_wide: true, questions: 0)
+    exercise.update!(statement: "Dans le triangle ABC, on sait que AB = 3.")
+    create_kind_question(exercise:, question_type: "numeric", answers: [], content: "Combien ?", numeric_tolerance: 0.5)
+    create_kind_question(exercise:, question_type: "written", answers: [])
+    session = enroll(lesson_session(exercise))
+    sign_in_as @student
+    travel_to @starts + 1.minute do
+      get study_room_copy_path("classe", @classroom, session)
+      assert_response :ok
+    end
+    frozen = Orm::StudyRoomSubject.find_by!(study_room_session: session)
+    assert_equal "Dans le triangle ABC, on sait que AB = 3.", frozen.questions.first["statement"]
+    assert_nil frozen.questions.second["statement"]
+    assert_equal [ "" ], frozen.corrections.dig("q1", "values")
+  end
+
   test "multiple choice and select formats render with their own fields" do
     exercise = create_exercise(course: @course, lesson_wide: true, questions: 0)
     many = exercise.questions.create!(position: 1, content: "Deux bonnes", question_type: "multiple_correct_2")
