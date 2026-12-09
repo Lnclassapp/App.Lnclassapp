@@ -1,5 +1,5 @@
 # 🧠 DOMAINE · Entities::Classroom::TeacherGettingStarted
-# Rôle : la liste de démarrage d'un nouvel enseignant (quatre étapes) : ce qui est fait, ce qui reste, quand elle disparaît, quand l'invite « Installer » peut paraître
+# Rôle : la liste de démarrage d'un nouvel enseignant (quatre étapes) : ce qui est fait, ce qui reste, quand elle disparaît
 # UDR  : accueil-enseignant-a-faire-aujourd-hui (§3.3) · les étapes sont celles de l'entonnoir enseignant du Cockpit ; état calculé des faits, aucun drapeau
 module Entities
   module Classroom
@@ -25,9 +25,6 @@ module Entities
 
       # Tant que l'enseignant n'a donné aucun devoir, quelles que soient les étapes 2 et 3.
       def self.visible?(facts) = !facts.first_assignment
-
-      # Jamais pendant le démarrage : après la première classe active, la liste disparue.
-      def self.install_invite?(facts) = facts.active_class && !visible?(facts)
     end
   end
 end

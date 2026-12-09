@@ -1,6 +1,6 @@
 # 🧠 DOMAINE · UseCases::Communication::PublishScheduledMessages
 # Rôle : publie les annonces programmées dont l'heure est venue, chacune sous le plafond de 3 de son auteur et journalisée
-# ADR  : 0045, 0078, 0081, 0094 · sans acteur ni policy (job) : exemption de test/architecture/use_case_policies_test.rb
+# ADR  : 0045, 0078, 0081, 0094, ADR-XXXX-evenements-d-usage-v2 (§4.2 : announcement_published) · sans acteur ni policy (job) : exemption de test/architecture/use_case_policies_test.rb
 module UseCases
   module Communication
     class PublishScheduledMessages
@@ -8,8 +8,10 @@ module UseCases
 
       # users : UserRepositoryPort ; teachings : TeachingRepositoryPort ; policy : PublishPolicy ; teacher_flag : l'enseignant
       # peut-il encore écrire (drapeau teacher_announcements_enabled), lu à chaque passage ; push_pass : PushPassPort, demandé une
-      # fois si une annonce parue prévient les élèves (ADR-0147, amendement II).
-      def initialize(messages:, users:, teachings:, policy:, teacher_flag:, audit_log:, transaction:, clock:, push_pass:)
+      # fois si une annonce parue prévient les élèves (ADR-0147, amendement II) ; event_log : Ports::Analytics::EventLogPort et
+      # attachments : AttachmentStorePort, pour announcement_published (l'audio de l'annonce).
+      def initialize(messages:, users:, teachings:, policy:, teacher_flag:, audit_log:, transaction:, clock:, push_pass:, event_log:,
+                     attachments:)
         @messages = messages
         @users = users
         @teachings = teachings
@@ -19,6 +21,8 @@ module UseCases
         @transaction = transaction
         @clock = clock
         @push_pass = push_pass
+        @event_log = event_log
+        @attachments = attachments
       end
 
       # → success(nombre d'annonces publiées)
@@ -42,8 +46,7 @@ module UseCases
 
       # Les droits de l'auteur, revérifiés à l'heure de la parution : il a pu quitter l'école, perdre la classe, être anonymisé
       # ou le drapeau des enseignants être coupé depuis la programmation (B-007). Sinon l'annonce est archivée, pas publiée.
-      def author_allowed?(message)
-        actor = @users.actor_for(user_id: message.author_id, current_school_id: message.school_id)
+      def author_allowed?(message, actor)
         return false if actor.nil? || (actor.role == :teacher && !@teacher_flag.call)
 
         teachable = actor.role == :teacher ? @teachings.classroom_ids_for(teacher_id: actor.user_id, school_id: message.school_id) : []
@@ -61,7 +64,8 @@ module UseCases
           message = @messages.find_by_public_id(public_id: due.public_id)
           next false unless message.status == "scheduled" && message.published_at <= now
 
-          unless author_allowed?(message)
+          author = @users.actor_for(user_id: message.author_id, current_school_id: message.school_id)
+          unless author_allowed?(message, author)
             @messages.update(message: message.with(status: "archived"))
             Rails.logger.warn("[#{self.class.name}] scheduled message archived, author no longer allowed: message_id=#{message.id}")
             next false
@@ -74,6 +78,7 @@ module UseCases
 
           @audit_log.record(action: "message.published", actor_id: message.author_id, at: now, subject_type: "Message",
                             subject_id: message.id)
+          record_publication(message, author, now)
           true
         end
       rescue Frozen

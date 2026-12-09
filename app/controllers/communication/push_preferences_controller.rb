@@ -1,6 +1,6 @@
 # 🌐 DELIVERY · Communication::PushPreferencesController
 # Rôle : PATCH /push_preference, `intent` = turn_off | turn_on | postpone : « Couper », « Réactiver » (ligne du profil) et « Plus tard » (carte d'invitation)
-# ADR  : 0146 (§4.2) · UDR : 0186 (§3.1, §3.2) · Turbo Stream, repli HTML par redirection, JSON sans corps
+# ADR  : 0146 (§4.2), ADR-XXXX-evenements-d-usage-v2 (§4.2 : push_opted_out écrit par TurnOffPush) · UDR : 0186 (§3.1, §3.2) · Turbo Stream, repli HTML par redirection, JSON sans corps
 module Communication
   class PushPreferencesController < AuthenticatedController
     allow_roles :student
@@ -52,7 +52,7 @@ module Communication
 
     def turn_off
       UseCases::Communication::TurnOffPush.new(**dependencies, subscriptions: Repositories::Communication::PushSubscriptionRepository.new,
-                                                              clock: Time.zone)
+                                                              clock: Time.zone, event_log: Repositories::Analytics::EventLogRepository.new)
     end
 
     def turn_on = UseCases::Communication::TurnOnPush.new(**dependencies)

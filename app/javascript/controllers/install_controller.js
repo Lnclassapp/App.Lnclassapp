@@ -1,13 +1,15 @@
 // ⚡ FRONT · install_controller — pop-up d'installation : « Installer » sur Android, mode d'emploi sur Safari iPhone
 // Rôle : ouvre la feuille (contrôleur modal) sur l'accueil, téléphone seulement ; fermée sans installer, elle se tait 3 jours sur ce téléphone (localStorage, jamais le serveur) ;
 //        ailleurs, l'annonce du navigateur est retenue sans rien montrer
-// UDR  : 0078 (amendement du 2026-10-07) · ADR : 0082, 0049, XXXX journal d'événements (§4.3 : pwa_installed)
+//        jamais deux fenêtres ouvertes : si une autre l'est (ou peut l'être, « Ton premier exercice »), la pop-up s'ouvre juste après sa fermeture
+// UDR  : 0078 (amendement du 2026-10-07), 0202 · ADR : 0082, 0049, XXXX journal d'événements (§4.3 : pwa_installed)
 import { Controller } from "@hotwired/stimulus"
 
 const STORAGE_KEY = "lnclass.install.later_until"
 const LATER_DAYS = 3
 const DAY = 24 * 60 * 60 * 1000
 const COMPUTER = "(min-width: 64rem)"
+const FIRST_EXERCISE_FRAME = "turbo-frame#student_first_exercise_prompt"
 
 // Le navigateur n'annonce l'installation qu'une fois par document : gardée ici, elle sert encore après une visite Turbo.
 let deferred = null
@@ -44,6 +46,7 @@ export default class extends Controller {
   }
 
   disconnect() {
+    this.gone = true
     window.removeEventListener("beforeinstallprompt", this.offer)
     window.removeEventListener("appinstalled", this.appInstalled)
   }
@@ -110,9 +113,29 @@ export default class extends Controller {
   }
 
   // Le contrôleur modal de la feuille se connecte juste après celui-ci : on l'attend une microtâche.
-  show(target) {
+  async show(target) {
     target.hidden = false
+    await this.untilAlone()
+    if (this.gone) return
     queueMicrotask(() => this.modal?.open())
+  }
+
+  // Jamais deux fenêtres : on attend le cadre « Ton premier exercice » encore en chargement, puis la fermeture de toute fenêtre ouverte.
+  async untilAlone() {
+    const frame = document.querySelector(FIRST_EXERCISE_FRAME)
+    if (frame && !frame.hasAttribute("complete")) {
+      await new Promise((resolve) => {
+        frame.addEventListener("turbo:frame-load", resolve, { once: true })
+        frame.addEventListener("turbo:frame-missing", resolve, { once: true })
+      })
+      // Le contrôleur modal de la fenêtre l'ouvre juste après le chargement du cadre.
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    }
+    let other
+    while (!this.gone && (other = document.querySelector("dialog[open]:not(#install_banner)"))) {
+      // L'événement « close » ne remonte pas : écouté sur la fenêtre elle-même.
+      await new Promise((resolve) => other.addEventListener("close", resolve, { once: true }))
+    }
   }
 
   get modal() {

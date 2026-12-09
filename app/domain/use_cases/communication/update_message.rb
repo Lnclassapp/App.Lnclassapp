@@ -1,6 +1,6 @@
 # 🧠 DOMAINE · UseCases::Communication::UpdateMessage
 # Rôle : son auteur modifie une annonce ; publiée, elle garde ses dates et revient chez ceux qui l'avaient masquée ; sa parution suit le plafond de 3, une fois ; elle garde son dessin de l'équipe et sa case « Prévenir les élèves »
-# ADR  : 0028, 0045, 0078, 0081, 0094, 0147 · UDR : 0071, 0075, 0187
+# ADR  : 0028, 0045, 0078, 0081, 0094, 0147, ADR-XXXX-evenements-d-usage-v2 (§4.2 : announcement_published) · UDR : 0071, 0075, 0187
 module UseCases
   module Communication
     class UpdateMessage
@@ -10,7 +10,7 @@ module UseCases
       # création : les destinataires peuvent changer) ; illustrations : IllustrationRepositoryPort ; push_pass : PushPassPort,
       # demandé à la parution d'une annonce qui prévient les élèves, jamais à la modification d'une annonce en ligne.
       def initialize(messages:, attachments:, schools:, classrooms:, teachings:, audit_log:, illustrations:, transaction:,
-                     policy:, publish_policy:, clock:, push_pass:)
+                     policy:, publish_policy:, clock:, push_pass:, event_log:)
         @messages = messages
         @attachments = attachments
         @schools = schools
@@ -23,6 +23,7 @@ module UseCases
         @publish_policy = publish_policy
         @clock = clock
         @push_pass = push_pass
+        @event_log = event_log
       end
 
       # → success(Saved : l'annonce, et les annonces archivées par sa parution) | :not_found (inconnue, ou d'un autre
@@ -62,7 +63,10 @@ module UseCases
         archived = dto.status == "published" ? make_room(live) : []
         saved = write(message.with(**written(dto, targets, illustration_id, actor)))
         store_files(message.id, dto)
-        journal_publication(saved, now) if saved.status == "published"
+        if saved.status == "published"
+          journal_publication(saved, now)
+          record_publication(saved, actor, now)
+        end
         @push_pass.request if saved.status == "published" && saved.push_requested
         Shared::Result.success(Saved.new(message: saved, archived:))
       end

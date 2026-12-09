@@ -56,7 +56,7 @@ class StudyRoomClosingConcurrencyTest < ActiveSupport::TestCase
 
   def close(held, release)
     ActiveRecord::Base.connection_pool.with_connection do
-      UseCases::Classroom::CloseStudyRoomSession.new(sessions: HoldingClosing.new(held, release), clock: -> { @ends + 1 }).call(session_id: @session.id)
+      UseCases::Classroom::CloseStudyRoomSession.new(sessions: HoldingClosing.new(held, release), event_log: Repositories::Analytics::EventLogRepository.new, clock: -> { @ends + 1 }).call(session_id: @session.id)
     end
   end
 

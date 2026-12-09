@@ -66,6 +66,30 @@ module UseCases
         assert_equal 1, @log.named("active_day").size
       end
 
+      # Lot E5 (pilotage-produit) : offline_copy_synced, une fois par copie rangée, à l'heure de réception.
+      test "une copie hors ligne rangée écrit offline_copy_synced : élève, exercice, une fois par copie, à l'heure de réception" do
+        2.times { assert_predicate sync, :success? }
+
+        synced = @log.named("offline_copy_synced").sole
+        assert_equal [ @student.id, "student", 3, "offsync:#{Orm::ExerciseSession.find_by!(client_copy_id: UUID).public_id}", { "exercise_id" => @exercise.id }, NOW ],
+                     [ synced.user_id, synced.role, synced.school_id, synced.dedup_key, synced.properties, synced.occurred_at ]
+      end
+
+      test "une copie refusée n'écrit pas offline_copy_synced" do
+        other = Entities::Identity::Actor.new(user_id: @student.id + 1, role: :student, school_id: 3)
+        UseCases::Assessment::SyncOfflineCopy.new(
+          signer: Repositories::Assessment::OfflinePackSigner.new, exercises: Repositories::Assessment::ExerciseRepository.new,
+          sessions: Repositories::Assessment::ExerciseSessionRepository.new, gaps: Repositories::Assessment::KnowledgeGapRepository.new,
+          badges: Repositories::Assessment::BadgeRepository.new, memberships: Repositories::Classroom::MembershipRepository.new,
+          assignments: Repositories::Classroom::AssignmentRepository.new, policy: Policies::Assessment::StartSessionPolicy.new,
+          transaction: Repositories::Shared::Transaction.new, clock: Clock.new(NOW), access: FakeAccess.new,
+          current_digest: ->(exercise) { Queries::Assessment::OfflinePackQuery.new.call(public_id: exercise.public_id).digest },
+          push_pass: FakePushPass.new, event_log: @log
+        ).call(actor: other, dto: Dtos::Assessment::OfflineCopyInput.new(**payload))
+
+        assert_empty @log.events
+      end
+
       test "la même copie synchronisée deux fois ne laisse qu'un exercise_completed et un active_day" do
         2.times { assert_predicate sync, :success? }
 

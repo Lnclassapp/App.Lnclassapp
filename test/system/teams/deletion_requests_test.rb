@@ -40,11 +40,11 @@ class Teams::DeletionRequestsTest < ApplicationSystemTestCase
       end
 
       visit team_home_path
-      within("#team_home_deletion_requests") do
-        assert_text I18n.t("teams.homes.deletion_requests.pending", count: 1)
+      within("#team_home_inbox li[data-kind=deletion_request]") do
+        assert_text "Awa Koné"
         assert_selector ".bg-warning-soft", text: t("due.before", date: date(@received + 30))
+        click_on I18n.t("teams.homes.show.inbox.kinds.deletion_request.action")
       end
-      find("#team_home_deletion_requests").click
 
       assert_current_path teams_deletion_requests_path
       assert_single_primary_action
@@ -70,14 +70,14 @@ class Teams::DeletionRequestsTest < ApplicationSystemTestCase
 
     visit team_home_path
     assert_selector "h1", text: "Aya"
-    assert_no_selector "#team_home_deletion_requests"
+    assert_no_selector "#team_home_inbox li[data-kind=deletion_request]"
   end
 
   test "the student takes the request back: the admin cancels it, and the card disappears" do
     Orm::AccountDeletionRequest.create!(user: @student, requested_on: Date.current - 31, recorded_by: create_team_member)
 
     visit team_home_path
-    within("#team_home_deletion_requests") { assert_selector ".bg-warning-soft", text: t("due.late", date: date(Date.current - 1)) }
+    within("#team_home_inbox li[data-kind=deletion_request]") { assert_selector ".bg-warning-soft", text: t("due.late", date: date(Date.current - 1)) }
 
     open_account
     assert_no_page_reload do
@@ -89,6 +89,6 @@ class Teams::DeletionRequestsTest < ApplicationSystemTestCase
     assert_equal [ "cancelled" ], Orm::AccountDeletionRequest.pluck(:status)
     visit team_home_path
     assert_selector "h1", text: "Aya"
-    assert_no_selector "#team_home_deletion_requests"
+    assert_no_selector "#team_home_inbox li[data-kind=deletion_request]"
   end
 end

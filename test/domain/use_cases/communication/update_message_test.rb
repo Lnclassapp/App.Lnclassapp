@@ -34,6 +34,7 @@ module UseCases
         @fiches = create_message(author: @kouassi, title: "Nouvelles fiches", audience: "classrooms", classrooms: [ @b3 ],
                                  published_at: Time.zone.local(2026, 10, 1, 8), ends_at: Time.zone.local(2026, 10, 31))
         @awa = create_student(classroom: @b3, first_name: "Awa")
+        @event_log = FakeEventLog.new
       end
 
       def actor(user) = Repositories::Identity::UserRepository.new.actor_for(user_id: user.id)
@@ -77,7 +78,8 @@ module UseCases
           teachings: Repositories::Classroom::TeachingRepository.new, audit_log: Repositories::Identity::AuditLogRepository.new,
           illustrations: Repositories::Communication::IllustrationRepository.new, transaction:,
           policy: Policies::Communication::ManageOwnPolicy.new, publish_policy: Policies::Communication::PublishPolicy.new,
-          clock: Clock.new(NOW), push_pass: (@push_pass ||= FakePushPass.new)
+          clock: Clock.new(NOW), push_pass: (@push_pass ||= FakePushPass.new),
+          event_log: @event_log
         )
       end
 
@@ -175,6 +177,32 @@ module UseCases
         assert_equal [ "published", NOW, NOW + 30.days, nil ], draft.reload.values_at(:status, :published_at, :ends_at, :edited_at)
         assert_equal [ [ @kamate.id, draft.id ] ], published_events.pluck(:actor_id, :subject_id)
         assert_nil result.value.message.edited_at
+      end
+
+      # ADR-XXXX-evenements-d-usage-v2 §4.2 : announcement_published, écrit à la parution seulement (brouillon ou programmée publiée).
+      test "EV-1 — a draft published by its author writes announcement_published once; a second save of the live one writes nothing more" do
+        draft = create_message(author: @kamate, status: "draft", published_at: nil)
+
+        assert update(@kamate, draft, audience: "teachers", classroom_public_ids: []).success?
+        assert update(@kamate, draft, audience: "teachers", classroom_public_ids: []).success?
+
+        event = @event_log.named("announcement_published").sole
+        digest = Digest::SHA256.hexdigest("announcement_published:#{draft.id}:#{@kamate.id}")
+        assert_equal [ @kamate.id, "school_admin", "ann:#{digest}", { "audience" => "teachers", "has_audio" => false } ],
+                     [ event.user_id, event.role, event.dedup_key, event.properties ]
+      end
+
+      test "EV-2 — the audio attached by the same save is told; a modification of a live one, a draft kept and a refusal write nothing" do
+        draft = create_message(author: @kamate, status: "draft", published_at: nil)
+        update(@kamate, draft, audience: "teachers", classroom_public_ids: [], audio: StringIO.new(MP3))
+        assert_equal({ "audience" => "teachers", "has_audio" => true }, @event_log.named("announcement_published").sole.properties)
+
+        other = FakeEventLog.new
+        @event_log = other
+        update(@kouassi, @fiches)
+        update(@kamate, create_message(author: @kamate, status: "draft", published_at: nil), audience: "teachers", classroom_public_ids: [], commit: "draft")
+        assert_equal :not_found, update(@kamate, @fiches).code
+        assert_empty other.events
       end
 
       test "a scheduled announcement is rescheduled, or kept as a draft" do
