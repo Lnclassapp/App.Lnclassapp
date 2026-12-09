@@ -78,6 +78,17 @@ module UseCases
                      [ event.dedup_key, event.properties, event.role ]
       end
 
+      test "class_link_shared : le genre school n'est accepté que de la direction" do
+        teacher = Entities::Identity::Actor.new(user_id: 8, role: :teacher, school_id: 3)
+        direction = Entities::Identity::Actor.new(user_id: 9, role: :school_admin, school_id: 3)
+
+        assert call("class_link_shared", actor: teacher, kind: "school").success?
+        assert_empty @log.events
+
+        assert call("class_link_shared", actor: direction, kind: "school").success?
+        assert_equal [ "school_admin" ], @log.named("class_link_shared").map(&:role)
+      end
+
       test "class_link_shared : genre inconnu, élève ou sans compte, rien n'est écrit" do
         assert call("class_link_shared", kind: "classroom").success? # @student est un élève
         assert call("class_link_shared", actor: nil, kind: "classroom").success?

@@ -16,13 +16,15 @@ module UseCases
         RecordView.new(event_log: @log, policy: Policies::Analytics::RecordUsagePolicy.new, clock: Clock.new(NOW)).call(actor:, object:, object_id:, classroom_id:)
       end
 
-      test "un suivi de devoir s'écrit pour l'enseignant, clé view:<user>:<objet>:<id>:<jour>, une fois par jour" do
+      test "un suivi de devoir s'écrit pour l'enseignant, clé view:<empreinte>, une fois par jour, sans l'identifiant de l'objet" do
         assert view.success?
         assert view.success?
 
         event = @log.named("followup_viewed").sole
-        assert_equal [ 7, "teacher", 3, 5, "view:7:assignment:AsSiGnMeNt0001:2026-12-09", { "object" => "assignment" } ],
+        digest = Digest::SHA256.hexdigest("7:assignment:AsSiGnMeNt0001:2026-12-09")
+        assert_equal [ 7, "teacher", 3, 5, "view:#{digest}", { "object" => "assignment" } ],
                      [ event.user_id, event.role, event.school_id, event.classroom_id, event.dedup_key, event.properties ]
+        refute_includes event.dedup_key, "AsSiGnMeNt0001"
       end
 
       test "la fiche d'un élève s'écrit pour la direction, sans identité de l'élève dans les propriétés" do

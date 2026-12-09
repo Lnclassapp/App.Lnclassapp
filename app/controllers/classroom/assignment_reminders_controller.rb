@@ -6,6 +6,8 @@ module Classroom
     include RecordsUsage
 
     allow_roles :teacher
+    # Au-delà de 10 relances par minute et par enseignant : 429 sans corps, rien n'est écrit ni redirigé.
+    rate_limit to: 10, within: 1.minute, only: :create, by: -> { current_actor.user_id }, with: -> { head :too_many_requests }
 
     def create
       @classroom = Queries::Classroom::ClassroomHeaderQuery.new.call(public_id: params[:classroom_public_id])

@@ -41,9 +41,9 @@ L'ADR-0049 n'autorisait, pour les élèves mineurs, que les faits d'apprentissag
 
 | Nom | Écrit par | `dedup_key` | Propriétés |
 |---|---|---|---|
-| `followup_viewed` | `RecordView`, suivi d'un devoir ou fiche d'un élève, côté enseignant ou direction | `view:<user>:<object>:<id>:<jour>` | `object` (assignment, student), `classroom_id` en colonne |
+| `followup_viewed` | `RecordView`, suivi d'un devoir ou fiche d'un élève, côté enseignant ou direction | `view:<SHA-256 de « user:object:id:jour »>` (aucun identifiant public dans la clé) | `object` (assignment, student), `classroom_id` en colonne |
 | `reminder_sent` | route « relancer » : enregistre puis redirige vers WhatsApp | — | `assignment_id`, `count`, `channel` |
-| `class_link_shared` | route de partage WhatsApp (redirige) ; copie du code ou du lien (`RecordBrowserEvent`) ; QR affiché | `share:<user>:<kind>:<channel>:<jour>` | `channel` (whatsapp, copy, qr, poster), `kind` (classroom, school) |
+| `class_link_shared` | route de partage WhatsApp (redirige) ; copie du code ou du lien (`RecordBrowserEvent`) ; QR affiché | `share:<user>:<kind>:<channel>:<jour>` | `channel` (whatsapp, copy, qr, poster), `kind` (classroom, school ; `school` : direction seule sur la copie) |
 | `school_joined` | use cases d'adhésion à un établissement (code, lien, demande validée) | `school:<user>:<school>` | `via` (code, link, request) |
 | `exercise_abandoned` | passage d'une séance à `abandoned` | `abandon:<session public_id>` | `exercise_id`, `answered`, `assigned` |
 
@@ -84,5 +84,6 @@ L'ADR-0049 n'autorisait, pour les élèves mineurs, que les faits d'apprentissag
 
 - Test de l'entité : chaque nouveau nom refuse une propriété interdite.
 - Test du contrôleur : un accès refusé au suivi n'écrit pas `followup_viewed`.
+- La relance est limitée à 10 par minute et par enseignant (`rate_limit`, 429, rien n'est écrit).
 - Test de la route de relance : elle redirige vers WhatsApp et écrit `reminder_sent` une fois ; une destination passée en paramètre est ignorée.
 - `grep` : aucun `analytics` dans `app/javascript` hors de l'entrée navigateur existante.

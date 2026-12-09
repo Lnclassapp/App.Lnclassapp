@@ -6,7 +6,8 @@ module UseCases
     class RecordBrowserEvent
       NAMES = %w[pwa_installed push_opened class_link_shared].freeze
       KINDS = %w[classroom school].freeze
-      SHARER_ROLES = %w[teacher school_admin].freeze
+      # Le genre « school » (lien de l'établissement) n'est partagé que par la direction ; l'enseignant ne partage que sa classe.
+      SHARER_KINDS = { "teacher" => %w[classroom], "school_admin" => %w[classroom school] }.freeze
       PLATFORMS = %w[android ios other].freeze
       MAX_DELIVERY_REF = 120
 
@@ -43,7 +44,7 @@ module UseCases
       # ADR-XXXX-evenements-d-usage-v2 §4.1 : la copie du code ou du lien (canal copy) par un enseignant ou une direction ; genre fermé ;
       # sans compte, élève ou genre inconnu, rien ne s'écrit (sans le dire au navigateur).
       def copied(actor, kind)
-        return false unless actor && SHARER_ROLES.include?(actor.role.to_s) && KINDS.include?(kind)
+        return false unless actor && KINDS.include?(kind) && SHARER_KINDS.fetch(actor.role.to_s, []).include?(kind)
 
         @event_log.record(event: Entities::Analytics::Event.link_shared(user_id: actor.user_id, role: actor.role.to_s, school_id: actor.school_id,
                                                                          kind:, channel: "copy", at: @clock.now))
