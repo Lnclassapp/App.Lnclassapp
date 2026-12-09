@@ -35,6 +35,8 @@ module Classroom
       @medals = Queries::Assessment::ClassExerciseMedalsQuery.new.call(
         classroom_public_id: @classroom.public_id, exercise_ids: @sheet.exercises.map(&:public_id)
       )
+      # Carte de l'équipe (lot F) : « N élèves l'ont fait », pour l'équipe seule.
+      @students_done = Queries::Assessment::ExerciseStudentsDoneQuery.new.call(exercise_public_ids: @sheet.exercises.map(&:public_id)) if current_actor.team?
       render :show
     end
 

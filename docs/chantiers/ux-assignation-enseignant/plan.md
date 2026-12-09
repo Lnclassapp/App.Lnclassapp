@@ -80,3 +80,34 @@ Une seule branche, une seule PR, un commit par lot, C puis D (mêmes fichiers de
   5. Le choix multiple (« Choisir » + bandeau « Assigner à <classe> ») est retiré de la feuille de l'enseignant : le geste unitaire le remplace — voir « À trancher ».
 - **Test associé** : un appui → assignation à la date affichée ; « Annuler » → retirée ; sans jours de séance → panneau puis assignation ; hors classe → choix de la classe ; refus inchangés (direction, autre établissement, élève) ; test système du parcours à 390 px.
 - **Done quand**   : captures 390 px et 1440 px envoyées ; revues `security-reviewer` et `silent-failure-hunter` (contrôleur touché) ; PR prête avec la ligne de preuve `bin/ci-quiet`.
+
+---
+
+## Vague 3 — La carte pour l'élève et l'équipe (demande du porteur, 2026-12-09)
+
+> Maquette validée par le porteur le 2026-12-09 : [`maquettes/exercice-carte-eleve-equipe.html`](maquettes/exercice-carte-eleve-equipe.html). Même carte que l'enseignant (vague 2) : en-tête, aperçu replié, « Voir plus », étiquettes, barre en pied de carte.
+
+```
+Lot E La carte de l'élève  →  Lot F La carte de l'équipe
+```
+Une seule branche, une seule PR, un commit par lot (mêmes vues : `_paper`, `prepare_sheets/show`).
+
+### Lot E — La carte de l'élève
+
+- **Type** : feature · **Couche** : ui + lecture (la médaille et la note de l'élève sur chaque exercice). Aucune route, aucune migration, aucun droit changé.
+- **Écran** : la page de lecture d'une feuille côté élève (`/courses/:slug/feuilles/:sheet`, `catalog/prepare_sheets#show`, mode :student lu en :reading). La feuille à remplir (`fill`) ne change pas. Le visiteur garde l'épreuve.
+- **Ce qui change** :
+  1. Chaque exercice en carte (comme l'enseignant), aperçu replié, « Voir plus ».
+  2. Barre : à gauche « ▶ Commencer » (bouton plein) qui ouvre la feuille à remplir **directement à cet exercice** (ancre du frame de l'exercice ; décision du porteur) ; exercice déjà fait : « Voir ma correction » (la page de résultat de sa meilleure copie). À droite : fait → **sa médaille (Or/Argent/Bronze) et sa note sur 20** ; à faire → « Pas encore fait » ; devoir de sa classe pas encore rendu → étiquette « À rendre <date> » et « Devoir de la classe ».
+  3. Le bouton unique « Commencer l'exercice » du bas de page disparaît (chaque carte a le sien).
+  4. Impression : l'épreuve, comme pour l'enseignant.
+- **Test associé** : carte et « Commencer » vers l'ancre de l'exercice ; médaille et note de l'élève lui-même (jamais d'un autre élève) ; « Voir ma correction » vers sa copie ; « À rendre » pour un devoir non rendu ; visiteur et enseignant inchangés.
+
+### Lot F — La carte de l'équipe
+
+- **Type** : feature · **Couche** : ui + lecture (un compte). Aucune route, aucune migration, aucun droit changé.
+- **Ce qui change** :
+  1. Chaque exercice en carte, statut éditorial (« Publié » / « Brouillon ») en pastille dans l'en-tête.
+  2. Barre : à gauche la commande d'assignation actuelle de l'équipe (inchangée) ; brouillon : « Brouillon : pas encore assignable » ; à droite **« N élèves l'ont fait »** (élèves distincts ayant une copie terminée, tous établissements ; un seul nombre, ni nom ni classe ; décision du porteur).
+- **Test associé** : carte et statut pour l'équipe ; le nombre d'élèves juste (distincts, copies terminées) ; direction inchangée.
+- **Done quand (E et F)** : captures 390 px et 1440 px, clair et sombre ; revues `security-reviewer` et `silent-failure-hunter` (lecture de données d'élève) ; PR prête avec la ligne de preuve `bin/ci-quiet`.
