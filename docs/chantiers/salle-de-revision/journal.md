@@ -16,6 +16,10 @@ Ma classe ouvre via les affectations actives du pilote. Un élève hors pilote p
 
 - ~~Avant E, fixer la durée de conservation des rendus et les modalités associées.~~ Tranché par le porteur le 2026-12-08 : jusqu'à la fin de l'année scolaire (appliqué au lot E).
 
+## Retouches
+
+- 2026-12-09 · #828 · Recette Develop (défauts 1 et 3) : formules rendues (contrôleur `math`) dans le sujet, la copie, le corrigé et les réponses de la Salle de révision ; aperçu de Ma classe échappé une seule fois (« c'est »). Restent ouverts, non triviaux sans reproduction : formule en ligne qui déborde à 390 px dans un exercice (défaut 5) et bande sous la modale plein écran (défaut 7). Une formule dans une liste déroulante (trous à choisir, association) reste en texte : un `<option>` ne peut pas porter KaTeX.
+
 ## 2026-12-07 — Lots B et C
 
 Les séances et la Récré partagent les horaires serveur. Une séance programme un sujet créé par un membre ou les exercices publiés d’une feuille Prépare interro ou Prépare devoirs. La page de séance affiche ses consignes et les élèves s’y inscrivent à leur initiative. Elle conserve les références de source pour le figement au lot D. Le professeur invité peut programmer dans la seule salle associée à son invitation.

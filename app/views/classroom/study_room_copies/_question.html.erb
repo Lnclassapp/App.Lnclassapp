@@ -1,12 +1,12 @@
 <%# 🌐 UI · classroom/study_room_copies/_question — une question du sujet figé, dans le champ de réponse de son format %>
-<%# Rôle : une carte blanche ; énoncé, puis le champ du format (choix unique ou multiple, trous, nombre, sélection, ordre, association, texte) ; ne lit que `questions` du sujet figé, jamais la correction %>
+<%# Rôle : une carte blanche, formules rendues (math) ; énoncé, puis le champ du format (choix unique ou multiple, trous, nombre, sélection, ordre, association, texte) ; ne lit que `questions` du sujet figé, jamais la correction %>
 <%# UDR  : 0197 (Composition), 0173 §3 · locals: (question:, answers:) — answers : la copie déjà reçue -%>
 <% s = "classroom.study_room_copies.show" %>
 <% key = question["key"] %>
 <% value = answers[key] %>
 <% field = "answers[#{key}]" %>
 <% input_class = "block min-h-tap w-full rounded-ln border-0 bg-line px-4 py-3 text-base text-ink placeholder:text-mute" %>
-<%= tag.section id: "study_room_#{key}", data: { classroom__study_room_copy_target: "question" }, "aria-labelledby": "study_room_#{key}_prompt", class: "space-y-3 rounded-card bg-white p-4" do %>
+<%= tag.section id: "study_room_#{key}", data: { classroom__study_room_copy_target: "question", controller: "math" }, "aria-labelledby": "study_room_#{key}_prompt", class: "space-y-3 rounded-card bg-white p-4" do %>
   <% if question["statement"].present? %>
     <p class="text-sm font-medium text-mute"><%= question["exercise"] %></p>
     <div class="text-sm break-words whitespace-pre-wrap text-ink"><%= question["statement"] %></div>

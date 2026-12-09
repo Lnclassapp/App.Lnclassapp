@@ -17,7 +17,7 @@
     <% end %>
   </section>
   <% if own %>
-    <section id="study_room_own_copy" aria-labelledby="study_room_own_copy_title" class="space-y-3 rounded-card bg-white p-4">
+    <section id="study_room_own_copy" aria-labelledby="study_room_own_copy_title" class="space-y-3 rounded-card bg-white p-4" data-controller="math">
       <h2 id="study_room_own_copy_title" class="text-base font-medium text-ink"><%= t("#{s}.own_copy") %></h2>
       <ul class="divide-y divide-line">
         <% @results.questions.each do |question| %>
@@ -76,7 +76,7 @@
   <% @results.questions.each do |question| %>
     <% number = question["key"] %>
     <% entry = key.entries[number] %>
-    <%= tag.section id: "study_room_result_#{number}", "aria-labelledby": "study_room_result_#{number}_prompt", class: "space-y-3 rounded-card bg-white p-4" do %>
+    <%= tag.section id: "study_room_result_#{number}", "aria-labelledby": "study_room_result_#{number}_prompt", class: "space-y-3 rounded-card bg-white p-4", data: { controller: "math" } do %>
       <% if question["statement"].present? %>
         <p class="text-sm font-medium text-mute"><%= question["exercise"] %></p>
         <div class="text-sm break-words whitespace-pre-wrap text-ink"><%= question["statement"] %></div>
