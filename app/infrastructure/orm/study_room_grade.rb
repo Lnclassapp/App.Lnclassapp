@@ -1,5 +1,5 @@
 # 🔌 INFRA · Orm::StudyRoomGrade
-# Rôle : la note (sur 20) et l'appréciation d'un participant ; lues par l'élève concerné et les correcteurs seulement
+# Rôle : les points par question d'un sujet libre, la note sur 20 qui en est la somme et l'appréciation d'un participant ; la note figure au classement, l'appréciation reste à l'élève et aux correcteurs
 # ADR  : 0153
 module Orm
   class StudyRoomGrade < ApplicationRecord

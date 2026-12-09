@@ -1,5 +1,5 @@
 # 🔌 INFRA · Repositories::Classroom::StudyRoomResultsRepository
-# Rôle : lit les rendus d'une séance terminée (copies, correction, corrigé manuel, notes) et écrit corrigé et notes sous le verrou de la séance, celui de la clôture
+# Rôle : lit les rendus d'une séance terminée (copies, correction, corrigé manuel, notes par question) et écrit corrigé et notes sous le verrou de la séance, celui de la clôture
 # ADR  : 0153
 module Repositories
   module Classroom
@@ -9,7 +9,7 @@ module Repositories
       State = Data.define(:window, :participation, :organizer_id, :organizer_invitation_id, :subject, :automatic, :key_published, :target_enrolled, :question_keys)
       Loaded = Data.define(:questions, :corrections, :copies, :key_entries, :grades)
       CopyRow = Data.define(:student_id, :public_id, :first_name, :last_name, :answers)
-      GradeRow = Data.define(:mark, :comment)
+      GradeRow = Data.define(:mark, :question_points, :comment)
 
       def state(session_id:, viewer:, target_student_id: nil)
         session = Orm::StudyRoomSession.find_by(id: session_id)
@@ -23,11 +23,11 @@ module Repositories
         end
       end
 
-      def load(session_id:, copies:, corrections:, grades:)
+      def load(session_id:, corrections:)
         session = Orm::StudyRoomSession.find(session_id)
         subject = session.subject
-        Loaded.new(questions: subject.questions, corrections: corrections ? subject.corrections : {}, copies: copies ? copy_rows(session) : [],
-                   key_entries: session.answer_key&.entries || {}, grades: grade_rows(session, grades))
+        Loaded.new(questions: subject.questions, corrections: corrections ? subject.corrections : {}, copies: copy_rows(session),
+                   key_entries: session.answer_key&.entries || {}, grades: grade_rows(session))
       end
 
       def publish_key(session_id:, entries:, viewer:, at:)
@@ -35,9 +35,10 @@ module Repositories
                                         published_by_id: (viewer.user_id unless viewer.invitation_id), published_by_invitation_id: viewer.invitation_id)
       end
 
-      def store_grade(session_id:, student_id:, mark:, comment:, viewer:)
+      def store_grade(session_id:, student_id:, mark:, question_points:, comment:, viewer:)
         grade = Orm::StudyRoomGrade.find_or_initialize_by(study_room_session_id: session_id, student_id:)
-        grade.update!(mark:, comment:, graded_by_id: (viewer.user_id unless viewer.invitation_id), graded_by_invitation_id: viewer.invitation_id)
+        grade.assign_attributes(mark:, question_points:) if question_points
+        grade.update!(comment:, graded_by_id: (viewer.user_id unless viewer.invitation_id), graded_by_invitation_id: viewer.invitation_id)
       end
 
       private
@@ -72,11 +73,8 @@ module Repositories
         end
       end
 
-      def grade_rows(session, scope)
-        return {} unless scope
-
-        rows = scope == :all ? session.grades : session.grades.where(student_id: scope)
-        rows.to_h { [ it.student_id, GradeRow.new(mark: it.mark, comment: it.comment) ] }
+      def grade_rows(session)
+        session.grades.to_h { [ it.student_id, GradeRow.new(mark: it.mark, question_points: it.question_points, comment: it.comment) ] }
       end
     end
   end

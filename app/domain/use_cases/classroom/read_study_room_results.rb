@@ -1,4 +1,4 @@
-# 🧠 DOMAINE · Lecture des rendus d'une séance terminée : réponses des autres, corrigé, note individuelle privée
+# 🧠 DOMAINE · Lecture des rendus d'une séance terminée : réponses des autres, corrigé, notes sur 20 et classement
 # Rôle : après la clôture seulement et dans la durée de conservation ; chaque lecteur reçoit ce que la politique lui accorde et rien de plus
 # ADR  : 0153
 module UseCases
@@ -22,22 +22,32 @@ module UseCases
         return Shared::Result.failure(:unavailable) unless state.window.state(now) == :closed
         return Shared::Result.failure(:expired) if Entities::Classroom::StudyRoomRetention.expired?(state.window.ends_at, now)
 
-        loaded = @results.load(session_id:, copies: grant.copies, corrections: state.automatic, grades: grades_scope(grant, viewer))
+        loaded = @results.load(session_id:, corrections: state.automatic)
         Shared::Result.success(build(loaded, state, grant, viewer))
       end
 
       private
 
-      def grades_scope(grant, viewer)
-        return :all if grant.grading
-
-        viewer.user_id if grant.copies
+      def build(loaded, state, grant, viewer)
+        scale = scale_of(loaded, state)
+        key = answer_key(loaded, state)
+        views = loaded.copies.map { copy_view(it, loaded, state, grant, viewer, scale) }
+        Entities::Classroom::StudyRoomResults.new(questions: loaded.questions, scale:, key:, copies: (grant.copies ? views : []), ranking: ranking(views, state, viewer),
+                                                  can_read_copies: grant.copies, can_rank: grant.ranking, can_grade: grant.grading, can_publish: grant.publishing && !state.key_published)
       end
 
-      def build(loaded, state, grant, viewer)
-        key = answer_key(loaded, state)
-        copies = loaded.copies.map { copy_view(it, loaded, state, grant, viewer) }
-        Entities::Classroom::StudyRoomResults.new(questions: loaded.questions, key:, copies:, can_read_copies: grant.copies, can_grade: grant.grading, can_publish: grant.publishing && !state.key_published)
+      # Le barème de chaque question : les 20 points répartis à parts égales (entre les questions qui se corrigent seules, pour un sujet corrigé seul).
+      def scale_of(loaded, state)
+        return Entities::Classroom::StudyRoomScoring.auto_scale(loaded.questions, loaded.corrections) if state.automatic
+
+        Entities::Classroom::StudyRoomScoring.manual_scale(loaded.questions.pluck("key"))
+      end
+
+      # Les participants, plus le lecteur lui-même s'il est absent : il y figure avec 0. Les autres absents n'y sont pas.
+      def ranking(views, state, viewer)
+        rows = views.map { { name: it.name, mark: it.mark, own: it.own } }
+        rows << { name: "", mark: 0.0, own: true } if viewer.student && state.participation == :none
+        Entities::Classroom::StudyRoomScoring.rank(rows)
       end
 
       def answer_key(loaded, state)
@@ -55,15 +65,27 @@ module UseCases
         { "text" => Entities::Classroom::StudyRoomGrading.expected(question, correction), "explanation" => correction["explanation"].presence }.compact
       end
 
-      def copy_view(row, loaded, state, grant, viewer)
+      # Une note saisie à la main au lot E sur un sujet tiré d'un cours est ignorée : la note calculée des verdicts fait foi (seule l'appréciation reste lue).
+      # Verdicts, points par question et appréciation : le lecteur pour sa copie, les correcteurs pour toutes. La note sur 20 est celle du classement, lue de tous.
+      # Sujet corrigé seul : le verdict est celui de la correction ; sujet libre : celui que le correcteur a marqué (points > 0 : juste), absent tant que la copie n'est pas notée.
+      def copy_view(row, loaded, state, grant, viewer, scale)
         own = viewer.student && row.student_id == viewer.user_id
-        judged = state.automatic && (own || grant.grading)
+        detailed = own || grant.grading
         grade = loaded.grades[row.student_id]
+        verdicts = state.automatic ? verdicts(loaded, row.answers) : marked_verdicts(grade)
         Entities::Classroom::StudyRoomCopyView.new(
           student_public_id: row.public_id, name: display_name(row, own, grant), own:, answers: row.answers,
-          verdicts: judged ? verdicts(loaded, row.answers) : {}, score: judged ? Entities::Classroom::StudyRoomGrading.score(loaded.questions, loaded.corrections, row.answers) : nil,
-          mark: grade&.mark, comment: grade&.comment
+          verdicts: detailed ? verdicts : {}, points: detailed ? points(verdicts, scale) : {},
+          mark: state.automatic ? Entities::Classroom::StudyRoomScoring.mark(scale, verdicts) : grade&.mark&.to_f, comment: (grade&.comment if detailed)
         )
+      end
+
+      def marked_verdicts(grade)
+        (grade ? grade.question_points : {}).transform_values { it.positive? ? :correct : :wrong }
+      end
+
+      def points(verdicts, scale)
+        verdicts.to_h { |key, verdict| [ key, verdict == :correct ? scale.fetch(key) : 0.0 ] }
       end
 
       def verdicts(loaded, answers)

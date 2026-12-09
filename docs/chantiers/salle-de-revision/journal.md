@@ -63,9 +63,25 @@ Revues : la copie (et le nom) d'un participant retiré s'affichait chez les autr
 
 ### À trancher
 
-- **Réversible** · Le corrigé manuel est publié une seule fois et ne peut plus être modifié (option prudente : une coquille se corrige en recréant une séance). Si le porteur veut une correction après publication, ajouter une mise à jour qui garde `published_at`.
-- **Réversible** · La note individuelle est sur 20, avec décimale (« 14,5 »), et/ou une appréciation de 1 000 caractères au plus ; un correcteur peut la modifier tant que la conservation court. Le barème sur 20 est un défaut ivoirien : à confirmer.
+- ~~Le corrigé manuel est publié une seule fois et ne peut plus être modifié.~~ Tranché par le porteur le 2026-12-09 : non modifiable, confirmé.
+- ~~La note individuelle est sur 20 ; barème à confirmer.~~ Tranché par le porteur le 2026-12-09 : note sur 20, points répartis sur l'ensemble des questions (lot F). Appréciation de 1 000 caractères au plus conservée.
 - **Réversible** · Un participant retiré de la séance (modération) ne voit ni sujet, ni corrigé, ni copies. Le PRD dit seulement que les absents voient sujet et corrigé : le retiré est traité plus strictement par prudence.
 - **Réversible** · Le correcteur est tout professeur affecté à la classe (Ma classe) ou invité de la salle (salle privée) ; il n'y a pas de désignation individuelle. Un élève organisateur publie le corrigé manuel mais ne lit pas les copies s'il n'a pas participé et ne note pas.
 - **Réversible** · Correction automatique : une question juste rapporte tous ses points, sinon zéro (pas de points partiels). Les textes à trous se comparent sans majuscules, accents ni espaces superflus ; les nombres avec la marge de la question.
 - **Fichiers hors fiche touchés** · `config/routes/study_rooms.rb` (trois routes), `config/recurring.yml` (purge nocturne), `app/controllers/classroom/study_room_sessions_controller.rb` et sa vue `show` (lien vers les résultats, filtre de conservation), `test/architecture/use_case_policies_test.rb` (exemption du job de purge), `test/controllers/concerns/secret_response_test.rb`, `test/infrastructure/orm/models_test.rb`, `db/schema.rb`. Locale ajoutée dans un nouveau fichier `study_room_results.fr.yml`.
+
+## 2026-12-09 — Lot F (décisions du porteur)
+
+Le porteur a tranché : annonce par un « + » dans le champ d'envoi (plus de carte repliée), corrigé publié non modifiable, note sur 20 répartie automatiquement entre les questions, classement visible de tous les membres non retirés. Il remplace la « note privée » du lot E. En tête de « Après la séance », l'élève lit sa copie corrigée (réponse, corrigé, points par question). L'enseignant ne tape plus aucune note : sujet automatique, la note est la somme des parts (20 réparties à parts égales) des questions justes, calculée à la lecture, les questions non corrigeables laissant leurs points aux autres ; sujet libre, il marque chaque réponse « Juste » ou « Fausse » et la note se calcule seule (`question_points` garde les points gagnés par question, `mark` la somme). La note saisie à la main du lot E et le décompte « x sur y points » d'après les points de chaque question disparaissent ; l'appréciation libre reste (une note saisie avant le lot F sur un sujet automatique n'est plus lue).
+
+### À trancher
+
+- **Réversible** · Sujet libre : l'enseignant marque juste/faux par question ; le porteur a écrit 5 questions → 5 points, appliqué 20/5 = 4 pour garder une note sur 20.
+- **Réversible** · Classement chez un absent : seuls les participants non retirés et lui-même (à 0, ligne en évidence) y figurent, les autres absents n'y sont pas. Il ne voit toujours aucune copie.
+- **Réversible** · Une question laissée « Non marquée » n'ajoute aucun point ; sans aucune question marquée, la copie reste « Non noté ». Option prudente : aucune question n'est comptée fausse d'office.
+- **Réversible** · Un participant sans copie enregistrée ne figure pas au classement (le classement liste les copies). Égalités : même rang (1, 1, 3).
+- **Réversible** · Le correcteur voit les noms entiers ; l'élève voit « Toi » sur sa ligne et « Prénom I. » pour les autres.
+- **Réversible** · Pendant une composition en cours, l'enseignant qui peut annoncer garde un champ d'envoi en mode annonce permanent (les messages restent fermés), pour conserver la possibilité d'annoncer qu'offrait la carte supprimée.
+- **Réversible** · Le barème n'est pas modifiable : chaque question reçoit le demi-point inférieur de 20/n, l'écart à 20 est réparti par demi-points, un par question en partant de la dernière (au centième au-delà de 40 questions). Valable pour tout nombre de questions, y compris un sujet tiré d'un cours ; toutes les parts sont positives et le total vaut 20.
+- **Réversible** · Sans aucune marque soumise, seul le commentaire s'écrit : la note déjà donnée (marques ou note du lot E) reste. Sur un sujet tiré d'un cours, une note saisie au lot E est ignorée au profit de la note calculée.
+- **Fichiers hors fiche touchés** · `db/schema.rb`, migration `add_question_points_to_study_room_grades`, locales `study_room_results.fr.yml` et `study_room_activity.fr.yml`, `test/controllers/classroom/study_room_activity_test.rb`, `test/domain/entities/classroom/study_room_grading_test.rb` (la méthode `score` par points de question est retirée).

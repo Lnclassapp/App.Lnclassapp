@@ -199,14 +199,97 @@ class Classroom::StudyRoomScreensTest < ActionDispatch::IntegrationTest
     assert_select "section.bg-white"
   end
 
-  test "lot Y : the announcement card is folded behind « Publier une annonce » and the thread ends on a scroll anchor" do
+  test "lot F : the announcement card is gone and the thread ends on a scroll anchor above the message field" do
     Orm::StudyRoomPost.create!(classroom: @classroom, kind: "message", body: "Salut", author_id: @student.id)
     sign_in_as @teacher
     get study_room_recreation_path("classe", @classroom)
-    assert_select "details#room-announcement-form:not([open]) summary", text: "Publier une annonce"
-    assert_select "details#room-announcement-form textarea#recreation-announcement"
+    assert_select "details#room-announcement-form", count: 0
+    assert_not_includes response.body, "Publier une annonce"
+    assert_select "textarea#recreation-announcement", count: 0
     assert_select "[data-controller=?]", "classroom--scroll-end"
     assert_select "#study_room_composer textarea#recreation-message"
+  end
+
+  test "lot F : a teacher who may announce gets a plus menu left of the field, the message mode by default" do
+    sign_in_as @teacher
+    get study_room_recreation_path("classe", @classroom)
+    assert_select "#study_room_composer[data-controller=?]", "classroom--composer-mode"
+    assert_select "#study_room_composer form details#study_room_composer_menu summary[aria-label=?][aria-expanded=false]", "Ajouter à la barre de message"
+    assert_select "#study_room_composer details#study_room_composer_menu[hidden]", count: 0
+    assert_select "#study_room_composer details#study_room_composer_menu a[role=menuitem][href=?]", "#{study_room_recreation_path("classe", @classroom)}?mode=announcement", text: "Annonce"
+    assert_select "#study_room_composer input[name=post_kind][value=message]"
+    assert_select "#study_room_composer textarea#recreation-message[placeholder=?]", "Écrire un message"
+    assert_select "#study_room_announce_banner[hidden]"
+  end
+
+  test "lot F : the announcement mode renders without JavaScript with its banner, its placeholder and a way out" do
+    sign_in_as @teacher
+    get study_room_recreation_path("classe", @classroom), params: { mode: "announcement" }
+    assert_select "input[name=post_kind][value=announcement]"
+    assert_select "input[name=post_kind][value=message]", count: 0
+    assert_select "textarea#recreation-message[placeholder=?]", "Écrire une annonce"
+    assert_select "#study_room_announce_banner:not([hidden])", text: /Annonce visible de toute la salle/
+    assert_select "#study_room_announce_banner a[href=?]", study_room_recreation_path("classe", @classroom), text: "Annuler"
+    assert_select "details#study_room_composer_menu[hidden]"
+    assert_select "button[aria-label=?]", "Publier l’annonce"
+  end
+
+  test "lot F : a student never gets the plus menu nor the announcement mode" do
+    sign_in_as @student
+    get study_room_recreation_path("classe", @classroom), params: { mode: "announcement" }
+    assert_select "#study_room_composer details", count: 0
+    assert_select "input[name=post_kind][value=message]"
+    assert_select "input[name=post_kind][value=announcement]", count: 0
+    assert_select "#study_room_announce_banner", count: 0
+    assert_select "textarea#recreation-message[placeholder=?]", "Écrire un message"
+  end
+
+  test "lot F : a reply and a private room have no plus menu" do
+    first = Orm::StudyRoomPost.create!(classroom: @classroom, kind: "message", body: "Salut", author_id: @student.id)
+    sign_in_as @teacher
+    get study_room_recreation_path("classe", @classroom), params: { reply_to: first.public_id }
+    assert_select "#study_room_composer", text: /En réponse à/
+    assert_select "#study_room_composer details", count: 0
+    sign_in_as @student
+    post issue_private_study_room_path(@room), params: { role: "teacher", guest_name: "Mme Koffi" }
+    code = URI.decode_www_form(URI.parse(css_select("#study-room-invite-link").first["value"]).query).to_h.fetch("code")
+    sign_out
+    post study_room_invitation_path, params: { code: }
+    get study_room_recreation_path("invite", @room)
+    assert_response :success
+    assert_select "#study_room_composer textarea#recreation-message"
+    assert_select "#study_room_composer details", count: 0
+    assert_select "#study_room_composer input[name=post_kind][value=message]"
+    assert_select "#study_room_announce_banner", count: 0
+  end
+
+  test "lot F : the announcement mode over a reply drops the reply: nothing is posted as an answer" do
+    first = Orm::StudyRoomPost.create!(classroom: @classroom, kind: "message", body: "Salut", author_id: @student.id)
+    sign_in_as @teacher
+    get study_room_recreation_path("classe", @classroom), params: { reply_to: first.public_id, mode: "announcement" }
+    assert_select "input[name=post_kind][value=announcement]"
+    assert_select "input[name=reply_to]", count: 0
+    assert_select "input[name=subject]", count: 0
+    assert_not_includes response.body, "En réponse à"
+    post study_room_recreation_path("classe", @classroom), params: { post_kind: "announcement", body: "Annonce", reply_to: first.public_id }
+    assert_equal 0, Orm::StudyRoomPost.where(kind: "announcement").count
+    assert_equal 0, Orm::StudyRoomPost.where(reply_to: first).count
+  end
+
+  test "lot F : during a composition the teacher keeps an announcement-only field and the student a read-only status" do
+    schedule_session("En cours", 5.minutes.ago)
+    sign_in_as @teacher
+    get study_room_recreation_path("classe", @classroom)
+    assert_select "#study_room_composer [role=status]", text: /composition est en cours/
+    assert_select "input[name=post_kind][value=announcement]"
+    assert_select "#study_room_composer details", count: 0
+    assert_select "#study_room_announce_banner:not([hidden])"
+    assert_select "#study_room_announce_banner a", count: 0
+    post study_room_recreation_path("classe", @classroom), params: { post_kind: "announcement", body: "Plus que cinq minutes" }
+    assert_equal "announcement", Orm::StudyRoomPost.last.kind
+    sign_in_as @student
+    get study_room_recreation_path("classe", @classroom)
+    assert_select "textarea#recreation-message", count: 0
   end
 
   test "lot Y : the room list of a teacher folds the fourth class behind « Voir plus (1) »" do
