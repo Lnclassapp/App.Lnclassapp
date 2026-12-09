@@ -4,7 +4,7 @@ require "application_system_test_case"
 # phone, in a real Chrome. The browser's
 # `beforeinstallprompt` is simulated from the page, with a stubbed `prompt()` and `userChoice`; the iPhone by Safari's user
 # agent; the installed app by a `matchMedia` answering `(display-mode: standalone)`, set before the page's scripts run.
-# Two sign-ins only (ADR-0069 §9, system budget); the texts of each role are checked on the HTML by
+# Few sign-ins only (ADR-0069 §9, system budget); the texts of each role are checked on the HTML by
 # test/integration/identity/install_banner_test.rb.
 class Identity::InstallBannerTest < ApplicationSystemTestCase
   BANNER = "dialog#install_banner".freeze
@@ -20,16 +20,6 @@ class Identity::InstallBannerTest < ApplicationSystemTestCase
   JS
 
   def tb(key) = I18n.t("shared.navigation.install_banner.#{key}")
-
-  # Pilotage produit, Lot I (UDR accueil enseignant §3.3) : l'invite attend la première classe active (5 élèves ont terminé un exercice dans
-  # une même classe) et le premier devoir donné ; jamais pendant la liste de démarrage.
-  def active_teacher
-    classroom = create_classroom
-    create_teacher(first_name: "Yao", classrooms: [ classroom ]).tap do |teacher|
-      create_assignment(classroom:, assignable: create_exercise, by: teacher)
-      5.times { log_event("exercise_completed", at: Time.current, user_id: create_student(classroom:).id, role: "student", classroom_id: classroom.id) }
-    end
-  end
 
   test "CA-5, CA-6 — on Android, the student's home opens the pop-up; « Plus tard » or Escape silence it 3 days, « Installer » opens the browser's window" do
     # Lot D (entree-et-accueil-eleve-allegees) : l'invitation attend tant que la fenêtre « Ton premier exercice » peut s'ouvrir ;
@@ -96,9 +86,41 @@ class Identity::InstallBannerTest < ApplicationSystemTestCase
     end
   end
 
+  # Chantier installation-nouveaux-inscrits (UDR-XXXX-installation-proposee-a-tous §3) : un compte neuf voit la pop-up ; jamais deux fenêtres.
+  test "a brand-new student, with no exercise to offer, gets the install pop-up open on the first visit" do
+    sign_in_as create_student(classroom: create_classroom)
+
+    with_mobile_viewport do
+      open_home student_home_path
+      offer_install
+      assert_selector "#{BANNER}[open]"
+      assert_selector "dialog[open]", count: 1
+    end
+  end
+
+  test "a student offered « Ton premier exercice » sees that window alone; the install pop-up opens right after « Plus tard »" do
+    classroom = create_classroom(level: create_level(name: "3ème"))
+    course = create_course(level: classroom.level, material: create_material(name: "Mathématiques"), name: "Les angles")
+    create_exercise(course:, lesson_wide: true, title: "Mesurer un angle")
+    sign_in_as create_student(classroom:, joined_via: "standard")
+
+    with_mobile_viewport do
+      open_home student_home_path
+      offer_install
+      assert_selector "dialog#student_first_exercise_modal[open]"
+      assert_selector "dialog[open]", count: 1
+      assert_no_selector "#{BANNER}[open]"
+
+      find("#student_first_exercise_later").click
+      assert_selector "#{BANNER}[open]"
+      assert_no_selector "dialog#student_first_exercise_modal[open]"
+      assert_selector "dialog[open]", count: 1
+    end
+  end
+
   test "CA-7, CA-8 — on Safari iPhone, the teacher sees the two numbered steps; never a banner in the installed app" do
     as_iphone_safari do
-      sign_in_as active_teacher
+      sign_in_as create_teacher(first_name: "Yao")
 
       with_mobile_viewport do
         open_home teacher_home_path

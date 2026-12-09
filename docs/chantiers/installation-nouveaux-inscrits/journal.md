@@ -5,11 +5,11 @@
 | Date | Décision | Pourquoi | Promue en ADR ? |
 |---|---|---|---|
 | 2026-12-09 | L'installation est proposée sur l'accueil de chaque rôle dès l'inscription | Décision du porteur : les nouveaux inscrits ne la voyaient jamais | UDR-XXXX-installation-proposee-a-tous |
-| 2026-12-09 | Une fenêtre déjà ouverte (ou en chargement) sur l'accueil fait passer l'installation à la visite suivante | Règle « jamais deux fenêtres » (UDR-0179 §3.2) conservée, sans enchaîner deux fenêtres | idem |
+| 2026-12-09 | Une fenêtre déjà ouverte (ou en chargement) sur l'accueil : la pop-up d'installation s'ouvre juste après sa fermeture, dans la même visite | Décision du porteur : « jamais deux fenêtres » (UDR-0179 §3.2) tenue en les enchaînant ; « Commencer » quitte la page, rien ne s'ouvre | idem |
 
 ## À trancher
 
-- [ ] 2026-12-09 · installation-nouveaux-inscrits · Sur l'accueil élève, quand la fenêtre « Ton premier exercice » s'est ouverte, la pop-up d'installation s'ouvre-t-elle juste après sa fermeture par « Plus tard » ? — appliqué : non, elle attend la visite suivante de l'accueil ; autres : l'enchaîner tout de suite ; recommandé : attendre (réversible : le contrôleur install)
+- [x] 2026-12-09 · installation-nouveaux-inscrits · Sur l'accueil élève, la pop-up d'installation s'ouvre-t-elle juste après la fermeture de « Ton premier exercice » ? — Porteur 2026-12-09 : enchaîner juste après « Plus tard » (contrôleur install)
 
 ## Ce qu'on a appris sur la codebase
 

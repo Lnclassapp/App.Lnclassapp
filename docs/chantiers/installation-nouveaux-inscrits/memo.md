@@ -38,7 +38,7 @@ Le porteur (2026-12-09) : « Plusieurs élèves me disent qu'ils ne voient pas l
 
 ## Portes de sortie
 
-- [ ] Tests de reproduction écrits AVANT le correctif, lancés et vus rouges pour la bonne raison.
-- [ ] Correctif à la cause ; tests verts ; suites des contextes touchés vertes.
+- [x] Tests de reproduction écrits AVANT le correctif, lancés et vus rouges pour la bonne raison.
+- [x] Correctif à la cause ; tests verts ; suites des contextes touchés vertes.
 - [ ] `bin/ci-quiet` vert, ligne de preuve dans la PR.
 - [ ] Challenger empirique : parcours rejoué dans l'application à 390 px (élève sans copie, élève avec la fenêtre « Ton premier exercice », enseignant neuf, direction), et cas symétrique (« Plus tard » tait encore 3 jours ; l'app installée ne montre rien ; jamais deux fenêtres).

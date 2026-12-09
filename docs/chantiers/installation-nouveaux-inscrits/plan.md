@@ -42,7 +42,7 @@ Lot A — un seul lot (vues d'accueil des trois rôles + contrôleur install + e
 
 ## Portes de sortie
 
-- [ ] Tests de reproduction écrits avant le correctif et vus rouges, pour la bonne raison
-- [ ] Tous les lots sont `Done`
+- [x] Tests de reproduction écrits avant le correctif et vus rouges, pour la bonne raison
+- [x] Tous les lots sont `Done`
 - [ ] Un rôle distinct de l'auteur a **exécuté** le résultat (parcours refait dans l'application à 390 px, cas symétrique compris)
 - [ ] `bin/ci-quiet` vert, ligne de preuve dans la PR
