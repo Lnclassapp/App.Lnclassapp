@@ -38,8 +38,8 @@
     <% end %>
   <% end %>
 
-  <%# Rien du tout : une seule phrase, qui dit ce qui viendra (règle 2 : aucune section vide n'est rendue). %>
+  <%# Rien du tout : « Entraîne-toi seul » et la phrase qui dit ce qui viendra (règle 2 : aucune section vide n'est rendue). %>
   <% if sheets.empty? && pending_gaps.empty? && treated.empty? && courses.empty? %>
-    <%= ui_empty_state title: t(".assigned_empty"), description: t(".assigned_empty_description"), icon: "clipboard-document-check" %>
+    <%= render "practice", classroom: %>
   <% end %>
 </div>

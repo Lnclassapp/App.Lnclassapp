@@ -4,7 +4,7 @@ module Shared
   module Navigation
     # UDR accueil élève §3.1 and UDR enseignant §3.1, §3.3 (mvp-teacher-student): the band of both homes — the role's colour
     # chosen by role_fill_class, the avatar on the left (opens « Mon compte »), « Besoin d'aide ? » on the right, text in
-    # white (on-brand) on the blue and band-ink on the orange, both hidden from lg (the top bar already carries them).
+    # white (on-brand) on the blue for both roles (D5: one brand colour), both hidden from lg (the top bar already carries them).
     class HomeBandTest < ActionView::TestCase
       helper NavigationHelper, ComponentsHelper
 
@@ -29,14 +29,14 @@ module Shared
         assert_select ".bg-teacher", 0
       end
 
-      test "the teacher's band: teacher yellow, taller, same content" do
+      test "the teacher's band: the brand blue like the student's, same height, same content (D5)" do
         band(:teacher)
 
-        assert_select "header.teacher-band.bg-teacher.text-band-ink.min-h-33" do
+        assert_select "header.teacher-band.bg-brand.text-on-brand.min-h-wave-band" do
           assert_select "a[href='#{teacher_menu_path}']"
           assert_select "a[href='#{help_path}']", text: "Besoin d'aide ?"
         end
-        assert_select ".bg-brand", 0
+        assert_select ".bg-teacher", 0
       end
 
       test "the avatar and the help leave the band from lg, the top bar carries them" do

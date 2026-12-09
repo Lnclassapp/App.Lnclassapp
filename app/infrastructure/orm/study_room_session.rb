@@ -11,6 +11,10 @@ module Orm
     belongs_to :course, class_name: "Orm::Course", optional: true
 
     has_many :participations, class_name: "Orm::StudyRoomParticipation", inverse_of: :study_room_session
+    has_one :subject, class_name: "Orm::StudyRoomSubject", inverse_of: :study_room_session
+    has_many :copies, class_name: "Orm::StudyRoomCopy", inverse_of: :study_room_session
+    has_one :answer_key, class_name: "Orm::StudyRoomAnswerKey", inverse_of: :study_room_session
+    has_many :grades, class_name: "Orm::StudyRoomGrade", inverse_of: :study_room_session
 
     scope :running_at, ->(at) { where("starts_at <= ? AND ends_at > ?", at, at) }
   end

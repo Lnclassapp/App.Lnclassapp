@@ -1,0 +1,9 @@
+<%# 🌐 UI · teams/cockpit/cockpit/_revenue — revenu de la semaine : la bêta ne vend pas, les cartes activées sont dites, « — » sans carte %>
+<%# Rôle : « Bêta : vente fermée » et le nombre de cartes activées dans la semaine %>
+<%# UDR  : XXXX (cockpit de l'équipe) § Cockpit · UDR-0169 · locals: (cards:) %>
+<%= ui_card title: t(".title"), subtitle: t(".note"), data: { revenue: true } do %>
+  <p class="flex items-center justify-between gap-3 text-sm text-ink">
+    <span><%= t(".cards") %></span>
+    <span data-value class="tabular-nums"><%= cockpit_number(cards.positive? ? cards : nil) %></span>
+  </p>
+<% end %>

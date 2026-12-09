@@ -7,9 +7,12 @@ fr:
         title: "Ma classe"
         courses_title: "Fiches de cours"
         assigned_title: "Exercices assignés"
-        assigned_empty: "Rien à faire pour l'instant"
-        assigned_empty_description: "Les exercices que tes enseignants assignent à ta classe apparaîtront ici."
         treated_title: "Exercices traités"
+      # UDR-0173 règle 2 : sans rien à montrer, un seul bouton vers les cours de son niveau, puis ce qui viendra.
+      practice:
+        title: "Entraîne-toi seul"
+        action: "Voir les cours de mon niveau"
+        description: "Les exercices donnés par tes enseignants apparaîtront ici."
       # CA-E3 (mvp-teacher-student) : « Fiches à revoir », juste après « Exercices assignés ».
       pending_gaps:
         title: "Notions à revoir"

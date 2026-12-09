@@ -1,0 +1,90 @@
+<%# 🌐 UI · teams/cockpit/school_healths/show — onglet « Établissements » du Cockpit : trois compteurs, tableau trié par risque, « Prochain geste » vers la fiche CRM %>
+<%# Rôle : dit quels établissements décrochent ; sans donnée sur la semaine, la carte dit « Pas encore de données sur cette semaine » %>
+<%# UDR  : XXXX (cockpit de l'équipe) §3 (Établissements) %>
+<% page_title t(".page_title") %>
+<% content_for :nav_key, "dashboard" %>
+<% week_params = { week: @week.to_param } %>
+<%= render "teams/cockpit/header", title: t(".title"), week: @week, holidays: @holidays, rolled_up_at: @rolled_up_at %>
+<%= render "teams/cockpit/tabs", current: :school_health %>
+<%= render "teams/cockpit/week_picker", url: team_dashboard_school_health_path, week: @week, weeks: @weeks, holidays: @holidays %>
+
+<% if @total.zero? %>
+  <%= render "teams/cockpit/empty" %>
+<% else %>
+  <div class="mb-4 flex gap-2" role="group" aria-label="<%= t(".filter_label") %>">
+    <% { "all" => t(".filter_all"), "down" => t(".filter_down") }.each do |key, label| %>
+      <%= link_to label, team_dashboard_school_health_path(week_params.merge(key == "all" ? {} : { filter: key })),
+            "aria-current": (@filter == key ? "true" : nil),
+            class: class_names("inline-flex min-h-tap items-center rounded-ln border px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-brand",
+                               "border-brand bg-brand-soft text-ink" => @filter == key, "border-line bg-white text-mute" => @filter != key) %>
+    <% end %>
+  </div>
+
+  <div class="mb-5 grid gap-3 sm:grid-cols-3">
+    <% { growing: :growing, stable: :stable, at_risk: :at_risk }.each_key do |status| %>
+      <div class="rounded-card border border-line bg-white p-4">
+        <p class="text-sm text-mute"><%= t(".status.#{status}") %></p>
+        <p class="font-display text-4xl tabular-nums text-ink" data-status-count="<%= status %>"><%= @counts.fetch(status) %></p>
+        <p class="text-xs text-mute"><%= t(".status_note.#{status}") %></p>
+      </div>
+    <% end %>
+  </div>
+
+  <h2 class="mb-2 text-sm font-medium text-ink"><%= t(".by_school") %></h2>
+  <% if @rows.empty? %>
+    <%= render "teams/cockpit/empty" %>
+  <% else %>
+    <div class="overflow-x-auto rounded-card border border-line bg-white">
+      <table class="w-full border-separate border-spacing-0 text-left text-sm">
+        <caption class="sr-only"><%= t(".caption") %></caption>
+        <thead class="text-xs text-mute">
+          <tr>
+            <th scope="col" class="sticky left-0 bg-white px-3 py-2 font-normal"><%= t(".columns.school") %></th>
+            <th scope="col" class="hidden px-3 py-2 font-normal sm:table-cell"><%= t(".columns.drena") %></th>
+            <th scope="col" class="px-3 py-2 text-right font-normal"><%= t(".columns.learners") %></th>
+            <th scope="col" class="px-3 py-2 font-normal"><%= t(".columns.trend") %></th>
+            <th scope="col" class="px-3 py-2 text-right font-normal"><%= t(".columns.teachers") %></th>
+            <th scope="col" class="hidden px-3 py-2 text-right font-normal sm:table-cell"><%= t(".columns.classes") %></th>
+            <th scope="col" class="px-3 py-2 font-normal"><%= t(".columns.next_step") %></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @rows.each do |row| %>
+            <% trend = row[:trend] %>
+            <tr class="border-t border-line">
+              <th scope="row" class="sticky left-0 bg-white px-3 py-2 font-normal text-ink"><%= row[:name] %></th>
+              <td class="hidden px-3 py-2 text-mute sm:table-cell"><%= row[:drena] %></td>
+              <td class="px-3 py-2 text-right tabular-nums text-ink"><%= cockpit_number(trend.learners_now) %></td>
+              <td class="whitespace-nowrap px-3 py-2">
+                <svg role="img" aria-label="<%= school_health_series_label(row[:series]) %>" viewBox="0 0 <%= Teams::SchoolHealthHelper::SPARK_WIDTH %> <%= Teams::SchoolHealthHelper::SPARK_HEIGHT %>"
+                     class="inline-block h-6 w-20 align-middle">
+                  <polyline fill="none" stroke-width="2" points="<%= school_health_points(row[:series]) %>" class="<%= school_health_stroke_class(trend.status) %>" />
+                </svg>
+                <span class="ml-1 inline-flex items-center rounded-ln px-2 py-0.5 text-xs font-medium tabular-nums <%= school_health_pill_class(trend.status) %>">
+                  <%= t(".status.#{trend.status}") %> · <%= school_health_change(trend.change) %>
+                </span>
+              </td>
+              <td class="px-3 py-2 text-right tabular-nums text-ink"><%= row[:teachers_active] %> / <%= row[:teachers_total] %></td>
+              <td class="hidden px-3 py-2 text-right tabular-nums text-ink sm:table-cell"><%= row[:classes_active] %> / <%= row[:classes_total] %></td>
+              <td class="px-3 py-2">
+                <%= link_to t(".next_step.#{trend.next_step}"), teams_school_follow_up_path(row[:public_id]),
+                      class: "inline-flex min-h-tap items-center whitespace-nowrap text-brand-strong underline focus-visible:outline-2 focus-visible:outline-brand" %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <% if @remaining.positive? %>
+      <p class="mt-3">
+        <%= link_to t(".more", count: @remaining), team_dashboard_school_health_path(week_params.merge(filter: (@filter unless @filter == "all"), more: 1).compact),
+              class: "inline-flex min-h-tap items-center rounded-ln px-4 text-sm font-medium text-brand-strong underline focus-visible:outline-2 focus-visible:outline-brand" %>
+      </p>
+    <% end %>
+    <% if @capped %>
+      <p class="mt-3 text-sm text-mute"><%= t(".capped", count: Teams::Cockpit::SchoolHealthsController::MAX_ROWS, total: @shown_total) %></p>
+    <% end %>
+  <% end %>
+  <p class="mt-3 text-xs text-mute"><%= t(".note") %></p>
+  <p class="mt-3 text-sm text-mute"><%= t(".decision") %></p>
+<% end %>

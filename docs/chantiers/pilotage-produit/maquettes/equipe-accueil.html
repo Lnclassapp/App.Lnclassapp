@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accueil de l'équipe</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="shell">
+  <nav class="side" aria-label="Navigation équipe">
+    <div class="logo"><i></i>Lnclass</div>
+    <a class="on" href="equipe-accueil.html" aria-current="page">Accueil</a><a href="equipe-cockpit.html">Pilotage</a><a href="#">Cours</a><a href="equipe-etablissements.html">Établissements</a>
+    <div class="sep">Plus</div><a href="#">Imports</a><a href="#">Caisse</a><a href="#">Référentiel</a><a href="#">Annonces</a>
+  </nav>
+  <main>
+    <div class="top"><div><h1>Bonjour, Aya</h1><p class="mute small">Mardi 8 décembre · <span class="mock-flag">chiffres fictifs</span></p></div></div>
+    <form role="search" onsubmit="return false"><input aria-label="Chercher un compte, un établissement, une leçon" placeholder="Chercher un compte, un établissement, une leçon" style="width:100%;min-height:48px;border:0;border-radius:var(--radius);background:var(--line);padding:0 16px;font:inherit;color:var(--ink)"></form>
+
+    <p class="label">À traiter · 5</p>
+    <div class="card">
+      <ul class="rows">
+        <li><span class="dot" style="background:var(--warning-soft);color:var(--warning)">3</span><div class="main">Signalements des Révisions<div class="d">le plus ancien date de 2 jours</div></div><a class="val" href="equipe-support-sante.html">Traiter</a></li>
+        <li><span class="dot" style="background:var(--tint-indigo)">7</span><div class="main">Enseignants sans code en attente<div class="d">Lycée Moderne de Treichville (4), autres (3)</div></div><a class="val" href="#">Valider</a></li>
+        <li><span class="dot" style="background:var(--tint-pink)">1</span><div class="main">Demande de suppression d'un compte élève<div class="d">échéance le 12 déc.</div></div><a class="val" href="#">Ouvrir</a></li>
+      </ul>
+      <a class="more" href="#">Voir plus (2)</a>
+    </div>
+
+    <p class="label">Le pouls de la semaine</p>
+    <a class="hero" href="equipe-cockpit.html" style="display:block">
+      <p class="t">Élèves apprenants · semaine en cours (lun.–mar.)</p>
+      <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap"><span class="v num">1 107</span><span class="delta up">+4 % au même jour que S-1</span></div>
+      <p class="t small">Voir le cockpit →</p>
+    </a>
+    <div class="grid g3" style="margin-top:12px">
+      <div class="card kpi"><div class="t">Inscrits aujourd'hui</div><div class="v num">86</div></div>
+      <div class="card kpi"><div class="t">Enseignants actifs (sem.)</div><div class="v num">97</div></div>
+      <div class="card kpi"><div class="t">Établissements à risque</div><div class="v num">2</div></div>
+    </div>
+
+    <p class="label">Créer</p>
+    <div class="grid g3">
+      <a class="btn ghost" href="#">Nouvelle fiche de cours</a><a class="btn ghost" href="#">Importer</a><a class="btn ghost" href="#">Nouvelle annonce</a>
+    </div>
+    <p class="why"><b>Pourquoi :</b> l'accueil actuel aligne 9 boutons de même poids et une section vide ; ici, ce qui attend une action d'abord, le pouls ensuite, la création en bas. Fiches invitées, Blog, Inviter un membre et Débloquer un compte passent dans « Plus » et la recherche.</p>
+  </main>
+</div>
+<nav class="bottom" aria-label="Navigation équipe"><a class="on" href="equipe-accueil.html"><span class="ic"></span>Accueil</a><a href="#"><span class="ic"></span>Cours</a><a href="equipe-etablissements.html"><span class="ic"></span>Écoles</a><a href="equipe-cockpit.html"><span class="ic"></span>Pilotage</a><a href="#"><span class="ic"></span>Plus</a></nav>
+</body>
+</html>

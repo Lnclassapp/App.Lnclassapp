@@ -1,7 +1,8 @@
 <%# 🌐 UI · shared/_toasts — région des notifications, rendue par le layout %>
 <%# Rôle : affiche le flash de la requête ; cible #toasts des Turbo Streams. Jamais data-turbo-permanent sur la région (le flash de la page suivante se perdrait) : chaque toast l'est %>
-<%# UDR  : 0006 %>
-<div id="toasts" aria-live="polite" class="pointer-events-none fixed inset-x-0 top-0 z-50 flex flex-col items-center gap-3 p-4 sm:top-auto sm:bottom-0 sm:items-end sm:p-6">
+<%# UDR  : 0006 ; lot Y du chantier ux-salle-de-revision : l'onglet Messages (content_for :toasts_bottom) le pose en bas sur téléphone, pour ne masquer ni retour ni titre %>
+<div id="toasts" aria-live="polite" class="<%= class_names("pointer-events-none fixed inset-x-0 z-50 flex flex-col items-center gap-3 p-4 sm:items-end sm:p-6",
+                                                            content_for?(:toasts_bottom) ? "bottom-24 sm:bottom-0" : "top-0 sm:top-auto sm:bottom-0") %>">
   <% flash.each do |key, message| %>
     <%= flash_toast(key, message) %>
   <% end %>

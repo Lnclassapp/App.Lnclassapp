@@ -1,0 +1,37 @@
+<%# 🌐 UI · teams/cockpit/cockpit/_levers — les 4 leviers : élèves activés, rétention S+1, enseignants actifs, classes actives ; chaque carte renvoie à l'onglet qui l'explique %>
+<%# Rôle : valeur, variation contre S-1 (la rétention en points) et une phrase de définition ; « — » sans donnée, jamais 0 % %>
+<%# UDR  : XXXX (cockpit de l'équipe) § Cockpit · locals: (summary:, links:) — links : { levier => adresse de l'onglet } %>
+<% nbsp = Teams::CockpitHelper::NBSP %>
+<section aria-labelledby="levers_title">
+  <h2 id="levers_title" class="mb-2 text-sm font-medium text-ink"><%= t(".title") %></h2>
+  <div class="grid gap-3 sm:grid-cols-2">
+    <% %i[activated retention teachers classes].each do |key| %>
+      <% lever = summary.levers.fetch(key) %>
+      <%= ui_card href: links.fetch(key), data: { lever: key } do %>
+        <span class="block text-sm text-mute"><%= t(".#{key}.label") %></span>
+        <span class="mt-1 flex flex-wrap items-baseline gap-x-3">
+          <% if key == :retention %>
+            <span data-value class="font-display text-3xl tabular-nums text-ink"><%= lever[:value] ? t(".percent", value: number_with_precision(lever[:value], precision: 0), nbsp:) : cockpit_number(nil) %></span>
+            <% if lever[:value] && lever[:previous] %>
+              <% points = (lever[:value] - lever[:previous]).round %>
+              <% sign = (points.positive? && "+") || (points.negative? && Teams::CockpitHelper::MINUS) || "" %>
+              <% arrow = (points.positive? && "↑ ") || (points.negative? && "↓ ") || "" %>
+              <span class="text-sm font-medium tabular-nums text-ink"><%= t(".points", arrow:, sign:, value: points.abs) %></span>
+            <% else %>
+              <span class="text-sm font-medium text-ink"><%= cockpit_number(nil) %></span>
+            <% end %>
+          <% else %>
+            <span data-value class="font-display text-3xl tabular-nums text-ink"><%= cockpit_number(lever[:value]) %></span>
+            <%= render "teams/cockpit/delta", current: lever[:value], previous: lever[:previous] %>
+          <% end %>
+        </span>
+        <span class="mt-1 block text-xs text-mute">
+          <%= t(".#{key}.note") %>
+          <% if key == :activated && lever[:share] %>
+            · <%= t(".activated.share", share: number_with_precision(lever[:share], precision: 0), nbsp:) %>
+          <% end %>
+        </span>
+      <% end %>
+    <% end %>
+  </div>
+</section>

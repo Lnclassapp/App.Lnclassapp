@@ -1,10 +1,10 @@
 # 🌐 DELIVERY · SchoolAdmin::ClassroomsController
-# Rôle : accueil de la direction (établissement, niveaux, bandeau d'arrivée) et page d'une classe : lien, nouveaux, retrait ; 404 hors établissement
-# ADR  : 0006, 0065, 0077, 0078, 0085, 0101 (§4.4) · UDR : 0052, 0054, 0070, 0071, 0074, 0081, 0121 (§3.1), suivi-de-la-classe-sur-une-lecon (§3.6) · `q` ne filtre que les élèves déjà lus de cette classe (FU-49)
+# Rôle : accueil de la direction (adoption, chiffres, niveaux, alertes, bandeau d'arrivée) et page d'une classe : lien, nouveaux, retrait ; 404 hors établissement
+# ADR  : 0006, 0065, 0077, 0078, 0085, 0101 (§4.4) · UDR : 0052, 0054, 0070, 0071, 0074, 0081, 0121 (§3.1), accueil-direction-adoption-des-enseignants (§3.7), suivi-de-la-classe-sur-une-lecon (§3.6) · `q` ne filtre que les élèves déjà lus de cette classe (FU-49)
 module SchoolAdmin
   class ClassroomsController < BaseController
     def index
-      @home = Queries::School::DirectionHomeQuery.new.call(school_id: current_actor.school_id)
+      @home = read_home
       # UDR-0070 §3.3 : les directions arrivées depuis moins de 7 jours, sauf soi.
       @arrivals = Queries::School::SchoolStaffQuery.new.recent_arrivals(
         school_id: current_actor.school_id, since: Entities::School::Staff::NEWCOMER_DAYS.days.ago, except_user_id: current_actor.user_id
@@ -24,6 +24,14 @@ module SchoolAdmin
     end
 
     private
+
+    # UDR accueil-direction §3.7 : si la lecture échoue, l'erreur est rapportée et la page rend son état d'erreur (@home nil) ;
+    # le bandeau d'arrivée et la recherche d'élève restent là.
+    def read_home
+      Rails.error.handle(StandardError, severity: :error, context: { school_id: current_actor.school_id }) do
+        Queries::School::DirectionHomeQuery.new.call(school_id: current_actor.school_id)
+      end
+    end
 
     # UDR suivi-de-la-classe-sur-une-lecon §3.6 : les fiches à revoir des cours que la classe affiche (toutes matières, comme
     # l'équipe : teacher_id nil). L'accès de la direction à sa classe est déjà vérifié par `classroom` : show_roster vrai.

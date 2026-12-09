@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accueil de la direction</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="shell">
+  <nav class="side" aria-label="Navigation direction">
+    <div class="logo"><i></i>Lnclass</div>
+    <a class="on" href="#" aria-current="page">Accueil</a><a href="#">Enseignants</a><a href="#">Établissement</a><a href="#">Annonces</a>
+  </nav>
+  <main style="max-width:900px">
+    <div class="top"><div><h1>Bonjour, Paul</h1><p class="mute small">Lycée Modèle Horizon · semaine du 7 déc. · <span class="mock-flag">données fictives</span></p></div></div>
+
+    <section class="card" aria-labelledby="adopt">
+      <p class="t mute small" style="margin:0">Vos enseignants cette semaine</p>
+      <h2 id="adopt" style="font-size:24px;margin-top:4px">4 sur 6 ont donné un devoir</h2>
+      <div class="bar" style="margin-top:10px"><i style="width:67%"></i></div>
+      <ul class="rows" style="margin-top:8px">
+        <li><span class="dot" style="background:var(--tint-indigo)">MK</span><div class="main">Mariam Koffi · SVT<div class="d">aucun devoir depuis 3 semaines · 2 classes</div></div><a class="val" href="#">Lui écrire</a></li>
+        <li><span class="dot" style="background:var(--tint-green)">AD</span><div class="main">Adama Diallo · Maths<div class="d">inscrit, pas encore de classe</div></div><a class="val" href="#">Envoyer le lien</a></li>
+      </ul>
+    </section>
+
+    <div class="grid g3" style="margin-top:12px">
+      <div class="card kpi"><div class="t">Élèves qui ont travaillé</div><div class="v num">142 / 196</div><span class="delta up">+9 %</span></div>
+      <div class="card kpi"><div class="t">Devoirs rendus</div><div class="v num">71 %</div></div>
+      <div class="card kpi"><div class="t">Classes</div><div class="v num">14</div></div>
+    </div>
+
+    <p class="label">Devoirs rendus par niveau</p>
+    <div class="card">
+      <ul class="rows">
+        <li><div class="main">6ème<div class="bar" style="margin-top:6px"><i style="width:82%"></i></div></div><span class="val num">82 %</span></li>
+        <li><div class="main">3ème<div class="bar" style="margin-top:6px"><i style="width:64%"></i></div></div><span class="val num">64 %</span></li>
+        <li><div class="main">Tle<div class="bar" style="margin-top:6px"><i style="width:29%"></i></div><div class="d">Tle D : 2 devoirs sur 40 élèves rendus cette semaine</div></div><span class="val num">29 %</span></li>
+      </ul>
+      <a class="more" href="#">Voir plus (4)</a>
+    </div>
+
+    <p class="label">Chercher un élève</p>
+    <form role="search" onsubmit="return false"><input aria-label="Nom ou prénom d'un élève" placeholder="Nom ou prénom, 3 lettres au moins" style="width:100%;min-height:48px;border:0;border-radius:var(--radius);background:var(--line);padding:0 16px;font:inherit;color:var(--ink)"></form>
+    <p class="why"><b>Ce qui change :</b> la question de la direction (« mes enseignants utilisent-ils Lnclass ? ») passe en tête avec un geste par enseignant. Les sept « Faits seul (7 j) : 0 » et la légende rouge disparaissent au profit d'une barre de rendu par niveau. Le fil d'activité passe dans « Établissement ».</p>
+  </main>
+</div>
+<nav class="bottom" aria-label="Navigation direction"><a class="on" href="#"><span class="ic"></span>Accueil</a><a href="#"><span class="ic"></span>Enseignants</a><a href="#"><span class="ic"></span>Établissement</a><a href="#"><span class="ic"></span>Annonces</a></nav>
+</body>
+</html>

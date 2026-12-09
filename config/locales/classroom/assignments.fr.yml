@@ -43,6 +43,9 @@ fr:
         done: "%{name} ajouté à %{classroom}."
         # %{date} porte le point final (DueDateHelper#due_closing) : « oct. » n'en reçoit pas un second.
         done_due: "%{name} ajouté à %{classroom}, à rendre %{date}"
+        # Depuis la carte de l'exercice : la date est celle écrite sous le bouton avant l'appui.
+        card_done: "Assigné à la %{classroom} · pour %{date}"
+        undo: "Annuler"
       archive:
         done: "%{name} retiré de %{classroom}."
       refusals:
@@ -51,18 +54,21 @@ fr:
         other_level: "Ce contenu n'est pas du niveau de la classe : ses élèves ne pourraient pas l'ouvrir."
         already_archived: "Déjà retiré de cette classe"
         invalid: "Ce type de contenu ne s'assigne pas à une classe."
-      # Devoir composé par l'enseignant (Lot E) : la case « Choisir », le bandeau et le compte rendu de l'envoi.
-      sheet_batch_choice:
-        choose: "Choisir"
-        chosen: "Choisi"
-        label: "Choisir « %{title} » pour le devoir"
-      sheet_batch_state:
+      # Assigner en un appui (ux-assignation-enseignant, lot D) : la pilule de la carte, la liste des classes, le toast « Annuler ».
+      card:
+        due: "pour %{date}"
+      card_assign:
+        assign: "Assigner"
         assigned: "Assigné"
         assigned_to: "Assigné à %{classroom}"
-        due: "pour %{date}"
-        done: "%{done}/%{total} faits"
-        remove: "Retirer"
+        choose_days: "choisir les jours"
+        assign_label: "Assigner « %{title} » à %{classroom}"
         remove_label: "Retirer « %{title} » de %{classroom}"
+      card_pick:
+        assign: "Assigner"
+        choose_class: "choisir la classe"
+        choose_days: "choisir les jours"
+        label: "Assigner « %{title} » : choisir la classe"
       batch:
         choose: "Choisir"
         chosen:

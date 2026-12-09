@@ -1,6 +1,6 @@
 <%# 🌐 UI · school_admin/schools/show — « Établissement » de la direction (GD-01, GD-03) %>
 <%# Rôle : nom et type ; lien d'inscription des enseignants (copier, WhatsApp) ; blocs « Direction » et « Classes par niveau » partagés %>
-<%# ADR  : 0057, 0059, 0071, 0077, 0092 · UDR : 0005, 0046, 0052, 0054, 0056, 0070, 0092 · gestes par policy, sans geste si inactif %>
+<%# ADR  : 0057, 0059, 0071, 0077, 0092 · UDR : 0005, 0046, 0052, 0054, 0056, 0070, 0074 (§3.11), 0092, accueil-direction-adoption-des-enseignants (§2.5) · gestes par policy, sans geste si inactif ; le fil d'activité, venu de l'accueil, est chargé à l'ouverture %>
 <% page_title t(".page_title") %>
 <% content_for :nav_key, "school" %>
 <%= ui_page_header title: @school.name, subtitle: t("school_types.#{@school.school_type}") %>
@@ -22,4 +22,11 @@
   <%= render "shared/level_classrooms", block: @level_classrooms, add_url: school_admin_level_classrooms_path,
                                         remove_url: ->(public_id) { school_admin_level_classroom_path(public_id) },
                                         remove_when_inactive: false, manageable: @structure_manageable %>
+
+  <%# UDR-0074 §3.11, déplacé de l'accueil : chargé après la page par SchoolAdmin::ActivitiesController (vide et erreur rendus par lui) ; ses liens ouvrent la page entière. %>
+  <%= ui_card id: "direction_home_activity", title: t(".activity.title"), subtitle: t(".activity.subtitle"), icon: "bolt" do %>
+    <%= turbo_frame_tag "direction_home_activity_feed", src: school_admin_activity_path, loading: :lazy, target: "_top" do %>
+      <%= ui_loading_state variant: :skeleton %>
+    <% end %>
+  <% end %>
 </div>

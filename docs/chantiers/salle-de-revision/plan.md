@@ -12,6 +12,7 @@ flowchart TD
   B --> D["D · Composition et clôture"]
   C --> D
   D --> E["E · Réponses et corrigé"]
+  E --> F["F · Décisions du 2026-12-09"]
 ```
 
 | Lot | Surfaces et fichiers réservés | Dépend de | Test associé | Done quand |
@@ -23,6 +24,17 @@ flowchart TD
 | D · Composition et clôture | Sujet figé, sauvegarde, minuterie, rappel et traitement de clôture | B et C | Arrivée tardive, changement d’écran, perte de réseau, concurrence à l’échéance, clôture répétée | Tous partagent l’heure de fin. La dernière réponse reçue avant l’échéance est figée même en l’absence de l’organisateur. |
 | E · Réponses et corrigé | Comparaison par question, lecture des rendus, correction et publication | D | Visibilité avant et après échéance, profil absent, corrigés automatique et manuel, note individuelle privée | Les participants voient les réponses après clôture et consultent le corrigé une fois disponible. |
 | R · Signalement par use case (correctif) | `UseCases::Classroom::ReportStudyRoomPost`, port et repository des signalements de la Récré, contrôleur des messages | C | Signalement créé, double signalement du même auteur sans doublon, message masqué refusé | L’écriture quitte le contrôleur ; mêmes réponses HTTP. |
+
+## Lot F — Décisions du porteur du 2026-12-09
+
+Dépend de E. Fichiers réservés : onglet Messages (`study_room_posts` : `index`, `_composer`, contrôleur des messages, Stimulus `classroom/composer_mode`), page « Après la séance » (use cases, policy, entités, dépôt et vue des résultats), colonne `question_points` de `study_room_grades`.
+
+1. **Annonces dans le champ d'envoi.** La carte repliée « Publier une annonce » disparaît. Un « + » à gauche du champ, réservé à l'enseignant qui peut annoncer (`@access.announce?`), ouvre un petit menu « Annonce » ; le choisir met le champ en mode annonce (« Écrire une annonce », indication visible, annulation) et l'envoi poste `post_kind=announcement`. Sans JavaScript : menu `<details>` et lien `?mode=announcement`. Accessibilité : `aria-label`, `aria-expanded`, cible de 48 px, Échap ferme. Pas de « + » pour l'élève.
+2. **Corrigé publié non modifiable** : confirmé, rien à changer. L'élève participant voit en tête de « Après la séance » sa copie corrigée : question, réponse, corrigé, points obtenus (automatique ou manuel).
+3. **Barème** (corrigé par le porteur le 2026-12-09). L'enseignant ne saisit jamais de points. Les 20 points sont répartis automatiquement à parts égales entre les questions (demi-point, le reste sur la dernière). Sujet automatique : note = somme des parts des questions justes, questions non corrigeables exclues et leurs points redistribués. Sujet libre : l'enseignant marque chaque réponse « Juste » ou « Fausse » (un clic par question), la note sur 20 se calcule seule ; appréciation libre facultative ; la saisie d'une note à la main du lot E disparaît. Stockage : `study_room_grades.question_points` (jsonb, points gagnés par question) ; la note reste en `mark` (0..20).
+4. **Classement visible de tous les membres non retirés.** Note sur 20 de chaque participant par ordre décroissant ; « Prénom I. » entre élèves, nom entier pour les correcteurs ; égalités au même rang ; sans note en bas (« Non noté »). Un absent le voit aussi, avec les participants et lui-même à 0 (ligne en évidence), sans les copies ; un retiré ne voit rien et n'y figure pas. Remplace la note privée du lot E.
+
+Preuves : tests de use case et de contrôleur (classement, absent, retiré, non-membre ; points par question ; copie corrigée), test JS du menu, `bin/system-changed`.
 
 ## Contrats livrés par le socle
 

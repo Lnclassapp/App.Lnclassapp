@@ -289,13 +289,12 @@ class BouclePedagogiqueTest < ApplicationSystemTestCase
     find("#notion-#{notion.slug} a").click
     assert_selector ".ps-sheet#notion-#{notion.slug} #sheet-exercise-#{exercise.public_id}"
     assert_no_page_reload do
-      within("#sheet-exercise-#{exercise.public_id}") { click_on "Choisir" }
-      click_on "Assigner à Tle D 1"
-      within("#sheet-batch-bar dialog[open]") do
+      within("#sheet-exercise-#{exercise.public_id}") { click_on "Assigner" }
+      within("turbo-frame#modal dialog[open]") do
         find("label", text: "Lun.").click
-        click_on "Assigner 1 exercice"
+        click_on "Assigner"
       end
-      assert_toast "C’est fait — 1 exercice assigné à Tle D 1, à rendre"
+      assert_toast "Assigné à la Tle D 1 · pour"
       within("#sheet-exercise-#{exercise.public_id}") { assert_text "Assigné" }
     end
     link

@@ -1,0 +1,100 @@
+<%# 🌐 UI · teams/cockpit/funnels/show — onglet « Entonnoirs » du Cockpit : bascule, marches empilées, chutes, canaux d'arrivée %>
+<%# Rôle : marches en barres <div> de largeur par paliers de 5 % (aucun style), effectif, % du total, % de l'étape précédente, médiane ; état vide « — » %>
+<%# UDR  : XXXX (cockpit de l'équipe) §3 · maquette equipe-entonnoir.html %>
+<% page_title t(".page_title") %>
+<% content_for :nav_key, "dashboard" %>
+<% teachers = @population == "teachers" %>
+<% rows = teachers ? @funnel[:steps] : funnel_student_rows(@steps) %>
+<% empty = rows.none? { it[:count].to_i.positive? } %>
+<%= render "teams/cockpit/header", title: t(".title"), week: @week, holidays: @holidays, rolled_up_at: @rolled_up_at %>
+<%= render "teams/cockpit/tabs", current: :funnel %>
+<%= render "teams/cockpit/week_picker", url: team_dashboard_funnel_path, week: @week, weeks: @weeks, holidays: @holidays %>
+
+<nav aria-label="<%= t(".toggle_label") %>" class="mb-4 flex gap-2">
+  <% %w[teachers students].each do |key| %>
+    <% current = key == @population %>
+    <%= link_to t(".population.#{key}"), team_dashboard_funnel_path({ population: (key unless key == "teachers"), week: (params[:week] if params[:week].is_a?(String)) }.compact),
+          "aria-current": (current ? "true" : nil),
+          class: class_names("inline-flex min-h-tap items-center rounded-full border px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
+                             "border-brand bg-brand-soft text-ink" => current, "border-line bg-white text-mute hover:text-ink" => !current) %>
+  <% end %>
+</nav>
+
+<h2 class="font-display text-lg font-medium text-ink"><%= t(".question_#{@population}") %></h2>
+<p class="mb-3 text-sm text-mute"><%= t(".window_#{@population}", from: l(@from, format: "%-d %b"), to: l(@week.sunday, format: "%-d %b")) %></p>
+
+<% if empty %>
+  <%= render "teams/cockpit/empty" %>
+<% else %>
+  <%= ui_card do %>
+    <ol id="funnel" class="divide-y divide-line">
+      <% rows.each_with_index do |row, index| %>
+        <% label = t(".steps.#{@population}.#{row[:step]}") %>
+        <li class="py-3">
+          <div class="flex items-baseline justify-between gap-3">
+            <span class="text-sm text-ink"><%= label %></span>
+            <span class="text-sm font-medium tabular-nums text-ink"><%= cockpit_number(row[:count]) %>
+              <span class="text-xs font-normal text-mute">· <%= funnel_percent(row[:share]) %></span></span>
+          </div>
+          <div class="mt-2 h-2 rounded-full bg-mist" role="img" aria-label="<%= t(".bar_label", step: label, count: cockpit_number(row[:count]), percent: funnel_percent(row[:share])) %>">
+            <div class="h-2 rounded-full bg-brand <%= funnel_bar_width(row[:share]) %>"></div>
+          </div>
+          <% notes = []
+             notes << t(".of_previous", percent: funnel_percent(row[:conversion])) if index.positive? && !row[:conversion].nil?
+             notes << t(".median", days: funnel_days(row[:median_days])) if teachers && index.positive? %>
+          <% if notes.any? %><p class="mt-1 text-xs text-mute"><%= notes.join(" · ") %></p><% end %>
+        </li>
+      <% end %>
+    </ol>
+    <p class="mt-3 text-xs text-mute"><%= t(".note_#{@population}") %></p>
+  <% end %>
+
+  <% if teachers %>
+    <div class="mt-3 grid gap-3 sm:grid-cols-2">
+      <section id="drops">
+        <%= ui_card title: t(".drops.title") do %>
+          <% if @funnel[:drops].empty? %>
+            <p class="text-sm text-mute"><%= t(".drops.none") %></p>
+          <% else %>
+            <ul class="divide-y divide-line">
+              <% @funnel[:drops].each do |drop| %>
+                <li class="py-2">
+                  <p class="text-sm font-medium text-ink tabular-nums">
+                    ↓ <%= Teams::CockpitHelper::MINUS %><%= funnel_percent(drop[:rate]) %> · <%= t(".drops.pair", from: t(".steps.teachers.#{drop[:from]}"), to: t(".steps.teachers.#{drop[:to]}")) %>
+                  </p>
+                  <p class="text-xs text-mute"><%= t(".drops.lost", count: drop[:lost]) %></p>
+                </li>
+              <% end %>
+            </ul>
+          <% end %>
+        <% end %>
+      </section>
+      <section id="channels">
+        <%= ui_card title: t(".channels.title") do %>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <caption class="sr-only"><%= t(".channels.caption") %></caption>
+              <thead class="text-xs text-mute">
+                <tr>
+                  <th scope="col" class="py-2 pr-3 font-normal"><%= t(".channels.channel") %></th>
+                  <th scope="col" class="py-2 pr-3 text-right font-normal"><%= t(".channels.signups") %></th>
+                  <th scope="col" class="py-2 text-right font-normal"><%= t(".channels.active") %></th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-line">
+                <% @funnel[:channels].each do |row| %>
+                  <tr>
+                    <td class="py-2 pr-3 text-ink"><%= t(".channels.names.#{row[:channel]}", default: t(".channels.names.other")) %></td>
+                    <td class="py-2 pr-3 text-right tabular-nums"><%= cockpit_number(row[:signups]) %></td>
+                    <td class="py-2 text-right tabular-nums"><%= funnel_percent(row[:active_rate]) %></td>
+                  </tr>
+                <% end %>
+              </tbody>
+            </table>
+          </div>
+        <% end %>
+      </section>
+    </div>
+  <% end %>
+<% end %>
+<p class="mt-5 text-sm text-mute"><%= t(".decision_#{@population}") %></p>

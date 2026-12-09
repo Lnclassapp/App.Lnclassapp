@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cockpit de la semaine</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="shell">
+  <nav class="side" aria-label="Navigation équipe">
+    <div class="logo"><i></i>Lnclass</div>
+    <a href="equipe-accueil.html">Accueil</a>
+    <a class="on" href="equipe-cockpit.html" aria-current="page">Cockpit</a>
+    <a href="equipe-retention.html">Rétention</a>
+    <a href="equipe-entonnoir.html">Entonnoirs</a>
+    <a href="equipe-etablissements.html">Établissements</a>
+    <a href="equipe-fonctionnalites.html">Fonctionnalités</a>
+    <a href="equipe-contenus.html">Contenus</a>
+    <a href="equipe-support-sante.html">Support et santé</a>
+    <div class="sep">Gérer</div>
+    <a href="#">Cours</a><a href="#">Imports</a><a href="#">Caisse</a><a href="#">Référentiel</a>
+  </nav>
+  <main>
+    <div class="top">
+      <div><h1>Semaine du 30 nov. au 6 déc.</h1><p class="mute small">Chiffres arrêtés lundi 7 déc. à 1 h 10 · <span class="mock-flag">maquette, chiffres fictifs</span></p></div>
+      <div class="seg" role="group" aria-label="Semaine">
+        <button aria-pressed="false">S-2</button><button aria-pressed="false">S-1</button><button aria-pressed="true">Cette semaine</button>
+      </div>
+    </div>
+
+    <section class="hero" aria-labelledby="ns">
+      <p class="t" id="ns">North Star · élèves apprenants de la semaine</p>
+      <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:12px">
+        <span class="v num">2 418</span><span class="delta up">+6,2 % vs S-1</span><span class="t">objectif 2 450 · manque 32</span>
+      </div>
+      <svg viewBox="0 0 600 70" width="100%" height="70" role="img" aria-label="12 dernières semaines, de 1 410 à 2 418">
+        <polyline fill="none" stroke="#fff" stroke-width="2.5" points="0,60 54,57 109,55 163,50 218,52 272,44 327,40 381,30 436,33 490,22 545,17 600,10"/>
+        <rect x="218" y="0" width="54" height="70" fill="rgba(255,255,255,.12)"/><text x="222" y="12" style="fill:#dbe8ff">vacances</text>
+      </svg>
+      <p class="t small">Croissance moyenne sur 8 semaines : +5,4 %/semaine (repère YC : 5 à 7 %).</p>
+    </section>
+
+    <p class="label">Les 4 leviers</p>
+    <div class="grid g4">
+      <div class="card kpi"><div class="t">Élèves activés</div><div class="v num">312</div><span class="delta up">+11 %</span><p class="note">1er exercice sous 7 jours · 41 % des inscrits</p></div>
+      <div class="card kpi"><div class="t">Rétention S+1</div><div class="v num">58 %</div><span class="delta down">−3 pts</span><p class="note">cohorte du 23 nov.</p></div>
+      <div class="card kpi"><div class="t">Enseignants actifs</div><div class="v num">164</div><span class="delta up">+4 %</span><p class="note">devoir donné, suivi ou relance</p></div>
+      <div class="card kpi"><div class="t">Classes actives</div><div class="v num">121</div><span class="delta flat">=</span><p class="note">≥ 5 élèves apprenants</p></div>
+    </div>
+
+    <p class="label">Ce qui a bougé</p>
+    <div class="card">
+      <ul class="rows">
+        <li><span class="dot" style="background:var(--warning-soft);color:var(--warning)">↓</span><div class="main"><b style="font-weight:500">Rétention S+1 en baisse sur les 3e</b><div class="d">49 % contre 61 % il y a 4 semaines · 3 établissements expliquent 70 % de l'écart</div></div><a class="val" href="equipe-retention.html">Voir</a></li>
+        <li><span class="dot" style="background:var(--success-soft);color:var(--success)">↑</span><div class="main"><b style="font-weight:500">Lien WhatsApp de classe : 1er canal d'inscription</b><div class="d">62 % des élèves inscrits cette semaine, contre 48 %</div></div><a class="val" href="equipe-entonnoir.html">Voir</a></li>
+        <li><span class="dot" style="background:var(--brand-soft);color:var(--brand)">!</span><div class="main"><b style="font-weight:500">23 enseignants inscrits sans classe depuis 7 jours</b><div class="d">Étape « classes choisies » non franchie</div></div><a class="val" href="equipe-entonnoir.html">Voir</a></li>
+      </ul>
+    </div>
+
+    <div class="grid g2" style="margin-top:12px">
+      <div class="card">
+        <h2>Acquisition</h2>
+        <p class="note">Inscrits de la semaine, par source</p>
+        <ul class="rows">
+          <li><div class="main">Lien de classe (WhatsApp)</div><div class="val num">472</div></li>
+          <li><div class="main">QR de classe</div><div class="val num">121</div></li>
+          <li><div class="main">Code saisi</div><div class="val num">96</div></li>
+        </ul>
+        <a class="more" href="#">Voir plus (4)</a>
+      </div>
+      <div class="card">
+        <h2>Revenu</h2>
+        <p class="note">Bêta : vente fermée (UDR-0169). Intention d'achat mesurée par la porte « S'abonner ».</p>
+        <ul class="rows">
+          <li><div class="main">Cartes activées</div><div class="val num">—</div></li>
+          <li><div class="main">Intérêt « S'abonner »</div><div class="val num">à trancher</div></li>
+        </ul>
+      </div>
+    </div>
+    <p class="why"><b>Décision permise :</b> choisir le levier de la semaine suivante. Ici : la rétention des 3e baisse pendant que l'acquisition monte — réparer la rétention avant d'acquérir davantage.</p>
+  </main>
+</div>
+<nav class="bottom" aria-label="Navigation équipe"><a href="equipe-accueil.html"><span class="ic"></span>Accueil</a><a href="#"><span class="ic"></span>Cours</a><a href="#"><span class="ic"></span>Écoles</a><a class="on" href="equipe-cockpit.html"><span class="ic"></span>Pilotage</a><a href="#"><span class="ic"></span>Plus</a></nav>
+</body>
+</html>

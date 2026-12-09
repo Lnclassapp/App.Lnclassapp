@@ -30,10 +30,8 @@ class Catalog::PrepareInterrosTest < ApplicationSystemTestCase
         assert_no_selector "input:not([name='weekdays[]']):not([type=hidden]), textarea, [role=radio], [role=radiogroup]"
         assert_no_button "Vérifier ma réponse"
         assert_no_button "Indice"
-        click_button "Choisir"
+        click_button "Assigner"
       end
-      click_button "Assigner à 3e 1"
-      within("dialog[open]") { click_on "Assigner 1 exercice" }
       within(frame(@exercise)) { assert_selector "[role=status]", text: "Assigné" }
     end
     assert_no_selector "a.ps-start"
@@ -49,8 +47,8 @@ class Catalog::PrepareInterrosTest < ApplicationSystemTestCase
 
     within frame(@exercise) do
       assert_selector "[role=status]", text: "Assigné"
-      click_button "Retirer"
-      assert_button "Choisir"
+      find("button[aria-label^='Retirer']").click
+      assert_button "Assigner"
       assert_no_selector "[role=status]"
     end
   end

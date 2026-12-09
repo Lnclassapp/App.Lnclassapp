@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accueil de l'élève</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .band { background: var(--brand); color: #fff; padding: 18px 20px 64px; border-radius: 0 0 28px 28px; }
+  .band .av { width: 40px; height: 40px; border-radius: 99px; background: rgba(255,255,255,.2); display: grid; place-items: center; font-size: 14px; }
+  .lift { margin: -48px 0 0; position: relative; box-shadow: 0 8px 24px rgba(15,40,90,.12); }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px 4px; text-align: center; font-size: 13px; }
+  .tiles span.i { width: 48px; height: 48px; border-radius: 12px; display: block; margin: 0 auto 6px; }
+  .week { display: flex; gap: 6px; } .week i { flex: 1; height: 8px; border-radius: 99px; background: var(--line); } .week i.on { background: var(--success); }
+  @media (min-width: 901px) { .band { border-radius: var(--card); } }
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="side" aria-label="Navigation élève">
+    <div class="logo"><i></i>Lnclass</div>
+    <a class="on" href="#" aria-current="page">Accueil</a><a href="#">Cours</a><a href="#">Ma classe</a><a href="#">Révisions</a>
+  </nav>
+  <main style="max-width:720px">
+    <header class="band">
+      <div style="display:flex;justify-content:space-between;align-items:center"><span class="av">IC</span><span class="small">6ème · Lycée Modèle Horizon</span></div>
+      <p style="margin:18px 0 0;font-size:20px">Bonjour Ibrahim</p>
+      <div class="week" aria-label="3 jours de travail cette semaine sur 5" style="margin-top:10px"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>
+      <p class="small" style="margin:6px 0 0;color:#dbe8ff">3 jours cette semaine</p>
+    </header>
+
+    <section class="card lift" aria-labelledby="next">
+      <p class="small" style="color:var(--brand);text-transform:uppercase;letter-spacing:.05em;margin:0">Ton prochain exercice</p>
+      <h2 id="next" style="font-size:20px;margin-top:6px">Lire et écrire des grands nombres entiers</h2>
+      <p class="mute small">Maths · devoir de M. Touré · à rendre jeudi · 6 questions, 10 min</p>
+      <a class="btn" href="#" style="width:100%;margin-top:8px">Commencer</a>
+    </section>
+
+    <p class="label">Mes matières</p>
+    <div class="card">
+      <div class="tiles">
+        <a href="#"><span class="i" style="background:var(--tint-indigo)"></span>Maths</a><a href="#"><span class="i" style="background:var(--tint-lilac)"></span>PC</a>
+        <a href="#"><span class="i" style="background:var(--tint-green)"></span>SVT</a><a href="#"><span class="i" style="background:var(--tint-yellow)"></span>Français</a>
+        <a href="#"><span class="i" style="background:var(--tint-indigo)"></span>HG</a><a href="#"><span class="i" style="background:var(--tint-pink)"></span>EDHC</a>
+        <a href="#"><span class="i" style="background:var(--tint-yellow)"></span>Révisions</a><a href="#"><span class="i" style="background:var(--line)"></span>Plus</a>
+      </div>
+    </div>
+
+    <p class="label">À faire · 2</p>
+    <div class="card">
+      <ul class="rows">
+        <li><span class="dot" style="background:var(--tint-green)">PC</span><div class="main">Le circuit électrique<div class="d">à rendre vendredi</div></div><span class="val small mute">0/4</span></li>
+        <li><span class="dot" style="background:var(--tint-yellow)">Fr</span><div class="main">La phrase<div class="d">en retard depuis lundi</div></div><span class="val"><span class="pill warn">En retard</span></span></li>
+      </ul>
+    </div>
+    <p class="why"><b>Ce qui change :</b> la carte héros porte <b>une</b> action (le prochain exercice : devoir le plus urgent, sinon un exercice conseillé du niveau) au lieu de quatre (QR, scanner, partager, entrer). Le QR et le partage vont dans « Ma classe ». La série de la semaine reste personnelle : aucun classement entre élèves. Sans devoir, « Ma classe » propose « S'entraîner seul » au lieu de « Rien à faire ».</p>
+  </main>
+</div>
+<nav class="bottom" aria-label="Navigation élève"><a class="on" href="#"><span class="ic"></span>Accueil</a><a href="#"><span class="ic"></span>Cours</a><a href="#"><span class="ic"></span>Ma classe</a><a href="#"><span class="ic"></span>Révisions</a></nav>
+</body>
+</html>

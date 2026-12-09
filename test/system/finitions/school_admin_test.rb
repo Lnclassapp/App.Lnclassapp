@@ -22,7 +22,7 @@ module Finitions
     test "FU-21: the help of « Devoirs rendus » opens with one touch under its figure, on a 390 px phone" do
       with_mobile_viewport do
         sign_in_as @admin
-        assert_selector "#direction_home_school", wait: SIGN_IN_WAIT
+        assert_selector "#direction_home_adoption", wait: SIGN_IN_WAIT
         visit school_admin_classroom_path(@classroom.public_id)
         assert_title "2nde C 1 · Direction · Lnclass"
         assert_no_text tc("tips.submission_rate")
@@ -39,7 +39,7 @@ module Finitions
 
     test "FU-49, FU-10: the school management searches a student of the classroom, then returns to its level" do
       sign_in_as @admin
-      assert_selector "#direction_home_school", wait: SIGN_IN_WAIT
+      assert_selector "#direction_home_adoption", wait: SIGN_IN_WAIT
       find("#level_2nde").click
       assert_selector "h1", text: "2nde"
       click_link "2nde C 1"

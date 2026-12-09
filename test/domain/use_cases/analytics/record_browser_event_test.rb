@@ -67,6 +67,75 @@ module UseCases
         assert_empty @log.events
       end
 
+      # ADR-0154 §4.1 : la copie du code ou du lien (canal copy), pour l'enseignant et la direction seulement.
+      test "class_link_shared : la copie d'un enseignant écrit canal copy et genre, une fois par jour" do
+        teacher = Entities::Identity::Actor.new(user_id: 8, role: :teacher, school_id: 3)
+
+        2.times { assert call("class_link_shared", actor: teacher, kind: "classroom").success? }
+
+        event = @log.named("class_link_shared").sole
+        assert_equal [ "share:8:classroom:copy:2026-12-02", { "kind" => "classroom", "channel" => "copy" }, "teacher" ],
+                     [ event.dedup_key, event.properties, event.role ]
+      end
+
+      test "class_link_shared : le genre school n'est accepté que de la direction" do
+        teacher = Entities::Identity::Actor.new(user_id: 8, role: :teacher, school_id: 3)
+        direction = Entities::Identity::Actor.new(user_id: 9, role: :school_admin, school_id: 3)
+
+        assert call("class_link_shared", actor: teacher, kind: "school").success?
+        assert_empty @log.events
+
+        assert call("class_link_shared", actor: direction, kind: "school").success?
+        assert_equal [ "school_admin" ], @log.named("class_link_shared").map(&:role)
+      end
+
+      test "class_link_shared : genre inconnu, élève ou sans compte, rien n'est écrit" do
+        assert call("class_link_shared", kind: "classroom").success? # @student est un élève
+        assert call("class_link_shared", actor: nil, kind: "classroom").success?
+        assert call("class_link_shared", actor: Entities::Identity::Actor.new(user_id: 8, role: :teacher), kind: "<script>").success?
+
+        assert_empty @log.events
+      end
+
+      # Lot E4 : l'ouverture du QR de la classe (canal qr), même règle d'acteur et de genre que la copie ; clé distincte de la copie.
+      test "class_link_shared : le QR d'un enseignant écrit canal qr, une fois par jour, à côté de la copie" do
+        teacher = Entities::Identity::Actor.new(user_id: 8, role: :teacher, school_id: 3)
+
+        2.times { assert call("class_link_shared", actor: teacher, kind: "classroom", channel: "qr").success? }
+        assert call("class_link_shared", actor: teacher, kind: "classroom").success?
+
+        assert_equal [ [ "share:8:classroom:qr:2026-12-02", { "kind" => "classroom", "channel" => "qr" } ],
+                       [ "share:8:classroom:copy:2026-12-02", { "kind" => "classroom", "channel" => "copy" } ] ],
+                     @log.named("class_link_shared").map { [ it.dedup_key, it.properties ] }
+      end
+
+      test "class_link_shared : QR, school réservé à la direction ; élève, sans compte ou canal inconnu, rien n'est écrit" do
+        teacher = Entities::Identity::Actor.new(user_id: 8, role: :teacher, school_id: 3)
+        direction = Entities::Identity::Actor.new(user_id: 9, role: :school_admin, school_id: 3)
+
+        assert call("class_link_shared", actor: teacher, kind: "school", channel: "qr").success?
+        assert call("class_link_shared", kind: "classroom", channel: "qr").success? # élève
+        assert call("class_link_shared", actor: nil, kind: "classroom", channel: "qr").success?
+        assert call("class_link_shared", actor: teacher, kind: "classroom", channel: "whatsapp").success?
+        assert call("class_link_shared", actor: teacher, kind: "classroom", channel: [ "qr" ]).success?
+        assert_empty @log.events
+
+        assert call("class_link_shared", actor: direction, kind: "school", channel: "qr").success?
+        assert_equal [ "share:9:school:qr:2026-12-02" ], @log.named("class_link_shared").map(&:dedup_key)
+      end
+
+      # Revue sécurité #825 : l'équipe ne partage pas de lien de classe ; ni copie ni QR, aucun genre, rien n'est écrit.
+      test "class_link_shared : l'équipe n'écrit rien, ni copie ni QR, quel que soit le genre" do
+        team = Entities::Identity::Actor.new(user_id: 10, role: :team, team_role: "content")
+
+        %w[classroom school].each do |kind|
+          assert call("class_link_shared", actor: team, kind:).success?
+          assert call("class_link_shared", actor: team, kind:, channel: "qr").success?
+        end
+
+        assert_empty @log.events
+      end
+
       test "un nom non autorisé est refusé (invalid) et n'écrit rien" do
         [ "exercise_completed", "active_day", "", nil, :pwa_installed ].each do |name|
           assert_equal :invalid, call(name).code, name.inspect

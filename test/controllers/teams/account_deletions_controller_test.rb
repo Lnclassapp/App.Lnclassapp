@@ -23,6 +23,22 @@ class Teams::AccountDeletionsControllerTest < ActionDispatch::IntegrationTest
     post teams_account_deletion_path(user.public_id), params: { account_deletion: { requested_on: } }, **options
   end
 
+  test "its journal lines and weekly aggregate rows are erased with the account, those of another student stay (pilotage produit, Lot 0)" do
+    other = create_student
+    [ @student, other ].each do |user|
+      log_event("exercise_completed", at: Date.new(2026, 12, 1), user_id: user.id)
+      Orm::AnalyticsWeeklyActive.create!(week_start: Date.new(2026, 11, 30), user_id: user.id, role: "student")
+    end
+    sign_in_as @actor
+
+    request_deletion as: :turbo_stream
+
+    assert_not Orm::AnalyticsEvent.exists?(user_id: @student.id)
+    assert_not Orm::AnalyticsWeeklyActive.exists?(user_id: @student.id)
+    assert Orm::AnalyticsEvent.exists?(user_id: other.id)
+    assert Orm::AnalyticsWeeklyActive.exists?(user_id: other.id)
+  end
+
   test "the modal names the student, says what is erased and what stays, and asks for the date of the request" do
     sign_in_as @actor
 

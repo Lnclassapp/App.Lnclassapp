@@ -163,6 +163,8 @@ Le format de référence est [`TEMPLATE.md`](./TEMPLATE.md). Les décisions d'**
 | [0151](./0151-journal-evenements-analytics.md) | Journal d'événements d'usage (contexte analytics) et agrégats quotidiens | Proposé | 2026-12-02 | les indicateurs AARRR sont reconstruits à la lecture depuis les tables métier et ce qui n'est pas une ligne métier n'est pas mesuré |
 | [0152](./0152-mp-fiches-invitees.md) | Fiches de révision en invité | Proposé | 2026-12-03 | Comment partager un entraînement et mesurer son parcours avant inscription ? |
 | [0153](./0153-acces-salle-de-revision.md) | Accès et cycle de vie des séances de révision | Proposé | 2026-12-07 | Figer les rendus à une échéance commune et isoler les accès. |
+| [0154](./0154-evenements-d-usage-v2.md) | Événements d'usage v2 (consultations, relances, comportement des élèves) | Accepté | 2026-12-09 | Le journal ne voit ni ce que l'enseignant regarde ou relance, ni où l'élève décroche ; l'ADR-0049 limitait les élèves aux faits d'apprentissage |
+| [0155](./0155-mesure-de-sante-technique.md) | Mesure de santé technique (latence par écran, erreurs, tâches en échec, push, cumul nocturne) | Accepté | 2026-12-09 | L'équipe ne sait ni quel écran est lent, ni combien d'erreurs ou de tâches échouent ; les journaux de l'hébergeur sont éphémères et un outil tiers ferait sortir des requêtes d'élèves mineurs |
 <!-- index:end -->
 
 ---

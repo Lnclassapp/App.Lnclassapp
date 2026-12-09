@@ -1,7 +1,7 @@
 # 🧠 DOMAINE · UseCases::School::JoinSchoolWithCode
 # Rôle : un enseignant rejoint un établissement actif, choisi dans sa DRENA ou par un lien /i/<jeton>, jamais celui qui l'a
 #        retiré, trois au plus ; le premier est le principal, un suivant devient l'établissement courant de sa session
-# ADR  : 0028, 0063, 0071, 0083, 0094, 0103 · UDR : 0056, 0079, 0099
+# ADR  : 0028, 0063, 0071, 0083, 0094, 0103, ADR-0154 (school_joined) · UDR : 0056, 0079, 0099
 module UseCases
   module School
     class JoinSchoolWithCode
@@ -24,8 +24,10 @@ module UseCases
       # Le nom de la classe reste celui de la voie par code (ADR-0083 §4.3), pour limiter le diff.
       # teacher_materials : Ports::Identity::TeacherMaterialRepositoryPort ; l'établissement ajouté reçoit les matières de
       # l'établissement courant (ADR-0103 §4.4).
+      # event_log : Ports::Analytics::EventLogPort, facultatif (school_joined).
       def initialize(schools:, drenas:, departures:, join_requests:, invite_links:, sessions:, audit_log:, policy:, transaction:,
-                     clock:, teacher_materials:)
+                     clock:, teacher_materials:, event_log: nil)
+        @event_log = event_log
         @schools = schools
         @teacher_materials = teacher_materials
         @drenas = drenas
@@ -100,7 +102,19 @@ module UseCases
         @audit_log.record(action: "school.changed", actor_id: actor.user_id, at: now, subject_type: "School",
                           subject_id: school.id, metadata: { change: "teacher_joined", via: })
         @sessions.set_current_school(id: session_id, school_id: school.id) if session_id && !attached.value
+        log_joined(actor, school, via, now)
         Shared::Result.success(school)
+      end
+
+      # school_joined (clé school:<enseignant>:<établissement>) : voie « link » pour un lien, « code » pour le choix dans la DRENA.
+      # Le journal ne fait jamais échouer le rattachement.
+      def log_joined(actor, school, via, now)
+        return unless @event_log
+
+        @event_log.record(event: Entities::Analytics::Event.new(
+          name: "school_joined", user_id: actor.user_id, role: "teacher", school_id: school.id, occurred_at: now,
+          dedup_key: "school:#{actor.user_id}:#{school.id}", properties: { via: via == STANDARD ? "code" : "link" }
+        ))
       end
     end
   end

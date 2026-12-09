@@ -1,0 +1,49 @@
+<%# 🌐 UI · classroom/study_room_copies/show — la composition : sujet figé, temps restant, progression, état d'enregistrement %>
+<%# Rôle : une barre d'état collante (temps restant, progression, enregistrement) puis une carte blanche par question ; le rappel de sortie d'écran s'y affiche sans bloquer ; la correction n'est jamais dans cette page %>
+<%# UDR  : 0197 (Composition, Retours d'interface), 0173 §3 · Stimulus : classroom--study-room-copy %>
+<% page_title @session.title %>
+<% s = "classroom.study_room_copies.show" %>
+<% answers = @copy&.answers || {} %>
+<% revision = @copy ? @copy.revision : 0 %>
+<%= render layout: "classroom/study_rooms/screen", locals: { shell: in_shell?, title: @session.title, subtitle: @access.room.name, back_href: session_path } do %>
+  <div data-controller="classroom--study-room-copy"
+       data-classroom--study-room-copy-remaining-value="<%= @remaining %>"
+       data-classroom--study-room-copy-revision-value="<%= revision %>"
+       data-classroom--study-room-copy-url-value="<%= copy_path %>"
+       data-classroom--study-room-copy-session-url-value="<%= session_path %>"
+       data-classroom--study-room-copy-storage-key-value="lnclass:study-room:<%= @session.public_id %>:<%= @access.actor.user_id %>"
+       data-classroom--study-room-copy-saved-text-value="<%= t("#{s}.status_saved") %>"
+       data-classroom--study-room-copy-saving-text-value="<%= t("#{s}.status_saving") %>"
+       data-classroom--study-room-copy-device-text-value="<%= t("#{s}.status_device") %>"
+       data-classroom--study-room-copy-removed-text-value="<%= t("#{s}.status_removed") %>"
+       data-classroom--study-room-copy-rejected-text-value="<%= t("#{s}.status_rejected") %>"
+       data-classroom--study-room-copy-closing-text-value="<%= t("#{s}.closing") %>"
+       data-classroom--study-room-copy-reminder-template-value="<%= t("#{s}.reminder", time: "%{time}") %>"
+       data-classroom--study-room-copy-progress-template-value="<%= t("#{s}.progress", done: "%{done}", total: "%{total}") %>"
+       data-classroom--study-room-copy-hours-value="<%= t("#{s}.hours", count: "%{count}") %>"
+       data-classroom--study-room-copy-minutes-value="<%= t("#{s}.minutes", count: "%{count}") %>"
+       data-classroom--study-room-copy-seconds-label-value="<%= t("#{s}.seconds", count: "%{count}") %>"
+       class="space-y-4">
+    <div id="study_room_composition_bar" class="sticky top-0 z-20 space-y-1 bg-mist py-2">
+      <div class="flex items-center justify-between gap-3 rounded-card bg-brand p-4 text-on-brand">
+        <p class="text-base font-medium"><%= t("#{s}.remaining_html", time: tag.span(study_room_duration(@remaining), id: "study_room_timer", class: "tabular-nums", data: { classroom__study_room_copy_target: "timer" })) %></p>
+        <p id="study_room_progress" class="text-sm" data-classroom--study-room-copy-target="progress"><%= t("#{s}.progress", done: answers.count { |_, value| value.present? }, total: @subject.questions.size) %></p>
+      </div>
+      <p id="study_room_save_status" role="status" aria-live="polite" class="min-h-6 px-1 text-sm text-mute" data-classroom--study-room-copy-target="status"><%= flash[:notice] || flash[:alert] %></p>
+      <div id="study_room_reminder" role="status" hidden data-classroom--study-room-copy-target="reminder"
+           class="flex items-center justify-between gap-3 rounded-card bg-tint-yellow p-4 text-ink">
+        <p class="text-base" data-classroom--study-room-copy-target="reminderText"></p>
+        <button type="button" data-action="classroom--study-room-copy#dismissReminder" aria-label="<%= t("#{s}.reminder_dismiss") %>" class="ui-icon-button"><%= ui_icon "x-mark" %></button>
+      </div>
+    </div>
+    <%= form_with url: copy_path, method: :patch, id: "study_room_copy_form", "aria-label": t("#{s}.form_label"),
+                  data: { classroom__study_room_copy_target: "form", action: "input->classroom--study-room-copy#changed change->classroom--study-room-copy#changed submit->classroom--study-room-copy#submit click->classroom--study-room-copy#allowLeave" },
+                  class: "space-y-4" do |form| %>
+      <%= hidden_field_tag :revision, revision + 1, id: nil %>
+      <% @subject.questions.each do |question| %>
+        <%= render "classroom/study_room_copies/question", question:, answers: %>
+      <% end %>
+      <%= ui_button t("#{s}.save"), type: :submit, full: true %>
+    <% end %>
+  </div>
+<% end %>

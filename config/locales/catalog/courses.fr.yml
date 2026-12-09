@@ -196,6 +196,13 @@ fr:
           one: "%{passed} / %{count} élève a réussi"
           other: "%{passed} / %{count} élèves ont réussi"
           none: "Pas encore fait par la classe"
+        card_stat:
+          done: "%{done}/%{total} faits"
+          none: "Pas encore fait"
+          follow_up: "Voir le suivi : %{done} élèves sur %{total} l'ont fait"
+          medal:
+            one: "%{count} élève, médaille %{level}"
+            other: "%{count} élèves, médaille %{level}"
         interros_title: "PRÉPARE INTERROS"
         devoirs_title: "PRÉPARE DEVOIRS"
         # UDR-0149 §3 (ajout du 2026-10-31) : le titre d'une feuille est numéroté, mis en capitales par .ps-title ; le nom de la notion
@@ -258,6 +265,32 @@ fr:
           points:
             one: "(%{points} point)"
             other: "(%{points} points)"
+          card:
+            meta: "%{points} · %{questions}"
+            points:
+              one: "%{points} point"
+              other: "%{points} points"
+            questions:
+              one: "%{count} question"
+              other: "%{count} questions"
+            more: "Voir plus"
+            less: "Voir moins"
+            done: "%{done}/%{total} faits"
+            start: "Commencer"
+            not_done: "Pas encore fait"
+            class_homework: "Devoir de la classe"
+            due: "À rendre"
+            grade: "· %{grade}/20"
+            draft: "Brouillon : pas encore assignable"
+            students_done:
+              zero: "Personne ne l'a encore fait"
+              one: "%{count} élève l'a fait"
+              other: "%{count} élèves l'ont fait"
+            kinds:
+              mcq: "QCM"
+              true_false: "Vrai ou faux"
+              fill_in: "Texte à trous"
+              calculation: "Calcul"
           number: "N°"
           statement: "Affirmation"
           caption: "Exercice %{number}, affirmations %{first} à %{last}"

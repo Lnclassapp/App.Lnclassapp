@@ -19,6 +19,8 @@
       <%= hidden_field_tag "return_to", @return_to, id: nil if @return_to %>
       <%# UDR-0077 §3.3 : ouverte depuis une ligne compacte, la réponse rend la ligne compacte. %>
       <%= hidden_field_tag "compact", "1", id: nil if params[:compact].present? %>
+      <%# Ouverte depuis la carte de l'exercice : la réponse est le toast « Annuler ». %>
+      <%= hidden_field_tag "card", "1", id: nil if params[:card] == "1" %>
       <p class="text-mute"><%= t(".context") %></p>
       <%= tag.fieldset id: "assignment_weekdays", class: "space-y-2", "aria-invalid": ("true" if error),
                        "aria-describedby": ("assignment_weekdays_error" if error),

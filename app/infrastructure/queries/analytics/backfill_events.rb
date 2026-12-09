@@ -93,6 +93,9 @@ module Queries
 
       def sources = @sources ||= build_sources
 
+      # Un compte supprimé sur demande ne revient jamais dans le journal par la reprise (ADR événements d'usage v2 §5).
+      def not_anonymized(column) = "NOT EXISTS (SELECT 1 FROM users x WHERE x.id = #{column} AND x.anonymized_at IS NOT NULL)"
+
       def student_context = format(CONTEXT, user: "u.id")
 
       # Cinq colonnes communes à toutes les requêtes : id (curseur), at, user_id, role, school_id, classroom_id.
@@ -104,12 +107,13 @@ module Queries
                    sa.source AS flow
             FROM users u #{student_context}
             LEFT JOIN LATERAL (SELECT source FROM signup_attributions WHERE student_id = u.id ORDER BY id LIMIT 1) sa ON true
-            WHERE u.role IN ('student', 'teacher') AND u.id > :after ORDER BY u.id LIMIT :limit
+            WHERE u.role IN ('student', 'teacher') AND u.anonymized_at IS NULL AND u.id > :after ORDER BY u.id LIMIT :limit
           SQL
           Source.new(key: "classroom_students", build: ->(r) { [ join(r) ] }, sql: <<~SQL),
             SELECT cs.id, cs.joined_at AS at, cs.student_id AS user_id, 'student' AS role, c.school_id, cs.classroom_id, cs.joined_via
             FROM classroom_students cs JOIN classrooms c ON c.id = cs.classroom_id
-            WHERE cs.id > :after ORDER BY cs.id LIMIT :limit
+            WHERE cs.id > :after AND NOT EXISTS (SELECT 1 FROM users x WHERE x.id = cs.student_id AND x.anonymized_at IS NOT NULL)
+            ORDER BY cs.id LIMIT :limit
           SQL
           Source.new(key: "login_attempts", event_name: "login_succeeded", keyless: true, build: ->(r) { [ login(r) ] }, sql: <<~SQL),
             SELECT la.id, la.created_at AS at, la.user_id, u.role, #{SCHOOL} AS school_id, sctx.classroom_id
@@ -150,25 +154,27 @@ module Queries
             SELECT MIN(a.id) AS id, MIN(a.assigned_at) AS at, MIN(a.assigned_by_id) AS user_id, MIN(u.role) AS role,
                    MIN(c.school_id) AS school_id, a.classroom_id, MIN(COALESCE(a.batch_public_id, a.public_id)) AS batch, COUNT(*) AS exercises
             FROM classroom_assignments a JOIN classrooms c ON c.id = a.classroom_id JOIN users u ON u.id = a.assigned_by_id
+            WHERE #{not_anonymized('a.assigned_by_id')}
             GROUP BY COALESCE(a.batch_public_id, a.public_id), a.classroom_id
             HAVING MIN(a.id) > :after ORDER BY MIN(a.id) LIMIT :limit
           SQL
           Source.new(key: "referrals", build: ->(r) { [ referral(r, r["source"], r["inviter_role"]) ] }, sql: <<~SQL),
             SELECT r.id, r.created_at AS at, r.referee_id AS user_id, u.role, r.school_id, NULL AS classroom_id, r.source, ru.role AS inviter_role
             FROM referrals r JOIN users u ON u.id = r.referee_id JOIN users ru ON ru.id = r.referrer_id
-            WHERE r.id > :after ORDER BY r.id LIMIT :limit
+            WHERE r.id > :after AND #{not_anonymized('r.referee_id')} ORDER BY r.id LIMIT :limit
           SQL
           Source.new(key: "student_invites", build: ->(r) { [ referral(r, "student_invite", "student") ] }, sql: <<~SQL),
             SELECT sa.id, sa.created_at AS at, sa.student_id AS user_id, 'student' AS role, c.school_id, sa.classroom_id
             FROM signup_attributions sa JOIN classrooms c ON c.id = sa.classroom_id
-            WHERE sa.inviter_id IS NOT NULL AND sa.id > :after ORDER BY sa.id LIMIT :limit
+            WHERE sa.inviter_id IS NOT NULL AND sa.id > :after
+              AND #{not_anonymized('sa.student_id')} AND #{not_anonymized('sa.inviter_id')} ORDER BY sa.id LIMIT :limit
           SQL
           Source.new(key: "referral_shares", event_name: "share_clicked", keyless: true, build: ->(r) { [ share(r) ] }, sql: <<~SQL),
             SELECT rs.id, rs.created_at AS at, rs.user_id, 'teacher' AS role, tctx.school_id, NULL AS classroom_id, rs.channel
             FROM referral_shares rs
             LEFT JOIN LATERAL (SELECT ss.school_id FROM school_staffs ss WHERE ss.user_id = rs.user_id
                                ORDER BY (ss.archived_at IS NULL) DESC, ss.id LIMIT 1) tctx ON true
-            WHERE rs.id > :after
+            WHERE rs.id > :after AND #{not_anonymized('rs.user_id')}
               AND (CAST(:cutoff AS timestamptz) IS NULL OR rs.created_at < CAST(:cutoff AS timestamptz))
               AND NOT EXISTS (SELECT 1 FROM analytics_events e WHERE e.name = 'share_clicked' AND e.backfilled
                               AND e.occurred_on = (rs.created_at AT TIME ZONE 'UTC')::date AND e.user_id = rs.user_id AND e.occurred_at = rs.created_at)
@@ -177,7 +183,8 @@ module Queries
           Source.new(key: "cards", build: ->(r) { cards(r) }, sql: <<~SQL),
             SELECT k.id, k.activated_at, k.cancelled_at, k.student_id, k.cancelled_by_id, k.school_id, k.public_id, k.price_xof
             FROM billing_activation_cards k
-            WHERE (k.activated_at IS NOT NULL OR k.cancelled_at IS NOT NULL) AND k.id > :after ORDER BY k.id LIMIT :limit
+            WHERE (k.activated_at IS NOT NULL OR k.cancelled_at IS NOT NULL) AND k.id > :after AND #{not_anonymized('k.student_id')}
+            ORDER BY k.id LIMIT :limit
           SQL
           Source.new(key: "remittances", build: ->(r) { [ remittance(r) ] }, sql: <<~SQL),
             SELECT b.id, b.created_at AS at, b.recorded_by_id AS user_id, 'team' AS role, NULL AS school_id, NULL AS classroom_id, b.amount_xof
@@ -191,7 +198,7 @@ module Queries
             SELECT v.id, v.created_at AS at, v.student_id AS user_id, CASE WHEN v.student_id IS NULL THEN NULL ELSE 'student' END AS role,
                    NULL AS school_id, NULL AS classroom_id, v.source, v.campaign
             FROM growth_visits v
-            WHERE v.id > :after
+            WHERE v.id > :after AND (v.student_id IS NULL OR #{not_anonymized('v.student_id')})
               AND (CAST(:cutoff AS timestamptz) IS NULL OR v.created_at < CAST(:cutoff AS timestamptz))
               AND NOT EXISTS (SELECT 1 FROM analytics_events e WHERE e.name = 'visit_landed' AND e.backfilled
                               AND e.occurred_on = (v.created_at AT TIME ZONE 'UTC')::date AND e.user_id IS NOT DISTINCT FROM v.student_id

@@ -2,7 +2,8 @@ require "application_system_test_case"
 
 # CA-L5, CA-L6, CA-L7 (UDR enseignant §3.13, « Sur ordinateur ») : à 1280 px, les niveaux sur une colonne avec « Terminer » à
 # droite et « Mes classes » actif ; la colonne « Exercices » de la fiche reste visible au défilement ; « Assigner » sans jours
-# de séance ouvre une modale centrée qu'Échap ferme sans rien écrire, le focus revenant sur « Assigner ».
+# de séance ouvre une modale centrée qu'Échap ferme sans rien écrire, le focus revenant sur « Assigner » (couvert, depuis le lot D
+# ux-assignation-enseignant, par assignment_toggle_test : la confirmation par lot a quitté la feuille).
 class Classroom::TeacherFirstPathDesktopTest < ApplicationSystemTestCase
   setup { page.current_window.resize_to(1280, 900) }
   teardown { page.current_window.resize_to(1400, 1400) }
@@ -27,32 +28,5 @@ class Classroom::TeacherFirstPathDesktopTest < ApplicationSystemTestCase
     finish = rect("#teacher-onboarding-form button")
     assert_in_delta 240, finish["width"], 1
     assert_in_delta rect("#teacher-onboarding-form")["right"], finish["right"], 1
-  end
-
-  test "sheet: the centred batch confirmation closes on Escape" do
-    school = create_school
-    tle = create_level(name: "Tle")
-    course = create_course(name: "Génétique", level: tle, series: create_series(name: "D"), material: create_material(name: "SVT", category: "science"))
-    essential = create_essential(course:, name: "Méiose")
-    exercise = create_exercise(essential:, title: "Les phases")
-    classroom = create_classroom(school:, level: tle, series: course.series, name: "Tle D 1")
-    # B-046 (5d9641d) : un enseignant ne lit par son adresse que les leçons de ses matières.
-    teacher = create_teacher(school:, material: course.material, classrooms: [ classroom ])
-    sign_in_as teacher
-
-    visit course_sheet_path(course.slug, "notion-#{essential.slug}")
-    assert_selector ".ps-sheet"
-    find("[data-batch-choice='#{exercise.public_id}']").click
-    click_button "Assigner à Tle D 1"
-    assert_selector "#sheet-batch-bar dialog[open]"
-    dialog = rect("#sheet-batch-bar dialog[open]")
-    assert_in_delta 480, dialog["width"], 2
-    assert_operator dialog["top"], :>, 0, "la fenêtre est collée en haut, pas centrée"
-    assert_in_delta 640, dialog["left"] + dialog["width"] / 2, 2
-
-    find("body").send_keys(:escape)
-    assert_no_selector "#sheet-batch-bar dialog[open]"
-    assert_equal 0, Orm::ClassroomAssignment.count
-    assert_equal "Assigner à Tle D 1", page.evaluate_script("document.activeElement.textContent.trim()")
   end
 end

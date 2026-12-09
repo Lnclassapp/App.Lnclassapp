@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rétention par cohorte</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="shell">
+  <nav class="side" aria-label="Navigation équipe">
+    <div class="logo"><i></i>Lnclass</div>
+    <a href="equipe-accueil.html">Accueil</a><a href="equipe-cockpit.html">Cockpit</a>
+    <a class="on" href="equipe-retention.html" aria-current="page">Rétention</a>
+    <a href="equipe-entonnoir.html">Entonnoirs</a><a href="equipe-etablissements.html">Établissements</a>
+    <a href="equipe-fonctionnalites.html">Fonctionnalités</a><a href="equipe-contenus.html">Contenus</a><a href="equipe-support-sante.html">Support et santé</a>
+  </nav>
+  <main>
+    <div class="top">
+      <div><h1>Rétention par cohorte</h1><p class="mute small">Part d'une cohorte d'inscription encore active chaque semaine · <span class="mock-flag">chiffres fictifs</span></p></div>
+      <div class="seg" role="group" aria-label="Population">
+        <button aria-pressed="true" onclick="pop(this,'e')">Élèves</button><button aria-pressed="false" onclick="pop(this,'p')">Enseignants</button>
+      </div>
+    </div>
+    <div class="seg" role="group" aria-label="Découper par" style="margin-bottom:12px">
+      <button aria-pressed="true">Tous</button><button aria-pressed="false">Niveau</button><button aria-pressed="false">Source</button><button aria-pressed="false">Établissement</button>
+    </div>
+
+    <div class="card">
+      <h2 id="ctitle">La courbe s'aplatit vers 34 % à S+6</h2>
+      <p class="note" id="cdef">Actif = au moins un exercice terminé dans la semaine.</p>
+      <svg viewBox="0 0 640 220" width="100%" role="img" aria-label="Courbes de rétention des cohortes, de S0 à S+8">
+        <g stroke="var(--line)"><line x1="40" y1="20" x2="630" y2="20"/><line x1="40" y1="80" x2="630" y2="80"/><line x1="40" y1="140" x2="630" y2="140"/><line x1="40" y1="200" x2="630" y2="200"/></g>
+        <text x="4" y="24">100 %</text><text x="10" y="84">66 %</text><text x="10" y="144">33 %</text><text x="18" y="204">0 %</text>
+        <g id="curves">
+          <polyline fill="none" stroke="var(--bar-soft)" stroke-width="2" points="40,20 114,108 188,124 262,132 336,138 410,140 484,141 558,142 630,142"/>
+          <polyline fill="none" stroke="var(--bar-soft)" stroke-width="2" points="40,20 114,100 188,118 262,128 336,134 410,137 484,138"/>
+          <polyline fill="none" stroke="var(--bar)" stroke-width="3" points="40,20 114,94 188,112 262,121 336,127"/>
+        </g>
+        <g><text x="36" y="216">S0</text><text x="108" y="216">S+1</text><text x="182" y="216">S+2</text><text x="256" y="216">S+3</text><text x="330" y="216">S+4</text><text x="404" y="216">S+5</text><text x="478" y="216">S+6</text><text x="552" y="216">S+7</text><text x="620" y="216">S+8</text></g>
+      </svg>
+      <p class="note">Trait plein : cohorte la plus récente complète. Plus la courbe est haute, mieux c'est ; ce qui compte est qu'elle <b style="font-weight:500">cesse de descendre</b> (David Lieb, Startup School).</p>
+    </div>
+
+    <p class="label">Tableau des cohortes (semaine d'inscription)</p>
+    <div class="card scroll">
+      <table class="cohort" aria-describedby="cdef">
+        <thead><tr><th>Cohorte</th><th class="r">Taille</th><th>S+1</th><th>S+2</th><th>S+3</th><th>S+4</th><th>S+5</th><th>S+6</th></tr></thead>
+        <tbody id="ctable"></tbody>
+      </table>
+      <p class="note">Semaine grisée = vacances scolaires. Cellule vide = la cohorte n'y est pas encore arrivée (jamais 0 %).</p>
+    </div>
+    <p class="why"><b>Décision permise :</b> a-t-on un product-market fit, et sur quel segment ? Une courbe qui s'aplatit autorise à accélérer l'acquisition ; une courbe qui glisse vers 0 impose de réparer d'abord l'activation ou le contenu.</p>
+  </main>
+</div>
+<nav class="bottom" aria-label="Navigation équipe"><a href="equipe-accueil.html"><span class="ic"></span>Accueil</a><a href="#"><span class="ic"></span>Cours</a><a href="#"><span class="ic"></span>Écoles</a><a class="on" href="equipe-cockpit.html"><span class="ic"></span>Pilotage</a><a href="#"><span class="ic"></span>Plus</a></nav>
+<script>
+const data={e:[["2 nov.",612,[62,51,44,39,36,34]],["9 nov.",701,[60,49,42,38,35]],["16 nov.",688,[63,52,45,40]],["23 nov.",745,[58,47,null]],["30 nov.",812,[57]]],
+p:[["2 nov.",48,[81,77,75,74,73,73]],["9 nov.",55,[79,74,72,71,70]],["16 nov.",61,[83,78,76,75]],["23 nov.",52,[80,76]],["30 nov.",66,[78]]]};
+function shade(v){if(v==null)return 'background:var(--mist);color:var(--mute)';const a=(0.12+v/100*0.8).toFixed(2);return `background:rgba(8,97,225,${a});color:${v>55?'#fff':'var(--ink)'}`}
+function render(k){document.getElementById('ctable').innerHTML=data[k].map(([c,n,r])=>`<tr><td style="text-align:left">${c}</td><td class="r">${n}</td>${[0,1,2,3,4,5].map(i=>i<r.length?`<td style="${shade(r[i])}">${r[i]==null?'vac.':r[i]+' %'}</td>`:'<td></td>').join('')}</tr>`).join('');
+ document.getElementById('ctitle').textContent=k==='e'?"La courbe s'aplatit vers 34 % à S+6":"Les enseignants restent : 73 % à S+6";
+ document.getElementById('cdef').textContent=k==='e'?"Actif = au moins un exercice terminé dans la semaine.":"Actif = devoir donné, suivi consulté ou relance dans la semaine.";}
+function pop(b,k){b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));render(k)}
+render('e');
+</script>
+</body>
+</html>

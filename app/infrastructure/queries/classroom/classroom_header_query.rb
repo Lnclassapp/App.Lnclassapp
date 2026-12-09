@@ -6,7 +6,7 @@ module Queries
     class ClassroomHeaderQuery
       MANAGE_POLICY = Policies::Classroom::ManageClassroomMembersPolicy.new
 
-      Row = Data.define(:public_id, :name, :level_name, :series_name, :school_id, :school_name, :school_public_id, :school_year,
+      Row = Data.define(:id, :public_id, :name, :level_name, :series_name, :school_id, :school_name, :school_public_id, :school_year,
                         :status, :link_token, :join_code, :max_students, :active_students_count, :teacher_ids,
                         :student_ids) do
         # UDR-0081 §3.6 : le bloc du lien, pour qui gère la classe, et seulement sur une classe active.
@@ -23,7 +23,7 @@ module Queries
         return if id.nil?
 
         student_ids = Orm::ClassroomStudent.where(classroom_id: id, left_at: nil).order(:student_id).pluck(:student_id)
-        Row.new(public_id:, name:, level_name:, series_name:, school_id:, school_name:, school_public_id:, school_year:, status:,
+        Row.new(id:, public_id:, name:, level_name:, series_name:, school_id:, school_name:, school_public_id:, school_year:, status:,
                 link_token:, join_code:, max_students:,
                 active_students_count: student_ids.size, student_ids:,
                 teacher_ids: Orm::TeacherClassroom.where(classroom_id: id).order(:teacher_id).pluck(:teacher_id))

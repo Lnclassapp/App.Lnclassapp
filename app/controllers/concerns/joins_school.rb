@@ -1,6 +1,6 @@
 # 🌐 DELIVERY · JoinsSchool — le use case « rejoindre un établissement », monté une fois pour ses trois écrans
 # Rôle : écran d'attente, « Mes établissements » et lien /i/<jeton> ouvert connecté appellent le même JoinSchoolWithCode
-# ADR  : 0083, 0094 · UDR : 0079, 0099
+# ADR  : 0083, 0094, ADR-0154 · UDR : 0079, 0099
 module JoinsSchool
   extend ActiveSupport::Concern
 
@@ -14,7 +14,8 @@ module JoinsSchool
       invite_links: Repositories::Identity::InviteLinkRepository.new, sessions: Repositories::Identity::SessionRepository.new,
       audit_log: Repositories::Identity::AuditLogRepository.new, policy: Policies::School::JoinSchoolWithCodePolicy.new,
       transaction: Repositories::Shared::Transaction.new, clock: Time.zone,
-      teacher_materials: Repositories::Identity::TeacherMaterialRepository.new
+      teacher_materials: Repositories::Identity::TeacherMaterialRepository.new,
+      event_log: Repositories::Analytics::EventLogRepository.new
     )
   end
 end

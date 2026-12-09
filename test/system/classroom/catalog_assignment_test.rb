@@ -28,56 +28,37 @@ class Classroom::CatalogAssignmentTest < ApplicationSystemTestCase
   def sheet_page = course_sheet_path(@course.slug, "notion-#{@meiose.slug}")
   def toggle(classroom, exercise) = "#assignment_#{classroom.public_id}_Exercise_#{exercise.public_id}"
 
-  test "a catalogue sheet offers only matching classes and Changing days updates the next assignment" do
+  test "outside a class, the first press lists only the matching classes, a press on one assigns for its next session" do
+    Repositories::Classroom::SessionDaysRepository.new.replace(teacher_id: @teacher.id, classroom_id: @tle_d1.id, weekdays: [ 1, 4 ], at: Time.current)
     visit sheet_page
     assert_selector "h1.ps-paper-heading", text: /\AÉPREUVE DE /
-    assert_selector ".ps-sheet [data-batch-choice]", count: 2
-    find("#sheet-exercise-#{@phases.public_id} [data-batch-choice]").click
-    assert_no_button "Assigner à Tle C 1"
-    assert_button "Assigner à Tle D 2"
-    click_button "Assigner à Tle D 1"
+    assert_no_selector "[data-batch-choice], #sheet-batch-bar"
 
-    within "dialog[open]" do
-      assert_text "Quels jours voyez-vous la Tle D 1 ?"
-      find("label", text: "Jeu.").click
-      assert_text "jeudi 8 oct."
-      click_on "Assigner 1 exercice"
+    within("#sheet-exercise-#{@phases.public_id}") do
+      find("summary", text: "Assigner").click
+      assert_no_text "Tle C 1"
+      assert_text "Tle D 2"
+      click_button "Tle D 1"
     end
-    assert_toast "C’est fait — 1 exercice assigné à Tle D 1, à rendre jeudi 8 oct."
+
+    assert_toast "Assigné à la Tle D 1 · pour jeu. 8 oct."
     within(toggle(@tle_d1, @phases)) { assert_text "pour jeu. 8 oct." }
     assert_no_selector toggle(@tle_d2, @phases)
-    dismiss_toasts
-
-    find("#sheet-exercise-#{@bilan.public_id} [data-batch-choice]").click
-    click_button "Assigner à Tle D 1"
-    within "dialog[open]" do
-      assert_text "jeudi 8 oct."
-      click_on "Changer"
-      find("label", text: "Mar.").click
-      assert_text "mardi 6 oct."
-      click_on "Assigner 1 exercice"
-    end
-    assert_toast "C’est fait — 1 exercice assigné à Tle D 1, à rendre mardi 6 oct."
-    assert_equal [ Date.new(2026, 10, 8), Date.new(2026, 10, 6) ],
-                 Orm::ClassroomAssignment.where(classroom_id: @tle_d1.id).order(:id).pluck(:due_on)
+    assert_equal [ Date.new(2026, 10, 8) ], Orm::ClassroomAssignment.where(classroom_id: @tle_d1.id).pluck(:due_on)
   end
 
-  # CA-7 : à 375 px, la bascule d'une classe tient dans la feuille, sous le titre de l'exercice, sans défilement de côté ;
-  # ses boutons font au moins 44 px de haut (UDR feuilles-prepare-interros-et-devoirs, Accessibilité).
-  test "on a phone, the assigned row and the choice fit under the exercise title, and the page does not scroll sideways" do
+  # À 390 px, la pilule « Assigné » + ✕ tient dans la carte, sans défilement de côté ; ses cibles font au moins 44 px.
+  test "on a phone, the assigned pill and its removal fit in the card, and the page does not scroll sideways" do
     create_assignment(classroom: @tle_d1, assignable: @phases, by: @teacher, due_on: Date.new(2026, 10, 8))
-    with_mobile_viewport do
+    with_mobile_viewport([ 390, 844 ]) do
       visit sheet_page
 
-      frame = find("#sheet-exercise-#{@phases.public_id}")
-      title = frame.find(".ps-paper-exercise-title")
-      assigned = frame.find("[role=status]", text: "pour jeu. 8 oct.").rect
-      assert_operator assigned.y, :>, title.rect.y
-      assert_operator assigned.x + assigned.width, :<=, frame.rect.x + frame.rect.width, "la bascule déborde de la feuille"
-      cross = frame.find("button[aria-label='Retirer « Les phases » de Tle D 1']").rect
-      assert_operator cross.x + cross.width, :<=, frame.rect.x + frame.rect.width, "« Retirer » déborde de la feuille"
+      card = find("#sheet-exercise-#{@phases.public_id}")
+      assigned = card.find("[role=status]", text: "pour jeu. 8 oct.").rect
+      assert_operator assigned.x + assigned.width, :<=, card.rect.x + card.rect.width, "la pilule déborde de la carte"
+      cross = card.find("button[aria-label='Retirer « Les phases » de Tle D 1']").rect
+      assert_operator cross.x + cross.width, :<=, card.rect.x + card.rect.width, "« Retirer » déborde de la carte"
       assert_operator cross.height, :>=, 44
-      assert_operator frame.find("[data-batch-choice]").rect.height, :>=, 44
       assert_equal page.evaluate_script("document.documentElement.clientWidth"),
                    page.evaluate_script("document.documentElement.scrollWidth"), "la page défile en largeur"
     end
