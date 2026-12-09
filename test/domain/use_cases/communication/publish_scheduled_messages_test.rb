@@ -63,7 +63,8 @@ module UseCases
 
       def publish(messages = Repositories::Communication::MessageRepository.new, transaction: Repositories::Shared::Transaction.new)
         PublishScheduledMessages.new(messages:, **DEPS, audit_log: Repositories::Identity::AuditLogRepository.new, transaction:,
-                                     clock: Clock.new(NOW), push_pass: (@push_pass ||= FakePushPass.new)).call
+                                     clock: Clock.new(NOW), push_pass: (@push_pass ||= FakePushPass.new), event_log: (@event_log ||= FakeEventLog.new),
+                                     attachments: Repositories::Communication::AttachmentStore.new).call
       end
 
       # Three live announcements, published on September 25th, 27th and 29th (the oldest first).
@@ -82,6 +83,28 @@ module UseCases
 
           __getobj__.find_by_public_id(public_id:)
         end
+      end
+
+      # ADR-XXXX-evenements-d-usage-v2 §4.2 : announcement_published par le job, sous le compte et le rôle de l'auteur.
+      test "EV-1 — a scheduled announcement published by the job writes announcement_published for its author, once, with its audio told" do
+        @morning.update!(audience: "teachers")
+        Repositories::Communication::AttachmentStore.new.attach(message_id: @morning.id, kind: :audio, io: StringIO.new(Rails.root.join("test/fixtures/files/audio/trame.mp3").binread),
+                                                                content_type: "audio/mpeg", filename: "audio.mp3")
+
+        assert_equal 1, publish.value
+        assert_equal 0, publish.value
+
+        event = @event_log.named("announcement_published").sole
+        digest = Digest::SHA256.hexdigest("announcement_published:#{@morning.id}:#{@kamate.id}")
+        assert_equal [ @kamate.id, "school_admin", @school.id, "ann:#{digest}", { "audience" => "teachers", "has_audio" => true } ],
+                     [ event.user_id, event.role, event.school_id, event.dedup_key, event.properties ]
+      end
+
+      test "EV-2 — an announcement archived because its author lost his rights writes nothing" do
+        @kamate.update!(anonymized_at: Time.current)
+
+        assert_equal 0, publish.value
+        assert_empty @event_log.events
       end
 
       # ADR-0147, amendement du 2026-11-27 (II) : une annonce programmée qui prévient les élèves part à sa parution.
@@ -163,7 +186,8 @@ module UseCases
                                                 **DEPS, teacher_flag: -> { false },
                                                 audit_log: Repositories::Identity::AuditLogRepository.new,
                                                 transaction: Repositories::Shared::Transaction.new, clock: Clock.new(NOW),
-                                                push_pass: FakePushPass.new)
+                                                push_pass: FakePushPass.new, event_log: FakeEventLog.new,
+                                                attachments: Repositories::Communication::AttachmentStore.new)
 
         assert_equal 1, use_case.call.value
         assert_equal "archived", message.reload.status
@@ -306,7 +330,8 @@ module UseCases
 
         published = PublishScheduledMessages.new(messages: racing, **PublishScheduledMessagesTest::DEPS, audit_log: Repositories::Identity::AuditLogRepository.new,
                                                  transaction: Repositories::Shared::Transaction.new,
-                                                 clock: Data.define(:now).new(@now), push_pass: FakePushPass.new).call.value
+                                                 clock: Data.define(:now).new(@now), push_pass: FakePushPass.new, event_log: FakeEventLog.new,
+                                                 attachments: Repositories::Communication::AttachmentStore.new).call.value
 
         assert_equal 0, published
         assert_equal "archived", @due.reload.status
