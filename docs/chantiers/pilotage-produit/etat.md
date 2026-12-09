@@ -37,11 +37,15 @@ Ouvertes (réversibles, option prudente appliquée) : North Star (élèves appre
 
 ## Relais
 
-- Prochaine action · lancer le train vers Staging (accord du porteur requis), puis vague 2 (Lot 0 : orphelins AARRR, test de garde du seed).
+- **Décision du porteur (2026-12-09, après la préparation du train ci-dessus)** : **aucun train vers Staging avant la fin des 4 vagues.** Le « train préparé » de cette page est donc suspendu ; la suite complète et la couverture à 100 % ne tourneront qu'au train final. Option à proposer au porteur : un train intermédiaire après la vague 2.
+- Prochaine action · vague 2 : Lot 0 (orphelins de l'ancien AARRR, test de garde du seed, variation de la rétention dite en points dans « Ce qui a bougé »), puis F–H en parallèle (executant-lot Sonnet, worktrees). Vagues 3 et 4 : UDR par rôle, puis ADR « mesure de santé technique », d'abord.
+- À vérifier avant toute recette de Cockpit : compte équipe de develop.lnclass.com (constat de la session parente ci-dessus).
+- Deux sessions d'orchestration ont travaillé V1-suites en même temps (#836 fusionnée, #837 en double fermée sans fusion) : une seule session d'orchestration à la fois sur ce chantier.
+- Notes de la revue de #837, encore valables sur Develop si le code est identique : `cockpit_source_label` ne devrait traduire que les sources de `Entities::Analytics::Source` ; `cockpit_bars` avec une liste de semaines vide. Environnement cloud : Ruby 3.4.13 via rbenv (`PATH=/opt/rbenv/shims:$PATH`), `LANG=C.UTF-8` pour `bin/ci-quiet`, tests système impossibles (ChromeDriver 147 pour Chrome 158).
 - Blocage éventuel · aucun.
 
 ## Prompt de reprise
 
 ```
-Orchestrateur de pilotage-produit, train vers Staging. Lis docs/chantiers/pilotage-produit/etat.md (§ Train vers Staging). Ouvre la PR Develop → Staging, suite complète sur GitHub, revue sécurité du diff de la vague 1, recette Staging des 4 onglets du Cockpit (captures 390 et 1440 px au porteur). Ne fusionne vers Staging qu'avec le statut ci vert. Puis cadre le Lot 0 de la vague 2. Termine en mettant à jour etat.md.
+Orchestrateur de pilotage-produit, vague 2. Lis docs/chantiers/pilotage-produit/etat.md (Relais) et journal.md (À trancher). Pas de train vers Staging avant la fin des 4 vagues (décision du porteur). Cadre le Lot 0 de la vague 2 dans plan.md, lance-le avec executant-lot (Sonnet, worktree), puis F–H en parallèle. Une seule session d'orchestration sur le chantier. Captures 390 et 1440 px au porteur. Termine en mettant à jour etat.md.
 ```
