@@ -6,11 +6,10 @@ module Teams
     NBSP = " ".freeze
     MINUS = "−".freeze
     DASH = "—".freeze
-    # Géométrie d'un graphique de barres : viewBox de BAR_STEP par semaine sur BAR_AREA + LABEL_AREA de haut.
+    # Géométrie d'un graphique de barres : viewBox de BAR_STEP par semaine sur BAR_AREA de haut.
     BAR_STEP = 24
     BAR_WIDTH = 18
     BAR_AREA = 80
-    LABEL_AREA = 14
     MIN_BAR = 2
 
     def cockpit_number(value) = value.nil? ? DASH : number_with_delimiter(value.to_i, delimiter: NBSP)

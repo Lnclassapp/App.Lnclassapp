@@ -35,6 +35,17 @@ class Teams::Cockpit::FunnelsTest < ActionDispatch::IntegrationTest
     assert_select "main", text: /Pas encore de données/, count: 0
   end
 
+  test "an arrival channel outside the list reads « Autre »" do
+    seed_teacher(1, steps: 3, flow: "<b>weird</b>")
+    sign_in_as @member
+
+    get team_dashboard_funnel_path
+
+    assert_select "#channels tbody tr", 1
+    assert_select "#channels tbody tr", text: /Autre/
+    assert_select "#channels", text: /weird/, count: 0
+  end
+
   test "the first step shows 100 percent; the next ones show the share of the previous step and the median days" do
     seed_teacher(1, steps: 5)
     seed_teacher(2, steps: 3)

@@ -1,15 +1,14 @@
 <%# 🌐 UI · teams/cockpit/_bars — n semaines en barres SVG rendues par le serveur (ADR-0051) : aucune bibliothèque, aucun attribut style %>
-<%# Rôle : la semaine choisie en fill-brand, les autres en fill-mist, une semaine de vacances en fill-line avec « vac. » ; role="img" et aria-label qui dit la série %>
-<%# UDR  : XXXX (cockpit de l'équipe) §3 (accessibilité) · locals: (series:, weeks:, holidays:, selected:) — series : { lundi => nombre } %>
+<%# Rôle : la semaine choisie en fill-brand, les autres en fill-mist, une semaine de vacances en fill-line avec « vac. » dessous ; role="img" et aria-label qui dit la série %>
+<%# UDR  : XXXX (cockpit de l'équipe) §3 (accessibilité) · locals: (series:, weeks:, holidays:, selected:) — series : { lundi => nombre } ; les barres s'étirent sur toute la largeur de la carte (preserveAspectRatio none), les « vac. » sont du texte HTML pour ne pas être déformés %>
 <% bars = cockpit_bars(series:, weeks:, calendar: holidays, selected:) %>
-<% height = Teams::CockpitHelper::BAR_AREA + Teams::CockpitHelper::LABEL_AREA %>
-<svg role="img" aria-label="<%= cockpit_bars_label(bars.pluck(:value), weeks.size) %>" viewBox="0 0 <%= weeks.size * Teams::CockpitHelper::BAR_STEP %> <%= height %>"
-     class="h-28 w-full">
+<svg role="img" aria-label="<%= cockpit_bars_label(bars.pluck(:value), weeks.size) %>" viewBox="0 0 <%= weeks.size * Teams::CockpitHelper::BAR_STEP %> <%= Teams::CockpitHelper::BAR_AREA %>"
+     preserveAspectRatio="none" class="h-24 w-full">
   <% bars.each do |bar| %>
     <rect x="<%= bar[:x] %>" y="<%= bar[:y] %>" width="<%= bar[:width] %>" height="<%= bar[:height] %>" rx="2"
           class="<%= class_names("fill-brand" => bar[:selected], "fill-line" => bar[:holiday] && !bar[:selected], "fill-mist stroke-line-strong" => !bar[:selected] && !bar[:holiday]) %>" />
-    <% if bar[:holiday] %>
-      <text x="<%= bar[:label_x] %>" y="<%= height - 2 %>" text-anchor="middle" class="fill-mute text-2xs"><%= t(".holiday_short") %></text>
-    <% end %>
   <% end %>
 </svg>
+<div data-bar-labels aria-hidden="true" class="flex text-2xs text-mute">
+  <% bars.each do |bar| %><span class="h-4 flex-1 text-center"><%= t(".holiday_short") if bar[:holiday] %></span><% end %>
+</div>

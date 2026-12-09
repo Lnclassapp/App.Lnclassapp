@@ -84,6 +84,14 @@ module Queries
         assert_equal 50.0, active[:conversion]
       end
 
+      test "a teacher with no school at signup reaches the school step only through a school_joined event" do
+        teacher(1, school_id: nil)
+        teacher(2, school_id: nil)
+        teach(2, "school_joined", SIGNUP + 1.hour)
+
+        assert_equal [ 2, 1 ], counts.values_at(:signed_up, :school_joined)
+      end
+
       test "teachers outside the four weeks are not counted" do
         teacher(1, at: Time.utc(2026, 11, 2, 9))
         teacher(2, at: Time.utc(2026, 12, 7, 9))

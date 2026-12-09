@@ -17,7 +17,7 @@ class Teams::CockpitPartialsTest < ActionView::TestCase
     assert_select "svg rect.fill-brand", 1
     assert_select "svg rect.fill-line", 1
     assert_select "svg rect.fill-mist", 10
-    assert_select "svg text", text: "vac."
+    assert_select "[data-bar-labels] span", text: "vac.", count: 1
     assert_select "[style]", 0
   end
 

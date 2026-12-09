@@ -113,3 +113,18 @@ Déjà fait par E1–E4 : noms P1, CHECK, `RecordView`, routes de redirection, A
 
 ### Collisions vague 1
 Seul le Lot 0 touche routes, navigation, migrations, partials partagés `teams/cockpit/_*`, `shared.fr.yml` et le jeu standard. A, B, C, D n'écrivent que leurs fichiers ci-dessus ; un besoin hors fiche remonte à l'orchestrateur.
+
+## Lot V1-suites — suites de la vague 1 (branche `feature/pilotage-v1-suites`, cadré le 2026-12-09)
+
+Un lot, une PR vers `Develop`, avant le train vers Staging. Ordre d'exécution : **point 7 d'abord** (le porteur veut la Rétention et l'Entonnoir remplis sur develop.lnclass.com).
+
+7. **Jeu standard étalé** : les élèves du jeu sont tous inscrits le jour du chargement, la Rétention et l'Entonnoir sont vides. Dans `db/seeds/standard/pilotage.rb` (ou la source que lit la reprise pour `signup_completed`, à trouver), étaler l'inscription des élèves et des enseignants du jeu sur les **10 dernières semaines closes**, de façon déterministe (rang × pas), rejouable sans doublon ; l'activité (`exercise_completed`, `active_day`) ne doit jamais précéder l'inscription. Après `bin/jeu-standard` : au moins 6 cohortes élèves non vides, des cellules S+1 à S+4 non nulles, un Entonnoir enseignant dont les 3 premières marches sont non nulles. Garde de l'environnement inchangée (jamais en production).
+1. **Couverture à 100 % (ADR-0024)** : branches de `Teams::DashboardsController` (l. 60, 65, 70, 77 et ligne 71 : paramètres hors liste, période `year`, école et classe inconnues) ; méthodes abstraites des ports `CockpitReadPort`, `TeacherFunnelReadPort`, `RetentionReadPort` (test qui vérifie `NotImplementedError`, comme les autres ports) ; branches l. 35 et 74 de `Queries::Analytics::TeacherFunnelQuery`.
+2. **Filtres conservés** : `_week_picker` reçoit un local `extra:` (hash) rendu en champs cachés ; `_tabs` garde `week` seul (les filtres sont propres à un onglet). La Rétention passe `population` et `split` au sélecteur de semaine ; valeurs hors liste ignorées (texte simple seulement).
+3. **`_bars` à 1440 px** : les barres remplissent la largeur de leur carte (SVG `viewBox` + `preserveAspectRatio="none"` ou grille flex) ; inchangé à 390 px.
+4. **UDR « cockpit »** (`docs/decisions/udr/XXXX-cockpit-de-l-equipe.md`) : tableau de rétention S+1 à S+6 ; jetons `brand` (pas `primary`).
+5. **Notes des revues** (journal § « Revues de sécurité de la vague 1 ») : tests de refus enseignant, élève, visiteur de l'onglet Établissements ; plafond du « Voir plus » des établissements (200 lignes au plus, dit à l'écran) ; test d'une source ou d'un canal hors liste affiché « Autre » (Entonnoirs, Cockpit). Non faits (écrits au journal) : cache des requêtes de l'entonnoir, petits effectifs par établissement.
+6. **Orphelins de l'ancien AARRR** : **hors lot** (Lot 0 de la vague 2, UDR §4). Ne rien supprimer.
+
+- **Fichiers** : `db/seeds/standard/*.rb`, `app/views/teams/cockpit/_week_picker.html.erb`, `_bars.html.erb`, `retentions/show.html.erb`, `school_healths` (contrôleur, query pour le plafond), locales des onglets, l'UDR, tests associés. Ni route, ni migration, ni use case nouveau.
+- **Preuve** : tests rouges puis verts (2, 5) ; couverture des fichiers du point 1 à 100 % (`COVERAGE=1` sur les tests touchés) ; `bin/jeu-standard` rejoué en local avec le nombre de cohortes non vides et les marches de l'entonnoir dans la PR ; captures 390 et 1440 px des 4 onglets.

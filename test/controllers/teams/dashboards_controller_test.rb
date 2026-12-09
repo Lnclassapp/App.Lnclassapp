@@ -152,4 +152,20 @@ class Teams::DashboardsControllerTest < ActionDispatch::IntegrationTest
     get team_dashboard_schools_path(page: "-4", sort: "drop table")
     assert_response :success
   end
+
+  # Couverture (ADR-0024) : les valeurs hors liste valent le défaut, la période « year », l'école et la classe choisies ou inconnues.
+  test "the cohorts frame reads the teachers population, the school year, a known school and class, and ignores unknown ones" do
+    seed_activity
+    sign_in_as @member
+    frame = { "Turbo-Frame" => "cohorts_frame" }
+
+    get team_dashboard_cohorts_path(population: "teachers", period: "year", school: @school.public_id, classroom: @classroom.public_id), headers: frame
+    assert_response :success
+
+    get team_dashboard_cohorts_path(population: "everyone", period: "century", school: "unknown", classroom: @classroom.public_id), headers: frame
+    assert_response :success
+
+    get team_dashboard_cohorts_path(school: @school.public_id, classroom: "unknown", population: %w[teachers]), headers: frame
+    assert_response :success
+  end
 end

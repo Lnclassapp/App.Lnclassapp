@@ -128,6 +128,31 @@ class Teams::Cockpit::RetentionsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the week picker keeps the population and the split, and the tabs keep the week alone" do
+    add_student(1, on: COHORT)
+    sign_in_as @member
+
+    get team_dashboard_retention_path(population: "teachers", split: "school", week: "2026-11-23")
+
+    assert_select "form select#cockpit_week option[selected][value='2026-11-23']"
+    assert_select "form input[type=hidden][name=population][value=teachers]", 2 # le sélecteur de semaine et celui de découpe
+    assert_select "form input[type=hidden][name=split][value=school]", 1
+    assert_select "nav[aria-label] a[href*='population']", 0
+    assert_select "nav[aria-label] a[href*='split']", 0
+    assert_select "nav[aria-label] a[href*='week=2026-11-23']", 4
+  end
+
+  test "a population or a split outside the list is not carried by the week picker" do
+    add_student(1, on: COHORT)
+    sign_in_as @member
+
+    get team_dashboard_retention_path(population: "<script>", split: [ "school" ])
+
+    assert_select "form input[type=hidden][name=population][value=students]", 2
+    assert_select "form input[type=hidden][name=split][value=all]", 1
+    assert_no_match(/<script>/, response.body)
+  end
+
   test "no signup at all shows the empty state" do
     sign_in_as @member
 

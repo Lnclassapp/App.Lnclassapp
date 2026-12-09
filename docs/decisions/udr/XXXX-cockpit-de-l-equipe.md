@@ -31,6 +31,8 @@ Le tableau AARRR (UDR-0192) lit des périodes glissantes (7, 30, 90 jours) et de
 
 ## 3. Règles d'implémentation
 
+**Filtres** : `_tabs` ne reporte que `week` (les filtres sont propres à un onglet) ; `_week_picker` reçoit `extra:` (hash rendu en champs cachés) : la Rétention y passe `population` et `split`. Établissements : « Voir plus » liste 200 lignes au plus et le dit à l'écran.
+
 **Structure commune** (`app/views/teams/cockpit/` pour les partials partagés : `_tabs`, `_week_picker`, `_bars`, `_delta`)
 
 1. `<header>` : `h1` du nom de l'onglet (`font-display text-2xl font-medium text-ink`) ; sous-titre `text-sm text-mute` « Semaine du 30 nov. au 6 déc. · Chiffres arrêtés le <date heure> ».
@@ -40,12 +42,12 @@ Le tableau AARRR (UDR-0192) lit des périodes glissantes (7, 30, 90 jours) et de
 5. Pied de chaque onglet : une phrase `text-sm text-mute` « Décision permise : … » (texte de la maquette).
 
 **Cockpit** (`/teams/dashboard`)
-- Carte North Star : libellé « North Star · élèves apprenants de la semaine », valeur `font-display text-4xl tabular-nums`, `_delta` (« +6,2 % vs S-1 »), objectif (« objectif 2 450 · manque 32 », ou « objectif après 4 semaines de mesure »), puis `_bars` des 12 dernières semaines (semaine choisie en `fill-brand`, autres `fill-mist`, vacances hachurées ou `fill-line` avec libellé « vac. ») et la phrase « Croissance moyenne sur 8 semaines : +5,4 %/semaine (repère YC : 5 à 7 %) », semaines de vacances exclues.
+- Carte North Star : libellé « North Star · élèves apprenants de la semaine », valeur `font-display text-4xl tabular-nums`, `_delta` (« +6,2 % vs S-1 »), objectif (« objectif 2 450 · manque 32 », ou « objectif après 4 semaines de mesure »), puis `_bars` des 12 dernières semaines (semaine choisie en `fill-brand`, autres `fill-mist`, vacances `fill-line` avec libellé « vac. » en texte HTML sous la barre ; le SVG s'étire sur toute la largeur de la carte, `preserveAspectRatio="none"`) et la phrase « Croissance moyenne sur 8 semaines : +5,4 %/semaine (repère YC : 5 à 7 %) », semaines de vacances exclues.
 - « Les 4 leviers » : Élèves activés · Rétention S+1 · Enseignants actifs · Classes actives ; chacun valeur, `_delta`, une phrase de définition `text-xs text-mute` ; la carte est un lien vers l'onglet qui l'explique (Entonnoirs, Rétention, Rétention population Enseignants, Établissements).
 - « Ce qui a bougé » : au plus 3 lignes, flèche ↑ / ↓ en texte (pas de couleur seule), une phrase, lien « Voir » ; masqué si aucune ligne (jamais de section vide).
 - « Acquisition » : inscrits de la semaine par source, 3 premières lignes puis « Voir plus (n) ». « Revenu » : « Bêta : vente fermée » et cartes activées.
 
-**Rétention** (`/teams/dashboard/retention`) : bascule Élèves / Enseignants (liens, `aria-current`), découpe Tous · Niveau · Source · Établissement (`<select>`) ; courbe SVG de la dernière cohorte complète, axes 0–100 % ; tableau cohortes × S+1…S+8, fond teinté en cinq paliers fixes (classes `bg-brand/10` à `bg-brand/90`, texte blanc au-delà de 55 %), cellule non atteinte vide, semaine de vacances « vac. » en `text-mute`.
+**Rétention** (`/teams/dashboard/retention`) : bascule Élèves / Enseignants (liens, `aria-current`), découpe Tous · Niveau · Source · Établissement (`<select>`) ; courbe SVG de la dernière cohorte complète, axes 0–100 % ; tableau cohortes × S+1…S+6 (6 pas, pas 8 : avec 8 cohortes et la semaine choisie pour borne, S+7 et S+8 ne seraient atteints que par une ou deux cohortes ; « cohorte complète » = S+6 atteint), fond teinté en cinq paliers fixes (classes `bg-brand/10` à `bg-brand/90`, texte blanc au-delà de 55 %), cellule non atteinte vide, semaine de vacances « vac. » en `text-mute`.
 
 **Entonnoirs** (`/teams/dashboard/funnel`) : bascule Enseignants (défaut) / Élèves ; marches empilées, chacune barre horizontale proportionnelle (`<div>` de largeur par classe utilitaire de paliers de 5 %, pas d'attribut `style`), nombre, % du total, % de l'étape précédente, médiane en jours ; « Où ils décrochent le plus » (2 lignes) ; tableau « Par canal d'arrivée ».
 

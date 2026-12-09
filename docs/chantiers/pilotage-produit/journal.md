@@ -76,6 +76,15 @@
 
 - [ ] 2026-12-09 · pilotage-produit · Notes des revues #832–#835, non appliquées : tests de refus enseignant, élève et visiteur propres à l'onglet Établissements ; « Voir plus » des établissements sans plafond ; test d'un canal ou d'une source hors liste affiché « Autre » (Entonnoirs, Cockpit : `default:` sur la traduction des sources) ; trois requêtes de l'entonnoir sans cache ; libellé de source libre et petits effectifs par établissement (Rétention : acceptables tant que l'écran est réservé à l'équipe). Option prudente : un lot « suites de la vague 1 » avec la couverture du train.
 
+### Lot V1-suites
+
+- [ ] 2026-12-09 · pilotage-produit · V1-suites · Jeu standard étalé : `users.created_at` des 1 733 élèves et 19 enseignants du jeu est étalé par `db/seeds/standard/pilotage.rb` sur les 10 dernières semaines closes (rang `r` : semaine `r % 10`, jour `(r / 10) % 7` pour les élèves, `3 r % 7` pour les enseignants) ; la reprise en fait les `signup_completed`, et un jeu déjà chargé voit ses inscriptions journalisées recalées (rejouable). L'activité venue des tables (séances, devoirs) garde ses dates réelles : pour un compte inscrit après elle, elle précède l'inscription dans le journal mais ne compte pas (les requêtes ne lisent qu'après l'inscription) ; seuls les faits écrits par le pilotage respectent l'ordre — appliqué ; autre : décaler l'activité des tables (modifie notes, échéances et empreinte du jeu) ; recommandé : l'état actuel.
+- [ ] 2026-12-09 · pilotage-produit · V1-suites · Entonnoir enseignant du jeu : le pilotage écrit pour chaque enseignant `school_joined` (via `code`, une heure après l'inscription) et `class_created` (lendemain, au plus hier) : la reprise n'écrit ni l'un ni l'autre pour un enseignant (`class_created` repris n'a pas d'utilisateur) — appliqué ; les marches 5 et suivantes restent à 0 dans le jeu (les élèves ne s'inscrivent pas dans les 14 jours de leur enseignant).
+- [ ] 2026-12-09 · pilotage-produit · V1-suites · `_bars` : les « vac. » passent du SVG à une ligne de texte HTML sous le graphique (le texte SVG serait déformé par `preserveAspectRatio="none"`), hauteur de barres `h-24` ; la constante `LABEL_AREA` disparaît — appliqué.
+- [ ] 2026-12-09 · pilotage-produit · V1-suites · Plafond « Voir plus » des établissements : 200 lignes (`MAX_ROWS`), phrase « Les 200 premiers établissements sur N. Le filtre « En baisse » réduit la liste. » — appliqué ; la source du Cockpit hors liste se lit « Autre » (`default:` sur la traduction, comme l'Entonnoir).
+- [ ] 2026-12-09 · pilotage-produit · V1-suites · Couverture : un fichier de test propre aux trois ports de lecture du Cockpit (`test/domain/ports/analytics/read_ports_test.rb`), en plus du test de forme générique — appliqué.
+- [ ] 2026-12-09 · pilotage-produit · V1-suites · Non faits (écrits ici, comme prévu) : cache des requêtes de l'entonnoir (3 requêtes par ouverture, écran réservé à l'équipe) ; petits effectifs par établissement (acceptable tant que l'écran est interne) ; orphelins de l'ancien AARRR (Lot 0 de la vague 2).
+
 ## Retouches
 
 - …
