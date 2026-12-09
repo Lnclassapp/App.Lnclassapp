@@ -1,0 +1,9 @@
+<%# 🌐 UI · teams/cockpit/retentions/show — onglet « retention » du Cockpit (squelette du Lot 0 : en-tête, onglets, semaine, état vide) %>
+<%# Rôle : le lot de l'onglet y ajoute son contenu ; tant qu'il n'a pas de données, la carte dit « Pas encore de données sur cette semaine » %>
+<%# UDR  : XXXX (cockpit de l'équipe) §3 %>
+<% page_title t(".page_title") %>
+<% content_for :nav_key, "dashboard" %>
+<%= render "teams/cockpit/header", title: t(".title"), week: @week, holidays: @holidays, rolled_up_at: @rolled_up_at %>
+<%= render "teams/cockpit/tabs", current: :retention %>
+<%= render "teams/cockpit/week_picker", url: team_dashboard_retention_path, week: @week, weeks: @weeks, holidays: @holidays %>
+<%= render "teams/cockpit/empty" %>

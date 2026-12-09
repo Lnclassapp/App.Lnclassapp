@@ -104,12 +104,13 @@ module Queries
                    sa.source AS flow
             FROM users u #{student_context}
             LEFT JOIN LATERAL (SELECT source FROM signup_attributions WHERE student_id = u.id ORDER BY id LIMIT 1) sa ON true
-            WHERE u.role IN ('student', 'teacher') AND u.id > :after ORDER BY u.id LIMIT :limit
+            WHERE u.role IN ('student', 'teacher') AND u.anonymized_at IS NULL AND u.id > :after ORDER BY u.id LIMIT :limit
           SQL
           Source.new(key: "classroom_students", build: ->(r) { [ join(r) ] }, sql: <<~SQL),
             SELECT cs.id, cs.joined_at AS at, cs.student_id AS user_id, 'student' AS role, c.school_id, cs.classroom_id, cs.joined_via
             FROM classroom_students cs JOIN classrooms c ON c.id = cs.classroom_id
-            WHERE cs.id > :after ORDER BY cs.id LIMIT :limit
+            WHERE cs.id > :after AND NOT EXISTS (SELECT 1 FROM users x WHERE x.id = cs.student_id AND x.anonymized_at IS NOT NULL)
+            ORDER BY cs.id LIMIT :limit
           SQL
           Source.new(key: "login_attempts", event_name: "login_succeeded", keyless: true, build: ->(r) { [ login(r) ] }, sql: <<~SQL),
             SELECT la.id, la.created_at AS at, la.user_id, u.role, #{SCHOOL} AS school_id, sctx.classroom_id

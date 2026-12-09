@@ -1,6 +1,6 @@
-# PRD — Pilotage produit (brouillon)
+# PRD — Pilotage produit
 
-> **Brouillon de phase 2.** Les critères d'acceptation sont posés pour la vague 1 (cockpit, rétention, entonnoir enseignant, établissements, événements P1). Les vagues 2 et 3 (fonctionnalités, contenus, support et santé, accueils des quatre rôles) ont leurs maquettes et leurs décisions, pas encore leurs critères. Il ne se fige qu'après les réponses du porteur à `journal.md` § À trancher.
+> **Figé le 2026-12-09 pour la vague 1** (orchestrateur, après les décisions du porteur du même jour ; options prudentes du journal appliquées aux décisions encore ouvertes : North Star, enseignant actif, objectifs, D1/D3/D5). Les vagues 2 à 4 gardent leurs maquettes et leurs décisions ; leurs critères s'ajoutent au début de chaque vague, sans toucher à ceux de la vague 1.
 
 ## 1. Contexte
 
@@ -91,6 +91,35 @@ Alors il reçoit une page introuvable
 Étant donné un élève qui touche « Besoin d'aide ? »
 Alors aucun événement help_requested n'est écrit pour lui (tant que le porteur n'a pas tranché)
 
+# Semaine scolaire et vacances
+Étant donné des vacances saisies du lundi 21 déc. au dimanche 3 janv.
+Alors les semaines du 21 et du 28 déc. sont libellées « vacances » et grisées
+Et elles sont exclues de la croissance moyenne et de la comparaison « vs S-1 » (S-1 = dernière semaine hors vacances)
+
+Étant donné un membre de l'équipe dans le référentiel
+Quand il ajoute des vacances dont la fin précède le début
+Alors l'ajout est refusé avec un message, rien n'est écrit
+
+Étant donné un enseignant ou une direction
+Quand il envoie l'ajout de vacances
+Alors il reçoit une page introuvable et rien n'est écrit
+
+# Objectif
+Étant donné moins de 4 semaines closes mesurées hors vacances
+Alors la carte North Star affiche « objectif après 4 semaines de mesure »
+
+Étant donné 120 élèves apprenants la dernière semaine hors vacances
+Alors l'objectif de la semaine est 126 (+5 %, arrondi à l'entier supérieur)
+
+# Enseignant actif (règle appliquée, journal § À trancher)
+Étant donné un enseignant qui envoie une relance le jeudi sans donner de devoir
+Alors il compte parmi les enseignants actifs de la semaine
+Et l'écran dit « suivi et relance mesurés depuis le 9 déc. 2026 »
+
+# Suppression de compte
+Étant donné un élève dont le compte est supprimé
+Alors ses lignes du journal et de l'agrégat hebdomadaire sont effacées
+
 # Performance
 Étant donné 10 fois le volume actuel du journal
 Alors chaque onglet du Cockpit répond en moins de 400 ms (p95), cumul quotidien lu, journal brut lu pour le jour en cours seulement
@@ -102,14 +131,14 @@ Alors chaque onglet du Cockpit répond en moins de 400 ms (p95), cumul quotidien
 |---|---|
 | Domaine | Nouveaux noms et propriétés dans les définitions d'événements ; use case `Analytics::RecordView` ; semaine scolaire (entité valeur : lundi–dimanche Abidjan, vacances) ; règles « enseignant actif », « classe active », « établissement à risque » |
 | Infrastructure | Migration : contrainte `CHECK` des noms ; calendrier scolaire dans le référentiel ; agrégats quotidiens par fonctionnalité et par enseignant ; queries Cockpit, Rétention enseignants, Entonnoir enseignant, Santé des établissements |
-| Delivery | Onglets sous `/teams/dashboard` (adresse gelée) ; routes « enregistrer puis rediriger » pour WhatsApp |
+| Delivery | Onglets sous `/teams/dashboard` (adresse gelée) : `retention`, `funnel`, `school_health` ; écran des vacances dans le référentiel ; routes « enregistrer puis rediriger » pour WhatsApp (livrées, Lot E) |
 | UI | Cockpit et onglets (UDR à écrire), accueils des 4 rôles (UDR par rôle, après le porteur) |
 
 ## 6. Décisions rattachées
 
-- **ADR à écrire** (`XXXX-evenements-d-usage-v2`) : amendement de l'ADR-0151 §4.3 (nouveaux noms, `RecordView`, routes de redirection, `active_day` enseignant, agrégats supplémentaires).
+- **ADR écrit** (`XXXX-evenements-d-usage-v2`, Accepté ; §4.3.5 amendé au figement : règle de l'enseignant actif dans l'agrégat hebdomadaire) : amendement de l'ADR-0151 §4.3 (nouveaux noms, `RecordView`, routes de redirection, `active_day` enseignant, agrégats supplémentaires).
 - **ADR à écrire** (`XXXX-mesure-de-sante-technique`) : source et stockage de la latence, des erreurs et des tâches en échec.
-- **UDR à écrire** (`XXXX-cockpit-de-l-equipe`) : remplace la mise en page de l'UDR du tableau AARRR ; maquettes `equipe-*.html`.
+- **UDR écrite** (`XXXX-cockpit-de-l-equipe`, Accepté) : remplace la mise en page de l'UDR-0192 ; maquettes `equipe-*.html`.
 - **UDR par rôle** (vague 3) : accueils élève, enseignant, direction, équipe ; maquettes `*-accueil.html`. L'accueil élève relève de l'UDR « écrans minimalistes, style Wave ».
 - Décisions D1, D3, D5 de l'[audit du 2026-10-07](../audit-ux-roles/audit.md) : tranchées par les maquettes si le porteur les valide.
 

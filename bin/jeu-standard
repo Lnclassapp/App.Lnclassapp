@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Charge le jeu de test standard en une commande (chantier standard-de-test, ADR standard-de-test §4) : référentiel,
 # établissements, classes, comptes, abonnements des élèves (standard/abonnements), leçons publiées, puis un trimestre d'activité déterministe (db/seeds/standard/activite.rb :
-# séances, notes, lacunes, devoirs rendus et en retard, par les use cases ; l'empreinte des totaux s'affiche à la fin).
+# séances, notes, lacunes, devoirs rendus et en retard, par les use cases ; l'empreinte des totaux s'affiche à la fin), enfin le pilotage produit (vacances fictives, faits d'enseignants, journal et agrégats du Cockpit).
 # Le grand établissement est toujours chargé (décision du porteur).
 #
 #   bin/jeu-standard                       # charge le jeu sur la base courante ; rejoué, ne double rien
@@ -56,4 +56,10 @@ bin/rails runner db/seeds/standard.rb
 # Avant l'activité, qui démarre des séances par les use cases. Le script refuse de jouer hors développement, test, PR, Demo, Develop, Staging.
 bin/rails runner db/seeds/standard/abonnements.rb
 bin/rails runner db/seeds/standard/activite.rb
+# Pilotage produit (Lot 0) : vacances fictives et faits de suivi, de relance et de partage des enseignants, puis le journal et ses agrégats
+# (reprise de l'historique, cumul quotidien, agrégat hebdomadaire) : chaque onglet du Cockpit a ses chiffres.
+bin/rails runner db/seeds/standard/pilotage.rb
+bin/rails analytics:backfill
+bin/rails analytics:rollup_daily
+bin/rails analytics:rollup_weekly
 echo "bin/jeu-standard : $((SECONDS - start)) s au total."

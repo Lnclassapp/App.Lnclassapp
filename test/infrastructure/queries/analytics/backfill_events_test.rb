@@ -37,6 +37,14 @@ module Queries
         assert_equal [ @classroom.school_id, @classroom.id, 60 ], [ done.school_id, done.classroom_id, done.properties["duration_s"] ]
       end
 
+      test "an anonymized account is not brought back by the replay: no signup, no join (ADR événements d'usage v2 §5)" do
+        @student.update!(anonymized_at: AT)
+
+        backfill
+
+        assert_equal 0, Orm::AnalyticsEvent.where(user_id: @student.id).count
+      end
+
       test "the day is the Abidjan day, UTC+0" do
         backfill
 

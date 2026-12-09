@@ -18,3 +18,38 @@ namespace :analytics do
          "#{result[:days].size} jour(s) agrégés. Dernier id par source : #{result[:last_ids].map { |k, v| "#{k}=#{v}" }.join(',')}"
   end
 end
+
+# Pilotage produit, Lot 0 : l'agrégat hebdomadaire des actifs (ADR événements d'usage v2 §4.3.5) pour tout l'historique du journal.
+# `bin/rails analytics:rollup_weekly[2026-09-01]` : de la semaine de cette date (défaut : le premier événement) à la semaine courante.
+namespace :analytics do
+  desc "Recalcule analytics_weekly_actives depuis le journal (rejouable ; argument facultatif : date de départ)"
+  task :rollup_weekly, [ :from ] => :environment do |_task, args|
+    rollup = Queries::Analytics::RollupWeeklyActives.new
+    from = args[:from].present? ? Date.iso8601(args[:from]) : Orm::AnalyticsEvent.minimum(:occurred_on)
+    if from.nil?
+      puts "Journal vide : aucune semaine à agréger."
+      next
+    end
+
+    weeks = rollup.weeks_between(from:, through: Date.current)
+    weeks.each_slice(26) { |slice| rollup.call(weeks: slice) }
+    puts "#{weeks.size} semaine(s) agrégées, du #{weeks.first.to_param} au #{weeks.last.to_param}."
+  end
+end
+
+# Pilotage produit, Lot 0 : rejoue le cumul quotidien de tout l'historique du journal (le job nocturne ne rattrape que depuis le dernier jour agrégé).
+namespace :analytics do
+  desc "Rejoue analytics_daily_counts depuis le journal, du premier événement (ou de la date donnée) jusqu'à hier"
+  task :rollup_daily, [ :from ] => :environment do |_task, args|
+    from = args[:from].present? ? Date.iso8601(args[:from]) : Orm::AnalyticsEvent.minimum(:occurred_on)
+    through = Date.current - 1
+    if from.nil? || from > through
+      puts "Rien à agréger."
+      next
+    end
+
+    rollup = Queries::Analytics::RollupDailyCounts.new
+    (from..through).each { |day| rollup.call(day:) }
+    puts "#{(from..through).count} jour(s) agrégés, du #{from} au #{through}."
+  end
+end

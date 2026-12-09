@@ -59,7 +59,7 @@ L'ADR-0049 n'autorisait, pour les élèves mineurs, que les faits d'apprentissag
 2. Écrit par le serveur, dans un use case ; aucun script de mesure, aucun tiers.
 3. Propriétés : identifiants internes, énumérations, nombres. La liste des interdits de l'entité ne change pas (nom, numéro, code, IP, agent utilisateur, texte saisi).
 4. Une consultation n'est écrite qu'**après** l'autorisation : un accès refusé n'écrit rien.
-5. `active_day` ne change pas dans ce lot : la définition élargie de l'enseignant actif reste à trancher (`journal.md`).
+5. `active_day` ne change pas. **Amendement du 2026-12-09 (figement du PRD, option prudente du journal)** : « enseignant actif d'une semaine » = au moins un `active_day` enseignant (devoir donné), un `followup_viewed` ou un `reminder_sent` dans la semaine. La règle vit dans le domaine (`Entities::Analytics::CockpitRules`) et s'applique dans l'agrégat hebdomadaire `analytics_weekly_actives`, recalculable : changer la définition ne réécrit pas le journal. Les écrans disent « suivi et relance mesurés depuis le 9 déc. 2026 ».
 
 ## 5. Conséquences
 
