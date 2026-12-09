@@ -23,7 +23,7 @@ class SchoolAdmin::SchoolLinkTest < ApplicationSystemTestCase
       within("#school_link_block") do
         assert_selector "a#school_link_value", text: %r{/i/#{token}\z}
         assert_button t(:copy)
-        assert_link t(:share_whatsapp)
+        assert_button t(:share_whatsapp)
         assert_no_button "Changer le lien"
         assert_no_selector "#school_code_value"
         assert_no_text "K7M-4QZ"

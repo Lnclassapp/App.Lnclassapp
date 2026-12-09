@@ -131,10 +131,12 @@ module UseCases
         @join_requests = FakeJoinRequests.new(request)
         @sessions = FakeSessions.new
         @materials = FakeTeacherMaterials.new
+        @event_log = FakeEventLog.new
         JoinSchoolWithCode.new(schools: @schools, drenas: FakeDrenas.new(@abidjan, @bouake), departures: FakeDepartures.new(*departures),
                                join_requests: @join_requests, invite_links: FakeInviteLinks.new(LINKS), sessions: @sessions,
                                audit_log: @audit, policy: Policies::School::JoinSchoolWithCodePolicy.new,
-                               transaction: @transaction, clock: Clock.new(NOW), teacher_materials: @materials)
+                               transaction: @transaction, clock: Clock.new(NOW), teacher_materials: @materials,
+                               event_log: @event_log)
       end
 
       def join(school_public_id, drena: "drena-1", actor: @teacher, departures: [ departure(school_id: 31) ], request: nil,
@@ -157,6 +159,28 @@ module UseCases
         assert_equal [ { action: "school.changed", actor_id: 50, at: NOW, subject_type: "School", subject_id: 32,
                          metadata: { change: "teacher_joined", via: "standard" } } ], @audit.events
         assert_empty @sessions.moves, "le premier établissement est le principal : la session n'a rien à retenir"
+      end
+
+      # ADR-XXXX-evenements-d-usage-v2 §4.1 : school_joined, clé school:<user>:<school>, voie code ou link.
+      test "school_joined : le choix dans la DRENA écrit via code, une fois" do
+        join("sch-32")
+
+        event = @event_log.named("school_joined").sole
+        assert_equal [ 50, "teacher", 32, "school:50:32", NOW, { "via" => "code" } ],
+                     [ event.user_id, event.role, event.school_id, event.dedup_key, event.occurred_at, event.properties ]
+      end
+
+      test "school_joined : le lien d'un établissement écrit via link" do
+        join_by_link("aaaaaaaaaaaa")
+
+        assert_equal({ "via" => "link" }, @event_log.named("school_joined").sole.properties)
+      end
+
+      test "school_joined : un refus n'écrit rien" do
+        join("sch-33")
+        join_by_link("cccccccccccc")
+
+        assert_empty @event_log.events
       end
 
       test "ME-02 : un enseignant d'un établissement en ajoute un second : secondaire, et sa session y passe" do

@@ -28,6 +28,7 @@ module UseCases
         @requests = FakeJoinRequests.new(Request.new(id: 5, public_id: "req-5", teacher_id: 41, school_id: 31, status: "pending", teacher_name: "Awa Koné"),
                                          Request.new(id: 6, public_id: "req-6", teacher_id: 42, school_id: 31, status: "rejected", teacher_name: "Yao"))
         @audit = FakeAuditLog.new
+        @event_log = FakeEventLog.new
         @materials = FakeTeacherMaterials.new
         @transaction = FakeTransaction.new
         @team = Entities::Identity::Actor.new(user_id: 7, role: :team, team_role: "field")
@@ -36,12 +37,36 @@ module UseCases
       def review(public_id: "req-5", decision: "approve", actor: @team)
         ReviewJoinRequest.new(join_requests: @requests, audit_log: @audit, policy: Policies::School::ManageSchoolPolicy.new,
                               transaction: @transaction, clock: Clock.new(NOW), teacher_materials: @materials,
-                              schools: @schools, departures: @departures)
+                              schools: @schools, departures: @departures, event_log: @event_log)
                          .call(actor:, public_id:, decision:)
       end
 
       def audited(change) = { action: "school.changed", actor_id: 7, at: NOW, subject_type: "School", subject_id: 31,
                               metadata: { change:, join_request: "req-5", teacher_id: 41 } }
+
+      # ADR-XXXX-evenements-d-usage-v2 §4.1 : une demande validée écrit school_joined (via request) ; un refus n'écrit rien.
+      test "reject writes no school_joined" do
+        review(decision: "reject")
+
+        assert_empty @event_log.events
+      end
+
+      test "approve without a journal still attaches the teacher" do
+        use_case = ReviewJoinRequest.new(join_requests: @requests, audit_log: @audit, policy: Policies::School::ManageSchoolPolicy.new,
+                                         transaction: @transaction, clock: Clock.new(NOW), teacher_materials: @materials,
+                                         schools: @schools, departures: @departures)
+
+        assert use_case.call(actor: @team, public_id: "req-5", decision: "approve").success?
+        assert_empty @event_log.events
+      end
+
+      test "approve writes school_joined via request for the attached teacher" do
+        review
+
+        event = @event_log.named("school_joined").sole
+        assert_equal [ 41, "teacher", 31, "school:41:31", { "via" => "request" } ],
+                     [ event.user_id, event.role, event.school_id, event.dedup_key, event.properties ]
+      end
 
       test "approve: the teacher is attached by the decision, in one transaction, and audited" do
         result = review

@@ -24,9 +24,8 @@ class Classroom::ClassroomLinksControllerTest < ActionDispatch::IntegrationTest
       assert_select "p#classroom_link_label", text: I18n.t("#{SCOPE}.label")
       assert_select "[data-clipboard-text-value='#{url}'] button[aria-label='#{I18n.t("#{SCOPE}.copy_label")}']",
                     text: I18n.t("#{SCOPE}.copy")
-      message = I18n.t("#{SCOPE}.whatsapp_message", classroom: "3e 2", url:)
-      assert_select "a[href='https://wa.me/?text=#{ERB::Util.url_encode(message)}'][target=_blank][rel=noopener]",
-                    text: I18n.t("#{SCOPE}.whatsapp")
+      # ADR-XXXX-evenements-d-usage-v2 : un bouton qui poste vers la route serveur (le message wa.me : pilotage_usage_events_test).
+      assert_select "form[method=post][target=_blank][action$='/link-shares'] button#classroom_whatsapp_share", text: I18n.t("#{SCOPE}.whatsapp")
       assert_select "p", text: I18n.t("#{SCOPE}.hint")
     end
   end

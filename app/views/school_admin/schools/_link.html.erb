@@ -1,8 +1,8 @@
 <%# 🌐 UI · school_admin/schools/_link — lien d'invitation des enseignants de la direction (stable : ni code ni « Changer le lien ») %>
 <%# Rôle : lien /i/<jeton de la direction>, « Copier le lien », « Partager sur WhatsApp » %>
-<%# ADR  : 0071, 0083 (§4.1), 0094 · UDR : 0050, 0056, 0079 (§3.7), 0100 (§3.4 : la phrase d'aide) · Stimulus : clipboard (ui_copy_button) · WhatsApp : lien sortant %>
+<%# ADR  : 0071, 0083 (§4.1), 0094, ADR-XXXX-evenements-d-usage-v2 · UDR : 0050, 0056, 0079 (§3.7), 0100 (§3.4 : la phrase d'aide) · Stimulus : clipboard (ui_copy_button) · WhatsApp : route serveur qui écrit puis redirige ; copie : Stimulus share-event %>
 <% link = teacher_invite_link_url(school.direction_invite_token) %>
-<div id="school_link_block">
+<div id="school_link_block" data-controller="share-event" data-share-event-kind-value="school" data-action="clipboard:copied->share-event#copied">
   <p class="flex flex-col gap-1">
     <span id="school_link_label" class="text-sm text-mute"><%= t(".label") %></span>
     <a id="school_link_value" href="<%= link %>" aria-labelledby="school_link_label" aria-describedby="school_link_hint"
@@ -11,8 +11,7 @@
   <p id="school_link_hint" class="mt-2 text-sm text-mute"><%= t(".hint") %></p>
   <div class="mt-4 flex flex-col gap-3 sm:flex-row">
     <%= ui_copy_button link, label: t(".copy"), copied: t(".copied"), aria_label: t(".copy_label"), icon: "link" %>
-    <%= ui_button t(".share_whatsapp"), href: whatsapp_share_url(t(".share_message", school: school.name, link:)), variant: :primary,
-                                        size: :sm, icon: "chat-bubble-left-right", target: "_blank", rel: "noopener",
-                                        id: "school_link_whatsapp" %>
+    <%= ui_outbound_button t(".share_whatsapp"), school_admin_school_link_share_path, variant: :primary, size: :sm,
+                                                icon: "chat-bubble-left-right", id: "school_link_whatsapp" %>
   </div>
 </div>

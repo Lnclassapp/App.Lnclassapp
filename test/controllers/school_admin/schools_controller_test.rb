@@ -52,13 +52,17 @@ class SchoolAdmin::SchoolsControllerTest < ActionDispatch::IntegrationTest
                     text: t("link.copy")
       assert_select "[data-clipboard-text-value='#{link}'] template[data-clipboard-target=copied]", text: /#{t('link.copied')}/
       message = t("link.share_message", school: "Lycée Moderne de Bouaké", link:)
-      assert_select "a#school_link_whatsapp[target=_blank][rel=noopener][href=?]", "https://wa.me/?text=#{ERB::Util.url_encode(message)}",
+      # ADR-XXXX-evenements-d-usage-v2 : le bouton poste vers la route serveur, qui écrit puis redirige vers wa.me avec ce message.
+      assert_select "form[action=?][method=post][target=_blank] button#school_link_whatsapp", school_admin_school_link_share_path,
                     text: t("link.share_whatsapp")
       assert_includes message, link
       assert_includes message, "Lycée Moderne de Bouaké"
     end
-    # IE-07: the links are stable (ADR-0083 §4.1): no « Changer le lien », no form, and the code is never shown.
-    assert_select "#school_link form, #school_link dialog, #change-school-link", 0
+    post school_admin_school_link_share_path
+    assert_equal "https://wa.me/?text=#{ERB::Util.url_encode(t('link.share_message', school: 'Lycée Moderne de Bouaké', link:))}", response.location
+    get school_admin_school_path
+    # IE-07: the links are stable (ADR-0083 §4.1): no « Changer le lien », no form (but the WhatsApp share button), and the code is never shown.
+    assert_select "#school_link form:not([target=_blank]), #school_link dialog, #change-school-link", 0
     assert_select "#school_link", text: /Changer le lien/, count: 0
     assert_no_match(/k7m4qz|K7M-?4QZ/i, response.body)
   end

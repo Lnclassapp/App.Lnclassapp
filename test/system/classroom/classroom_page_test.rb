@@ -100,7 +100,8 @@ class Classroom::ClassroomPageTest < ApplicationSystemTestCase
              "la page déborde en largeur"
       click_on I18n.t("#{scope}.link.copy")
       assert_toast I18n.t("#{scope}.link.copied")
-      assert find("#classroom_whatsapp_share")[:href].start_with?("https://wa.me/?text=")
+      # ADR-XXXX-evenements-d-usage-v2 : le bouton poste vers la route serveur (le message wa.me est testé en intégration).
+      assert find("#classroom_whatsapp_share").find(:xpath, "ancestor::form")[:action].end_with?("/link-shares")
       growth_shot("390-classe-partager-whatsapp", desktop: false, scroll_to: "#classroom_whatsapp_share")
     end
   end
@@ -110,10 +111,7 @@ class Classroom::ClassroomPageTest < ApplicationSystemTestCase
     open_invite
 
     share = find("#classroom_whatsapp_share")
-    text = CGI.unescape(share[:href].delete_prefix("https://wa.me/?text="))
-    assert_includes text, "Tle D 1"
-    assert_includes text, "/c/#{@classroom.reload.link_token}"
-    assert_no_match(/Awa|Bamba|Koffi|Yao/, text)
+    assert_equal "_blank", share.find(:xpath, "ancestor::form")[:target]
     growth_shot("1280-classe-partager-whatsapp", scroll_to: "#classroom_link")
   end
 

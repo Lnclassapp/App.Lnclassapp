@@ -52,9 +52,9 @@ class SchoolAdmin::SchoolTest < ApplicationSystemTestCase
       assert_no_selector "#school_code_value"
       assert_no_text "K7M-4QZ"
       assert_no_button "Changer le lien"
-      whatsapp = find_link(t("link.share_whatsapp"))
-      assert whatsapp[:href].start_with?("https://wa.me/?text=")
-      assert_equal t("link.share_message", school: "Lycée Moderne de Bouaké", link:), CGI.unescape(whatsapp[:href].delete_prefix("https://wa.me/?text="))
+      # ADR-XXXX-evenements-d-usage-v2 : un bouton qui poste vers la route serveur (le message wa.me est testé en intégration).
+      whatsapp = find_button(t("link.share_whatsapp"))
+      assert_equal "_blank", whatsapp.find(:xpath, "ancestor::form")[:target]
     end
     assert_no_page_reload do
       within("#school_link") { click_on t("link.copy") }

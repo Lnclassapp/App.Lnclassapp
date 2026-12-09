@@ -27,6 +27,9 @@
 - [ ] 2026-12-09 · pilotage-produit · Objectifs hebdomadaires — proposé : 4 semaines de mesure pour la ligne de base, puis **+5 % par semaine** des élèves apprenants (comparé à la semaine précédente hors vacances), avec trois garde-fous : enseignants actifs en hausse, rétention élèves à S+4 ≥ 25 %, part des nouveaux enseignants qui atteignent 5 élèves au 1er exercice sous 14 jours ≥ 30 % ; objectif saisi chaque lundi, écart affiché ; recommandé : cette proposition (PG *Startup = Growth* : 5 à 7 %/semaine ; Adora Cheung : un objectif hebdomadaire sur un seul indicateur).
 - [ ] 2026-12-08 · pilotage-produit · Décisions D1 (carte « Ton prochain exercice » en tête de l'accueil élève), D3 (plus de rouge chez la direction) et D5 (fin du filet orange / violet) de l'audit du 2026-10-07 — appliqué dans les maquettes ; recommandé : valider les trois.
 
+- [ ] 2026-12-09 · pilotage-produit · Lot E1 · `school_joined` : la voie « standard » (école choisie dans sa DRENA) s'écrit `via: code`, le lien d'un établissement ou d'un collègue `via: link`, une demande validée (équipe ou garant) `via: request` — appliqué ; autre : une quatrième valeur `drena` (demande une retouche de l'ADR §4.1) ; recommandé : l'état actuel. L'inscription d'un enseignant avec école (`RegisterTeacher`) n'écrit pas `school_joined` : `signup_completed` porte déjà la voie (`flow`), un fait ne s'écrit qu'une fois.
+- [ ] 2026-12-09 · pilotage-produit · Lot E1 · Non écrit dans ce lot : `class_link_shared` canaux `qr` (le QR est dans une fenêtre déjà rendue, aucune consultation serveur) et `poster` (affiche : pages `posters#show`) ; `followup_viewed` pour l'équipe (l'ADR vise enseignant et direction) ; `classroom_id` sur la copie du lien (l'entrée navigateur n'envoie que le genre) — appliqué ; recommandé : écrire `poster` à l'ouverture de l'affiche au prochain lot.
+
 ## Retouches
 
 - …

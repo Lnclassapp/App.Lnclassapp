@@ -1,6 +1,6 @@
 # 🧠 DOMAINE · Entities::Analytics::Event
 # Rôle : fait d'usage du journal analytics_events ; valide nom, rôle, clé et propriétés (valeurs scalaires, 1 Ko, interdits)
-# ADR  : XXXX (journal d'événements)
+# ADR  : XXXX (journal d'événements), ADR-XXXX-evenements-d-usage-v2 (consultations, relances, partages, adhésions, abandons)
 module Entities
   module Analytics
     class Event
@@ -39,7 +39,13 @@ module Entities
         "notion_practice_completed" => REVISION_CONTEXT + %w[attempt_id],
         "revision_contact_submitted" => REVISION_CONTEXT,
         "revision_pdf_requested" => REVISION_CONTEXT,
-        "whatsapp_group_clicked" => REVISION_CONTEXT + %w[placement destination_id]
+        "whatsapp_group_clicked" => REVISION_CONTEXT + %w[placement destination_id],
+        # ADR-XXXX-evenements-d-usage-v2 §4.1 (vague 1) : jamais d'URL de destination, de nom d'élève ni de texte saisi.
+        "followup_viewed" => %w[object],
+        "reminder_sent" => %w[assignment_id count channel],
+        "class_link_shared" => %w[channel kind],
+        "school_joined" => %w[via],
+        "exercise_abandoned" => %w[exercise_id answered assigned]
       }.each_value(&:freeze).freeze
 
       NAMES = ALLOWED_PROPERTIES.keys.freeze
@@ -53,6 +59,12 @@ module Entities
       def self.active_day(user_id:, role:, school_id:, at:, classroom_id: nil)
         new(name: "active_day", user_id:, role:, school_id:, classroom_id:, occurred_at: at,
             dedup_key: "active:#{user_id}:#{at.utc.to_date.iso8601}")
+      end
+
+      # ADR-XXXX-evenements-d-usage-v2 §4.1 : un partage de lien (classe ou établissement), une fois par canal et par jour.
+      def self.link_shared(user_id:, role:, school_id:, kind:, channel:, at:, classroom_id: nil)
+        new(name: "class_link_shared", user_id:, role:, school_id:, classroom_id:, occurred_at: at,
+            dedup_key: "share:#{user_id}:#{kind}:#{channel}:#{at.utc.to_date.iso8601}", properties: { kind:, channel: })
       end
 
       def initialize(name:, occurred_at:, user_id: nil, visitor_id: nil, role: nil, school_id: nil, classroom_id: nil,

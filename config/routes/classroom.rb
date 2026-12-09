@@ -68,6 +68,9 @@ get "classrooms/:classroom_public_id/courses/:course_slug/essentials/:essential_
 get "classrooms/:classroom_public_id/assignments/new", to: "classroom/assignments#new", as: :new_classroom_assignment
 post "classrooms/:classroom_public_id/assignments", to: "classroom/assignments#create", as: :classroom_assignments
 get "classrooms/:classroom_public_id/assignments/:public_id", to: "classroom/assignment_follow_ups#show", as: :classroom_assignment
+# ADR-XXXX-evenements-d-usage-v2 : « Relancer sur WhatsApp » et le partage du lien de classe écrivent le fait, puis redirigent (303) vers wa.me.
+post "classrooms/:classroom_public_id/assignments/:public_id/reminder", to: "classroom/assignment_reminders#create", as: :classroom_assignment_reminder
+post "classrooms/:public_id/link-shares", to: "classroom/classroom_link_shares#create", as: :classroom_link_shares
 # ADR sujets-de-devoir (ajout du 2026-10-30) : un envoi de 1 à 10 exercices à la classe. Nom et chemin gelés par le Lot 0b ;
 # le contrôleur est celui du Lot E.
 post "classrooms/:classroom_public_id/assignment_batches", to: "classroom/assignment_batches#create", as: :classroom_assignment_batches

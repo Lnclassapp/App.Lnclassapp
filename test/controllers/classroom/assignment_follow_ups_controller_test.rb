@@ -177,7 +177,7 @@ class Classroom::AssignmentFollowUpsControllerTest < ActionDispatch::Integration
     assert_select "#follow_up_progress dd", text: "4"
     assert_select "#follow_up_progress dd", text: "10"
     assert_no_match(/a atteint l'Argent/, document_root_element.text)
-    assert_select "#follow_up_progress a#comprehension_remind[target=_blank][rel=noopener]", text: "Relancer les 4 sur WhatsApp"
+    assert_select "#follow_up_progress form[target=_blank] button#comprehension_remind", text: "Relancer les 4 sur WhatsApp"
   end
 
   test "the medals are said in one sentence, the highest first, only the ones that exist" do
@@ -208,7 +208,7 @@ class Classroom::AssignmentFollowUpsControllerTest < ActionDispatch::Integration
 
     assert_select "#follow_up_progress dd", text: "4", count: 2
     assert_select "#follow_up_progress dd", text: "0"
-    assert_select "a#comprehension_remind", 0
+    assert_select "button#comprehension_remind", 0
     assert_no_match(/Pas encore fait/, document_root_element.text)
     assert_select "nav a", text: /Pas encore faits/, count: 0
   end
@@ -239,7 +239,7 @@ class Classroom::AssignmentFollowUpsControllerTest < ActionDispatch::Integration
 
     assert_response :success
     assert_select "#follow_up_progress p", text: "Personne n'a encore fait cet exercice."
-    assert_select "#follow_up_progress dl, #comprehension_students, a#comprehension_remind", 0
+    assert_select "#follow_up_progress dl, #comprehension_students, button#comprehension_remind", 0
     assert_no_match(/Parti/, response.body)
   end
 
@@ -395,7 +395,7 @@ class Classroom::AssignmentFollowUpsControllerTest < ActionDispatch::Integration
     assert_response :success
     assert_select "#comprehension_students li", 1
     assert_select "a#inner_back[href='#{classroom_path(@classroom.public_id)}']"
-    assert_select "a#comprehension_remind", 0
+    assert_select "button#comprehension_remind", 0
   end
 
   test "an archived assignment, or one of another classroom, answers 404" do
@@ -486,14 +486,18 @@ class Classroom::AssignmentFollowUpsControllerTest < ActionDispatch::Integration
 
   # --- Relance WhatsApp ---------------------------------------------------------------------------------------------------------
 
-  def remind_href = css_select("a#comprehension_remind").first&.[]("href")
+  # ADR-XXXX-evenements-d-usage-v2 : la relance est un POST qui redirige ; le lien wa.me est l'emplacement de la réponse.
+  def remind_href
+    post classroom_assignment_reminder_path(@classroom.public_id, request.path.split("/").last)
+    response.location
+  end
 
   test "CA-9 : the chase button is a wa.me link with the assignment, its due date and the exercise link; no student name in it" do
     sign_in_as @teacher
 
     get follow_up_path
 
-    assert_select "a#comprehension_remind", 1
+    assert_select "button#comprehension_remind", 1
     uri = URI.parse(remind_href)
     assert_equal [ "https", "wa.me" ], [ uri.scheme, uri.host ]
     message = CGI.parse(uri.query).fetch("text").first
@@ -517,7 +521,7 @@ class Classroom::AssignmentFollowUpsControllerTest < ActionDispatch::Integration
     hand_in(@pending, Time.zone.local(2026, 10, 8, 19), assignment:)
     Orm::ExerciseSession.where(classroom_assignment: assignment, student: [ *@late ]).delete_all
     get follow_up_path(assignment)
-    assert_select "a#comprehension_remind", text: "Relancer les 2 sur WhatsApp"
+    assert_select "button#comprehension_remind", text: "Relancer les 2 sur WhatsApp"
   end
 
   # --- Hors connexion -----------------------------------------------------------------------------------------------------------

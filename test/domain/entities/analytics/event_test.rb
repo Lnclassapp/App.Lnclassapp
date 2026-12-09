@@ -9,7 +9,7 @@ module Entities
       def build(**overrides) = Event.new(**{ name: "class_created", occurred_at: AT, properties: {} }.merge(overrides))
 
       test "the 21 names are a frozen closed list" do
-        assert_equal 27, Event::NAMES.size
+        assert_equal 32, Event::NAMES.size
         assert_equal Event::NAMES.uniq, Event::NAMES
         assert Event::NAMES.frozen?
         assert_equal Event::NAMES.sort, Event::ALLOWED_PROPERTIES.keys.sort
@@ -78,6 +78,33 @@ module Entities
 
         assert_equal [ "active_day", "active:7:2026-12-02", 7, "student", 3, {} ],
                      [ event.name, event.dedup_key, event.user_id, event.role, event.school_id, event.properties ]
+      end
+
+      # ADR-XXXX-evenements-d-usage-v2 §4.1 : cinq noms de la vague 1 ; chacun refuse une propriété interdite et une inconnue.
+      test "the v2 names accept their own properties" do
+        {
+          "followup_viewed" => { "object" => "assignment" },
+          "reminder_sent" => { "assignment_id" => 4, "count" => 3, "channel" => "whatsapp" },
+          "class_link_shared" => { "channel" => "copy", "kind" => "classroom" },
+          "school_joined" => { "via" => "code" },
+          "exercise_abandoned" => { "exercise_id" => 9, "answered" => 2, "assigned" => true }
+        }.each { |name, properties| assert_equal properties, build(name:, properties:).properties, name }
+      end
+
+      test "the v2 names refuse a forbidden or unknown property" do
+        %w[followup_viewed reminder_sent class_link_shared school_joined exercise_abandoned].each do |name|
+          %w[phone name code ip user_agent text].each do |key|
+            assert_raises(ArgumentError, "#{name} #{key}") { build(name:, properties: { key => "x" }) }
+          end
+          assert_raises(ArgumentError, name) { build(name:, properties: { "destination" => "https://wa.me" }) }
+        end
+      end
+
+      test "link_shared builds the share fact with its daily key" do
+        event = Event.link_shared(user_id: 7, role: "teacher", school_id: 3, kind: "classroom", channel: "copy", at: Time.utc(2026, 12, 2, 8))
+
+        assert_equal [ "class_link_shared", "share:7:classroom:copy:2026-12-02", { "kind" => "classroom", "channel" => "copy" } ],
+                     [ event.name, event.dedup_key, event.properties ]
       end
 
       test "an event is immutable" do

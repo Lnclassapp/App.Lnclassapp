@@ -535,9 +535,7 @@ class SchoolAdmin::ClassroomsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#classroom_link" do
       assert_select "p#classroom_link_label", text: tl("label")
       assert_select "[data-clipboard-text-value=?] button[aria-label=?]", url, tl("copy_label"), text: tl("copy")
-      message = tl("whatsapp_message", classroom: "2nde C 1", url:)
-      assert_select "a[href=?][target=_blank][rel=noopener]", "https://wa.me/?text=#{ERB::Util.url_encode(message)}",
-                    text: tl("whatsapp")
+      assert_select "form[method=post][target=_blank][action$='/link-shares'] button#classroom_whatsapp_share", text: tl("whatsapp")
       assert_select "p", text: tl("hint")
       assert_select "button[aria-label=?]", tl("more_label")
       assert_select "[role=menuitem][aria-controls=change-classroom-link]", text: tl("change")

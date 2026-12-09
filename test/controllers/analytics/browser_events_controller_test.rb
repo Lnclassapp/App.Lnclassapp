@@ -84,6 +84,27 @@ module Analytics
       assert_equal 0, events("push_opened").count
     end
 
+    test "la copie du lien de classe par un enseignant écrit class_link_shared, une fois par jour" do
+      teacher = create_teacher
+      sign_in_as(teacher)
+
+      2.times { post_event({ name: "class_link_shared", kind: "classroom" }) }
+
+      assert_response :no_content
+      event = events("class_link_shared").sole
+      assert_equal teacher.id, event.user_id
+      assert_equal({ "kind" => "classroom", "channel" => "copy" }, event.properties)
+    end
+
+    test "class_link_shared sans compte enseignant n'écrit rien" do
+      post_event({ name: "class_link_shared", kind: "classroom" })
+      sign_in_as(create_student)
+      post_event({ name: "class_link_shared", kind: "classroom" })
+
+      assert_response :no_content
+      assert_equal 0, events("class_link_shared").count
+    end
+
     test "un nom d'événement non autorisé reçoit 422 et n'écrit rien" do
       sign_in_as(create_student)
 

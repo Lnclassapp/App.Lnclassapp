@@ -1,10 +1,12 @@
 # 🧠 DOMAINE · UseCases::Analytics::RecordBrowserEvent
-# Rôle : écrit les deux faits que seul le navigateur connaît (pwa_installed, push_opened) : nom fermé, envoi vérifié, jamais de corps libre
-# ADR  : XXXX (journal d'événements, §4.3) · sans policy : n'écrit que sur le compte de l'acteur, ou sans compte (exemption de test/architecture/use_case_policies_test.rb)
+# Rôle : écrit les faits que seul le navigateur connaît (pwa_installed, push_opened, la copie d'un lien : class_link_shared) : nom fermé, envoi vérifié, jamais de corps libre
+# ADR  : XXXX (journal d'événements, §4.3), ADR-XXXX-evenements-d-usage-v2 (§4.1) · sans policy : n'écrit que sur le compte de l'acteur, ou sans compte (exemption de test/architecture/use_case_policies_test.rb)
 module UseCases
   module Analytics
     class RecordBrowserEvent
-      NAMES = %w[pwa_installed push_opened].freeze
+      NAMES = %w[pwa_installed push_opened class_link_shared].freeze
+      KINDS = %w[classroom school].freeze
+      SHARER_ROLES = %w[teacher school_admin].freeze
       PLATFORMS = %w[android ios other].freeze
       MAX_DELIVERY_REF = 120
 
@@ -18,10 +20,11 @@ module UseCases
       # actor : nil si personne n'est connecté. delivery : la clé d'envoi lue dans l'URL de la notification (texte, jamais crue :
       # elle n'écrit que si l'envoi est celui de l'acteur). platform : android, ios ou other, déduit par la delivery.
       # → Result(true : écrit ou déjà écrit | false : rien à écrire, sans le dire au navigateur) | :invalid (nom non autorisé)
-      def call(actor:, name:, delivery: nil, platform: nil, visitor_id: nil)
+      def call(actor:, name:, delivery: nil, platform: nil, visitor_id: nil, kind: nil)
         case name
         when "pwa_installed" then Shared::Result.success(installed(actor, platform, visitor_id))
         when "push_opened" then Shared::Result.success(opened(actor, delivery))
+        when "class_link_shared" then Shared::Result.success(copied(actor, kind))
         else Shared::Result.failure(:invalid)
         end
       end
@@ -35,6 +38,16 @@ module UseCases
         return false if actor.nil? && visitor_id.nil?
 
         write("pwa_installed", actor, { "platform" => platform }, actor ? "install:#{actor.user_id}" : "install:v:#{visitor_id}", visitor_id: actor ? nil : visitor_id)
+      end
+
+      # ADR-XXXX-evenements-d-usage-v2 §4.1 : la copie du code ou du lien (canal copy) par un enseignant ou une direction ; genre fermé ;
+      # sans compte, élève ou genre inconnu, rien ne s'écrit (sans le dire au navigateur).
+      def copied(actor, kind)
+        return false unless actor && SHARER_ROLES.include?(actor.role.to_s) && KINDS.include?(kind)
+
+        @event_log.record(event: Entities::Analytics::Event.link_shared(user_id: actor.user_id, role: actor.role.to_s, school_id: actor.school_id,
+                                                                         kind:, channel: "copy", at: @clock.now))
+        true
       end
 
       def opened(actor, delivery)
