@@ -97,12 +97,37 @@ module UseCases
         @audit = FakeAudit.new
         @transaction = FakeTransaction.new
         @recoveries = FakeRecoveries.new(recovery_code)
+        @event_log = FakeEventLog.new
       end
 
       def reset(code: "12345678", contact: "0701020304", pin: "1357", pin_confirmation: pin)
         dto = Dtos::Identity::PinResetInput.new(contact:, code:, pin:, pin_confirmation:, ip: "1.2.3.4")
         ResetPinWithCode.new(users: @users, pin_recoveries: @recoveries, sessions: @sessions, push_subscriptions: @push, login_attempts: @attempts,
-                             audit_log: @audit, transaction: @transaction, digest_key: "key", clock: Clock.new(NOW), devices: @devices).call(dto:)
+                             audit_log: @audit, transaction: @transaction, digest_key: "key", clock: Clock.new(NOW), devices: @devices,
+                             event_log: @event_log).call(dto:)
+      end
+
+      # ADR-XXXX-evenements-d-usage-v2 §4.2 : pin_reset_completed, canal seul : ni le code, ni le numéro, ni le PIN.
+      test "EV-1 — a right code writes pin_reset_completed for the account, once a day, without code, contact or PIN" do
+        assert reset.success?
+
+        event = @event_log.named("pin_reset_completed").sole
+        assert_equal [ 1, "student", "pinok:1:2026-09-25", { "channel" => "recovery_code" } ],
+                     [ event.user_id, event.role, event.dedup_key, event.properties ]
+        assert_not_includes event.inspect, "12345678"
+        assert_not_includes event.inspect, "0701020304"
+      end
+
+      test "EV-2 — a wrong, unknown or expired code writes nothing, and a journal that fails does not stop the reset" do
+        reset(code: "00000000")
+        reset(contact: "0501020304")
+        @recoveries = FakeRecoveries.new(recovery_code(expires_at: NOW - 1.minute))
+        reset
+        assert_empty @event_log.events
+
+        @recoveries = FakeRecoveries.new(recovery_code)
+        @event_log.fail_next!
+        assert reset.success?
       end
 
       test "every remembered device row of the account is revoked, and nothing is revoked on a wrong code" do

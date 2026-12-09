@@ -1,6 +1,6 @@
 # 🌐 DELIVERY · Identity::PinRecoveryCodesController
 # Rôle : l'enseignant ou l'équipe génère un code de récupération du PIN ; le code s'affiche une fois dans une modale, jamais dans un flash
-# ADR  : 0026, 0028, 0031, 0032, 0050 · UDR : 0006, 0020
+# ADR  : 0026, 0028, 0031, 0032, 0050, ADR-XXXX-evenements-d-usage-v2 (§4.2 : pin_reset_requested écrit par IssuePinRecoveryCode) · UDR : 0006, 0020
 module Identity
   class PinRecoveryCodesController < AuthenticatedController
     allow_roles :team, :teacher
@@ -34,7 +34,8 @@ module Identity
         users: Repositories::Identity::UserRepository.new, memberships: Repositories::Classroom::MembershipRepository.new,
         teachings: Repositories::Classroom::TeachingRepository.new, pin_recoveries: Repositories::Identity::PinRecoveryRepository.new,
         audit_log: Repositories::Identity::AuditLogRepository.new, transaction: Repositories::Shared::Transaction.new,
-        policy: Policies::Identity::IssuePinRecoveryCodePolicy.new, digest_key: secret_digest_key, clock: Time.zone
+        policy: Policies::Identity::IssuePinRecoveryCodePolicy.new, digest_key: secret_digest_key, clock: Time.zone,
+        event_log: Repositories::Analytics::EventLogRepository.new
       )
     end
   end
