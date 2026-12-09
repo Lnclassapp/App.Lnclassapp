@@ -591,6 +591,36 @@ class Classroom::AssignmentFollowUpsControllerTest < ActionDispatch::Integration
     end
   end
 
+  test "the remediation renders the inline Markdown of the pitfall, the statement and the explanation, and keeps any HTML escaped" do
+    build_remediation(pitfall: "Dire que la limite **informe** est *nulle* <script>alert(1)</script>.")
+    @remedial.questions.order(:position).first.update!(content: "<p>Calculez **la limite** de (x² − 9)/(x − 3).</p>", explanation: "On **factorise** x² − 9.")
+    sign_in_as @teacher
+
+    get follow_up_path(@quiz)
+
+    assert_select "#class_remediation" do
+      assert_select "p.text-warning b", text: "informe"
+      assert_select "p.text-warning i", text: "nulle"
+      assert_select "p.text-warning script", 0
+      assert_select "ol > li:first-child p b", text: "la limite"
+      assert_select "ol > li:first-child p b", text: "factorise"
+    end
+    assert_no_match(/\*\*/, css_select("#class_remediation").text)
+    assert_includes response.body, "&lt;script&gt;alert(1)&lt;/script&gt;"
+    assert_not_includes response.body, "<script>alert(1)"
+  end
+
+  test "the least successful questions render their inline Markdown" do
+    build_quiz
+    @questions.first.update!(content: "<p>Pourquoi **informe** ?</p>")
+    sign_in_as @teacher
+
+    get follow_up_path(@quiz)
+
+    assert_select "#comprehension_questions li b", text: "informe"
+    assert_no_match(/\*\*/, css_select("#comprehension_questions").text)
+  end
+
   test "the remediation has no button at all: no link, no form, no « projeter », no « assigner »" do
     build_remediation
     sign_in_as @teacher
