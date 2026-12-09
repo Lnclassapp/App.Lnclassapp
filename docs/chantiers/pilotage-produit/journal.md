@@ -107,6 +107,10 @@
 - [ ] 2026-12-09 · pilotage-produit · Vague 3 · Direction · D3 étendue à tout l'espace direction (plus de `signal-*`, légende supprimée, `levels/show` aligné) ; l'alerte `red_signal` est supprimée, l'alerte `idle_classrooms` (classes sans devoir depuis 7 jours, ambre) ajoutée ; « Rien à signaler » supprimé ; le fil d'activité passe dans « Établissement » — appliqué ; recommandé : l'état actuel.
 - [ ] 2026-12-09 · pilotage-produit · Vague 3 · Direction · « Lui écrire » est un lien de partage WhatsApp prérempli, sans numéro, et n'est pas mesuré (un événement `teacher_nudged` amenderait l'ADR v2 §4.1) ; « Envoyer le lien » passe par la route de partage qui écrit `class_link_shared` (`kind: school`) — appliqué ; recommandé : l'état actuel.
 
+### Vague 4
+
+- [ ] 2026-12-09 · pilotage-produit · Vague 4 · ADR « mesure de santé technique » (`XXXX-mesure-de-sante-technique`, **Proposé**, à ratifier par le porteur) — recommandé : **table `health_samples` par route nommée et par heure**, alimentée par `ActiveSupport::Notifications` et `Rails.error` (histogramme à seuils fixes, cumul en mémoire, une écriture par minute et par processus, purge à 90 jours) ; push lus dans `push_deliveries`, tâches à traiter dans `solid_queue_failed_executions`, sans copie ; autres : une ligne par requête (1,5 M INSERT par jour au volume haut), lecture des journaux de l'hébergeur (Railway hier, Docker sur le VPS Hostinger depuis l'ADR-0140 : URL dans les lignes, rétention courte, jeton qui ouvre le VPS), service tiers de suivi des performances (données de mineurs hors de Lnclass, ADR-0010 et ADR-0049), analyses Cloudflare (URL, offre payante). Points ouverts, option prudente appliquée dans l'ADR : (1) seuil de l'écran — 1,5 s de la maquette gardé, mais c'est un temps serveur hors réseau 3G (un seuil serveur de ~1 s serait plus juste), constante réversible ; (2) namespace `Health` (nouveau, technique) plutôt que `analytics` (réservé aux faits d'usage) ; (3) conservation 90 jours, comme `push_deliveries`.
+
 ## Retouches
 
 - …
