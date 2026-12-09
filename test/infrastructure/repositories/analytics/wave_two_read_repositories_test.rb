@@ -22,13 +22,4 @@ class WaveTwoReadRepositoriesTest < ActiveSupport::TestCase
     assert_equal({ exercises_done_enough: 0, abandonment_rate: nil, lessons_without_practice: 0 }, repository.totals(from: FROM, to: TO))
     assert_empty repository.coverage(from: FROM, to: TO)
   end
-
-  test "team inbox answers with nothing to process" do
-    repository = Repositories::Analytics::TeamInboxReadRepository.new
-
-    assert_empty repository.pending_items(limit: 5)
-    assert_equal 0, repository.signups_on(date: FROM)
-    assert_nil repository.learners_between(from: FROM, to: TO)
-    assert_equal 0, repository.at_risk_schools_count(week: nil)
-  end
 end

@@ -1,0 +1,17 @@
+<%# 🌐 UI · teams/homes/_inbox_item — une ligne de « À traiter » de l'accueil de l'équipe %>
+<%# Rôle : pastille de la sorte, titre, compte, ancienneté (échéance pour une suppression) et le lien vers l'écran qui la traite %>
+<%# ADR  : 0036 (amendement 2), XXXX (événements d'usage v2) · UDR : 0007, 0057, 0062, XXXX (cockpit de l'équipe) · locals: (item:, today:) %>
+<% icon, tint = Teams::TeamHomeHelper::INBOX_ICONS.fetch(item.kind) %>
+<% account = item.account || t("teams.homes.show.inbox.unknown_account") %>
+<% action = t("teams.homes.show.inbox.kinds.#{item.kind}.action") %>
+<li data-kind="<%= item.kind %>" data-reference="<%= item.reference %>" class="flex items-center gap-3 py-3">
+  <span class="grid size-10 shrink-0 place-items-center rounded-full <%= tint %>" aria-hidden="true"><%= ui_icon icon, size: :md %></span>
+  <div class="min-w-0 flex-1">
+    <p data-title class="text-sm font-medium text-ink"><%= t("teams.homes.show.inbox.kinds.#{item.kind}.title") %></p>
+    <p class="text-sm text-mute"><span class="break-words"><%= account %></span> · <%= team_inbox_age(item, Time.current) %></p>
+    <% if item.kind == :deletion_request %>
+      <div class="mt-1"><%= render "teams/deletion_requests/due", **team_inbox_due(item, today) %></div>
+    <% end %>
+  </div>
+  <%= ui_button action, href: team_inbox_path(item), variant: :secondary, size: :sm, "aria-label": "#{action} · #{account}" %>
+</li>

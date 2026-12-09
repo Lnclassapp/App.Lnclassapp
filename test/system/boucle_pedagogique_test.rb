@@ -158,7 +158,7 @@ class BouclePedagogiqueTest < ApplicationSystemTestCase
     })
 
     navigate_to team_home_path
-    within("#team_home_shortcuts") { click_on t("teams.homes.shortcuts.imports") }
+    within("#team_home_create") { click_on t("teams.homes.show.create.import") }
     assert_no_page_reload do
       click_on t("teams.imports.index.new")
       within("#new-import-menu") { click_on t("import_kinds.schools") }
@@ -193,7 +193,7 @@ class BouclePedagogiqueTest < ApplicationSystemTestCase
     file = json_file("lecon", lesson_document)
 
     navigate_to team_home_path
-    within("#team_home_shortcuts") { click_on t("teams.homes.shortcuts.imports") }
+    within("#team_home_create") { click_on t("teams.homes.show.create.import") }
     assert_no_page_reload do
       click_on t("teams.imports.index.new")
       within("#new-import-menu") { click_on t("import_kinds.course_tree") }
