@@ -41,7 +41,7 @@ module Entities
         "revision_pdf_requested" => REVISION_CONTEXT,
         "whatsapp_group_clicked" => REVISION_CONTEXT + %w[placement destination_id],
         # ADR-XXXX-evenements-d-usage-v2 §4.1 (vague 1) : jamais d'URL de destination, de nom d'élève ni de texte saisi.
-        "followup_viewed" => %w[object],
+        "followup_viewed" => %w[object assignment_id],
         "reminder_sent" => %w[assignment_id count channel],
         "class_link_shared" => %w[channel kind],
         "school_joined" => %w[via],

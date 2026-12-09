@@ -15,6 +15,7 @@
 | 2026-12-09 | Ordre des vagues de `plan.md` validé (V1 → V4) | Décision du porteur | non |
 | 2026-12-09 | Les 3 corrections hors chantier sont lancées tout de suite (Markdown de la remédiation, « Ma classe » vide, fiche de révision lente), une PR chacune | Demande du porteur | non |
 | 2026-12-09 | Les événements P1 sont avancés avant le reste de la vague 1 (Lot E1) | Demande du porteur ; ils remplissent le journal dès maintenant, les écrans viendront le lire | oui (même ADR) |
+| 2026-12-09 | `followup_viewed` porte `assignment_id` (devoir seulement, jamais l'élève) : Lot E3 | Décision du porteur : l'équipe doit savoir quel devoir a été consulté ; même forme que `reminder_sent` pour croiser | oui (même ADR, §4.1) |
 
 ## À trancher
 

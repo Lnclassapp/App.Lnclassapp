@@ -31,7 +31,7 @@ class Classroom::PilotageUsageEventsTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     event = events("followup_viewed").sole
-    assert_equal [ @teacher.id, "teacher", @school.id, @classroom.id, { "object" => "assignment" } ],
+    assert_equal [ @teacher.id, "teacher", @school.id, @classroom.id, { "object" => "assignment", "assignment_id" => @assignment.id } ],
                  [ event.user_id, event.role, event.school_id, event.classroom_id, event.properties ]
     assert_equal "view:#{Digest::SHA256.hexdigest("#{@teacher.id}:assignment:#{@assignment.public_id}:#{Time.current.utc.to_date.iso8601}")}", event.dedup_key
     refute_includes event.dedup_key, @assignment.public_id

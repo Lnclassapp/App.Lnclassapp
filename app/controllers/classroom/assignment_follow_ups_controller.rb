@@ -37,7 +37,7 @@ module Classroom
       return render_not_found if @follow_up.nil?
 
       # ADR-XXXX-evenements-d-usage-v2 : la consultation s'écrit après les deux autorisations et la lecture du devoir.
-      record_followup_view(object: "assignment", object_id: @follow_up.public_id, classroom_id: @classroom.id)
+      record_followup_view(object: "assignment", object_id: @follow_up.public_id, classroom_id: @classroom.id, assignment_id: @follow_up.id)
       @filter = requested_filter
       @comprehension = Queries::Assessment::ComprehensionDetailQuery.new.call(classroom_public_id: @classroom.public_id,
                                                                               assignment_public_id: @follow_up.public_id,

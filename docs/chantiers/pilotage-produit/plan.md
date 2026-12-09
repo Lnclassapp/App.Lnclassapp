@@ -66,3 +66,7 @@ Lancés en parallèle, une branche et une PR chacun, sans fichier partagé entre
 ### Lot E2 — Suites de la revue sécurité de #822 (feature, Develop e9ad006f)
 - `followup_viewed` : clé `view:` + SHA-256 de « acteur:objet:id:jour » (plus d'identifiant public dans la clé, unicité par jour intacte) ; `class_link_shared` copie : `kind: school` réservé à la direction ; `reminder_sent` : `rate_limit` de 10 par minute et par enseignant (429).
 - **Preuve** : trois tests rouges puis verts (clé sans `public_id`, refus du genre `school` pour l'enseignant, 11e relance refusée sans écriture).
+
+### Lot E3 — Numéro du devoir dans `followup_viewed` (feature)
+- Décision du porteur (2026-12-09) : l'équipe doit savoir quel devoir a été consulté. `Analytics::RecordView` écrit `assignment_id` (identifiant interne, même forme que `reminder_sent`, pour croiser les deux) quand `object` = assignment ; ajouté à la liste fermée de `followup_viewed`. Fiche d'élève inchangée : aucun identifiant d'élève en propriété, clé toujours hachée.
+- **Preuve** : propriété présente pour un devoir, absente pour une fiche d'élève (test du use case et du contrôleur).
