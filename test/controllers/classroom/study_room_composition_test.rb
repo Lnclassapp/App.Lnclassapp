@@ -8,6 +8,15 @@ class Classroom::StudyRoomCompositionTest < ActionDispatch::IntegrationTest
   SkipSettle = Module.new { def settle_session(session) = Thread.current[:skip_settle] ? session : super }
   Classroom::StudyRoomCopiesController.prepend(SkipSettle)
 
+  # Simule la séance supprimée entre sa lecture et le figement du sujet (la course que le verrou doit encaisser).
+  VanishSession = Module.new do
+    def settle_session(session)
+      Orm::StudyRoomSession.where(id: session.id).delete_all if Thread.current[:vanish_session]
+      super
+    end
+  end
+  Classroom::StudyRoomCopiesController.prepend(VanishSession)
+
   setup do
     @course = create_course
     @classroom = create_classroom(level: @course.level, series: @course.series, study_room_pilot: true)
@@ -438,6 +447,33 @@ class Classroom::StudyRoomCompositionTest < ActionDispatch::IntegrationTest
     end
     question = Orm::StudyRoomSubject.find_by!(study_room_session: session).questions.first
     assert_equal "Vrai", ApplicationController.helpers.extend(Classroom::StudyRoomHelper).study_room_answer_text(question, copy_of(session).answers["q1"])
+  end
+
+  test "an unknown session is refused on read and write" do
+    sign_in_as @student
+    travel_to @starts + 1.minute do
+      get study_room_copy_path("classe", @classroom, "inconnue")
+      assert_response :not_found
+      patch study_room_copy_path("classe", @classroom, "inconnue"), params: { revision: 1, answers: { q1: "x" } }, headers: JSON_HEADERS
+      assert_response :not_found
+    end
+    assert_equal 0, Orm::StudyRoomCopy.count
+  end
+
+  test "a session deleted while the write is being handled answers not found, as json and as html" do
+    sign_in_as @student
+    Thread.current[:vanish_session] = true
+    travel_to @starts + 1.minute do
+      write(custom_session, revision: 1, answers: { q1: "x" })
+      assert_response :not_found
+      assert_equal "not_found", response.parsed_body["status"]
+      html_session = custom_session
+      patch study_room_copy_path("classe", @classroom, html_session), params: { revision: 1, answers: { q1: "x" } }
+      assert_response :not_found
+    end
+    assert_equal 0, Orm::StudyRoomCopy.count
+  ensure
+    Thread.current[:vanish_session] = nil
   end
 
   private
