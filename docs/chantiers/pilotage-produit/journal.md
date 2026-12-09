@@ -39,6 +39,14 @@
 - [ ] 2026-12-09 · pilotage-produit · Lot 0 · Chiffres : séparateur de milliers et espace avant `%` sont des espaces insécables (comme `Teams::AarrrHelper`) ; la variation s'écrit « +10,0 % vs S-1 » avec une espace insécable avant `%` et le signe moins `−` — appliqué ; recommandé : l'état actuel.
 - [ ] 2026-12-09 · pilotage-produit · Lot 0 · Ports gelés : paramètres nommés (`between(from:, to:)`, `add(holiday:)`, `remove(public_id:)` : la règle « aucune route avec `:id` numérique » impose un `public_id` à la période) ; `WeeklyActivesReadPort#series(role:, weeks:)` prend une liste de `SchoolWeek`, et `rolled_up_at` est le lendemain du dernier jour du cumul quotidien — appliqué.
 
+### Lot C
+
+- [ ] 2026-12-09 · pilotage-produit · Lot C · Entonnoir enseignant, définitions des marches : « établissement rejoint » = `school_joined` **ou** une inscription déjà rattachée à un établissement (`RegisterTeacher` n'écrit pas `school_joined`) ; « classes choisies » = `class_created` ; « 5 élèves inscrits » = 5 élèves distincts (`signup_completed` ou `classroom_joined`) dans l'ensemble de ses classes ; « classe active » = 5 élèves distincts avec un `exercise_completed` dans une même classe, le tout dans les 14 jours de son inscription ; l'ordre des dates n'est pas exigé, seule l'existence de la marche précédente — appliqué ; autre : exiger l'ordre chronologique ; recommandé : l'état actuel.
+- [ ] 2026-12-09 · pilotage-produit · Lot C · Le titre `<h1>` reste « Entonnoirs » (test du Lot 0, nom de l'onglet) ; la question de la maquette (« De l'enseignant au premier exercice ») passe en `<h2>` — appliqué ; recommandé : l'état actuel.
+- [ ] 2026-12-09 · pilotage-produit · Lot C · Non faits (hors fiche) : ventilation d'une marche par source et par établissement (« toucher une marche »), et les phrases d'explication de la maquette sous les chutes (chiffres fictifs, aucune cause mesurée) — appliqué : chutes dites par le pourcentage perdu et le nombre d'enseignants ; recommandé : lot de suite si l'équipe veut la ventilation.
+- [ ] 2026-12-09 · pilotage-produit · Lot C · Libellés : « Premier cours lu » (le mot « leçon » est interdit par l'UDR-0007) ; les canaux d'arrivée `standard`, `colleague`, `link` se lisent « Recherche de l'école », « Parrainage d'un collègue », « Lien d'établissement », tout autre « Autre » — appliqué ; recommandé : l'état actuel.
+- [ ] 2026-12-09 · pilotage-produit · Lot C · Bascule Élèves : `AarrrReadPort#funnel` sur les 4 mêmes semaines ; une marche non mesurée (visites) s'affiche « — » ; la barre est rapportée à la première marche mesurée — appliqué.
+
 ## Retouches
 
 - …
