@@ -33,8 +33,32 @@ Vague 4 (fiabilité)
 
 ## Décisions ouvertes
 
-Toutes dans `journal.md` § À trancher. **Bloquante** pour la vague 2 seulement (événements de comportement des élèves) ; la vague 1 n'en dépend pas.
+Toutes dans `journal.md` § À trancher. Plus aucune bloquante : le porteur a tranché le 2026-12-09 (comportement des élèves suivi pour tous).
 
 ## Vérification de collision
 
 Fichiers partagés de la vague 1 (routes équipe, navigation, définitions d'événements, migration, locales) : tous au Lot 0. Les lots A à D écrivent chacun leur query, leur contrôleur d'onglet et leurs vues ; le Lot E ne touche que des use cases existants (enseignant, direction) et leurs tests.
+
+## Lots avancés à la demande du porteur (2026-12-09)
+
+Lancés en parallèle, une branche et une PR chacun, sans fichier partagé entre eux (sauf X2 et E1 : aucun recouvrement prévu, X2 ne touche ni routes ni use case).
+
+### Lot X1 — Markdown brut dans « Erreur fréquente » (bugfix)
+- **Constat** : `**informe**` s'affiche tel quel dans la remédiation du suivi d'un devoir (enseignant).
+- **Attendu** : le gras et l'italique sont rendus, sans HTML injectable ; même rendu que la fiche de révision (helper de texte de fiche existant). Vérifier les autres textes de question rendus bruts sur le même écran.
+- **Preuve** : un test rouge puis vert sur la vue (pas de `**` dans la page, `<strong>` présent) ; captures 390 et 1440 px.
+
+### Lot X2 — « Ma classe » sans rien à faire (retouche, UDR-0173 règle 2)
+- **Constat** : l'élève sans devoir, sans notion à revoir, sans cours ni exercice traité lit « Rien à faire pour l'instant » : cul-de-sac.
+- **Attendu** : une carte blanche « Entraîne-toi seul » avec un seul bouton vers l'entraînement ou les cours de son niveau (lien existant, pas de nouveau use case), puis la phrase qui dit que les devoirs de ses enseignants apparaîtront ici. Style Wave (skill `ecrans-wave`).
+- **Preuve** : test de vue de l'état vide ; captures 390 et 1440 px.
+
+### Lot X3 — Fiche de révision lente (optimize)
+- **Constat** : 3,3 s mesurées depuis le conteneur à l'ouverture de la fiche de révision de l'élève (`/courses/:slug/fiche` → fiche de la leçon, `/student/fiches`), contre 1 s pour les autres écrans.
+- **Attendu** : mesure avant/après sur le jeu standard (temps serveur, nombre de requêtes SQL), cause trouvée et corrigée, cible < 1 s serveur ; comportement identique.
+- **Preuve** : chiffres avant/après dans la PR ; tests existants verts ; test de nombre de requêtes si un N+1 est corrigé.
+
+### Lot E1 — Événements P1 (ADR-XXXX-evenements-d-usage-v2)
+- `followup_viewed`, `reminder_sent`, `class_link_shared`, `school_joined`, `exercise_abandoned` : déclencheurs, clés et propriétés de l'ADR §4.1 ; migration du CHECK ; use case `Analytics::RecordView` ; route « enregistrer puis rediriger » pour la relance et le partage WhatsApp ; copie du lien par l'entrée navigateur existante.
+- `active_day` inchangé. `onboarding_step` non créé.
+- **Preuve** : tests de l'ADR §7 ; aucun JavaScript de mesure ajouté hors de l'entrée navigateur existante.
