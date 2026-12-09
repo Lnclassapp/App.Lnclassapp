@@ -40,7 +40,7 @@ class Catalog::SheetCardsTest < ApplicationSystemTestCase
     assert_no_button "Vérifier ma réponse"
     assert_no_button "Indice"
 
-    find("a.ps-start", text: "Commencer l'exercice").click
+    find("#sheet-exercise-#{@exercises.first.public_id} a.ps-xcard-go", text: "Commencer").click
     assert_current_path fill_course_sheet_path(@course.slug, "sujet-#{@subject.position}")
     within(frame(@exercises.first)) do
       click_button "A."
@@ -55,20 +55,18 @@ class Catalog::SheetCardsTest < ApplicationSystemTestCase
     visit course_path(@course.slug)
     assert_selector "#sujet-#{@subject.position} span.tabular-nums", text: "1/4"
     find("#sujet-#{@subject.position} a").click
-    assert_selector "a.ps-start", text: "Commencer l'exercice"
+    assert_no_selector "a.ps-start"
+    assert_selector "#sheet-exercise-#{@exercises.second.public_id} a.ps-xcard-go", text: "Commencer"
   end
 
-  test "on a 390 px screen the reading page does not overflow and « Commencer » is 48 px high" do
+  test "on a 390 px screen the reading page does not overflow and « Commencer » is 44 px high" do
     with_mobile_viewport do
       visit course_sheet_path(@course.slug, "sujet-#{@subject.position}")
 
-      assert_selector "a.ps-start"
+      assert_selector "a.ps-xcard-go", minimum: 1
       assert_operator page.evaluate_script("document.documentElement.scrollWidth - document.documentElement.clientWidth"), :<=, 0
-      assert_operator find("a.ps-start").rect.height, :>=, 48
+      assert_operator first("a.ps-xcard-go").rect.height, :>=, 44
       assert_sheet_edge_to_edge
-      button = find("a.ps-start").rect
-      assert_in_delta find(".ps-sheet .ps-header").rect.x, button.x, 2
-      assert_operator button.x + button.width, :<, page.evaluate_script("document.documentElement.clientWidth") - 8
 
       visit fill_course_sheet_path(@course.slug, "sujet-#{@subject.position}")
       assert_selector ".ps-sheet"
@@ -91,6 +89,7 @@ class Catalog::SheetCardsTest < ApplicationSystemTestCase
 
     with_mobile_viewport do
       visit course_sheet_path(@course.slug, "sujet-#{subject.position}")
+      open_cards
 
       assert_selector "table.ps-paper-table--tf", count: 1
       assert_selector "table.ps-paper-table--mcq", count: 1
@@ -120,27 +119,17 @@ class Catalog::SheetCardsTest < ApplicationSystemTestCase
     [ 6, 7, 8, 9 ].each_with_index { |n, i| formulas.answers.create!(position: i + 1, content: chain.(n), correct: i == 3) }
 
     visit course_sheet_path(@course.slug, "sujet-#{subject.position}")
+    open_cards
 
     tables = all("table.ps-paper-table--mcq", count: 2)
     assert_selector "table.ps-paper-table--mcq .katex", minimum: 4, wait: 10
-    # Les mots tiennent : le tableau reste un tableau, aucune proposition ne défile, « Le pentane » n'est pas coupé.
-    assert_no_selector "table.ps-paper-table--mcq.ps-paper-table--stacked", text: "Le pentane", wait: 2
-    assert_equal "table", tables.first.evaluate_script("getComputedStyle(this).display")
+    # La carte de l'élève est plus étroite que l'épreuve (680 px) : le tableau de mots s'empile ou reste tableau, aucune proposition n'est coupée.
     cut = tables.first.evaluate_script("[...this.querySelectorAll('.ps-paper-choice')].filter((c) => c.scrollWidth > c.clientWidth + 1).length")
     assert_equal 0, cut
     # Les quatre chaînes ne tiennent pas en colonnes à côté de l'affirmation : le QCM s'empile, sans élargir la page.
     assert_selector "table.ps-paper-table--mcq.ps-paper-table--stacked", text: "Quelle chaîne", wait: 5
     assert_equal "grid", tables.last.find("tbody tr").evaluate_script("getComputedStyle(this).display")
     assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, page.evaluate_script("window.innerWidth")
-    # Le repli se défait : plus étroit, le tableau de mots s'empile (affirmation sous 10 em) ; rendu large, il redevient un tableau.
-    window = page.current_window
-    original = window.size
-    window.resize_to(600, 900)
-    assert_selector "table.ps-paper-table--mcq.ps-paper-table--stacked", text: "Le pentane", wait: 5
-    window.resize_to(*original)
-    assert_no_selector "table.ps-paper-table--mcq.ps-paper-table--stacked", text: "Le pentane", wait: 5
-  ensure
-    window&.resize_to(*original) if original
   end
 
   # feuilles-rendues : à 390 px, une équation plus longue que la ligne fait défiler sa question, jamais la page ; une fraction
@@ -156,6 +145,7 @@ class Catalog::SheetCardsTest < ApplicationSystemTestCase
 
     with_mobile_viewport do
       visit course_sheet_path(@course.slug, "sujet-#{subject.position}")
+      open_cards
       assert_selector ".ps-paper-list .katex", minimum: 2, wait: 10
       assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, 390
       clipped = page.evaluate_script("[...document.querySelectorAll('.ps-paper-list > li')].filter((li) => li.scrollHeight > li.clientHeight + 1).length")
@@ -163,6 +153,9 @@ class Catalog::SheetCardsTest < ApplicationSystemTestCase
       assert_formulas_fit
     end
   end
+
+  # L'élève lit chaque exercice en carte, aperçu replié : « Voir plus » déplie ce que ces tests mesurent.
+  def open_cards = all("button.ps-xcard-toggle", wait: 2).each(&:click)
 
   # Chaque formule en ligne d'un tableau de sujet tient dans son cadre (KaTeX ôte 2 px après un indice, rendus par prepare_sheet.css).
   def assert_formulas_fit

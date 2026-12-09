@@ -1,6 +1,6 @@
 <%# 🌐 UI · school_admin/schools/_link — lien d'invitation des enseignants de la direction (stable : ni code ni « Changer le lien ») %>
 <%# Rôle : lien /i/<jeton de la direction>, « Copier le lien », « Partager sur WhatsApp » %>
-<%# ADR  : 0071, 0083 (§4.1), 0094, ADR-XXXX-evenements-d-usage-v2 · UDR : 0050, 0056, 0079 (§3.7), 0100 (§3.4 : la phrase d'aide) · Stimulus : clipboard (ui_copy_button) · WhatsApp : route serveur qui écrit puis redirige ; copie : Stimulus share-event %>
+<%# ADR  : 0071, 0083 (§4.1), 0094, ADR-0154 · UDR : 0050, 0056, 0079 (§3.7), 0100 (§3.4 : la phrase d'aide) · Stimulus : clipboard (ui_copy_button) · WhatsApp : route serveur qui écrit puis redirige ; copie : Stimulus share-event %>
 <% link = teacher_invite_link_url(school.direction_invite_token) %>
 <div id="school_link_block" data-controller="share-event" data-share-event-kind-value="school" data-action="clipboard:copied->share-event#copied">
   <p class="flex flex-col gap-1">

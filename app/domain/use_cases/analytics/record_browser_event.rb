@@ -1,6 +1,6 @@
 # 🧠 DOMAINE · UseCases::Analytics::RecordBrowserEvent
 # Rôle : écrit les faits que seul le navigateur connaît (pwa_installed, push_opened, la copie ou le QR d'un lien : class_link_shared) : nom fermé, envoi vérifié, jamais de corps libre
-# ADR  : XXXX (journal d'événements, §4.3), ADR-XXXX-evenements-d-usage-v2 (§4.1) · sans policy : n'écrit que sur le compte de l'acteur, ou sans compte (exemption de test/architecture/use_case_policies_test.rb)
+# ADR  : XXXX (journal d'événements, §4.3), ADR-0154 (§4.1) · sans policy : n'écrit que sur le compte de l'acteur, ou sans compte (exemption de test/architecture/use_case_policies_test.rb)
 module UseCases
   module Analytics
     class RecordBrowserEvent
@@ -43,7 +43,7 @@ module UseCases
         write("pwa_installed", actor, { "platform" => platform }, actor ? "install:#{actor.user_id}" : "install:v:#{visitor_id}", visitor_id: actor ? nil : visitor_id)
       end
 
-      # ADR-XXXX-evenements-d-usage-v2 §4.1 : la copie du code ou du lien (canal copy) ou l'ouverture du QR (canal qr) par un enseignant ou
+      # ADR-0154 §4.1 : la copie du code ou du lien (canal copy) ou l'ouverture du QR (canal qr) par un enseignant ou
       # une direction ; genre et canal fermés (canal absent : copy) ; sans compte, élève, genre ou canal inconnu, rien ne s'écrit.
       def shared(actor, kind, channel)
         channel = "copy" if channel.nil?

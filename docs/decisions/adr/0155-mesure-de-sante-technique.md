@@ -1,4 +1,4 @@
-# ADR-XXXX : La santé technique se mesure dans l'application, par une table de mesures agrégées par route et par heure
+# ADR-0155 : La santé technique se mesure dans l'application, par une table de mesures agrégées par route et par heure
 <!-- index
 titre: Mesure de santé technique (latence par écran, erreurs, tâches en échec, push, cumul nocturne)
 statut: Accepté
@@ -10,7 +10,7 @@ problematique: L'équipe ne sait ni quel écran est lent, ni combien d'erreurs o
 | **Statut** | Accepté (ratifié par le porteur le 2026-12-09) |
 | **Date** | 2026-12-09 |
 | **Chantier** | `docs/chantiers/pilotage-produit` (vague 4, Lot L) |
-| **Remplace** | — (complète ADR-0049, ADR-0010 et ADR-XXXX-evenements-d-usage-v2 ; `evenements.md` §4 renvoie ici) |
+| **Remplace** | — (complète ADR-0049, ADR-0010 et ADR-0154 ; `evenements.md` §4 renvoie ici) |
 | **Remplacé par** | — |
 
 ---
@@ -27,7 +27,7 @@ L'écran « Support et santé » de l'équipe (maquette `docs/chantiers/pilotage
 | Push délivrés ; « 2 push » en échec | échecs d'envoi Web Push | `push_deliveries.status` (`delivered`, `retry`, `failed`, `gone`, `disabled`, `not_configured`), conservé 90 jours (`PurgePushDataJob`) |
 | « cumul nocturne OK » | durée et succès de `Analytics::RollupDailyCountsJob` (1 h 10) | une ligne de journal « N day(s) aggregated », sans durée ; le dernier jour agrégé se lit dans les agrégats |
 
-Ce n'est pas un fait d'usage : le journal `analytics_events` (ADR-0151, ADR-XXXX-evenements-d-usage-v2) l'exclut (`evenements.md` §4). Il faut donc une source et un stockage à part.
+Ce n'est pas un fait d'usage : le journal `analytics_events` (ADR-0151, ADR-0154) l'exclut (`evenements.md` §4). Il faut donc une source et un stockage à part.
 
 **Hébergement.** La demande cite Railway ; depuis le 2026-11-17 (ADR-0140, ADR-0144), les trois environnements tournent sur un VPS Hostinger (Docker), derrière Cloudflare. Les journaux sont donc ceux des conteneurs Docker du VPS, plus ceux de Railway. La décision ci-dessous ne dépend d'aucun des deux : c'est l'une de ses raisons.
 

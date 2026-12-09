@@ -67,7 +67,7 @@ module UseCases
         assert_empty @log.events
       end
 
-      # ADR-XXXX-evenements-d-usage-v2 §4.1 : la copie du code ou du lien (canal copy), pour l'enseignant et la direction seulement.
+      # ADR-0154 §4.1 : la copie du code ou du lien (canal copy), pour l'enseignant et la direction seulement.
       test "class_link_shared : la copie d'un enseignant écrit canal copy et genre, une fois par jour" do
         teacher = Entities::Identity::Actor.new(user_id: 8, role: :teacher, school_id: 3)
 

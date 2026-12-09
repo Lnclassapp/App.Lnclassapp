@@ -100,7 +100,7 @@ class Classroom::ClassroomPageTest < ApplicationSystemTestCase
              "la page déborde en largeur"
       click_on I18n.t("#{scope}.link.copy")
       assert_toast I18n.t("#{scope}.link.copied")
-      # ADR-XXXX-evenements-d-usage-v2 : le bouton poste vers la route serveur (le message wa.me est testé en intégration).
+      # ADR-0154 : le bouton poste vers la route serveur (le message wa.me est testé en intégration).
       assert find("#classroom_whatsapp_share").find(:xpath, "ancestor::form")[:action].end_with?("/link-shares")
       growth_shot("390-classe-partager-whatsapp", desktop: false, scroll_to: "#classroom_whatsapp_share")
     end

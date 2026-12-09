@@ -51,7 +51,7 @@ module UseCases
                           metadata: { change: "join_request_vouched", join_request: request.public_id, teacher_id: request.teacher_id })
       end
 
-      # school_joined (ADR-XXXX-evenements-d-usage-v2), voie « request » : le collègue rattaché est l'utilisateur du fait.
+      # school_joined (ADR-0154), voie « request » : le collègue rattaché est l'utilisateur du fait.
       def log_joined(request, now)
         @event_log.record(event: Entities::Analytics::Event.new(
           name: "school_joined", user_id: request.teacher_id, role: "teacher", school_id: request.school_id, occurred_at: now,

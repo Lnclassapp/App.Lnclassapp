@@ -67,7 +67,7 @@ class SchoolAdmin::SchoolsControllerTest < ActionDispatch::IntegrationTest
                     text: t("link.copy")
       assert_select "[data-clipboard-text-value='#{link}'] template[data-clipboard-target=copied]", text: /#{t('link.copied')}/
       message = t("link.share_message", school: "Lycée Moderne de Bouaké", link:)
-      # ADR-XXXX-evenements-d-usage-v2 : le bouton poste vers la route serveur, qui écrit puis redirige vers wa.me avec ce message.
+      # ADR-0154 : le bouton poste vers la route serveur, qui écrit puis redirige vers wa.me avec ce message.
       assert_select "form[action=?][method=post][target=_blank] button#school_link_whatsapp", school_admin_school_link_share_path,
                     text: t("link.share_whatsapp")
       assert_includes message, link

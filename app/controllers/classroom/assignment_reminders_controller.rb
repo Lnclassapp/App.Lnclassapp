@@ -1,6 +1,6 @@
 # 🌐 DELIVERY · Classroom::AssignmentRemindersController
 # Rôle : « Relancer les N sur WhatsApp » : écrit reminder_sent puis 303 vers WhatsApp ; le message est celui du serveur, aucune destination n'est lue des paramètres
-# ADR  : 0063, ADR-XXXX-evenements-d-usage-v2 (§4.1, §6) · UDR : accueil-enseignant-actions (§3.7) · même garde que le suivi d'un devoir (classe, puis matière) ; sans élève à relancer, retour au suivi sans rien écrire
+# ADR  : 0063, ADR-0154 (§4.1, §6) · UDR : accueil-enseignant-actions (§3.7) · même garde que le suivi d'un devoir (classe, puis matière) ; sans élève à relancer, retour au suivi sans rien écrire
 module Classroom
   class AssignmentRemindersController < AuthenticatedController
     include RecordsUsage

@@ -2,7 +2,7 @@ require "test_helper"
 
 module UseCases
   module Analytics
-    # ADR-XXXX-evenements-d-usage-v2 §4.1, §4.3 : une consultation s'écrit pour l'acteur seul, nom et objet fermés, une fois par jour.
+    # ADR-0154 §4.1, §4.3 : une consultation s'écrit pour l'acteur seul, nom et objet fermés, une fois par jour.
     class RecordViewTest < ActiveSupport::TestCase
       NOW = Time.utc(2026, 12, 9, 9)
       Clock = Data.define(:now)

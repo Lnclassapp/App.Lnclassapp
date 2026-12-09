@@ -1,0 +1,72 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>exercice-carte-eleve-equipe.html — maquette</title><style>
+@font-face{font-family:"DM Sans";font-weight:100 1000;src:url(a/dm-sans-latin-wght-normal.woff2) format("woff2-variations")}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"DM Sans",system-ui,sans-serif;color:#1f2128;background:#f4f8fb;-webkit-font-smoothing:antialiased}
+.page{max-width:680px;margin:0 auto;padding:8px 12px 40px}
+.inner{display:flex;align-items:center;gap:4px;padding:8px 0 4px}
+.back{width:48px;height:48px;display:grid;place-items:center;border-radius:50%}
+h1{font-size:24px;font-weight:500;line-height:1.2}
+.sub{font-size:14px;color:#5f6470;padding:2px 0 16px 52px}
+/* La carte d'un exercice : une « publication » — en-tête, aperçu, Voir plus, barre d'actions */
+.post{background:#fff;border-radius:20px;margin-bottom:12px;overflow:hidden}
+.ph{display:flex;gap:12px;align-items:center;padding:14px 16px 8px}
+.ph .ic{width:40px;height:40px;border-radius:12px;background:#e7f0fd;color:#0861e1;display:grid;place-items:center;font-weight:600;font-size:15px;flex:none}
+.ph .t{font-size:16px;font-weight:600;line-height:1.25}
+.ph .m{font-size:13px;color:#5f6470;margin-top:2px}
+.body{padding:4px 16px 0;font-size:15px;line-height:1.45;position:relative}
+.body p+p{margin-top:8px}
+.body .q{color:#3b3f4a}
+.body .q b{color:#1f2128}
+.clip{max-height:120px;overflow:hidden}
+.clip:after{content:"";position:absolute;left:0;right:0;bottom:0;height:48px;background:linear-gradient(transparent,#fff)}
+.more{display:inline-block;text-decoration:none;padding:6px 16px 10px;color:#0861e1;font-weight:500;font-size:15px}
+.tags{display:flex;gap:6px;flex-wrap:wrap;padding:0 16px 10px}
+.tag{font-size:12px;border-radius:99px;padding:2px 10px;background:#f1f4f8;color:#5f6470}
+/* Barre d'actions, façon pied de publication */
+.bar{display:flex;align-items:center;gap:8px;border-top:1px solid #e3eef7;padding:8px 12px}
+.up{display:inline-flex;align-items:stretch;border-radius:99px;background:#f1f4f8;min-height:44px;font:inherit;border:0;cursor:pointer;color:#1f2128}
+.up .l{display:flex;align-items:center;gap:8px;padding:4px 14px 4px 12px;font-size:15px;font-weight:600;white-space:nowrap;text-align:left;line-height:1.15}
+.up .l>span{display:flex;flex-direction:column}
+.up .l small{font-weight:400;color:#5f6470;font-size:12px}
+.up svg{flex:none}
+.up.on{background:#e7f0fd;color:#0861e1}
+.up.on .l small{color:#0861e1}
+.up .x{display:flex;align-items:center;padding:0 10px;border-left:1px solid #d6e2ee;color:#5f6470}
+.up.on .x{border-color:#c3d8f5;color:#0861e1}
+.sp{flex:1}
+.med{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;min-height:44px;padding:0 8px;border-radius:12px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;color:#1f2128;text-decoration:none}
+.med span{display:inline-flex;align-items:center;gap:3px}
+.med .n{font-weight:400;color:#5f6470;font-size:12px}
+.med.zero{color:#5f6470;font-weight:400;font-size:13px}
+.note{font-size:13px;color:#5f6470;padding:0 4px 18px}
+.lab{font-size:14px;font-weight:500;color:#5f6470;padding:8px 4px}
+.toast{margin:4px 0 12px;background:#1f2128;color:#fff;border-radius:12px;padding:12px 16px;font-size:14px;display:flex;gap:16px;align-items:center;white-space:nowrap}
+.toast a{color:#8fb9ff;font-weight:600;text-decoration:none}
+@media(min-width:1024px){.page{padding-top:24px}.bar{padding:8px 16px}}
+.go{text-decoration:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px 0 12px;border-radius:99px;background:#0861e1;color:#fff;font-weight:600;font-size:15px;border:0;white-space:nowrap}
+.go.sec{background:#f1f4f8;color:#1f2128}
+.mine{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;white-space:nowrap}
+.mine small{font-weight:400;color:#5f6470;font-size:13px}
+.due{font-size:12px;border-radius:99px;padding:2px 10px;background:#fff1dc;color:#8a4a00}
+.st{font-size:12px;border-radius:99px;padding:2px 10px;margin-left:6px;vertical-align:2px}
+.st.pub{background:#e3fbe6;color:#106b2a}.st.dr{background:#f1f4f8;color:#5f6470}
+h2{font-size:18px;font-weight:600;padding:20px 4px 8px}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute">
+ <!-- Flèche « Assigner » : dessin original, inspiré du vote des forums de questions -->
+ <symbol id="up" viewBox="0 0 24 24"><path d="M12 3.5 3.5 13H8.5v7.5h7V13h5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+ <symbol id="upf" viewBox="0 0 24 24"><path d="M12 3.5 3.5 13H8.5v7.5h7V13h5z" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+ <symbol id="medal" viewBox="0 0 20 24"><path d="M5 1h4l2 7H7zM11 1h4l-2 7h-4z" fill="#0861e1" opacity=".55"/><circle cx="10" cy="15" r="7" fill="currentColor"/><circle cx="10" cy="15" r="4.2" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.2"/></symbol>
+</svg>
+<div class="page">
+<div class="inner"><span class="back"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5m6-6-6 6 6 6"/></svg></span><h1>Interro 1 · Calculer une intégrale</h1></div><div class="sub">Calcul intégral · 2 exercices</div>
+<h2>Élève</h2>
+<div class="post"><div class="ph"><div class="ic">1</div><div><div class="t">Exercice 1</div><div class="m">6 points · 6 questions</div></div></div>
+<div class="body clip"><p>Dans cet exercice, tu calcules des intégrales avec la méthode de la fiche : identifier, déterminer une primitive, calculer F(b) et F(a), conclure.</p><p><span class="q"><b>a.</b> Que vaut ∫₀² (3x² + 1) dx ?</span></p></div><a class="more" href="#">Voir plus</a><div class="tags"><span class="tag">QCM</span><span class="tag">Calcul</span><span class="tag">Vrai ou faux</span></div><div class="bar"><a class="go" href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>Commencer</a><span class="sp"></span><span class="med zero">Pas encore fait</span></div></div><div class="post"><div class="ph"><div class="ic">2</div><div><div class="t">Exercice 2</div><div class="m">6 points · 6 questions</div></div></div>
+<div class="body clip"><p>Dans cet exercice, tu calcules des intégrales avec la méthode de la fiche : identifier, déterminer une primitive, calculer F(b) et F(a), conclure.</p><p><span class="q"><b>a.</b> Que vaut ∫₀² (3x² + 1) dx ?</span></p></div><a class="more" href="#">Voir plus</a><div class="tags"><span class="tag">QCM</span><span class="tag">Calcul</span><span class="tag">Vrai ou faux</span><span class="due">À rendre jeu. 10 déc.</span></div><div class="bar"><a class="go" href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>Commencer</a><span class="sp"></span><span class="med zero">Devoir de la classe</span></div></div><div class="post"><div class="ph"><div class="ic">1</div><div><div class="t">Exercice 1</div><div class="m">6 points · 6 questions</div></div></div>
+<div class="body clip"><p>Dans cet exercice, tu calcules des intégrales avec la méthode de la fiche : identifier, déterminer une primitive, calculer F(b) et F(a), conclure.</p><p><span class="q"><b>a.</b> Que vaut ∫₀² (3x² + 1) dx ?</span></p></div><a class="more" href="#">Voir plus</a><div class="tags"><span class="tag">QCM</span><span class="tag">Calcul</span><span class="tag">Vrai ou faux</span></div><div class="bar"><a class="go sec" href="#">Voir ma correction</a><span class="sp"></span><span class="mine"><svg width="18" height="22" style="color:#9aa3ad"><use href="#medal"/></svg>Argent <small>· 15/20</small></span></div></div><p class="note">Fait : « Voir ma correction » à gauche, sa médaille et sa note à droite ; « Refaire » reste dans la correction.</p>
+<h2>Équipe</h2>
+<div class="post"><div class="ph"><div class="ic">1</div><div><div class="t">Exercice 1<span class="st pub">Publié</span></div><div class="m">6 points · 6 questions</div></div></div>
+<div class="body clip"><p>Dans cet exercice, tu calcules des intégrales avec la méthode de la fiche : identifier, déterminer une primitive, calculer F(b) et F(a), conclure.</p><p><span class="q"><b>a.</b> Que vaut ∫₀² (3x² + 1) dx ?</span></p></div><a class="more" href="#">Voir plus</a><div class="tags"><span class="tag">QCM</span><span class="tag">Calcul</span><span class="tag">Vrai ou faux</span></div><div class="bar"><button class="up"><span class="l"><svg width="22" height="22"><use href="#up"/></svg><span>Assigner<small>choisir la classe</small></span></span></button><span class="sp"></span><span class="med zero">842 élèves l'ont fait</span></div></div><div class="post"><div class="ph"><div class="ic">2</div><div><div class="t">Exercice 2<span class="st dr">Brouillon</span></div><div class="m">6 points · 6 questions</div></div></div>
+<div class="body clip"><p>Dans cet exercice, tu calcules des intégrales avec la méthode de la fiche : identifier, déterminer une primitive, calculer F(b) et F(a), conclure.</p><p><span class="q"><b>a.</b> Que vaut ∫₀² (3x² + 1) dx ?</span></p></div><a class="more" href="#">Voir plus</a><div class="tags"><span class="tag">QCM</span><span class="tag">Calcul</span><span class="tag">Vrai ou faux</span></div><div class="bar"><span class="med zero">Brouillon : pas encore assignable</span></div></div><p class="note">L'équipe garde son statut éditorial et sa commande d'assignation actuelle, en pied de carte.</p>
+</div></body></html>

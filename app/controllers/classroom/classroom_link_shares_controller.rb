@@ -1,6 +1,6 @@
 # 🌐 DELIVERY · Classroom::ClassroomLinkSharesController
 # Rôle : « Partager sur WhatsApp » du lien de la classe : écrit class_link_shared (canal whatsapp, genre classroom) puis 303 vers WhatsApp ; le message est celui du serveur
-# ADR  : 0063, 0085 (§4.1), ADR-XXXX-evenements-d-usage-v2 (§4.1, §6) · UDR : 0081 (§3.6), accueil-enseignant-actions (§3.5) · ManageClassroomMembersPolicy comme « Changer le lien » (autre classe : 404, élève : 403)
+# ADR  : 0063, 0085 (§4.1), ADR-0154 (§4.1, §6) · UDR : 0081 (§3.6), accueil-enseignant-actions (§3.5) · ManageClassroomMembersPolicy comme « Changer le lien » (autre classe : 404, élève : 403)
 module Classroom
   class ClassroomLinkSharesController < AuthenticatedController
     include RecordsUsage
