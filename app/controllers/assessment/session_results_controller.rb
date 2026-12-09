@@ -1,9 +1,10 @@
 # 🌐 DELIVERY · Assessment::SessionResultsController
 # Rôle : résultat d'une session terminée, pour l'élève propriétaire, l'enseignant d'une de ses classes actives et l'équipe
-# ADR  : 0026, 0028, 0033, 0054, 0094, 0115, 0121 §4 · UDR : 0007, 0023, 0140, 0149 §3 · lecture seule, aucun stream ; return_to : retour vers la feuille ou « Ma classe »
+# ADR  : 0026, 0028, 0033, 0054, 0094, 0115, 0121 §4, XXXX-evenements-d-usage-v2 (correction_opened) · UDR : 0007, 0023, 0140, 0149 §3 · lecture seule, aucun stream ; return_to : retour vers la feuille ou « Ma classe »
 module Assessment
   class SessionResultsController < AuthenticatedController
     include ReadsOwnLevel
+    include RecordsBehavior
 
     # Où ramène « Retour » quand l'élève vient de la feuille de la leçon ou de « Ma classe » : deux cibles, jamais une adresse libre.
     RETURN_TARGETS = %w[sheet class].freeze
@@ -39,12 +40,21 @@ module Assessment
       @reveal = Policies::Assessment::RevealCorrectionPolicy.new.call(actor: current_actor, exercise:, session:).success?
       @result = query.call(public_id: session.public_id, reveal: @reveal)
       @owner = session.student_id == current_actor.user_id
+      record_correction_opened(session) if @owner && @reveal
       @return_to = params[:return_to] if @owner && RETURN_TARGETS.include?(params[:return_to])
       @sheet = params[:sheet] if RETURN_TARGETS.include?(@return_to) && params[:sheet].is_a?(String) && params[:sheet].match?(SHEET_ANCHOR)
       load_sheet(session) if @sheet
       load_remediation_proposal if @owner
       @resume_at = restart_resume_at(session) if @owner
       @can_restart = @resume_at.nil? && Policies::Assessment::StartSessionPolicy.new.call(actor: current_actor, exercise:).success?
+    end
+
+    # correction_opened (ADR-XXXX-evenements-d-usage-v2 §4.2) : l'élève lit la correction de sa propre copie vérifiée, une fois par copie.
+    # Écrit après l'autorisation et la décision de montrer la correction ; la page ne dépend pas du journal.
+    def record_correction_opened(session)
+      membership = Repositories::Classroom::MembershipRepository.new.primary_for(student_id: session.student_id)
+      behavior.correction_opened(actor: current_actor, session_public_id: session.public_id, exercise_id: session.exercise_id,
+                                 medal: @result.badge_level&.to_s, classroom_id: membership&.classroom_id)
     end
 
     # refaire-ou-continuer (UDR §3) : la feuille de l'élève d'où il vient, pour y ramener « Refaire » et « Continuer » ; `@sheet_found` faux

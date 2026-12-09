@@ -1,6 +1,6 @@
 # 🌐 DELIVERY · Classroom::PrivateStudyRoomsController
 # Rôle : créer, consulter et administrer une salle privée
-# ADR : 0153 · UDR : 0197
+# ADR : 0153, XXXX-evenements-d-usage-v2 (study_room_created) · UDR : 0197
 module Classroom
   class PrivateStudyRoomsController < AuthenticatedController
     include StudyRoomWindow
@@ -16,7 +16,8 @@ module Classroom
     end
 
     def create
-      result = UseCases::Classroom::CreatePrivateStudyRoom.new(rooms: repository, policy: method(:can_create?))
+      result = UseCases::Classroom::CreatePrivateStudyRoom.new(rooms: repository, policy: method(:can_create?), clock: Time.zone,
+                                                               event_log: Repositories::Analytics::EventLogRepository.new)
                                                         .call(actor: current_actor, name: params.permit(:name)[:name].to_s.squish)
       return redirect_to study_room_path, alert: t(".invalid"), status: :see_other if result.code == :invalid
 
