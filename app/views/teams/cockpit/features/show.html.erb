@@ -1,0 +1,9 @@
+<%# 🌐 UI · teams/cockpit/features/show — onglet « Fonctionnalités » du Cockpit : en-tête, onglets, sélecteur de semaine ; socle vide, rempli par le Lot F %>
+<%# Rôle : dit « Pas encore de données sur cette semaine » tant qu'aucun tableau n'est branché %>
+<%# UDR  : XXXX (cockpit de l'équipe) §3 · maquette equipe-fonctionnalites.html %>
+<% page_title t(".page_title") %>
+<% content_for :nav_key, "dashboard" %>
+<%= render "teams/cockpit/header", title: t(".title"), week: @week, holidays: @holidays, rolled_up_at: @rolled_up_at %>
+<%= render "teams/cockpit/tabs", current: :features %>
+<%= render "teams/cockpit/week_picker", url: team_dashboard_features_path, week: @week, weeks: @weeks, holidays: @holidays %>
+<%= render "teams/cockpit/empty" %>

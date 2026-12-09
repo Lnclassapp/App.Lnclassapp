@@ -1,0 +1,9 @@
+<%# 🌐 UI · teams/cockpit/contents/show — onglet « Contenus » du Cockpit : en-tête, onglets, sélecteur de semaine ; socle vide, rempli par le Lot G %>
+<%# Rôle : dit « Pas encore de données sur cette semaine » tant qu'aucun tableau n'est branché %>
+<%# UDR  : XXXX (cockpit de l'équipe) §3 · maquette equipe-contenus.html %>
+<% page_title t(".page_title") %>
+<% content_for :nav_key, "dashboard" %>
+<%= render "teams/cockpit/header", title: t(".title"), week: @week, holidays: @holidays, rolled_up_at: @rolled_up_at %>
+<%= render "teams/cockpit/tabs", current: :contents %>
+<%= render "teams/cockpit/week_picker", url: team_dashboard_contents_path, week: @week, weeks: @weeks, holidays: @holidays %>
+<%= render "teams/cockpit/empty" %>

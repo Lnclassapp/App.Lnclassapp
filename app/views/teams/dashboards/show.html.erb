@@ -7,7 +7,7 @@
 <%= render "teams/cockpit/tabs", current: :cockpit %>
 <%= render "teams/cockpit/week_picker", url: team_dashboard_path, week: @week, weeks: @weeks, holidays: @holidays %>
 <% if @failed %>
-  <%= render "teams/dashboards/frame_error", frame: "cockpit", bare: true %>
+  <%= render "teams/dashboards/frame_error" %>
 <% else %>
   <% carried = params[:week].is_a?(String) ? { week: params[:week] } : {} %>
   <% links = { activated: team_dashboard_funnel_path(carried), retention: team_dashboard_retention_path(carried),

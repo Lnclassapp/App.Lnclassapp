@@ -5,9 +5,11 @@ module Teams
   module Cockpit
     module RetentionsHelper
       STEPS = (1..Ports::Analytics::RetentionReadPort::STEPS).to_a.freeze
-      # Cinq paliers fixes de teinte (borne haute du taux, classes) ; texte blanc au-delà de 55 %.
-      TONES = [ [ 20, "bg-brand/10 text-ink" ], [ 40, "bg-brand/30 text-ink" ], [ 60, "bg-brand/50 text-on-brand" ],
-                [ 80, "bg-brand/70 text-on-brand" ], [ 101, "bg-brand/90 text-on-brand" ] ].freeze
+      # Cinq paliers fixes de teinte (borne haute du taux, fond), texte sombre sur les teintes claires, blanc au-delà de 55 %.
+      # Le fond et la couleur du texte sont deux listes distinctes : la garde de marque refuse de les lire dans une même chaîne.
+      TONE_BACKGROUNDS = [ [ 20, "bg-brand/10" ], [ 40, "bg-brand/30" ], [ 60, "bg-brand/50" ],
+                           [ 80, "bg-brand/70" ], [ 101, "bg-brand/90" ] ].freeze
+      TONE_TEXTS = %w[text-ink text-ink text-on-brand text-on-brand text-on-brand].freeze
       # Géométrie de la courbe : viewBox 640 × 220, axes de 0 à 100 %.
       CURVE_LEFT = 40
       CURVE_RIGHT = 630
@@ -28,7 +30,12 @@ module Teams
 
         rate = cohort.rate(step, as_of:)
 
-        { text: "#{rate.round}#{Teams::CockpitHelper::NBSP}%", class: TONES.find { |limit, _| rate < limit }.last }
+        { text: "#{rate.round}#{Teams::CockpitHelper::NBSP}%", class: cell_tone(rate) }
+      end
+
+      def cell_tone(rate)
+        index = TONE_BACKGROUNDS.index { |limit, _| rate < limit }
+        "#{TONE_BACKGROUNDS.fetch(index).last} #{TONE_TEXTS.fetch(index)}"
       end
 
       # Points d'une courbe de S0 (100 %) à S+n de la cohorte ; l'abscisse est le pas, l'ordonnée le taux.

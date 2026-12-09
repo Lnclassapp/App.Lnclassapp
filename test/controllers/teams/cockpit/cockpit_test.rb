@@ -143,6 +143,23 @@ class Teams::Cockpit::CockpitTest < ActionDispatch::IntegrationTest
     assert_select "[data-moved] li a[href='#{team_dashboard_retention_path(population: "teachers")}']"
   end
 
+  test "what moved tells the retention in points, like the lever tile, not in percent" do
+    # S (30 nov.) : cohorte inscrite du 23 au 29 nov., 10 élèves dont 4 actifs en S = 40 % ; S-1 : 10 inscrits du 16 au 22, 8 actifs = 80 %.
+    { (MONDAY - 6) => [ 1, 4 ], (MONDAY - 13) => [ 11, 8 ] }.each do |signed_up, (first, retained)|
+      10.times do |index|
+        Orm::AnalyticsStudentFact.create!(user_id: first + index, signed_up_on: signed_up, signed_up_at: signed_up.to_time(:utc))
+      end
+      Orm::AnalyticsWeeklyActive.insert_all!(Array.new(retained) { |index| { week_start: signed_up + 6, user_id: first + index, role: "student" } })
+    end
+
+    open_cockpit
+
+    assert_select "[data-lever=retention] [data-value]", text: "40#{NBSP}%"
+    assert_select "[data-lever=retention]", text: /↓ #{MINUS}40 pts/
+    assert_select "[data-moved] li", text: /Rétention S\+1 en baisse de 40 pts vs S-1/
+    assert_select "[data-moved] li", text: /%/, count: 0
+  end
+
   test "the acquisition lists three sources then a see-more, the revenue says the sale is closed" do
     { "whatsapp" => 9, "ecole" => 5, "tiktok" => 3, nil => 2 }.each do |source, events|
       Orm::AnalyticsDailyCount.create!(day: MONDAY + 1, name: "signup_completed", role: "student", source:, events:)
