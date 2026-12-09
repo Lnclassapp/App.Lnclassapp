@@ -27,7 +27,7 @@ Lot A — un seul lot (vues d'accueil des trois rôles + contrôleur install + e
 
 1. Écrire les tests de reproduction (intégration d'abord : la pop-up est rendue pour un élève sans copie, un enseignant neuf, une direction).
 2. Les lancer et les voir **échouer pour la bonne raison** (`dialog#install_banner` absent). Un test vert du premier coup ne reproduit rien : à réécrire.
-3. Corriger à la cause, selon `docs/decisions/udr/XXXX-installation-proposee-a-tous.md` §3.
+3. Corriger à la cause, selon `docs/decisions/udr/0202-installation-proposee-a-tous.md` §3.
 4. Relancer : vert. Puis les suites `test/integration/identity`, `test/controllers/classroom`, `test/domain/entities/classroom`, `test/system/identity/install_banner_test.rb`, `test/system/student_first_exercise_prompt_test.rb`.
 
 ## Décisions ouvertes
