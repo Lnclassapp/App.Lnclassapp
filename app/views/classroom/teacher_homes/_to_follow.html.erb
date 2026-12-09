@@ -1,12 +1,12 @@
 <%# 🌐 UI · classroom/teacher_homes/_to_follow — « Mes classes » de l'accueil enseignant : une liste plate, la plus en retard d'abord %>
 <%# Rôle : carte blanche (shared/screens/_group, titre masqué sur téléphone) de lignes (_to_follow_row) ; 3 lignes puis « Voir plus (n) », qui déplie aussi « + Ajouter une classe » (dernière ligne) %>
-<%# ADR  : 0026, 0048 · UDR : ux-compte-enseignant (accueil), accueil-enseignant-actions (§3.1), ecrans-wave (jamais de section vide) · locals: (home: TeacherHomeQuery::Row) -%>
+<%# ADR  : 0026, 0048 · UDR : ux-compte-enseignant (accueil), accueil-enseignant-actions (§3.1), accueil-enseignant-a-faire-aujourd-hui (§3.4), ecrans-wave (jamais de section vide) · locals: (home: TeacherHomeQuery::Row, returns: { classroom_public_id => [rendus, attendus] }) -%>
 <% classrooms = home.to_follow + home.others %>
 <% limit = ComponentsHelper::REVEAL_LIMIT %>
 <%= render layout: "shared/screens/group", locals: { id: "teacher_home_classrooms", title: t("classroom.teacher_homes.to_follow.title_all"),
                                                      total: classrooms.size, title_lg_only: true } do %>
   <% classrooms.each_with_index do |classroom, index| %>
-    <%= render "classroom/teacher_homes/to_follow_row", classroom:, folded: index >= limit %>
+    <%= render "classroom/teacher_homes/to_follow_row", classroom:, index:, folded: index >= limit, returned: returns[classroom.public_id] %>
   <% end %>
   <%= tag.li id: "add_classroom", hidden: classrooms.size > limit, data: { reveal_target: "item" } do %>
     <%= link_to t("classroom.teacher_homes.add_classroom_card.action"), teacher_classrooms_path,

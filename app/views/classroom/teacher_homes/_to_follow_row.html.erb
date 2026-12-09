@@ -1,13 +1,16 @@
 <%# 🌐 UI · classroom/teacher_homes/_to_follow_row — une classe de « Mes classes » de l'accueil enseignant %>
-<%# Rôle : une ligne plate (shared/screens/_row) : pastille du sigle, nom, détail gris (« 11 devoirs en retard » ou l'effectif), valeur à droite (« 40/40 » sur « élèves en retard ») ; jamais de texte orange sur le détail %>
-<%# ADR  : 0072 · UDR : ux-compte-enseignant (accueil), accueil-enseignant-actions (§3.1), 0173 §3 · locals: (classroom: TeacherHomeQuery::ClassroomRow, folded: false) -%>
-<% late = classroom.late_students_count.positive? %>
-<% detail = late ? t("classroom.teacher_homes.to_follow.late_assignments_detail", count: classroom.late_assignments_count)
-                 : t("classroom.teacher_homes.to_follow.students", count: classroom.active_students_count) %>
-<% value = if late
-             safe_join([ tag.span("#{classroom.late_students_count}/#{classroom.active_students_count}", class: "block text-base font-bold text-ink tabular-nums"),
-                         tag.span(t("classroom.teacher_homes.to_follow.late_students_label"), class: "block text-xs text-mute") ])
-           end %>
+<%# Rôle : une ligne plate (shared/screens/_row) : sigle sur une teinte en rotation, nom, barre des copies rendues de la semaine, détail gris (« 12 rendus sur 41 · 40 élèves » ou l'effectif), chevron ; ni pourcentage, ni texte orange %>
+<%# ADR  : 0072 · UDR : ux-compte-enseignant (accueil), accueil-enseignant-actions (§3.1), accueil-enseignant-a-faire-aujourd-hui (§3.4), 0173 §3 · locals: (classroom: TeacherHomeQuery::ClassroomRow, index:, returned: [rendus, attendus] | nil, folded: false) -%>
+<% scope = "classroom.teacher_homes.to_follow" %>
+<% students = t("#{scope}.students", count: classroom.active_students_count) %>
+<% done, total = returned %>
+<%# Le retard est devenu un geste d'« À faire aujourd'hui » ; ici, ce qui est rendu cette semaine, sans barre quand il n'y a pas de devoir. %>
+<% detail = if returned
+              safe_join([ tag.span(ui_progress(done:, total:, role: :teacher, label: t("#{scope}.returned_label", count: done, total:)), class: "my-1.5 block"),
+                          "#{t("#{scope}.returned", count: done, total:)} · #{students}" ])
+            else
+              students
+            end %>
 <%= render "shared/screens/row", id: "classroom_#{classroom.public_id}", title: classroom.name, href: classroom_path(classroom.public_id),
-                                 detail:, trailing: value, folded: local_assigns.fetch(:folded, false), tint: "bg-warning-soft",
-                                 icon: tag.span(classroom_sigle(classroom.name, classroom.level_name), class: "text-sm font-semibold text-warning") %>
+                                 detail:, trailing: ui_icon("chevron-right", variant: :mini, class: "text-mute"), folded: local_assigns.fetch(:folded, false),
+                                 tint: level_tint(index), icon: tag.span(classroom_sigle(classroom.name, classroom.level_name), class: "text-sm font-medium text-ink") %>
