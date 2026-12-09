@@ -12,7 +12,7 @@ class BudgetRequetesPagesTest < ActionDispatch::IntegrationTest
     "élève : matière" => 17,                         # 13
     "élève : leçon" => 38,                           # 42
     "élève : exercice" => 28,                        # 23
-    "enseignant : accueil" => 32,                    # 30
+    "enseignant : accueil" => 43,                    # 34 (Lot I : +4, « À faire aujourd'hui » et la liste de démarrage, lues en direct)
     "enseignant : classe" => 40,                     # 30
     "enseignant : élève de la classe" => 27,         # 22
     "enseignant : leçon de la classe" => 32,         # 26

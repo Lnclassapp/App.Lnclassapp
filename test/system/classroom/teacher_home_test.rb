@@ -47,21 +47,22 @@ class Classroom::TeacherHomeTest < ApplicationSystemTestCase
     end
   end
 
-  test "CA-L1: a teacher without a classroom lands on the home, which asks for them, then opens the declaration; the desktop page still opens" do
+  # Pilotage produit, Lot I : la liste de démarrage remplace la carte « Ajoutez vos classes ».
+  test "CA-L1: a teacher without a classroom lands on the home, whose getting started list asks for them, then opens the declaration" do
     sign_in_as create_teacher(school: @school, material: @svt, onboarded: false)
 
     assert_current_path teacher_home_path
-    within("#teacher_home_classrooms") do
-      assert_text tl("add_classroom_card.empty_title")
-      assert_text tl("add_classroom_card.empty_description")
-      assert_no_selector "li[id^=classroom_]"
+    within("#teacher_home_getting_started") do
+      assert_text tl("getting_started.title")
+      assert_text tl("getting_started.classrooms.title")
     end
+    assert_no_selector "#teacher_home_classrooms"
     assert_no_selector "#teacher_home_history"
 
-    click_on tl("add_classroom_card.action")
+    within("#getting_started_classrooms") { click_on tl("getting_started.classrooms.action") }
 
     assert_current_path teacher_classrooms_path
     visit teacher_home_path
-    assert_selector "#teacher_home_classrooms"
+    assert_selector "#teacher_home_getting_started"
   end
 end

@@ -33,13 +33,15 @@ fr:
         # ux-compte-enseignant, Lot G : au-delà de 8 niveaux, la dernière pastille ouvre tous les cours (sans nombre).
         more: "Plus"
         more_sr: ", tous vos niveaux"
-      # ux-compte-enseignant, Lot A : « Mes classes », une ligne par classe (« 11 devoirs en retard », « 40/40 » sur « élèves en retard »).
+      # Pilotage produit, Lot I : « Mes classes », une ligne par classe (« 12 rendus sur 41 · 40 élèves ») ; le retard est devenu un geste d'« À faire aujourd'hui ».
       to_follow:
         title_all: "Mes classes"
-        late_assignments_detail:
-          one: "1 devoir en retard"
-          other: "%{count} devoirs en retard"
-        late_students_label: "élèves en retard"
+        returned:
+          one: "%{count} rendu sur %{total}"
+          other: "%{count} rendus sur %{total}"
+        returned_label:
+          one: "%{count} copie rendue sur %{total}"
+          other: "%{count} copies rendues sur %{total}"
         students:
           zero: "Aucun élève"
           one: "1 élève"
@@ -49,6 +51,55 @@ fr:
         action: "+ Ajouter une classe"
         empty_title: "Ajoutez vos classes"
         empty_description: "Cochez les classes où vous enseignez : chacune reçoit un code à donner à vos élèves."
+      # Pilotage produit, Lot I (UDR « accueil enseignant » §3.2) : « À faire aujourd'hui », un geste par classe, un verbe, une classe et une fin.
+      today:
+        heading: "À faire aujourd'hui · %{count}"
+        error_title: "Votre liste du jour ne s'est pas chargée"
+        error_message: "Le reste de l'accueil est à jour."
+        retry: "Réessayer"
+        chase:
+          title:
+            one: "Relancer %{count} élève de %{classroom}"
+            other: "Relancer %{count} élèves de %{classroom}"
+          detail: "« %{assignment} » · %{when}"
+          due_day: "échu %{day}"
+          due_on: "échu le %{date}"
+          action: "WhatsApp"
+        remediate:
+          title: "Revoir la question %{number} avec %{classroom}"
+          detail:
+            one: "%{count} élève sur %{answered} se trompe · exercice de remédiation prêt"
+            other: "%{count} élèves sur %{answered} se trompent · exercice de remédiation prêt"
+          badge: "Q%{number}"
+          action: "Préparer"
+        assign_next:
+          title: "Donner le prochain devoir à %{classroom}"
+          detail:
+            one: "dernier devoir il y a %{count} jour"
+            other: "dernier devoir il y a %{count} jours"
+          action: "Choisir"
+      # Pilotage produit, Lot I (UDR « accueil enseignant » §3.3) : la liste de démarrage, quatre étapes, disparue au premier devoir donné.
+      getting_started:
+        title: "Lancez votre première classe"
+        progress:
+          one: "%{count} étape sur 4"
+          other: "%{count} étapes sur 4"
+        done: "Fait"
+        todo: "À faire"
+        students_progress: "%{count} / %{goal}"
+        classrooms:
+          title: "Choisir vos classes"
+          action: "Choisir"
+        share:
+          title: "Partager le lien de la classe sur WhatsApp"
+          action: "Partager"
+        students:
+          title: "5 élèves inscrits"
+          detail: "Affichez le QR code en classe"
+          action: "QR code"
+        assignment:
+          title: "Donner un premier devoir"
+          action: "Choisir"
       pending_colleagues:
         title: "Collègues en attente"
         subtitle: "Ils se sont inscrits à %{school} sans code. Confirmez seulement ceux que vous connaissez."

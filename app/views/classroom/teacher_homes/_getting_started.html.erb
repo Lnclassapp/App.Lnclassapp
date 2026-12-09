@@ -1,0 +1,46 @@
+<%# 🌐 UI · classroom/teacher_homes/_getting_started — « Lancez votre première classe » : quatre étapes, jusqu'au premier devoir donné %>
+<%# Rôle : carte blanche ; une ligne par étape, pastille d'état à gauche (« Fait », « À faire », « 4 / 5 » : jamais la couleur seule) et l'action à droite tant que l'étape n'est pas faite ; remplace « Ajoutez vos classes » ; aucun bouton « Masquer » : elle disparaît d'elle-même %>
+<%# ADR  : 0063 · UDR : accueil-enseignant-a-faire-aujourd-hui (§3.3, §3.6), accueil-enseignant-actions (§3.5) · locals: (facts: TeacherGettingStarted::Facts, home: TeacherHomeQuery::Row) -%>
+<% scope = "classroom.teacher_homes.getting_started" %>
+<% steps = Entities::Classroom::TeacherGettingStarted.steps(facts) %>
+<% first = facts.first_classroom_public_id %>
+<%# Le catalogue du niveau de sa première classe (UDR-0069), de sa matière si elle est seule (UDR-0126 §3.3). %>
+<% level = home.course_levels.first %>
+<% material = home.materials.first unless home.several_materials? %>
+<% catalogue = level_catalogue_path(level&.level_slug, level&.series_slug, material&.slug) %>
+<% action_class = "inline-flex min-h-tap items-center rounded-ln px-2 text-base font-medium text-brand-strong transition hover:bg-mist focus-visible:outline-2 focus-visible:outline-brand" %>
+<section id="teacher_home_getting_started" aria-labelledby="teacher_home_getting_started_title" class="min-w-0 rounded-card bg-white p-4" data-turbo-prefetch="false">
+  <h2 id="teacher_home_getting_started_title" class="text-lg font-medium text-ink"><%= t("#{scope}.title") %></h2>
+  <p class="text-sm text-mute"><%= t("#{scope}.progress", count: steps.count(&:done)) %></p>
+  <ul class="mt-2 divide-y divide-line">
+    <% steps.each do |step| %>
+      <li id="getting_started_<%= step.key %>" class="flex min-h-tap items-center gap-3 py-2.5">
+        <span class="w-18 shrink-0">
+          <% if step.done %>
+            <%= ui_badge t("#{scope}.done"), tone: :success %>
+          <% elsif step.progress %>
+            <%= ui_badge t("#{scope}.students_progress", count: step.progress, goal: Entities::Classroom::TeacherGettingStarted::STUDENTS_GOAL), tone: :brand %>
+          <% else %>
+            <%= ui_badge t("#{scope}.todo"), tone: :brand %>
+          <% end %>
+        </span>
+        <span class="min-w-0 flex-1">
+          <span class="block text-base leading-snug font-medium text-ink"><%= t("#{scope}.#{step.key}.title") %></span>
+          <% if step.key == :students && !step.done && first %><span class="block text-sm text-mute"><%= t("#{scope}.students.detail") %></span><% end %>
+        </span>
+        <% unless step.done %>
+          <% if step.key == :classrooms %>
+            <%= link_to t("#{scope}.classrooms.action"), teacher_classrooms_path, class: action_class %>
+          <% elsif step.key == :share %>
+            <%= ui_outbound_button t("#{scope}.share.action"), classroom_link_shares_path(first), variant: :secondary, size: :sm, class: "min-h-tap" if first %>
+          <% elsif step.key == :students %>
+            <%# Aucune route n'ouvre la fenêtre du QR : la page de la classe porte la carte du lien, avec « QR code » (journal, À trancher). %>
+            <%= link_to t("#{scope}.students.action"), classroom_path(first, anchor: "classroom_link"), class: action_class if first %>
+          <% else %>
+            <%= link_to t("#{scope}.assignment.action"), catalogue, class: action_class %>
+          <% end %>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+</section>

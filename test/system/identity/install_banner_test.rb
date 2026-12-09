@@ -21,6 +21,16 @@ class Identity::InstallBannerTest < ApplicationSystemTestCase
 
   def tb(key) = I18n.t("shared.navigation.install_banner.#{key}")
 
+  # Pilotage produit, Lot I (UDR accueil enseignant §3.3) : l'invite attend la première classe active (5 élèves ont terminé un exercice dans
+  # une même classe) et le premier devoir donné ; jamais pendant la liste de démarrage.
+  def active_teacher
+    classroom = create_classroom
+    create_teacher(first_name: "Yao", classrooms: [ classroom ]).tap do |teacher|
+      create_assignment(classroom:, assignable: create_exercise, by: teacher)
+      5.times { log_event("exercise_completed", at: Time.current, user_id: create_student(classroom:).id, role: "student", classroom_id: classroom.id) }
+    end
+  end
+
   test "CA-5, CA-6 — on Android, the student's home opens the pop-up; « Plus tard » or Escape silence it 3 days, « Installer » opens the browser's window" do
     # Lot D (entree-et-accueil-eleve-allegees) : l'invitation attend tant que la fenêtre « Ton premier exercice » peut s'ouvrir ;
     # l'élève a rendu une copie, et le cadre de la fenêtre l'a constaté (drapeau de session).
@@ -88,7 +98,7 @@ class Identity::InstallBannerTest < ApplicationSystemTestCase
 
   test "CA-7, CA-8 — on Safari iPhone, the teacher sees the two numbered steps; never a banner in the installed app" do
     as_iphone_safari do
-      sign_in_as create_teacher(first_name: "Yao")
+      sign_in_as active_teacher
 
       with_mobile_viewport do
         open_home teacher_home_path

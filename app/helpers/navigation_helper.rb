@@ -113,19 +113,22 @@ module NavigationHelper
     # UDR-0069 §3.1 : « Cours » passe en 2e ; UDR-0068 §3.4 : le Référentiel quitte l'accueil équipe.
     # UDR-0077 §3.1 : classes, cours, annonces, activités (les exercices à suivre).
     # ux-compte-enseignant Lot A : classes, fiches de cours (niveaux), annonces, historique (« Cette semaine » est retirée).
-    teacher: [ [ :classrooms, "user-group" ], [ :courses, "book-open" ], [ :announcements, "megaphone" ], [ :history, "clock" ] ],
+    # Pilotage produit, Lot I : « À faire aujourd'hui » ouvre l'accueil ; la liste de démarrage la précède sans être une section.
+    teacher: [ [ :today, "clipboard-document-check" ], [ :classrooms, "user-group" ], [ :courses, "book-open" ], [ :announcements, "megaphone" ],
+               [ :history, "clock" ] ],
     team: [ [ :regions, "building-library" ], [ :activity, "bolt" ] ],
     school_admin: [ [ :overview, "chart-bar" ], [ :classrooms, "squares-2x2" ], [ :activity, "bolt" ] ]
   }.freeze
   # Filet de couleur en haut de l'en-tête. UDR enseignant §3.1 : l'enseignant n'en a plus (doublon du bandeau de l'accueil).
   ROLE_ACCENTS = { student: "bg-brand", team: "bg-team", school_admin: "bg-school" }.freeze
   # UDR enseignant §3.1 : la couleur du bandeau, des barres de progression et des segments d'étape, choisie par le rôle à cet
-  # unique endroit ; aucune vue n'écrit `bg-teacher` en dur.
-  ROLE_FILLS = { student: "bg-brand", teacher: "bg-teacher" }.freeze
-  # UDR-0171 : le texte et le contour de focus posés sur ce fond. Blanc (`on-brand`) sur le bleu, `band-ink` sur
-  # l'orange de l'enseignant ; classes écrites en entier pour que Tailwind les trouve.
+  # unique endroit ; aucune vue n'écrit `bg-teacher` en dur. D5 (UDR accueil enseignant §3.1) : une seule couleur de marque, le
+  # bleu ; l'orange n'est plus la couleur d'un rôle.
+  ROLE_FILLS = { student: "bg-brand", teacher: "bg-brand" }.freeze
+  # UDR-0171 : le texte et le contour de focus posés sur ce fond : blanc (`on-brand`) sur le bleu, pour les deux rôles ;
+  # classes écrites en entier pour que Tailwind les trouve.
   ROLE_INKS = { student: { text: "text-on-brand", outline: "focus-visible:outline-on-brand" },
-                teacher: { text: "text-band-ink", outline: "focus-visible:outline-band-ink" } }.freeze
+                teacher: { text: "text-on-brand", outline: "focus-visible:outline-on-brand" } }.freeze
 
   NAV_STYLES = {
     sidebar: { base: "flex min-h-tap items-center gap-3 rounded-ln px-4 text-sm font-medium transition",
@@ -257,7 +260,7 @@ module NavigationHelper
     ROLE_ACCENTS[role.to_sym]
   end
 
-  # UDR enseignant §3.1 : bg-brand (élève) ou bg-teacher (enseignant) ; KeyError pour les autres rôles, qui n'ont pas cet accueil.
+  # UDR enseignant §3.1, D5 : bg-brand pour l'élève et l'enseignant ; KeyError pour les autres rôles, qui n'ont pas cet accueil.
   def role_fill_class(role)
     ROLE_FILLS.fetch(role.to_sym)
   end
