@@ -71,6 +71,27 @@ module Analytics
       assert_equal [], RollupDailyCountsJob.perform_now
     end
 
+    test "the night job also rolls the current and the previous school week into the weekly aggregate" do
+      log_event("exercise_completed", at: Date.new(2026, 3, 3), user_id: 1)
+      log_event("exercise_completed", at: Date.new(2026, 3, 9), user_id: 2)
+      log_event("exercise_completed", at: Date.new(2026, 2, 24), user_id: 3)
+
+      travel_to Time.utc(2026, 3, 10, 1, 10) do
+        RollupDailyCountsJob.perform_now
+      end
+
+      assert_equal [ [ Date.new(2026, 3, 2), 1 ], [ Date.new(2026, 3, 9), 2 ] ],
+                   Orm::AnalyticsWeeklyActive.order(:week_start).pluck(:week_start, :user_id)
+    end
+
+    test "replaying one day rolls the week of that day" do
+      log_event("exercise_completed", at: Date.new(2026, 3, 3), user_id: 1)
+
+      RollupDailyCountsJob.perform_now(Date.new(2026, 3, 3))
+
+      assert_equal [ [ Date.new(2026, 3, 2), 1 ] ], Orm::AnalyticsWeeklyActive.pluck(:week_start, :user_id)
+    end
+
     test "the job runs every night at 1:10am on the default queue" do
       task = Rails.application.config_for(:recurring, env: "production").fetch(:rollup_daily_counts)
 

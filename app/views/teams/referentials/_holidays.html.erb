@@ -1,0 +1,44 @@
+<%# 🌐 UI · teams/referentials/_holidays — section « Vacances scolaires » du référentiel : liste, ajout, retrait %>
+<%# Rôle : les périodes que le Cockpit grise et exclut de ses comparaisons ; début, fin (jamais avant le début) et libellé de 60 caractères %>
+<%# ADR  : XXXX (événements d'usage v2) §4.3.5 · UDR : XXXX (cockpit de l'équipe), 0068 (§3.4) · locals: (holidays:, form:) %>
+<section id="vacances" aria-labelledby="holidays-title" class="mt-8 scroll-mt-4">
+  <h2 id="holidays-title" class="font-display text-xl font-medium text-ink"><%= t(".title") %></h2>
+  <p class="mt-1 text-sm text-mute"><%= t(".hint") %></p>
+
+  <%= ui_card class: "mt-4" do %>
+    <% if holidays.empty? %>
+      <p class="text-sm text-mute"><%= t(".empty") %></p>
+    <% else %>
+      <ul class="divide-y divide-line">
+        <% holidays.each do |holiday| %>
+          <li class="flex items-center justify-between gap-3 py-3">
+            <div class="min-w-0">
+              <p class="font-medium text-ink"><%= holiday.label %></p>
+              <p class="text-sm text-mute"><%= t(".period", from: l(holiday.starts_on, format: "%-d %b %Y"), to: l(holiday.ends_on, format: "%-d %b %Y")) %></p>
+            </div>
+            <%= button_to t(".remove"), school_holiday_path(holiday.public_id), method: :delete, form_class: "shrink-0",
+                  "aria-label": t(".remove_label", label: holiday.label),
+                  class: "inline-flex min-h-tap min-w-tap cursor-pointer items-center justify-center rounded-ln px-4 text-sm font-medium text-ink underline focus-visible:outline-2 focus-visible:outline-brand" %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  <% end %>
+
+  <%= form_with model: form, scope: :school_holiday, url: school_holidays_path, method: :post, id: "school-holiday-form",
+                class: "mt-4 space-y-4 rounded-card border border-line bg-white p-5" do |f| %>
+    <h3 class="font-display text-lg font-medium text-ink"><%= t(".add_title") %></h3>
+    <% if form.errors[:base].any? %>
+      <div role="alert" class="flex items-start gap-2 rounded-ln bg-error-soft px-4 py-3 text-sm font-medium text-error">
+        <%= ui_icon "exclamation-circle", variant: :mini, size: :sm, class: "mt-0.5 shrink-0" %>
+        <p><%= form.errors[:base].to_sentence %></p>
+      </div>
+    <% end %>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <%= ui_field f, :starts_on, as: :date, required: true %>
+      <%= ui_field f, :ends_on, as: :date, required: true %>
+    </div>
+    <%= ui_field f, :label, required: true, maxlength: Entities::School::SchoolHoliday::LABEL_MAX, autocomplete: "off", placeholder: t(".label_placeholder") %>
+    <%= ui_button t(".add"), type: :submit, icon: "plus" %>
+  <% end %>
+</section>

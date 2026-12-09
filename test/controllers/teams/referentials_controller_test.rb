@@ -159,4 +159,31 @@ class Teams::ReferentialsControllerTest < ActionDispatch::IntegrationTest
       assert_select "button#bottom_bar_more[aria-current=page]", 1, path
     end
   end
+
+  test "the « Vacances scolaires » section lists the periods, most recent first, with the add form (pilotage produit, Lot 0)" do
+    Orm::SchoolHoliday.create!(starts_on: Date.new(2026, 10, 19), ends_on: Date.new(2026, 11, 1), label: "Toussaint")
+    Orm::SchoolHoliday.create!(starts_on: Date.new(2026, 12, 21), ends_on: Date.new(2027, 1, 3), label: "Noël 2026")
+    sign_in_as @member
+
+    get teams_referential_path
+
+    assert_select "section#vacances h2", "Vacances scolaires"
+    assert_select "section#vacances li p.font-medium", count: 2
+    assert_equal [ "Noël 2026", "Toussaint" ], css_select("section#vacances li p.font-medium").map(&:text)
+    assert_select "section#vacances li", text: /Du 21 déc\. 2026 au 3 jan\. 2027/
+    assert_select "section#vacances form#school-holiday-form[action='#{school_holidays_path}']" do
+      assert_select "input[type=date][name='school_holiday[starts_on]'][required]"
+      assert_select "input[type=date][name='school_holiday[ends_on]'][required]"
+      assert_select "input[type=text][name='school_holiday[label]'][maxlength='60']"
+    end
+    assert_select "section#vacances form[action='#{school_holiday_path(Orm::SchoolHoliday.last)}'] button", text: "Supprimer"
+  end
+
+  test "without any period the section says so" do
+    sign_in_as @member
+
+    get teams_referential_path
+
+    assert_select "section#vacances", text: /Aucune période pour l'instant\./
+  end
 end

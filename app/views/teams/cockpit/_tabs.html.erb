@@ -1,0 +1,17 @@
+<%# 🌐 UI · teams/cockpit/_tabs — barre d'onglets du Cockpit de l'équipe : des liens, jamais de JavaScript %>
+<%# Rôle : Cockpit · Rétention · Entonnoirs · Établissements ; l'onglet ouvert porte aria-current="page" ; défile à l'horizontale à 390 px %>
+<%# UDR  : XXXX (cockpit de l'équipe) §3 · locals: (current:) — :cockpit, :retention, :funnel ou :school_health ; la semaine choisie suit d'un onglet à l'autre %>
+<% week = params[:week].is_a?(String) ? { week: params[:week] } : {} %>
+<nav aria-label="<%= t(".label") %>" class="mb-5">
+  <ul class="scrollbar-none flex gap-2 overflow-x-auto border-b border-line">
+    <% { cockpit: team_dashboard_path(week), retention: team_dashboard_retention_path(week), funnel: team_dashboard_funnel_path(week),
+         school_health: team_dashboard_school_health_path(week) }.each do |key, href| %>
+      <% active = key == current %>
+      <li class="shrink-0">
+        <%= link_to t(".#{key}"), href, "aria-current": (active ? "page" : nil),
+              class: class_names("inline-flex min-h-tap items-center border-b-2 px-4 text-sm font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand",
+                                 "border-brand text-ink" => active, "border-transparent text-mute hover:text-ink" => !active) %>
+      </li>
+    <% end %>
+  </ul>
+</nav>

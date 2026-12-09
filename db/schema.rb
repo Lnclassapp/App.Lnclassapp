@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_120100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_150100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -124,6 +124,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_120100) do
     t.index ["school_id", "signed_up_on"], name: "index_analytics_student_facts_on_school_id_and_signed_up_on"
     t.index ["signed_up_on"], name: "index_analytics_student_facts_on_signed_up_on"
     t.index ["user_id"], name: "index_analytics_student_facts_on_user_id", unique: true
+  end
+
+  create_table "analytics_weekly_actives", force: :cascade do |t|
+    t.date "week_start", null: false
+    t.bigint "user_id", null: false
+    t.string "role", limit: 16, null: false
+    t.bigint "school_id"
+    t.bigint "classroom_id"
+    t.index ["role", "user_id"], name: "index_analytics_weekly_actives_on_role_and_user_id"
+    t.index ["week_start", "role", "user_id", "school_id", "classroom_id"], name: "index_analytics_weekly_actives_on_key", unique: true, nulls_not_distinct: true
+    t.index ["week_start", "role"], name: "index_analytics_weekly_actives_on_week_start_and_role"
+    t.check_constraint "role::text = ANY (ARRAY['student'::character varying, 'teacher'::character varying]::text[])", name: "analytics_weekly_actives_role_values"
   end
 
   create_table "answers", force: :cascade do |t|
@@ -1118,6 +1130,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_120100) do
     t.index ["short_path"], name: "index_revision_campaigns_on_short_path", unique: true
     t.check_constraint "short_path::text ~ '^[a-z0-9]([a-z0-9-]*[a-z0-9])?$'::text", name: "revision_campaigns_short_path_format"
     t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'active'::character varying, 'closed'::character varying]::text[])", name: "revision_campaigns_status_values"
+  end
+
+  create_table "school_holidays", force: :cascade do |t|
+    t.string "public_id", limit: 14, null: false
+    t.date "starts_on", null: false
+    t.date "ends_on", null: false
+    t.string "label", limit: 60, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["public_id"], name: "index_school_holidays_on_public_id", unique: true
+    t.index ["starts_on"], name: "index_school_holidays_on_starts_on"
+    t.check_constraint "ends_on >= starts_on", name: "school_holidays_ends_on_not_before_starts_on"
   end
 
   create_table "school_join_requests", force: :cascade do |t|

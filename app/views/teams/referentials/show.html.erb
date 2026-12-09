@@ -1,6 +1,6 @@
 <%# 🌐 UI · teams/referentials/show — page « Référentiel » de l'équipe (RE-03), atteinte par la carte « Configuration » et le menu « Plus » %>
-<%# Rôle : en-tête de page, puis les tuiles et la structure scolaire (_summary) ; entrée « Référentiel » courante (nav_key) %>
-<%# ADR  : 0034, 0058 · UDR : 0018, 0054 (« Référentiel · Équipe · Lnclass »), 0068 (§3.4) %>
+<%# Rôle : en-tête de page, puis les tuiles et la structure scolaire (_summary), puis les vacances scolaires (_holidays) ; entrée « Référentiel » courante (nav_key) %>
+<%# ADR  : 0034, 0058, XXXX (événements d'usage v2) · UDR : 0018, 0054 (« Référentiel · Équipe · Lnclass »), 0068 (§3.4), XXXX (cockpit de l'équipe) %>
 <% page_title t(".page_title") %>
 <% content_for :nav_key, "referential" %>
 <%= ui_page_header title: t(".title"), subtitle: t(".subtitle") %>
@@ -10,3 +10,4 @@
 <% end %>
 
 <%= render "teams/referentials/summary", home: @home %>
+<%= render "teams/referentials/holidays", holidays: @holidays, form: @holiday_form %>
