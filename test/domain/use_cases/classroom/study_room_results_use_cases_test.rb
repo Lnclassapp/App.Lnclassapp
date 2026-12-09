@@ -157,6 +157,23 @@ module UseCases
         assert_equal({ corrections: false }, results.last_load)
       end
 
+      # Recette Develop du 2026-12-09, défaut 6 : deux « Bintou D. » côte à côte. Un numéro les distingue, sans jamais dévoiler plus du nom.
+      test "homonyms are numbered by public id, never lengthened, and the grader keeps the full names" do
+        rows = [ [ 10, "p3", "Bintou", "Doumbia" ], [ 11, "p1", "Bintou", "Diallo" ], [ 12, "p2", "Moussa", "Traoré" ], [ 13, "p5", "Fatou", "Bamba" ],
+                 [ 14, "p4", "Fatou", "Bamba" ], [ 15, "p6", "Ali", "" ], [ 2, "p0", "Bintou", "Dosso" ] ]
+        copies = rows.map { |id, public_id, first, last| Repository::CopyRow.new(student_id: id, public_id:, first_name: first, last_name: last, answers: {}) }
+        loaded = Repository::Loaded.new(questions: [], corrections: {}, copies:, key_entries: {}, grades: {})
+        student = Entities::Classroom::StudyRoomViewer.new(user_id: 2, invitation_id: nil, student: true, grader: false)
+        results = FakeResults.new(state(participation: :enrolled, automatic: false, question_keys: []), loaded:)
+
+        names = read(results, viewer: student).value.copies.to_h { [ it.student_public_id, it.name ] }
+        assert_equal({ "p0" => "Bintou", "p1" => "Bintou D. 1", "p3" => "Bintou D. 2", "p2" => "Moussa T.", "p4" => "Fatou B. 1", "p5" => "Fatou B. 2", "p6" => "Ali" }, names)
+
+        graded = read(FakeResults.new(state(automatic: false, question_keys: []), loaded:)).value.copies.to_h { [ it.student_public_id, it.name ] }
+        assert_equal "Bintou Doumbia", graded["p3"]
+        assert_equal "Fatou Bamba", graded["p4"]
+      end
+
       test "a student reads his own verdicts, points and appreciation, the ranking of all and the shortened names of the others" do
         questions = [ { "key" => "q1", "input" => "choice_one", "options" => [ { "id" => "o1", "text" => "A" } ] }, { "key" => "q2", "input" => "long_text" },
                       { "key" => "q3", "input" => "choice_one", "options" => [ { "id" => "o1", "text" => "A" } ] } ]

@@ -1,114 +1,63 @@
 <%# 🌐 UI · classroom/study_room_results/show — après la séance : copie corrigée, note sur 20, classement, comparaison par question, saisie des points du correcteur %>
-<%# Rôle : une carte d'état du corrigé ; la copie corrigée de l'élève (réponse, corrigé, points par question) ; sa note ; le classement des notes sur 20 ; une carte par question avec le corrigé puis les réponses de chacun ; formulaires du correcteur en fin de page %>
-<%# UDR  : 0197 (Réponses et corrigé), 0173 §3 · aucun Stimulus : formulaires HTML, réponse par redirection %>
+<%# Rôle : la note de l'élève en tête ; l'état du corrigé ; le classement (3 puis « Voir plus », sa ligne toujours visible) ; les questions repliées (sa réponse, le corrigé, puis les réponses des autres, 3 puis « Voir plus ») ; formulaires du correcteur en fin de page %>
+<%# UDR  : 0197 (Réponses et corrigé), 0173 §3 (règles 5, 7, 8) · Stimulus : reveal ; formulaires HTML, réponse par redirection %>
 <% page_title @session.title %>
 <% s = "classroom.study_room_results.show" %>
 <% key = @results.key %>
 <% own = @results.copies.find(&:own) %>
 <% input_class = "block min-h-tap w-full rounded-ln border-0 bg-line px-4 py-3 text-base text-ink placeholder:text-mute" %>
-<% verdict_classes = { correct: "bg-success-soft text-ink", wrong: "bg-error-soft text-ink", blank: "bg-line text-mute" } %>
 <%= render layout: "classroom/study_rooms/screen", locals: { shell: in_shell?, title: t("#{s}.title"), subtitle: @session.title, back_href: session_path } do %>
+  <% if own&.mark || own&.comment.present? %>
+    <section id="study_room_own_grade" aria-labelledby="study_room_own_grade_title" class="space-y-1 rounded-card bg-brand-soft p-4 text-brand-strong">
+      <h2 id="study_room_own_grade_title" class="text-sm"><%= t("#{s}.own_grade") %></h2>
+      <% if own.mark %>
+        <p class="text-2xl font-medium tabular-nums"><%= t("#{s}.mark", mark: study_room_number(own.mark)) %></p>
+      <% end %>
+      <% if own.comment.present? %>
+        <p class="text-base break-words whitespace-pre-wrap"><%= own.comment %></p>
+      <% end %>
+    </section>
+  <% end %>
   <section id="study_room_results" aria-labelledby="study_room_key_status" class="space-y-2 rounded-card bg-white p-4">
-    <p role="status" aria-live="polite" class="text-sm text-ink"><%= flash[:notice] || flash[:alert] %></p>
+    <p role="status" aria-live="polite" class="text-sm text-ink empty:hidden"><%= flash[:notice] || flash[:alert] %></p>
     <h2 id="study_room_key_status" class="text-base font-medium text-ink"><%= t("#{s}.key_status.#{key.kind}") %></h2>
     <p class="text-sm text-mute"><%= t("#{s}.key_hint.#{key.kind}") %></p>
     <% unless @results.can_read_copies %>
       <p class="text-sm text-mute"><%= t("#{s}.copies_hidden") %></p>
     <% end %>
   </section>
-  <% if own %>
-    <section id="study_room_own_copy" aria-labelledby="study_room_own_copy_title" class="space-y-3 rounded-card bg-white p-4" data-controller="math">
-      <h2 id="study_room_own_copy_title" class="text-base font-medium text-ink"><%= t("#{s}.own_copy") %></h2>
-      <ul class="divide-y divide-line">
-        <% @results.questions.each do |question| %>
-          <% number = question["key"] %>
-          <% entry = key.entries[number] %>
-          <% text = study_room_answer_text(question, own.answers[number]) %>
-          <% earned = own.points[number] %>
-          <%= tag.li id: "study_room_own_#{number}", class: "space-y-2 py-3" do %>
-            <p class="text-sm text-mute"><%= t("classroom.study_room_copies.show.question", number: number.delete("q")) %></p>
-            <p class="text-base font-medium break-words whitespace-pre-wrap text-ink"><%= question["prompt"] %></p>
-            <div class="space-y-1">
-              <p class="text-sm text-mute"><%= t("#{s}.your_answer") %></p>
-              <p class="text-base break-words whitespace-pre-wrap <%= text ? "text-ink" : "text-mute" %>"><%= text || t("study_rooms.terminee.unanswered") %></p>
-            </div>
-            <% if entry %>
-              <div class="space-y-1 rounded-ln bg-success-soft p-3 text-ink">
-                <p class="text-sm font-medium"><%= t("#{s}.key_label") %></p>
-                <% if entry["text"].present? %><p class="text-base break-words whitespace-pre-wrap"><%= entry["text"] %></p><% end %>
-                <% if entry["explanation"].present? %><p class="text-sm break-words whitespace-pre-wrap"><%= entry["explanation"] %></p><% end %>
-              </div>
-            <% end %>
-            <% if earned && @results.scale[number] %>
-              <p class="text-sm font-medium tabular-nums text-brand-strong"><%= t("#{s}.points_score", earned: study_room_number(earned), total: study_room_number(@results.scale[number])) %></p>
+  <% if @results.can_rank && @results.ranking.any? %>
+    <%# Le classement : 3 lignes puis « Voir plus (n) » ; la ligne du lecteur reste toujours visible. %>
+    <% folded = @results.ranking.each_with_index.count { |entry, index| index >= ComponentsHelper::REVEAL_LIMIT && !entry.own } %>
+    <section id="study_room_ranking" aria-labelledby="study_room_ranking_title">
+      <h2 id="study_room_ranking_title" class="px-4 pb-2 text-sm font-medium text-mute"><%= t("#{s}.ranking_title") %></h2>
+      <%= tag.div class: "overflow-hidden rounded-card bg-white py-1", data: ui_reveal_data do %>
+        <ol>
+          <% @results.ranking.each_with_index do |entry, index| %>
+            <%= tag.li hidden: index >= ComponentsHelper::REVEAL_LIMIT && !entry.own, data: { reveal_target: "item" },
+                       class: class_names("flex min-h-tap items-center gap-3 px-4 py-2", "mx-2 rounded-ln bg-brand-soft text-brand-strong" => entry.own) do %>
+              <span class="w-6 shrink-0 text-center text-sm font-medium tabular-nums text-mute"><%= entry.rank || t("#{s}.no_rank") %></span>
+              <span class="min-w-0 flex-1 text-base font-medium break-words <%= "text-ink" unless entry.own %>"><%= entry.own ? t("#{s}.you") : entry.name %></span>
+              <span class="shrink-0 text-base tabular-nums <%= entry.mark ? "font-medium" : "text-mute" %>"><%= entry.mark ? t("#{s}.mark", mark: study_room_number(entry.mark)) : t("#{s}.not_marked") %></span>
             <% end %>
           <% end %>
+        </ol>
+        <%= render "classroom/study_room_results/more", count: folded %>
+      <% end %>
+    </section>
+  <% end %>
+  <%# Les questions repliées, 3 puis « Voir plus (n) » : une question s'ouvre sur ta réponse, le corrigé, puis les réponses des autres (3, puis « Voir plus »). %>
+  <section id="study_room_questions" aria-labelledby="study_room_questions_title">
+    <h2 id="study_room_questions_title" class="px-4 pb-2 text-sm font-medium text-mute"><%= t("#{s}.questions_title") %></h2>
+    <%= tag.div class: "overflow-hidden rounded-card bg-white py-1", data: ui_reveal_data do %>
+      <ul class="divide-y divide-line">
+        <% @results.questions.each_with_index do |question, index| %>
+          <%= render "classroom/study_room_results/question", question:, index:, own:, key:, s: %>
         <% end %>
       </ul>
-    </section>
-    <% if own.mark || own.comment.present? %>
-      <section id="study_room_own_grade" aria-labelledby="study_room_own_grade_title" class="space-y-1 rounded-card bg-brand-soft p-4 text-brand-strong">
-        <h2 id="study_room_own_grade_title" class="text-sm"><%= t("#{s}.own_grade") %></h2>
-        <% if own.mark %>
-          <p class="text-2xl font-medium tabular-nums"><%= t("#{s}.mark", mark: study_room_number(own.mark)) %></p>
-        <% end %>
-        <% if own.comment.present? %>
-          <p class="text-base break-words whitespace-pre-wrap"><%= own.comment %></p>
-        <% end %>
-      </section>
+      <%= render "classroom/study_room_results/more", count: [ @results.questions.size - ComponentsHelper::REVEAL_LIMIT, 0 ].max %>
     <% end %>
-  <% end %>
-  <% if @results.can_rank && @results.ranking.any? %>
-    <section id="study_room_ranking" aria-labelledby="study_room_ranking_title" class="space-y-2 rounded-card bg-white p-4">
-      <h2 id="study_room_ranking_title" class="text-base font-medium text-ink"><%= t("#{s}.ranking_title") %></h2>
-      <p class="text-sm text-mute"><%= t("#{s}.ranking_hint") %></p>
-      <ol class="divide-y divide-line">
-        <% @results.ranking.each do |entry| %>
-          <li class="flex min-h-tap items-center gap-3 py-2 <%= "rounded-ln bg-brand-soft px-3 text-brand-strong" if entry.own %>">
-            <span class="w-6 shrink-0 text-center text-sm font-medium tabular-nums text-mute"><%= entry.rank || t("#{s}.no_rank") %></span>
-            <span class="min-w-0 flex-1 text-base break-words <%= entry.own ? "font-medium" : "text-ink" %>"><%= entry.own ? t("#{s}.you") : entry.name %></span>
-            <span class="shrink-0 text-base tabular-nums <%= entry.mark ? "font-medium text-ink" : "text-mute" %>"><%= entry.mark ? t("#{s}.mark", mark: study_room_number(entry.mark)) : t("#{s}.not_marked") %></span>
-          </li>
-        <% end %>
-      </ol>
-    </section>
-  <% end %>
-  <% @results.questions.each do |question| %>
-    <% number = question["key"] %>
-    <% entry = key.entries[number] %>
-    <%= tag.section id: "study_room_result_#{number}", "aria-labelledby": "study_room_result_#{number}_prompt", class: "space-y-3 rounded-card bg-white p-4", data: { controller: "math" } do %>
-      <% if question["statement"].present? %>
-        <p class="text-sm font-medium text-mute"><%= question["exercise"] %></p>
-        <div class="text-sm break-words whitespace-pre-wrap text-ink"><%= question["statement"] %></div>
-      <% end %>
-      <p class="text-sm text-mute"><%= t("classroom.study_room_copies.show.question", number: number.delete("q")) %></p>
-      <p id="study_room_result_<%= number %>_prompt" class="text-base font-medium break-words whitespace-pre-wrap text-ink"><%= question["prompt"] %></p>
-      <% if entry %>
-        <div id="study_room_key_<%= number %>" class="space-y-1 rounded-ln bg-success-soft p-3 text-ink">
-          <p class="text-sm font-medium"><%= t("#{s}.key_label") %></p>
-          <% if entry["text"].present? %><p class="text-base break-words whitespace-pre-wrap"><%= entry["text"] %></p><% end %>
-          <% if entry["explanation"].present? %><p class="text-sm break-words whitespace-pre-wrap"><%= entry["explanation"] %></p><% end %>
-        </div>
-      <% end %>
-      <% if @results.can_read_copies %>
-        <ul class="divide-y divide-line">
-          <% @results.copies.each do |copy| %>
-            <% text = study_room_answer_text(question, copy.answers[number]) %>
-            <% verdict = copy.verdicts[number] %>
-            <li class="space-y-1 py-3">
-              <p class="flex flex-wrap items-center gap-2 text-sm text-mute">
-                <span class="<%= "font-medium text-ink" if copy.own %>"><%= copy.own ? t("#{s}.you") : copy.name %></span>
-                <% if verdict %>
-                  <%= tag.span t("#{s}.verdict.#{verdict}"), id: ("study_room_verdict_#{number}" if copy.own), class: "rounded-ln px-2 py-1 text-sm #{verdict_classes.fetch(verdict)}" %>
-                <% end %>
-              </p>
-              <p class="text-base break-words whitespace-pre-wrap <%= text ? "text-ink" : "text-mute" %>"><%= text || t("study_rooms.terminee.unanswered") %></p>
-            </li>
-          <% end %>
-        </ul>
-      <% end %>
-    <% end %>
-  <% end %>
+  </section>
   <% if @results.can_publish %>
     <%= form_with url: study_room_answer_key_path(@access.kind, @access.room, @session), method: :patch, id: "study_room_publish_key", class: "space-y-4 rounded-card bg-white p-4" do %>
       <h2 class="text-base font-medium text-ink"><%= t("#{s}.publish_title") %></h2>
