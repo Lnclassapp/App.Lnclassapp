@@ -1,9 +1,110 @@
-<%# 🌐 UI · teams/cockpit/retentions/show — onglet « retention » du Cockpit (squelette du Lot 0 : en-tête, onglets, semaine, état vide) %>
-<%# Rôle : le lot de l'onglet y ajoute son contenu ; tant qu'il n'a pas de données, la carte dit « Pas encore de données sur cette semaine » %>
-<%# UDR  : XXXX (cockpit de l'équipe) §3 %>
+<%# 🌐 UI · teams/cockpit/retentions/show — onglet « Rétention » du Cockpit : bascule Élèves / Enseignants, découpe, courbe et tableaux de cohortes %>
+<%# Rôle : part d'une cohorte d'inscription encore active chaque semaine ; cellule non atteinte vide, vacances « vac. », jamais 0 % sans mesure %>
+<%# UDR  : XXXX (cockpit de l'équipe) §3 § Rétention %>
 <% page_title t(".page_title") %>
 <% content_for :nav_key, "dashboard" %>
+<% week_param = params[:week].is_a?(String) ? { week: params[:week] } : {} %>
 <%= render "teams/cockpit/header", title: t(".title"), week: @week, holidays: @holidays, rolled_up_at: @rolled_up_at %>
 <%= render "teams/cockpit/tabs", current: :retention %>
 <%= render "teams/cockpit/week_picker", url: team_dashboard_retention_path, week: @week, weeks: @weeks, holidays: @holidays %>
-<%= render "teams/cockpit/empty" %>
+
+<div class="mb-5 space-y-3">
+  <div role="group" aria-label="<%= t(".population.label") %>" class="flex gap-2">
+    <% %i[students teachers].each do |population| %>
+      <% current = population == @population %>
+      <%= link_to t(".population.#{population}"), team_dashboard_retention_path(week_param.merge(population: population, split: @split)),
+            "aria-current": (current ? "true" : nil),
+            class: class_names("inline-flex min-h-tap items-center rounded-ln px-5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-brand",
+                               "bg-ink text-white" => current, "bg-mist text-ink hover:bg-line" => !current) %>
+    <% end %>
+  </div>
+  <%= form_with url: team_dashboard_retention_path, method: :get, data: { controller: "search" } do %>
+    <%= hidden_field_tag :population, @population, id: nil %>
+    <% if week_param[:week] %><%= hidden_field_tag :week, week_param[:week], id: nil %><% end %>
+    <div class="flex items-end gap-2">
+      <div class="w-64 max-w-full space-y-1">
+        <%= label_tag "retention_split", t(".split.label"), class: "block text-xs text-mute" %>
+        <div class="relative">
+          <%= select_tag :split, options_for_select(Ports::Analytics::RetentionReadPort::SPLITS.map { [ t(".split.#{it}"), it ] }, @split),
+                         id: "retention_split",
+                         class: class_names(ComponentsHelper::FIELD_INPUT, ComponentsHelper::FIELD_SHAPES[:select], ComponentsHelper::FIELD_STATES[:valid]),
+                         data: { action: "change->search#submit" } %>
+          <%= ui_icon "chevron-down", variant: :mini, class: "pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-mute" %>
+        </div>
+      </div>
+      <button type="submit" data-search-target="button" class="min-h-tap shrink-0 rounded-ln bg-ink px-5 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-brand"><%= t(".split.apply") %></button>
+    </div>
+  <% end %>
+</div>
+
+<% if @segments.empty? %>
+  <%= render "teams/cockpit/empty" %>
+<% else %>
+  <% definition = t(".definition.#{@population}") %>
+  <% if @curve_cohort %>
+    <% last_step = Ports::Analytics::RetentionReadPort::STEPS %>
+    <% last_rate = @curve_cohort.rate(last_step, as_of: @week).round %>
+    <% cohort_label = retention_day_label(@curve_cohort.monday) %>
+    <section class="mb-5 rounded-card border border-line bg-white p-5">
+      <h2 class="text-base font-medium text-ink"><%= t(".curve.title", cohort: cohort_label, rate: last_rate, step: last_step) %></h2>
+      <p class="mt-1 text-sm text-mute"><%= definition %></p>
+      <svg viewBox="0 0 640 220" role="img" class="mt-3 h-auto w-full max-w-2xl"
+           aria-label="<%= t(".curve.aria_label", cohort: cohort_label, step: last_step, rate: last_rate) %>">
+        <g class="stroke-line">
+          <% retention_gridlines.each_value do |y| %><line x1="40" y1="<%= y %>" x2="630" y2="<%= y %>" /><% end %>
+        </g>
+        <% retention_gridlines.each do |value, y| %>
+          <text x="36" y="<%= y + 4 %>" text-anchor="end" class="fill-mute text-2xs"><%= value %> %</text>
+        <% end %>
+        <polyline fill="none" stroke-width="3" class="stroke-brand" points="<%= retention_curve_points(@curve_cohort, as_of: @week) %>" />
+        <% (0..last_step).each do |step| %>
+          <text x="<%= curve_x(step, last_step + 1) %>" y="216" text-anchor="middle" class="fill-mute text-2xs"><%= step.zero? ? "S0" : "S+#{step}" %></text>
+        <% end %>
+      </svg>
+      <p class="mt-2 text-xs text-mute"><%= t(".curve.note") %></p>
+    </section>
+  <% end %>
+
+  <% @segments.each do |segment, cohorts| %>
+    <% heading = segment || (@split == :all ? t(".segment_all") : t(".segment_unknown")) %>
+    <% caption = t(".table.caption", segment: heading) %>
+    <section class="mb-5 rounded-card border border-line bg-white p-5" aria-labelledby="segment-<%= segment.to_s.parameterize.presence || "none" %>">
+      <h3 id="segment-<%= segment.to_s.parameterize.presence || "none" %>" class="text-base font-medium text-ink"><%= heading %></h3>
+      <div class="mt-3 overflow-x-auto">
+        <table class="w-full text-sm tabular-nums" aria-describedby="retention-definition">
+          <caption class="sr-only"><%= caption %></caption>
+          <thead>
+            <tr class="text-left text-xs text-mute">
+              <th scope="col" class="py-2 pr-3 font-medium"><%= t(".table.cohort") %></th>
+              <th scope="col" class="px-3 py-2 text-right font-medium"><%= t(".table.size") %></th>
+              <% Teams::Cockpit::RetentionsHelper::STEPS.each do |step| %>
+                <th scope="col" class="px-2 py-2 text-center font-medium">S+<%= step %></th>
+              <% end %>
+            </tr>
+          </thead>
+          <tbody>
+            <% cohorts.each do |cohort| %>
+              <tr>
+                <th scope="row" class="py-1 pr-3 text-left font-medium text-ink whitespace-nowrap"><%= retention_day_label(cohort.monday) %></th>
+                <td class="px-3 py-1 text-right text-ink"><%= cockpit_number(cohort.size) %></td>
+                <% Teams::Cockpit::RetentionsHelper::STEPS.each do |step| %>
+                  <% cell = retention_cell(cohort, step, as_of: @week, holidays: @holidays) %>
+                  <td class="min-w-14 px-2 py-1 text-center whitespace-nowrap <%= cell[:class] %>"><%= cell[:text] %></td>
+                <% end %>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  <% end %>
+
+  <% if @hidden_segments.positive? %>
+    <p class="mb-3 text-sm text-mute"><%= t(".hidden_segments", count: @hidden_segments) %></p>
+  <% end %>
+  <p id="retention-definition" class="mb-2 text-sm text-mute"><%= definition %> <%= t(".table.legend") %></p>
+  <% if @population == :teachers %>
+    <p class="mb-2 text-sm text-mute"><%= t(".teacher_since", date: retention_since_label) %></p>
+  <% end %>
+<% end %>
+<p class="mt-4 text-sm text-mute"><%= t(".decision") %></p>

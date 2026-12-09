@@ -16,6 +16,8 @@ Ma classe ouvre via les affectations actives du pilote. Un élève hors pilote p
 
 - ~~Avant E, fixer la durée de conservation des rendus et les modalités associées.~~ Tranché par le porteur le 2026-12-08 : jusqu'à la fin de l'année scolaire (appliqué au lot E).
 - **Réversible, option prudente appliquée** (bugfix Vrai/faux, 2026-12-09) · Le formulaire d'un sujet libre propose 11 formats, mais une question libre n'a ni propositions ni correction : seul « Vrai ou faux » se rend désormais en choix (Vrai, Faux, corrigé à la main). Choix unique, choix multiple, trous, ordonner, relier et sélection restent une réponse rédigée. À trancher : restreindre la liste du formulaire à « Vrai ou faux », « Rédigé » et « Sur le cahier », ou laisser l'enseignant écrire ses propositions dans « Propositions ou précisions ».
+- **Réversible, option prudente appliquée** (lot résultats Wave, 2026-12-09) · Homonymes du classement : un numéro dès que « Prénom I. » se répète (« Bintou D. 1 », « Bintou D. 2 », dans l'ordre de l'identifiant public). Les revues sécurité et pannes silencieuses ont écarté l'allongement du nom (« Bintou Di. ») : il dévoilait jusqu'au nom entier entre élèves de plusieurs établissements. À trancher si le porteur préfère une lettre de plus.
+- **Réversible, option prudente appliquée** (lot résultats Wave) · Les questions des résultats se replient dans une seule page (3 puis « Voir plus ») plutôt qu'une question par écran, qui demandait une route de plus. Les formulaires de notation de l'enseignant (une carte par copie) ne sont pas repliés : à reprendre si la page du correcteur reste trop longue.
 
 ## Retouches
 
@@ -95,3 +97,9 @@ Le porteur a tranché : annonce par un « + » dans le champ d'envoi (plus de ca
 
 - Recette Develop, défaut 4 : une question « Vrai ou faux » d'un sujet libre arrivait en zone de texte. Cause : `StudyRoomSubjectBuilder` figeait toute question libre en `long_text`. Correctif : la question libre `true_false` est figée en `choice_one` avec les options Vrai et Faux (libellés `study_rooms.true_false_options`), sans correction (corrigé manuel). Les séances déjà figées gardent leur zone de texte.
 - Test de régression rouge d'abord : `study_room_composition_test.rb`, « a true or false question of a free subject… ».
+
+## 2026-12-09 — Lot résultats Wave (recette Develop, défauts 2 et 6)
+
+- Résultats d'une séance (18 participants × 12 questions) : **20 983 px → 1 093 px** à 390 px. Ta note en tête, état du corrigé, classement 3 puis « Voir plus (n) » (ta ligne toujours visible), questions repliées 3 puis « Voir plus (n) » ; une question ouverte montre ta réponse et son verdict, le corrigé, puis les réponses des autres (3 puis « Voir plus »). La section « Ta copie corrigée » disparaît : ta réponse est dans chaque question (plus de doublon).
+- Homonymes numérotés dans `ReadStudyRoomResults#short_names` (voir À trancher). « Voir plus » rend le focus au premier `summary` révélé (revue pannes silencieuses).
+- Maquette avant/après envoyée au porteur avant le code ; captures 390 px et 1280 px envoyées.
