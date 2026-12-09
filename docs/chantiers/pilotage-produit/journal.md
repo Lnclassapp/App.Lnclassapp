@@ -85,6 +85,12 @@
 - [ ] 2026-12-09 · pilotage-produit · V1-suites · Couverture : un fichier de test propre aux trois ports de lecture du Cockpit (`test/domain/ports/analytics/read_ports_test.rb`), en plus du test de forme générique — appliqué.
 - [ ] 2026-12-09 · pilotage-produit · V1-suites · Non faits (écrits ici, comme prévu) : cache des requêtes de l'entonnoir (3 requêtes par ouverture, écran réservé à l'équipe) ; petits effectifs par établissement (acceptable tant que l'écran est interne) ; orphelins de l'ancien AARRR (Lot 0 de la vague 2).
 
+### Vague 2 (cadrage)
+
+- [ ] 2026-12-09 · pilotage-produit · Vague 2 · Recherche de l'accueil de l'équipe : trois liens vers les recherches existantes (comptes, établissements, leçons), pas d'index global — appliqué ; autre : un champ unique qui interroge les trois ; recommandé : l'état actuel tant que le volume ne le demande pas.
+- [ ] 2026-12-09 · pilotage-produit · Vague 2 · Hors vague 2 : support et santé technique (`equipe-support-sante.html`), « Les plus faits » des Contenus, `checkout_started`, événements P3 — appliqué : vague 4 ou plus tard ; recommandé : l'état actuel.
+- [ ] 2026-12-09 · pilotage-produit · Vague 2 · Seuils des verdicts de fonctionnalité (`FeatureVerdict`) et des exercices « à corriger » (30 % de bonnes réponses, 30 % d'abandon, 20 séances) : posés en constantes du domaine, réversibles — appliqué ; recommandé : les relire avec les premiers chiffres réels.
+
 ## Retouches
 
 - …

@@ -125,6 +125,18 @@ Alors ses lignes du journal et de l'agrégat hebdomadaire sont effacées
 Alors chaque onglet du Cockpit répond en moins de 400 ms (p95), cumul quotidien lu, journal brut lu pour le jour en cours seulement
 ```
 
+## 4 bis. Critères d'acceptation (vague 2, figés le 2026-12-09)
+
+Même règles qu'en vague 1 : « — » et jamais 0 % sans données, semaine scolaire d'Abidjan, vacances marquées, 404 pour tout rôle hors équipe, aucune bibliothèque de graphiques, aucune requête dans une vue.
+
+| Écran | Critère |
+|---|---|
+| Usage des fonctionnalités | Étant donné 30 jours d'événements, quand l'équipe ouvre l'onglet et choisit Élèves ou Enseignants, alors chaque fonctionnalité affiche adoption (% des actifs du segment qui l'ont utilisée), jours d'usage par mois et par utilisateur, rétention S+4 (« — » si la cohorte a moins de 4 semaines) ; un verdict n'est affiché que s'il est calculé par une règle écrite dans le domaine (Cœur, Pousser, Améliorer, Trop tôt : seuils de `FeatureVerdict`), sinon « — ». |
+| Portes « Bientôt disponible » | `feature_interest` compté pour tous les rôles, élèves compris (ADR v2 §4.2) ; une porte sans aucun clic affiche « 0 intérêt », pas « — ». |
+| Contenus | Un exercice fait moins de 20 fois n'apparaît pas dans « À corriger » ; un exercice à moins de 30 % de bonnes réponses ou à plus de 30 % d'abandon sur au moins 20 séances y apparaît, trié par nombre de séances perdues ; « Ouvrir » mène à l'écran d'édition existant du catalogue ; « Voir plus (n) » plafonné à 200. Couverture : « x / y » = leçons ayant au moins un exercice fait sur les 30 jours / leçons publiées du niveau et de la matière ; matière absente du niveau : « — ». |
+| Accueil de l'équipe | « À traiter » liste, par ordre d'ancienneté, les signalements des Révisions non traités, les enseignants sans code en attente de validation et les demandes de suppression de compte ouvertes, chacune avec son compte, son ancienneté et un lien vers l'écran qui la traite ; liste vide : « Rien à traiter » avec un seul lien vers le Cockpit. Le pouls compare la semaine en cours jusqu'à aujourd'hui au même nombre de jours de S-1 (« +4 % au même jour que S-1 »), « — » si S-1 n'a pas de données. |
+| Événements P2 | Chaque nom de l'ADR v2 §4.2 est refusé avec une propriété interdite (texte, IP, nom) ; un accès refusé n'écrit rien ; un fait unique par objet ne s'écrit qu'une fois (`dedup_key`). |
+
 ## 5. Modélisation préliminaire
 
 | Couche | Éléments prévus |
