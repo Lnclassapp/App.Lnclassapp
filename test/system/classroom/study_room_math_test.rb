@@ -26,8 +26,9 @@ class Classroom::StudyRoomMathTest < ApplicationSystemTestCase
                                saved_at: session.starts_at + 5.minutes, frozen_at: session.ends_at)
     visit study_room_results_path("classe", @classroom, session)
 
+    find("#study_room_result_q1 summary").click
     assert_selector "#study_room_result_q1 .katex", minimum: 2
-    assert_selector "#study_room_own_copy .katex", minimum: 2
+    assert_selector "#study_room_own_q1 .katex"
     assert_no_text "\\int_0^2"
     assert_no_text "x^3"
   end

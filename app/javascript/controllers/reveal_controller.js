@@ -18,7 +18,7 @@ export default class extends Controller {
     this.announce(batch.length)
     this.sync()
     // Le bouton disparaît quand tout est visible : le focus passe à la première ligne révélée, jamais dans le vide.
-    if (this.hasButtonTarget && this.buttonTarget.hidden) batch[0]?.querySelector("a, button")?.focus()
+    if (this.hasButtonTarget && this.buttonTarget.hidden) batch[0]?.querySelector("a, button, summary")?.focus()
   }
 
   sync() {

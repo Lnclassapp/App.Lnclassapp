@@ -1,0 +1,10 @@
+<%# 🌐 UI · classroom/study_room_results/_more — « Voir plus (n) » d'une liste des résultats, rien sous 1 %>
+<%# Rôle : le bouton du contrôleur reveal et sa région d'annonce, comme shared/screens/_group ; n = les lignes masquées, sans requête %>
+<%# UDR  : 0173 §3 (règle 8), 0057 R3 · locals: (count:) -%>
+<% if count.positive? %>
+  <button type="button" data-reveal-target="button" data-action="reveal#more"
+          class="flex min-h-tap w-full items-center justify-center px-4 text-base font-medium text-brand-strong hover:bg-mist focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand">
+    <%= t("shared.screens.more", count:) %>
+  </button>
+  <p class="sr-only" role="status" aria-live="polite" data-reveal-target="status"></p>
+<% end %>
