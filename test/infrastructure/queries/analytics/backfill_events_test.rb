@@ -45,6 +45,31 @@ module Queries
         assert_equal 0, Orm::AnalyticsEvent.where(user_id: @student.id).count
       end
 
+      test "no source brings back an anonymized account: assignment, referral, invitation, share, card, visit; no weekly row either" do
+        teacher = create_teacher
+        referee = create_teacher
+        invited = create_student
+        carded = create_student
+        create_assignment(classroom: @classroom, by: teacher, batch_public_id: "Batch000000009", assigned_at: AT)
+        create_referral(referrer: create_teacher, referee:, school_id: @classroom.school_id, source: "sponsor", created_at: AT)
+        Orm::SignupAttribution.create!(student: invited, classroom: @classroom, source: "student_invite", inviter_id: create_student.id)
+        create_referral_share(user: teacher, channel: "whatsapp", created_at: AT)
+        Orm::GrowthVisit.create!(source: "whatsapp", campaign: "rentree", created_at: AT, student_id: carded.id)
+        relay = Orm::Billing::RelayPoint.create!(name: "Boutique", location: "Marché", phone: "07 00 00 00 00")
+        batch = Repositories::Billing::CardRepository.new.create_batch(relay_point_id: relay.id, quantity: 1, unit_price_xof: 10_000,
+                                                                       valid_until: Date.new(2027, 7, 31), created_by_id: create_team_member.id, at: AT)
+        Orm::Billing::ActivationCard.where(batch_id: batch.id).update_all(state: "activated", student_id: carded.id,
+                                                                          school_id: @classroom.school_id, activated_at: AT)
+        gone = [ teacher, referee, invited, carded ]
+        gone.each { it.update!(anonymized_at: AT) }
+
+        backfill
+        Queries::Analytics::RollupWeeklyActives.new.call(weeks: [ Entities::Analytics::SchoolWeek.containing(AT.to_date) ])
+
+        assert_equal 0, Orm::AnalyticsEvent.where(user_id: gone.map(&:id)).count
+        assert_equal 0, Orm::AnalyticsWeeklyActive.where(user_id: gone.map(&:id)).count
+      end
+
       test "the day is the Abidjan day, UTC+0" do
         backfill
 

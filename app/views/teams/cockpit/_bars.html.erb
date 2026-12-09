@@ -4,12 +4,12 @@
 <% bars = cockpit_bars(series:, weeks:, calendar: holidays, selected:) %>
 <% height = Teams::CockpitHelper::BAR_AREA + Teams::CockpitHelper::LABEL_AREA %>
 <svg role="img" aria-label="<%= cockpit_bars_label(bars.pluck(:value), weeks.size) %>" viewBox="0 0 <%= weeks.size * Teams::CockpitHelper::BAR_STEP %> <%= height %>"
-     class="h-28 w-full" preserveAspectRatio="none">
+     class="h-28 w-full">
   <% bars.each do |bar| %>
     <rect x="<%= bar[:x] %>" y="<%= bar[:y] %>" width="<%= bar[:width] %>" height="<%= bar[:height] %>" rx="2"
           class="<%= class_names("fill-brand" => bar[:selected], "fill-line" => bar[:holiday] && !bar[:selected], "fill-mist stroke-line-strong" => !bar[:selected] && !bar[:holiday]) %>" />
     <% if bar[:holiday] %>
-      <text x="<%= bar[:label_x] %>" y="<%= height - 2 %>" text-anchor="middle" class="fill-mute text-[6px]"><%= t(".holiday_short") %></text>
+      <text x="<%= bar[:label_x] %>" y="<%= height - 2 %>" text-anchor="middle" class="fill-mute text-2xs"><%= t(".holiday_short") %></text>
     <% end %>
   <% end %>
 </svg>

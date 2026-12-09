@@ -82,6 +82,16 @@ module UseCases
         assert_equal %i[ends_on label], result.errors.keys.sort
       end
 
+      test "a failure of the repository is returned as is, nothing is audited" do
+        holidays = FakeHolidays.new
+        holidays.define_singleton_method(:add) { |holiday:| Shared::Result.failure(:conflict) }
+
+        result = build(AddSchoolHoliday, holidays:).call(actor: TEAM, dto: input)
+
+        assert_equal :conflict, result.code
+        assert_nil @audit.events
+      end
+
       test "a one-day period is allowed" do
         assert build(AddSchoolHoliday).call(actor: TEAM, dto: input(starts_on: "2026-12-25", ends_on: "2026-12-25")).success?
       end
