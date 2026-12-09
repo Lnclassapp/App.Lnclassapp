@@ -58,6 +58,45 @@ module Teams
       assert_equal [ CockpitHelper::MIN_BAR ] * 2, bars.pluck(:height)
     end
 
+    test "bars without any week are an empty list, never a division by zero, with or without a series" do
+      calendar = Entities::Analytics::HolidayCalendar.new([])
+
+      assert_empty cockpit_bars(series: {}, weeks: [], calendar:, selected: nil)
+      assert_empty cockpit_bars(series: { Date.new(2026, 11, 30) => 100 }, weeks: [], calendar:, selected: nil)
+    end
+
+    test "bars of a series that only holds zeros or gaps stay at the minimum height, whatever the weeks" do
+      weeks = Entities::Analytics::SchoolWeek.recent(2, today: Date.new(2026, 12, 9))
+      series = { weeks.first.monday => 0, weeks.last.monday => nil }
+
+      bars = cockpit_bars(series:, weeks:, calendar: Entities::Analytics::HolidayCalendar.new([]), selected: weeks.last)
+
+      assert_equal [ CockpitHelper::MIN_BAR ] * 2, bars.pluck(:height)
+    end
+
+    test "the stamp of the figures reads day, month, year, hour and minute" do
+      assert_equal "09/12/2026 00:00", cockpit_stamp(Time.utc(2026, 12, 9))
+      assert_equal "09/12/2026 14:05", cockpit_stamp(Time.utc(2026, 12, 9, 14, 5, 59))
+    end
+
+    test "a source of the closed list is translated, any other label reads « Autre »" do
+      assert_equal "WhatsApp", cockpit_source_label("whatsapp")
+      assert_equal "Accès direct", cockpit_source_label("direct")
+      assert_equal "Autre", cockpit_source_label("unknown")
+      assert_equal "Autre", cockpit_source_label("newsletter")
+      assert_equal "Autre", cockpit_source_label(nil)
+    end
+
+    test "a source that is the path of another translation is not translated, it reads « Autre »" do
+      I18n.backend.store_translations(:fr, analytics: { shared: { sources: { secret: { x: "fuite" } } } })
+
+      assert_equal "Autre", cockpit_source_label("secret.x")
+      assert_equal "Autre", cockpit_source_label("secret")
+      assert_equal "Autre", cockpit_source_label([ "whatsapp" ])
+    ensure
+      I18n.backend.reload!
+    end
+
     test "the chart says its series in plain words" do
       assert_equal "12 semaines, de 1#{NBSP}980 à 2#{NBSP}418", cockpit_bars_label([ 1980, 2100, 2418 ], 12)
       assert_equal "Pas encore de données", cockpit_bars_label([], 12)

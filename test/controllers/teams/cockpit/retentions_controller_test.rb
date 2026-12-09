@@ -139,7 +139,7 @@ class Teams::Cockpit::RetentionsControllerTest < ActionDispatch::IntegrationTest
     assert_select "form input[type=hidden][name=split][value=school]", 1
     assert_select "nav[aria-label] a[href*='population']", 0
     assert_select "nav[aria-label] a[href*='split']", 0
-    assert_select "nav[aria-label] a[href*='week=2026-11-23']", 4
+    assert_select "nav[aria-label] a[href*='week=2026-11-23']", 6
   end
 
   test "a population or a split outside the list is not carried by the week picker" do

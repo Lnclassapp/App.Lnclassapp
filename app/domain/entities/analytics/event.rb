@@ -1,6 +1,6 @@
 # 🧠 DOMAINE · Entities::Analytics::Event
 # Rôle : fait d'usage du journal analytics_events ; valide nom, rôle, clé et propriétés (valeurs scalaires, 1 Ko, interdits)
-# ADR  : XXXX (journal d'événements), ADR-XXXX-evenements-d-usage-v2 (consultations, relances, partages, adhésions, abandons)
+# ADR  : XXXX (journal d'événements), ADR-XXXX-evenements-d-usage-v2 (consultations, relances, partages, adhésions, abandons ; vague 2 : correctifs, salles, annonces, hors ligne, aide)
 module Entities
   module Analytics
     class Event
@@ -12,6 +12,8 @@ module Entities
       REVISION_CONTEXT = %w[campaign_id notion_id journey_id source campaign publication].freeze
       REVISION_EVENTS = %w[revision_sheet_opened notion_practice_started notion_practice_completed revision_contact_submitted
                            revision_pdf_requested whatsapp_group_clicked].freeze
+      STUDY_ROOM_PROPERTIES = %w[kind size].freeze
+      ANNOUNCEMENT_PROPERTIES = %w[audience has_audio].freeze
       ALLOWED_PROPERTIES = {
         "visit_landed" => %w[page] + REVISION_CONTEXT,
         "signup_started" => %w[source flow],
@@ -45,7 +47,24 @@ module Entities
         "reminder_sent" => %w[assignment_id count channel],
         "class_link_shared" => %w[channel kind],
         "school_joined" => %w[via],
-        "exercise_abandoned" => %w[exercise_id answered assigned]
+        "exercise_abandoned" => %w[exercise_id answered assigned],
+        # ADR-XXXX-evenements-d-usage-v2 §4.2 (vague 2) : propriétés de docs/chantiers/pilotage-produit/evenements.md §3, élèves compris.
+        "correction_opened" => %w[exercise_id medal],
+        "remediation_assigned" => %w[exercise_id classroom_id],
+        "study_room_created" => STUDY_ROOM_PROPERTIES,
+        "study_room_joined" => STUDY_ROOM_PROPERTIES,
+        "study_room_session_completed" => STUDY_ROOM_PROPERTIES,
+        "study_room_reported" => STUDY_ROOM_PROPERTIES,
+        "announcement_published" => ANNOUNCEMENT_PROPERTIES,
+        "announcement_viewed" => ANNOUNCEMENT_PROPERTIES,
+        "offline_copy_downloaded" => %w[exercise_id],
+        "offline_copy_synced" => %w[exercise_id],
+        "push_opted_out" => %w[motive],
+        "pin_reset_requested" => %w[channel],
+        "pin_reset_completed" => %w[channel],
+        "help_requested" => %w[screen],
+        "feature_interest" => %w[feature],
+        "empty_state_seen" => %w[screen]
       }.each_value(&:freeze).freeze
 
       NAMES = ALLOWED_PROPERTIES.keys.freeze

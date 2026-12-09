@@ -6,14 +6,13 @@ get "teams", to: "teams/homes#show", as: :team_home # gelé
 get "teams/dashboard", to: "teams/dashboards#show", as: :team_dashboard
 get "teams/dashboard/fiches", to: "teams/revision_reports#show", as: :teams_revision_report
 get "teams/dashboard/fiches/contacts", to: "teams/revision_reports#contacts", as: :contacts_teams_revision_report
-# Chantier dashboard-aarrr (ADR XXXX journal d'événements, UDR XXXX tableau de bord AARRR) : l'écran AARRR garde cette adresse ;
-# ses cadres Turbo paresseux (cohortes, « Voir plus » du tableau par établissement) ; contrôleurs : Lot G, aucun lot ne touche ce fichier.
-get "teams/dashboard/cohorts", to: "teams/dashboards#cohorts", as: :team_dashboard_cohorts
-get "teams/dashboard/schools", to: "teams/dashboards#schools", as: :team_dashboard_schools
 # Pilotage produit, Lot 0 (UDR « cockpit de l'équipe ») : les onglets du Cockpit sous la même adresse ; équipe seule, 404 sinon.
 get "teams/dashboard/retention", to: "teams/cockpit/retentions#show", as: :team_dashboard_retention
 get "teams/dashboard/funnel", to: "teams/cockpit/funnels#show", as: :team_dashboard_funnel
 get "teams/dashboard/school_health", to: "teams/cockpit/school_healths#show", as: :team_dashboard_school_health
+# Pilotage produit, vague 2, Lot 0 : « Fonctionnalités » et « Contenus » ; mêmes règles (équipe seule, 404 sinon). Contrôleurs : lots F et G.
+get "teams/dashboard/features", to: "teams/cockpit/features#show", as: :team_dashboard_features
+get "teams/dashboard/contents", to: "teams/cockpit/contents#show", as: :team_dashboard_contents
 # UDR-0068 §3.4 : le Référentiel quitte l'accueil pour sa page, atteinte par la carte « Configuration » et le menu « Plus ».
 get "teams/referential", to: "teams/referentials#show", as: :teams_referential
 get "teams/study-room-pilot", to: "teams/study_room_pilots#show", as: :teams_study_room_pilot

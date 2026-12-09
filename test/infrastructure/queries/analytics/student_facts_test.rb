@@ -8,9 +8,7 @@ module Queries
       FIRST = Date.new(2026, 3, 1)
 
       setup do
-        @aarrr = AarrrQuery.new(today: -> { TODAY }, cache: ActiveSupport::Cache::NullStore.new)
-        @cohorts = CohortQuery.new(today: -> { TODAY }, cache: ActiveSupport::Cache::NullStore.new)
-        @schools = SchoolTableQuery.new(today: -> { TODAY }, cache: ActiveSupport::Cache::NullStore.new)
+        @aarrr = AarrrQuery.new(cache: ActiveSupport::Cache::NullStore.new)
         @school = Orm::School.create!(drena: Orm::Drena.create!(name: "Drena K"), name: "Ecole K", school_type: "public", cycle: "both",
                                       status: "active", school_code: Entities::School::SchoolCode.generate)
         seed_students
@@ -30,11 +28,10 @@ module Queries
         log_signup(99, at: TODAY, school_id: @school.id) # inscrit le jour en cours : jamais encore agrégé
       end
 
+      # L'entonnoir, tous établissements puis l'établissement du jeu.
       def answers
         range = { from: FIRST, to: TODAY }
-        { tiles: @aarrr.tiles(**range).fetch(:tiles), funnel: @aarrr.funnel(**range), by_class: @aarrr.funnel_by_class(step: :first_lesson_read, **range),
-          week: @cohorts.cohorts(grain: :week, **range), day: @cohorts.cohorts(grain: :day, **range),
-          j7: @cohorts.cohorts(grain: :nth, step: 7, **range), schools: @schools.schools(**range) }
+        { funnel: @aarrr.funnel(**range), school_funnel: @aarrr.funnel(school_id: @school.id, **range) }
       end
 
       test "the rollup writes one fact row per student, and replaying it changes nothing" do

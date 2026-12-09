@@ -50,7 +50,10 @@ module UseCases
 
       def rate(table, week) = D.rate(table[week.monday][:retained], table[week.monday][:cohort])
 
-      def movable(levers) = levers.map { |key, lever| { key:, current: lever[:value], previous: lever[:previous] } }
+      # La rétention est un taux : « Ce qui a bougé » la dit en points.
+      def movable(levers)
+        levers.map { |key, lever| { key:, current: lever[:value], previous: lever[:previous], unit: key == :retention ? :points : :percent } }
+      end
     end
   end
 end

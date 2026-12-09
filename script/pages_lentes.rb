@@ -156,8 +156,9 @@ module PagesLentes
         [ "tableau de bord (DRENA)", "/teams/dashboard?drena=#{drena_public_id}" ],
         [ "tableau de bord (DRENA, année)", "/teams/dashboard?drena=#{drena_public_id}&period=year" ],
         [ "établissements d'une DRENA", "/drenas/#{drena_public_id}/schools" ], [ "référentiel", "/teams/referential" ],
-        [ "tableau de bord (cohortes)", "/teams/dashboard/cohorts" ],
-        [ "tableau de bord (établissements)", "/teams/dashboard/schools" ], [ "plan des classes", "/teams/classroom-plan" ], [ "établissements", "/teams/schools" ],
+        [ "cockpit (rétention)", "/teams/dashboard/retention" ], [ "cockpit (entonnoirs)", "/teams/dashboard/funnel" ],
+        [ "cockpit (établissements)", "/teams/dashboard/school_health" ], [ "cockpit (fonctionnalités)", "/teams/dashboard/features" ],
+        [ "cockpit (contenus)", "/teams/dashboard/contents" ], [ "plan des classes", "/teams/classroom-plan" ], [ "établissements", "/teams/schools" ],
         [ "établissement", "/teams/schools/#{@school.public_id}" ], [ "imports", "/teams/imports" ], [ "DRENA", "/teams/drenas" ],
         [ "recherche de compte", "/teams/accounts?q=#{CGI.escape(@school.name.first(5))}" ],
         [ "demandes de suppression", "/teams/deletion-requests" ], [ "catalogue", "/courses" ] ]

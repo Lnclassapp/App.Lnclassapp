@@ -1,10 +1,11 @@
 require "test_helper"
 
-# Pilotage produit, Lot 0 (UDR « cockpit de l'équipe » §3) : trois onglets squelettes sous /teams/dashboard, équipe seule (404 sinon),
+# Pilotage produit, Lot 0 (UDR « cockpit de l'équipe » §3) puis vague 2 Lot 0 : cinq onglets sous /teams/dashboard (avec le Cockpit : six), équipe seule (404 sinon),
 # semaine choisie par `week` (inconnue ou non close : la dernière semaine close), vacances lues du référentiel.
 class Teams::Cockpit::TabsTest < ActionDispatch::IntegrationTest
   TODAY = Time.zone.local(2026, 12, 9, 10) # un mercredi : la dernière semaine close est celle du 30 nov.
-  TABS = { retention: :team_dashboard_retention_path, funnel: :team_dashboard_funnel_path, school_health: :team_dashboard_school_health_path }.freeze
+  TABS = { retention: :team_dashboard_retention_path, funnel: :team_dashboard_funnel_path, school_health: :team_dashboard_school_health_path,
+           features: :team_dashboard_features_path, contents: :team_dashboard_contents_path }.freeze
 
   setup do
     @member = create_team_member
@@ -13,10 +14,12 @@ class Teams::Cockpit::TabsTest < ActionDispatch::IntegrationTest
 
   def tab_path(key, **) = public_send(TABS.fetch(key), **)
 
-  test "the three routes keep the address of the dashboard as their root" do
+  test "the five routes keep the address of the dashboard as their root" do
     assert_equal "/teams/dashboard/retention", team_dashboard_retention_path
     assert_equal "/teams/dashboard/funnel", team_dashboard_funnel_path
     assert_equal "/teams/dashboard/school_health", team_dashboard_school_health_path
+    assert_equal "/teams/dashboard/features", team_dashboard_features_path
+    assert_equal "/teams/dashboard/contents", team_dashboard_contents_path
   end
 
   test "a school admin, a teacher and a student receive a 404 on each tab, a visitor is sent to log in" do
@@ -34,7 +37,7 @@ class Teams::Cockpit::TabsTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_session_path
   end
 
-  test "each tab shows its title, the four tabs with the open one current, the last closed week and the empty state" do
+  test "each tab shows its title, the six tabs with the open one current, the last closed week and the empty state" do
     sign_in_as @member
 
     TABS.each_key do |key|
@@ -43,12 +46,22 @@ class Teams::Cockpit::TabsTest < ActionDispatch::IntegrationTest
       assert_response :success
       assert_select "main h1", I18n.t("teams.cockpit.#{key.to_s.pluralize}.show.title")
       assert_select "main header p", text: /Semaine du 30 nov\./
-      assert_select "nav[aria-label='Onglets du Cockpit'] a", 4
+      assert_select "nav[aria-label='Onglets du Cockpit'] a", 6
       assert_select "nav[aria-label='Onglets du Cockpit'] a[aria-current=page]", 1
       assert_select "nav[aria-label='Onglets du Cockpit'] a[aria-current=page][href='#{tab_path(key)}']"
       assert_select "nav[aria-label='Onglets du Cockpit'] a[href='#{team_dashboard_path}']", text: "Cockpit"
       assert_select "main", text: /Pas encore de données sur cette semaine/
     end
+  end
+
+  test "the six tabs are in order, the two tabs of the second wave after Établissements, in a strip that scrolls sideways at 390 px" do
+    sign_in_as @member
+
+    get team_dashboard_features_path
+
+    assert_equal %w[Cockpit Rétention Entonnoirs Établissements Fonctionnalités Contenus],
+                 css_select("nav[aria-label='Onglets du Cockpit'] a").map { it.text.strip }
+    assert_select "nav[aria-label='Onglets du Cockpit'] ul.overflow-x-auto"
   end
 
   test "the navigation entry reads « Cockpit » and stays current on a tab" do
