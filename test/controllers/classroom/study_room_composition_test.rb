@@ -420,6 +420,26 @@ class Classroom::StudyRoomCompositionTest < ActionDispatch::IntegrationTest
     assert_equal 0, Orm::StudyRoomSubject.count
   end
 
+  # Recette Develop du 2026-12-09, défaut 4 : une question « Vrai ou faux » d'un sujet libre arrivait en zone de texte, sans les deux choix.
+  test "a true or false question of a free subject is answered by picking Vrai or Faux, then reads back as the picked word" do
+    session = enroll(Orm::StudyRoomSession.create!(classroom: @classroom, organizer: @teacher, title: "Vrai ou faux", starts_at: @starts, ends_at: @ends,
+                                                   custom_questions: [ { "type" => "true_false", "prompt" => "Le Soleil est une étoile.", "details" => "" } ]))
+    sign_in_as @student
+    travel_to @starts + 1.minute do
+      get study_room_copy_path("classe", @classroom, session)
+      assert_response :ok
+      assert_select "#study_room_q1 input[type=radio][name='answers[q1]']", count: 2
+      assert_select "#study_room_q1 label", text: "Vrai"
+      assert_select "#study_room_q1 label", text: "Faux"
+      assert_select "#study_room_q1 textarea", count: 0
+
+      write(session, revision: 1, answers: { q1: "o1" })
+      assert_response :ok
+    end
+    question = Orm::StudyRoomSubject.find_by!(study_room_session: session).questions.first
+    assert_equal "Vrai", ApplicationController.helpers.extend(Classroom::StudyRoomHelper).study_room_answer_text(question, copy_of(session).answers["q1"])
+  end
+
   private
 
   def custom_session(ends_at: @ends)
