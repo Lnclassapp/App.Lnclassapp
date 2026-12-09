@@ -74,3 +74,8 @@ production:
     class: Communication::PurgePushDataJob
     queue: default
     schedule: every day at 5am
+  # mesure de santé technique (ADR-0155 §4.1) : les mesures par heure de plus de 90 jours.
+  purge_health_samples:
+    class: Health::PurgeSamplesJob
+    queue: default
+    schedule: every day at 5:45am
