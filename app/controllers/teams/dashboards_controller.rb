@@ -1,8 +1,8 @@
 # 🌐 DELIVERY · Teams::DashboardsController
-# Rôle : tableau de bord AARRR de l'équipe : tuiles, entonnoir, cohortes (cadre paresseux), établissements ; lit AarrrReadPort
-# ADR  : XXXX (journal d'événements), 0028 · UDR : XXXX (tableau de bord AARRR)
+# Rôle : Cockpit de la semaine (show : North Star, leviers, acquisition, revenu) ; les cadres paresseux cohorts et schools de l'écran AARRR restent
+# ADR  : XXXX (événements d'usage v2) §4.3.5, XXXX (journal d'événements), 0028 · UDR : XXXX (cockpit de l'équipe), XXXX (tableau de bord AARRR)
 module Teams
-  class DashboardsController < BaseController
+  class DashboardsController < Cockpit::BaseController
     PERIODS = %w[7d 30d 90d year].freeze
     DEFAULT_PERIOD = "30d".freeze
     POPULATIONS = %w[students teachers].freeze
@@ -10,20 +10,18 @@ module Teams
     DEFAULT_GRAIN = "day".freeze
     DEFAULT_NTH = 7
     SORTS = %w[active_7d signups activated k revenue_xof].freeze
-    STEPS = Queries::Analytics::AarrrQuery::STEPS.map(&:to_s).freeze
     MAX_PAGES = 40
 
-    before_action :load_filters
+    skip_before_action :load_week, only: %i[cohorts schools]
+    before_action :load_filters, only: %i[cohorts schools]
 
+    # La semaine choisie (la dernière semaine close par défaut) : une lecture en échec laisse l'en-tête, les onglets et le sélecteur.
     def show
-      guarded do
-        result = reader.tiles(**scope)
-        @tiles = result.fetch(:tiles)
-        @rolled_up_at = result.fetch(:rolled_up_at)
-        @funnel = reader.funnel(from: @from, to: @to, school_id: @school&.id, classroom_id: @classroom&.id)
-        read_step
-        read_schools
-      end
+      result = nil
+      guarded { result = cockpit.call(actor: current_actor, week: @week, weeks: @weeks, calendar: @holidays) }
+      return render_not_found if result&.failure?
+
+      @summary = result&.value
       render status: @failed ? :internal_server_error : :ok
     end
 
@@ -47,8 +45,10 @@ module Teams
 
     private
 
-    # Un compte hors équipe ne reçoit pas de preuve que l'écran existe : 404, pas 403.
-    def render_forbidden = render_not_found
+    def cockpit
+      UseCases::Analytics::BuildCockpit.new(weekly_actives: Repositories::Analytics::WeeklyActivesReadRepository.new,
+                                            cockpit: Repositories::Analytics::CockpitReadRepository.new, policy: Policies::Analytics::ReadCockpitPolicy.new)
+    end
 
     def reader = @reader ||= Repositories::Analytics::AarrrReadRepository.new
 
@@ -75,13 +75,6 @@ module Teams
 
     def scope
       { from: @from, to: @to, population: @population.to_sym, school_id: @school&.id, classroom_id: @classroom&.id }
-    end
-
-    def read_step
-      @step = text_param(:step).in?(STEPS) ? text_param(:step) : nil
-      return unless @step
-
-      @step_rows = reader.funnel_by_class(step: @step.to_sym, from: @from, to: @to, school_id: @school&.id, classroom_id: @classroom&.id)
     end
 
     def read_schools

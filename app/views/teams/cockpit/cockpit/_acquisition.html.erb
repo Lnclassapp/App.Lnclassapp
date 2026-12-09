@@ -1,0 +1,32 @@
+<%# 🌐 UI · teams/cockpit/cockpit/_acquisition — inscrits de la semaine par source : trois lignes puis « Voir plus (n) » (sans JavaScript) %>
+<%# Rôle : une phrase « Pas encore de données sur cette semaine » sans inscrit ; les sources sont la liste fermée de Entities::Analytics::Source %>
+<%# UDR  : XXXX (cockpit de l'équipe) § Cockpit · locals: (sources:) — [{ source:, count: }] du plus fréquent %>
+<% shown = sources.first(3) %>
+<% rest = sources.drop(3) %>
+<%= ui_card title: t(".title"), subtitle: t(".note"), data: { acquisition: true } do %>
+  <% if sources.empty? %>
+    <p class="text-sm text-mute"><%= t(".empty") %></p>
+  <% else %>
+    <ul data-top class="divide-y divide-line">
+      <% shown.each do |row| %>
+        <li class="flex items-center justify-between gap-3 py-2 text-sm text-ink">
+          <span><%= t("analytics.shared.sources.#{row[:source]}") %></span>
+          <span class="tabular-nums"><%= cockpit_number(row[:count]) %></span>
+        </li>
+      <% end %>
+    </ul>
+    <% if rest.any? %>
+      <details class="mt-2">
+        <summary class="inline-flex min-h-tap cursor-pointer items-center text-sm font-medium text-brand-strong underline focus-visible:outline-2 focus-visible:outline-brand"><%= t(".more", count: rest.size) %></summary>
+        <ul class="divide-y divide-line">
+          <% rest.each do |row| %>
+            <li class="flex items-center justify-between gap-3 py-2 text-sm text-ink">
+              <span><%= t("analytics.shared.sources.#{row[:source]}") %></span>
+              <span class="tabular-nums"><%= cockpit_number(row[:count]) %></span>
+            </li>
+          <% end %>
+        </ul>
+      </details>
+    <% end %>
+  <% end %>
+<% end %>
