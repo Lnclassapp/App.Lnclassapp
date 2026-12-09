@@ -7,10 +7,10 @@ module RecordsUsage
   private
 
   # À appeler APRÈS l'autorisation : un accès refusé n'écrit rien. Le résultat n'est pas lu : la page ne dépend pas du journal.
-  def record_followup_view(object:, object_id:, classroom_id:)
+  def record_followup_view(object:, object_id:, classroom_id:, assignment_id: nil)
     UseCases::Analytics::RecordView.new(event_log: Repositories::Analytics::EventLogRepository.new,
                                         policy: Policies::Analytics::RecordUsagePolicy.new, clock: Time.zone)
-                                   .call(actor: current_actor, object:, object_id:, classroom_id:)
+                                   .call(actor: current_actor, object:, object_id:, classroom_id:, assignment_id:)
   end
 
   def outbound_share
