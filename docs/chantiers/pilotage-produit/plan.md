@@ -113,3 +113,16 @@ Déjà fait par E1–E4 : noms P1, CHECK, `RecordView`, routes de redirection, A
 
 ### Collisions vague 1
 Seul le Lot 0 touche routes, navigation, migrations, partials partagés `teams/cockpit/_*`, `shared.fr.yml` et le jeu standard. A, B, C, D n'écrivent que leurs fichiers ci-dessus ; un besoin hors fiche remonte à l'orchestrateur.
+
+## Lot V1-suites — suites de la vague 1 (branche `feature/cockpit-suites`, figé le 2026-12-09)
+
+Un seul lot, une PR, avant le train vers Staging. Seul lot de la vague en cours : il peut toucher les partials partagés `teams/cockpit/_*` et les fichiers des lots A–D.
+
+1. **Couverture à 100 % en lignes et en branches** (ADR-0024, exigée par le train) sur tout ce que la vague 1 a ajouté : mesurer d'abord avec les seuls tests du chantier (`bin/rails test` sur `test/**/analytics`, `teams/cockpit`, `teams/dashboards`, `school` + `coverage/`), puis combler. Connus : `teams/dashboards_controller.rb` (branches l. 60, 65, 70, 77, ligne 71), ports `cockpit_read_port`, `teacher_funnel_read_port`, `retention_read_port` (méthodes abstraites non jouées : test « lève `NotImplementedError` » comme les autres ports), `teacher_funnel_query.rb` (branches l. 35 et 74). Ni exclusion de couverture ni `:nocov:`.
+2. **Filtres d'onglet reportés** : `_week_picker` et `_tabs` reportent `population` et `split` (Rétention) en plus de `week` ; changer de semaine ou d'onglet garde « Enseignants » et la découpe. Un local `extra:` (hash de paramètres) plutôt qu'un cas par onglet ; valeurs inconnues ignorées (défauts).
+3. **Largeur des barres** : `_bars` remplit la largeur du conteneur à 1440 px (la barre ne doit plus laisser de vide à droite) ; inchangé à 390 px.
+4. **UDR « cockpit »** : tableau de rétention S+1 à S+6 (et non S+8) ; jetons `brand` (déjà fait). Corriger le fichier, sans numéroter.
+5. **Notes des revues #832–#835** (journal § À trancher) : tests de refus enseignant, élève et visiteur propres à l'onglet Établissements ; « Voir plus » des établissements plafonné (au plus 200 lignes, texte qui le dit) ; test d'un canal ou d'une source hors liste affiché « Autre » (Entonnoirs et Cockpit, `default:` sur la traduction des sources). Les trois requêtes de l'entonnoir sans cache et le libellé de source libre restent au journal (acceptables, écran réservé à l'équipe).
+6. **Partials et actions orphelins de l'ancien AARRR** (`cohorts`, `schools`, `_tiles`, …) : **pas dans ce lot** (suppression au Lot 0 de la vague 2, UDR §4).
+7. **Jeu standard** : `db/seeds/standard/pilotage.rb` étale `signed_up_on` (et les dates d'inscription des enseignants) sur les 8 dernières semaines, de façon déterministe, pour que Rétention et Entonnoir aient des chiffres ; `bin/jeu-standard` rejoue ensuite le journal.
+- **Preuve** : couverture 100 % sur les fichiers de la vague (rapport SimpleCov) ; tests rouges puis verts pour 2, 3 et 5 ; test de seed pour 7 ; captures 390 et 1440 px de chaque onglet sur le jeu standard rejoué, dans le dossier de captures de la session (jamais commitées).

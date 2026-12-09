@@ -158,6 +158,15 @@ class Teams::Cockpit::CockpitTest < ActionDispatch::IntegrationTest
     assert_select "[data-revenue]", text: /4/
   end
 
+  test "a source outside the closed list reads « Autre » instead of a missing translation" do
+    Orm::AnalyticsDailyCount.create!(day: MONDAY + 1, name: "signup_completed", role: "student", source: "ancienne-campagne", events: 4)
+
+    open_cockpit
+
+    assert_select "[data-acquisition] ul[data-top] li:first-child", text: /Autre\s*4/
+    assert_select "[data-acquisition] .translation_missing, [data-acquisition] span[title*='translation missing']", 0
+  end
+
   test "an empty acquisition says there is no data yet, the revenue shows a dash" do
     open_cockpit
 

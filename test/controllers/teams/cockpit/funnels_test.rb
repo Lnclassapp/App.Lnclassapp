@@ -62,6 +62,16 @@ class Teams::Cockpit::FunnelsTest < ActionDispatch::IntegrationTest
     assert_select "table tbody tr:first-child td:first-child", text: "Recherche de l'école"
   end
 
+  test "an arrival channel outside the closed list reads « Autre »" do
+    seed_teacher(1, steps: 3, flow: "campagne-oubliee")
+    sign_in_as @member
+
+    get team_dashboard_funnel_path
+
+    assert_select "table tbody tr", 1
+    assert_select "table tbody tr td:first-child", text: "Autre"
+  end
+
   test "without any teacher signup the empty state is shown, not 0 percent" do
     sign_in_as @member
 

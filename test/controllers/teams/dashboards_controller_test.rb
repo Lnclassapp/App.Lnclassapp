@@ -139,6 +139,23 @@ class Teams::DashboardsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "the frames read the school year, the teachers, a school and one of its classes; a class of another school is ignored" do
+    seed_activity
+    elsewhere = create_classroom(school: create_school(name: "Lycée de Cocody"), name: "2nde C")
+    sign_in_as @member
+    filters = { period: "year", population: "teachers", school: @school.public_id }
+
+    get team_dashboard_cohorts_path(filters.merge(classroom: @classroom.public_id)), headers: { "Turbo-Frame" => "cohorts_frame" }
+    assert_response :success
+    assert_select "turbo-frame#cohorts_frame:not([src])"
+
+    get team_dashboard_cohorts_path(filters.merge(classroom: elsewhere.public_id)), headers: { "Turbo-Frame" => "cohorts_frame" }
+    assert_response :success
+
+    get team_dashboard_schools_path(filters), headers: { "Turbo-Frame" => "schools_more" }
+    assert_response :success
+  end
+
   test "the schools frame adds pages and sorts" do
     seed_activity
     sign_in_as @member

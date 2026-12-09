@@ -4,8 +4,8 @@
 <% page_title t("teams.cockpit.cockpit.show.page_title") %>
 <% content_for :nav_key, "dashboard" %>
 <%= render "teams/cockpit/header", title: t("teams.cockpit.cockpit.show.title"), week: @week, holidays: @holidays, rolled_up_at: @rolled_up_at %>
-<%= render "teams/cockpit/tabs", current: :cockpit %>
-<%= render "teams/cockpit/week_picker", url: team_dashboard_path, week: @week, weeks: @weeks, holidays: @holidays %>
+<%= render "teams/cockpit/tabs", current: :cockpit, extra: cockpit_carry %>
+<%= render "teams/cockpit/week_picker", url: team_dashboard_path, week: @week, weeks: @weeks, holidays: @holidays, extra: cockpit_carry %>
 <% if @failed %>
   <%= render "teams/dashboards/frame_error", frame: "cockpit", bare: true %>
 <% else %>

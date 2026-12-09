@@ -72,6 +72,35 @@ class Teams::Cockpit::TabsTest < ActionDispatch::IntegrationTest
     assert_select "nav[aria-label='Onglets du Cockpit'] a[href='#{team_dashboard_retention_path(week: '2026-11-16')}']"
   end
 
+  test "the population and the split follow the tabs and the week picker, from any tab" do
+    sign_in_as @member
+
+    [ :retention, :funnel, :school_health ].each do |key|
+      get tab_path(key, population: "teachers", split: "source", week: "2026-11-16")
+
+      assert_select "nav[aria-label='Onglets du Cockpit'] a[href=?]", team_dashboard_retention_path(population: "teachers", split: "source", week: "2026-11-16"), 1, key.to_s
+      assert_select "nav[aria-label='Onglets du Cockpit'] a[href=?]", team_dashboard_path(population: "teachers", split: "source", week: "2026-11-16"), 1, key.to_s
+      assert_select "form#cockpit_week_form input[type=hidden][name=population][value=teachers]", 1, key.to_s
+      assert_select "form#cockpit_week_form input[type=hidden][name=split][value=source]", 1, key.to_s
+    end
+    get team_dashboard_path(population: "teachers", split: "level")
+
+    assert_select "nav[aria-label='Onglets du Cockpit'] a[href=?]", team_dashboard_retention_path(population: "teachers", split: "level"), 1
+  end
+
+  test "an unknown population or split is ignored and does not travel" do
+    sign_in_as @member
+
+    get team_dashboard_retention_path(population: "admins", split: "<script>")
+
+    assert_select "nav[aria-label='Onglets du Cockpit'] a[href='#{team_dashboard_funnel_path}']", 1
+    assert_select "form#cockpit_week_form input[type=hidden]", 0
+    get "#{team_dashboard_retention_path}?population[]=teachers&split[a]=level"
+
+    assert_select "nav[aria-label='Onglets du Cockpit'] a[href='#{team_dashboard_funnel_path}']", 1
+    assert_select "form#cockpit_week_form input[type=hidden]", 0
+  end
+
   test "an unknown, malformed, array or current-week parameter falls back to the last closed week" do
     sign_in_as @member
 

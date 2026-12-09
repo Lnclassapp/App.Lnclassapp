@@ -73,12 +73,37 @@ class Teams::Cockpit::SchoolHealthsControllerTest < ActionDispatch::IntegrationT
     assert_select "main table", 0
   end
 
-  test "a school admin gets a 404" do
-    sign_out
-    sign_in_as create_school_admin
+  test "a school admin, a teacher and a student get a 404, a visitor is sent to log in" do
+    [ create_school_admin, create_teacher, create_student ].each do |user|
+      sign_out
+      sign_in_as user
 
+      get team_dashboard_school_health_path
+
+      assert_response :not_found, user.role
+      get team_dashboard_school_health_path(more: 1, filter: "down")
+
+      assert_response :not_found, user.role
+    end
+    sign_out
     get team_dashboard_school_health_path
 
-    assert_response :not_found
+    assert_redirected_to new_session_path
+  end
+
+  test "« Voir plus » stops at 200 rows and says so" do
+    drena = create_drena
+    205.times do |index|
+      school = create_school(drena:, name: "Ecole #{index}")
+      Orm::AnalyticsWeeklyActive.create!(week_start: WEEK.monday, user_id: 900_000 + index, role: "student", school_id: school.id)
+    end
+
+    get team_dashboard_school_health_path(more: 1)
+
+    assert_response :success
+    assert_equal 200, Teams::Cockpit::SchoolHealthsController::MAX_ROWS
+    assert_select "main table tbody tr", 200
+    assert_select "main", text: /200 premiers établissements/
+    assert_select "main a", text: /Voir plus/, count: 0
   end
 end

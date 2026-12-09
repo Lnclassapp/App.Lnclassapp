@@ -91,6 +91,15 @@ module Queries
         assert_equal 0, counts[:signed_up]
       end
 
+      test "a teacher signed up without a school has not joined one until a school_joined fact says so" do
+        teacher(1, school_id: nil)
+        teacher(2, school_id: nil)
+        teach(2, "school_joined", SIGNUP + 1.hour)
+
+        assert_equal 2, counts[:signed_up]
+        assert_equal 1, counts[:school_joined]
+      end
+
       test "without any teacher every share is nil, never 0 percent" do
         result = @query.funnel(week: WEEK)
 

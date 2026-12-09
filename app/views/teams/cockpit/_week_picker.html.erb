@@ -1,8 +1,9 @@
 <%# 🌐 UI · teams/cockpit/_week_picker — choix de la semaine : les 12 dernières semaines closes, en GET, adresse partageable %>
 <%# Rôle : s'applique au changement (search#submit) ; le bouton « Afficher » sert au clavier et sans JavaScript ; « · vacances » sur une semaine de vacances %>
-<%# UDR  : XXXX (cockpit de l'équipe) §3.3 · locals: (url:, week:, weeks:, holidays:) %>
+<%# UDR  : XXXX (cockpit de l'équipe) §3.3 · locals: (url:, week:, weeks:, holidays:, extra: {}) ; `extra` : les paramètres d'onglet (population, découpe) qui restent d'une semaine à l'autre, en champs cachés %>
 <% select_class = class_names(ComponentsHelper::FIELD_INPUT, ComponentsHelper::FIELD_SHAPES[:select], ComponentsHelper::FIELD_STATES[:valid]) %>
-<%= form_with url:, method: :get, html: { class: "mb-5" }, data: { controller: "search" } do %>
+<%= form_with url:, method: :get, html: { id: "cockpit_week_form", class: "mb-5" }, data: { controller: "search" } do %>
+  <% local_assigns.fetch(:extra, {}).each do |name, value| %><%= hidden_field_tag name, value, id: nil %><% end %>
   <div class="flex items-end gap-2">
     <div class="w-64 max-w-full space-y-1">
       <%= label_tag "cockpit_week", t(".label"), class: "block text-xs text-mute" %>

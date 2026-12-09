@@ -7,8 +7,8 @@
 <% rows = teachers ? @funnel[:steps] : funnel_student_rows(@steps) %>
 <% empty = rows.none? { it[:count].to_i.positive? } %>
 <%= render "teams/cockpit/header", title: t(".title"), week: @week, holidays: @holidays, rolled_up_at: @rolled_up_at %>
-<%= render "teams/cockpit/tabs", current: :funnel %>
-<%= render "teams/cockpit/week_picker", url: team_dashboard_funnel_path, week: @week, weeks: @weeks, holidays: @holidays %>
+<%= render "teams/cockpit/tabs", current: :funnel, extra: cockpit_carry %>
+<%= render "teams/cockpit/week_picker", url: team_dashboard_funnel_path, week: @week, weeks: @weeks, holidays: @holidays, extra: cockpit_carry %>
 
 <nav aria-label="<%= t(".toggle_label") %>" class="mb-4 flex gap-2">
   <% %w[teachers students].each do |key| %>

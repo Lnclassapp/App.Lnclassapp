@@ -5,8 +5,8 @@
 <% content_for :nav_key, "dashboard" %>
 <% week_param = params[:week].is_a?(String) ? { week: params[:week] } : {} %>
 <%= render "teams/cockpit/header", title: t(".title"), week: @week, holidays: @holidays, rolled_up_at: @rolled_up_at %>
-<%= render "teams/cockpit/tabs", current: :retention %>
-<%= render "teams/cockpit/week_picker", url: team_dashboard_retention_path, week: @week, weeks: @weeks, holidays: @holidays %>
+<%= render "teams/cockpit/tabs", current: :retention, extra: cockpit_carry %>
+<%= render "teams/cockpit/week_picker", url: team_dashboard_retention_path, week: @week, weeks: @weeks, holidays: @holidays, extra: cockpit_carry %>
 
 <div class="mb-5 space-y-3">
   <div role="group" aria-label="<%= t(".population.label") %>" class="flex gap-2">

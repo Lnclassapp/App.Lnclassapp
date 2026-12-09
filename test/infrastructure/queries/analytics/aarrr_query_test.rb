@@ -188,6 +188,18 @@ module Queries
         assert_raises(ArgumentError) { @query.funnel_by_class(step: :nope, from: Date.new(2026, 3, 1), to: Date.new(2026, 3, 31)) }
       end
 
+      test "a funnel step of one school is split by class, labelled by the class name alone" do
+        school = create_school(name: "Collège du Plateau")
+        other = create_school(name: "Lycée de Cocody")
+        one = create_classroom(school:, name: "6e A")
+        log_signup(1, at: Date.new(2026, 3, 1), school_id: school.id, classroom_id: one.id)
+        log_signup(2, at: Date.new(2026, 3, 1), school_id: other.id, classroom_id: create_classroom(school: other, name: "5e A").id)
+
+        rows = @query.funnel_by_class(step: :signups, from: Date.new(2026, 3, 1), to: Date.new(2026, 3, 31), school_id: school.id)
+
+        assert_equal [ [ one.id, "6e A", 1 ] ], rows.map { it.values_at(:classroom_id, :classroom_label, :count) }
+      end
+
       test "a second read of the same filters comes from the cache, without any SQL" do
         log_signup(1, at: Date.new(2026, 3, 5))
         cached = AarrrQuery.new(today: -> { TODAY }, cache: ActiveSupport::Cache::MemoryStore.new)

@@ -45,7 +45,7 @@ Le tableau AARRR (UDR-0192) lit des périodes glissantes (7, 30, 90 jours) et de
 - « Ce qui a bougé » : au plus 3 lignes, flèche ↑ / ↓ en texte (pas de couleur seule), une phrase, lien « Voir » ; masqué si aucune ligne (jamais de section vide).
 - « Acquisition » : inscrits de la semaine par source, 3 premières lignes puis « Voir plus (n) ». « Revenu » : « Bêta : vente fermée » et cartes activées.
 
-**Rétention** (`/teams/dashboard/retention`) : bascule Élèves / Enseignants (liens, `aria-current`), découpe Tous · Niveau · Source · Établissement (`<select>`) ; courbe SVG de la dernière cohorte complète, axes 0–100 % ; tableau cohortes × S+1…S+8, fond teinté en cinq paliers fixes (classes `bg-brand/10` à `bg-brand/90`, texte blanc au-delà de 55 %), cellule non atteinte vide, semaine de vacances « vac. » en `text-mute`.
+**Rétention** (`/teams/dashboard/retention`) : bascule Élèves / Enseignants (liens, `aria-current`), découpe Tous · Niveau · Source · Établissement (`<select>`) ; courbe SVG de la dernière cohorte complète, axes 0–100 % ; tableau cohortes × S+1…S+6, fond teinté en cinq paliers fixes (classes `bg-brand/10` à `bg-brand/90`, texte blanc au-delà de 55 %), cellule non atteinte vide, semaine de vacances « vac. » en `text-mute`.
 
 **Entonnoirs** (`/teams/dashboard/funnel`) : bascule Enseignants (défaut) / Élèves ; marches empilées, chacune barre horizontale proportionnelle (`<div>` de largeur par classe utilitaire de paliers de 5 %, pas d'attribut `style`), nombre, % du total, % de l'étape précédente, médiane en jours ; « Où ils décrochent le plus » (2 lignes) ; tableau « Par canal d'arrivée ».
 

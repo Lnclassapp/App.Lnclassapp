@@ -5,8 +5,8 @@
 <% content_for :nav_key, "dashboard" %>
 <% week_params = { week: @week.to_param } %>
 <%= render "teams/cockpit/header", title: t(".title"), week: @week, holidays: @holidays, rolled_up_at: @rolled_up_at %>
-<%= render "teams/cockpit/tabs", current: :school_health %>
-<%= render "teams/cockpit/week_picker", url: team_dashboard_school_health_path, week: @week, weeks: @weeks, holidays: @holidays %>
+<%= render "teams/cockpit/tabs", current: :school_health, extra: cockpit_carry %>
+<%= render "teams/cockpit/week_picker", url: team_dashboard_school_health_path, week: @week, weeks: @weeks, holidays: @holidays, extra: cockpit_carry %>
 
 <% if @total.zero? %>
   <%= render "teams/cockpit/empty" %>
@@ -80,6 +80,9 @@
         <%= link_to t(".more", count: @remaining), team_dashboard_school_health_path(week_params.merge(filter: (@filter unless @filter == "all"), more: 1).compact),
               class: "inline-flex min-h-tap items-center rounded-ln px-4 text-sm font-medium text-brand-strong underline focus-visible:outline-2 focus-visible:outline-brand" %>
       </p>
+    <% end %>
+    <% if @more && @beyond_cap.positive? %>
+      <p class="mt-3 text-sm text-mute"><%= t(".capped", max: Teams::Cockpit::SchoolHealthsController::MAX_ROWS, count: @beyond_cap) %></p>
     <% end %>
   <% end %>
   <p class="mt-3 text-xs text-mute"><%= t(".note") %></p>
