@@ -1,0 +1,36 @@
+<%# 🌐 UI · classroom/assignments/_card_assign — la pilule « Assigner » de la carte d'un exercice, vue enseignant %>
+<%# Rôle : « ▲ Assigner / pour <prochaine séance> » (un appui assigne, sans confirmation) ; sans jours de séance, le panneau des jours ; assigné : pilule pleine « ▲ Assigné / pour <date> » + ✕ (retrait). La page est rafraîchie après chaque geste %>
+<%# ADR  : 0048, 0072 · UDR : ux-assignation-enseignant (assigner en un appui) · Icône : vendor/lnclass-icons/24/{outline,solid}/assign-up %>
+<%# locals: (classroom_public_id:, classroom_name:, exercise_id:, title:, assignment_id: nil, due_on: nil, next_on: nil, needs_session_days: false, show_classroom: false) -%>
+<% label = t(".assign_label", title:, classroom: classroom_name) %>
+<%= tag.div id: "assignment_#{classroom_public_id}_Exercise_#{exercise_id}", class: "ps-xcard-up-wrap" do %>
+  <% if assignment_id %>
+    <div class="ps-xcard-up ps-xcard-up--on" role="status">
+      <span class="ps-xcard-up-label">
+        <%= ui_icon "assign-up", variant: :solid, class: "ps-xcard-up-icon" %>
+        <span><%= show_classroom ? t(".assigned_to", classroom: classroom_name) : t(".assigned") %>
+          <% if due_on %><small><%= t("classroom.assignments.card.due", date: l(due_on, format: :due_short)) %></small><% end %></span>
+      </span>
+      <%= button_to archive_assignment_path(assignment_id), method: :patch, params: { classroom_public_id:, batch_sheet: "1" },
+                    form_class: "contents", class: "ps-xcard-up-x", aria: { label: t(".remove_label", title:, classroom: classroom_name) } do %>
+        <%= ui_icon "x-mark", size: :sm %>
+      <% end %>
+    </div>
+  <% elsif needs_session_days %>
+    <%= link_to new_classroom_assignment_path(classroom_public_id, assignable_key: exercise_id, card: "1"), class: "ps-xcard-up",
+                data: { turbo_frame: "modal" }, aria: { label: label } do %>
+      <span class="ps-xcard-up-label">
+        <%= ui_icon "assign-up", class: "ps-xcard-up-icon" %>
+        <span><%= t(".assign") %><small><%= t(".choose_days") %></small></span>
+      </span>
+    <% end %>
+  <% else %>
+    <%= button_to classroom_assignments_path(classroom_public_id), params: { assignment: { assignable_type: "Exercise", assignable_key: exercise_id }, card: "1" },
+                  form_class: "contents", class: "ps-xcard-up", aria: { label: label } do %>
+      <span class="ps-xcard-up-label">
+        <%= ui_icon "assign-up", class: "ps-xcard-up-icon" %>
+        <span><%= t(".assign") %><small><%= t("classroom.assignments.card.due", date: l(next_on, format: :due_short)) %></small></span>
+      </span>
+    <% end %>
+  <% end %>
+<% end %>

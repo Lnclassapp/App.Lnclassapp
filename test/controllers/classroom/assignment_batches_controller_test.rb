@@ -51,7 +51,7 @@ class Classroom::AssignmentBatchesControllerTest < ActionDispatch::IntegrationTe
     assert_select "turbo-stream[action=replace][target=sheet-batch-bar]", count: 0
     @exercises.each do |exercise|
       target = "assignment_#{@classroom.public_id}_Exercise_#{exercise.public_id}"
-      assert_select "turbo-stream[action=replace][target='#{target}'] template ##{target}", text: /#{Regexp.escape(tl("sheet_batch_state.assigned"))}/
+      assert_select "turbo-stream[action=replace][target='#{target}'] template ##{target}", text: /#{Regexp.escape(tl("card_assign.assigned"))}/
     end
   end
 
@@ -306,13 +306,13 @@ class Classroom::AssignmentBatchesControllerTest < ActionDispatch::IntegrationTe
     assert_select "turbo-stream[action=append][target=toasts]", count: 1
   end
 
-  # La page du cours : « Choisir » et le bandeau sont à l'enseignant ; la route le refuse de toute façon aux autres.
-  test "the lesson sheet offers « Choisir » and the bar to the teacher of the classroom, not to a student nor to the team" do
+  # ux-assignation-enseignant, lot D : « Choisir » et le bandeau quittent la feuille ; la route par lot reste (refus inchangés).
+  test "the lesson sheet no longer offers « Choisir » nor the bar, to anyone; the route stays" do
     sign_in_as @teacher
     get course_sheet_path(@thales.slug, "notion-#{@exercises[0].essential.slug}")
-    assert_select "button[role=checkbox][data-batch-choice='#{@exercises[0].public_id}']", text: tl("batch.choose")
-    assert_select "#sheet-batch-bar", count: 1
-    assert_select "#sheet-batch-bar button", text: "Assigner à 3e 1"
+    assert_select "[data-batch-choice]", count: 0
+    assert_select "#sheet-batch-bar", count: 0
+    assert_select "#assignment_#{@classroom.public_id}_Exercise_#{@exercises[0].public_id} button", text: /Assigner/
     sign_out
 
     [ create_student(classroom: @classroom), create_team_member ].each do |user|

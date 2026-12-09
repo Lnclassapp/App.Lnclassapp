@@ -144,6 +144,8 @@
         <% state = (targets&.states&.dig([ class_room.public_id, exercise.public_id ]) if class_room) %>
         <% class_success = success&.dig(exercise.public_id) if class_room %>
         <% faits = class_success&.done? ? t("#{scope}.card.done", done: class_success.done_count, total: class_success.present_count) : nil %>
+        <%# « n/N faits » en étiquette seulement à côté des médailles : sans médaille, la barre le dit déjà (une seule fois). %>
+        <% faits = nil unless medals&.dig(exercise.public_id)&.values&.any?(&:positive?) %>
         <button type="button" class="ps-xcard-toggle" hidden aria-expanded="false" aria-controls="<%= dom_id %>-body"
                 data-catalog--exercise-card-target="toggle" data-action="catalog--exercise-card#toggle"
                 data-more="<%= t("#{scope}.card.more") %>" data-less="<%= t("#{scope}.card.less") %>"><%= t("#{scope}.card.more") %></button>

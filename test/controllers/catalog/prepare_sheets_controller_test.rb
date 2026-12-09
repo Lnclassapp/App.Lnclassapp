@@ -179,7 +179,7 @@ class Catalog::PrepareSheetsControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "a teacher reads the subject with her assignment toggles and the send bar, but never « Commencer »" do
+  test "a teacher reads the subject with her one-press « Assigner » and no send bar, but never « Commencer »" do
     sign_in_as @teacher
 
     get course_sheet_path(@course.slug, @devoir_sheet)
@@ -187,9 +187,8 @@ class Catalog::PrepareSheetsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "a.ps-start", 0
     assert_select "#{paper(@devoirs.first)} #assignment_#{@classroom.public_id}_Exercise_#{@devoirs.first.public_id}"
-    assert_select "#{paper(@devoirs.first)} button[role=checkbox]"
-    assert_select "#sheet-batch-bar", 1
-    assert_select "#sheet-batch-bar form[action=?]", classroom_assignment_batches_path(@classroom.public_id)
+    assert_select "#{paper(@devoirs.first)} #assignment_#{@classroom.public_id}_Exercise_#{@devoirs.first.public_id}", text: /Assigner/
+    assert_select "button[role=checkbox], #sheet-batch-bar", 0
     assert_select "button.ps-btn--primary", text: "Vérifier ma réponse", count: 0
   end
 

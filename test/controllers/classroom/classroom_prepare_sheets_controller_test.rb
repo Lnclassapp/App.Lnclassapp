@@ -16,7 +16,7 @@ class Classroom::ClassroomPrepareSheetsControllerTest < ActionDispatch::Integrat
 
   def toggle_id(classroom, exercise) = "assignment_#{classroom.public_id}_Exercise_#{exercise.public_id}"
 
-  test "the teacher reads the sheet in her classroom: toggles of this classroom only, the batch bar, no « Commencer »" do
+  test "the teacher reads the sheet in her classroom: toggles of this classroom only, no batch bar, no « Commencer »" do
     other = create_classroom(name: "3e 2", level: @course.level, series: @course.series, school: @classroom.school)
     Orm::TeacherClassroom.create!(teacher: @teacher, classroom: other)
     sign_in_as @teacher
@@ -29,7 +29,7 @@ class Classroom::ClassroomPrepareSheetsControllerTest < ActionDispatch::Integrat
     assert_select "section.ps-paper-exercise#sheet-exercise-#{@ex.public_id}"
     assert_select "##{toggle_id(@classroom, @ex)}"
     assert_select "[id^='assignment_#{other.public_id}']", 0
-    assert_select "#sheet-batch-bar"
+    assert_select "#sheet-batch-bar", 0
     assert_select "a.ps-start", 0
     assert_select "a[href=?]", classroom_course_path(@classroom.public_id, @course.slug, anchor: @sheet), text: /Thalès/
   end

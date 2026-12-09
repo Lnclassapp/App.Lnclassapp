@@ -12,7 +12,7 @@
       <% shown = %i[gold silver bronze].select { medals.fetch(it, 0).positive? } %>
       <% shown.each do |tier| %>
         <span class="ps-xcard-medal" data-medal="<%= tier %>" role="img" aria-label="<%= t(".medal", count: medals.fetch(tier), level: badge_label(tier)) %>">
-          <%= ui_icon "medal", variant: :solid, class: "!size-[18px]" %><span aria-hidden="true"><%= medals.fetch(tier) %></span>
+          <%= ui_icon "medal", variant: :solid, class: "ps-xcard-medal-icon" %><span aria-hidden="true"><%= medals.fetch(tier) %></span>
         </span>
       <% end %>
       <% if shown.empty? %><span class="ps-xcard-none"><%= empty %></span><% end %>

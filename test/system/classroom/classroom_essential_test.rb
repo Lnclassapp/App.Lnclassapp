@@ -35,13 +35,8 @@ class Classroom::ClassroomEssentialTest < ApplicationSystemTestCase
 
     due = I18n.l(Time.zone.today.next_occurring(:tuesday), format: :due_short)
     assert_no_page_reload do
-      within(toggle) { click_on "Choisir" }
-      click_on "Assigner à 6ème 1"
-      within "dialog[open]" do
-        assert_text "Les phases"
-        click_on "Assigner 1 exercice"
-      end
-      assert_toast "C’est fait — 1 exercice assigné à 6ème 1, à rendre"
+      within(toggle) { click_on "Assigner" }
+      assert_toast "Assigné à la 6ème 1 · pour"
       within(toggle) do
         assert_text "Assigné"
         assert_text "pour #{due}"
@@ -50,7 +45,7 @@ class Classroom::ClassroomEssentialTest < ApplicationSystemTestCase
       assert_toast "Les phases retiré de 6ème 1."
       within(toggle) do
         assert_no_text "Assigné"
-        assert_button "Choisir"
+        assert_button "Assigner"
       end
     end
 
