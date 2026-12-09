@@ -42,7 +42,7 @@ class Catalog::PrepareSheetsControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1.ps-paper-heading", text: /\AÉPREUVE DE /
     assert_select ".ps-paper-name", text: including("Prépare devoirs n°1")
     assert_select ".ps-paper .ps-paper-exercise", 2
-    @devoirs.each { |exercise| assert_select %w[input select textarea fieldset button].map { "#{paper(exercise)} #{it}" }.join(", "), 0 }
+    @devoirs.each { |exercise| assert_select %w[input select textarea fieldset button:not(.ps-xcard-toggle)].map { "#{paper(exercise)} #{it}" }.join(", "), 0 }
     assert_select ".ps-sheet button.ps-btn--primary", 0
     assert_select ".ps-sheet button.ps-btn--hint", 0
     assert_select ".ps-hint", 0
@@ -67,30 +67,29 @@ class Catalog::PrepareSheetsControllerTest < ActionDispatch::IntegrationTest
 
     assert_select "#{paper(@ex)} table.ps-paper-table--mcq tbody td:nth-child(n + 3)", 8
     assert_select "#{paper(@ex)} table.ps-paper-table--mcq tbody td:nth-child(3)", text: "Proposition 1", minimum: 1
-    assert_select %w[input select textarea fieldset button [role=radio] [role=checkbox] [aria-checked]].map { "#{paper(@ex)} #{it}" }.join(", "), 0
+    assert_select %w[input select textarea fieldset button:not(.ps-xcard-toggle) [role=radio] [role=checkbox] [aria-checked]].map { "#{paper(@ex)} #{it}" }.join(", "), 0
     # @ex porte un indice : la lecture ne le montre pas, ni son bouton.
     assert_select "#{paper(@ex)} button.ps-btn--hint", 0
     assert_select "#{paper(@ex)} .ps-hint", 0
     assert_no_match "Relis l", response.body
   end
 
-  test "the page offers « Commencer l'exercice » towards the sheet to fill, and a link back to the lesson at the sheet's card" do
+  test "the page offers « Commencer » towards the sheet to fill, and a link back to the lesson at the sheet's card" do
     sign_in_as @student
 
     get course_sheet_path(@course.slug, @devoir_sheet)
 
-    assert_select "a.ps-start[href=?]", fill_course_sheet_path(@course.slug, @devoir_sheet), text: "Commencer l'exercice"
+    assert_select "a.ps-xcard-go[href^=?]", fill_course_sheet_path(@course.slug, @devoir_sheet), text: /Commencer/
     assert_select "a[href=?]", course_path(@course.slug, anchor: @devoir_sheet), text: including("Thalès")
   end
 
-  test "the button still says « Commencer l'exercice » once an exercise of the sheet has a finished copy" do
+  test "the page has no single « Commencer l'exercice » at the bottom, even once an exercise of the sheet has a finished copy" do
     create_exercise_session(student: @student, exercise: @devoirs.first, status: "completed", score_percent: 100)
     sign_in_as @student
 
     get course_sheet_path(@course.slug, @devoir_sheet)
 
-    assert_select "a.ps-start", text: "Commencer l'exercice"
-    assert_select "a.ps-start", text: /Continuer/, count: 0
+    assert_select "a.ps-start", 0
     assert_select "#sheet-progress-#{@devoir_sheet}", 0
 
     # La progression se lit sur la feuille à remplir.
@@ -98,15 +97,15 @@ class Catalog::PrepareSheetsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#sheet-progress-#{@devoir_sheet}", text: "1 / 2 exercice réussi"
   end
 
-  test "the interros sheet offers « Commencer l'exercice »" do
+  test "the interros sheet offers « Commencer » on each card" do
     sign_in_as @student
 
     get course_sheet_path(@course.slug, @notion_sheet)
 
     assert_select "h1.ps-paper-heading"
     assert_select ".ps-paper-name", text: including("Prépare interros n°1")
-    assert_select "a.ps-start", text: "Commencer l'exercice"
-    assert_select "a.ps-start", text: /Continuer/, count: 0
+    assert_select "#{card(@ex)} a.ps-xcard-go", text: /Commencer/
+    assert_select "a.ps-start", 0
   end
 
   test "the sheet to fill is today's sheet: active fields, the check button, and the sheet posted with the check" do
@@ -215,6 +214,89 @@ class Catalog::PrepareSheetsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select ".ps-xcard", 0
     assert_select ".ps-xcard-toggle", 0
+  end
+
+  # ux-assignation-enseignant, lot E : la carte de l'élève ; sa barre porte « Commencer » (à l'ancre de l'exercice), sa médaille et sa note.
+  def treated(student, exercise, score, **attributes)
+    session = create_exercise_session(student:, exercise:, status: "completed", score_percent: score, **attributes)
+    create_attempt(session:)
+    session
+  end
+
+  def card(exercise) = "section.ps-xcard#sheet-exercise-#{exercise.public_id}"
+
+  test "the student reads each exercise as a card; « Commencer » opens the sheet to fill at that exercise, not done yet" do
+    sign_in_as @student
+
+    get course_sheet_path(@course.slug, @devoir_sheet)
+
+    assert_select card(@devoirs.first) do
+      assert_select ".ps-xcard-badge", text: "1"
+      assert_select "button.ps-xcard-toggle", text: "Voir plus"
+      assert_select ".ps-xcard-bar a.ps-xcard-go[href=?]", "#{fill_course_sheet_path(@course.slug, @devoir_sheet)}#sheet-exercise-#{@devoirs.first.public_id}", text: /Commencer/
+      assert_select ".ps-xcard-bar .ps-xcard-none", text: "Pas encore fait"
+      assert_select "[data-medal]", 0
+    end
+    assert_select card(@devoirs.last) do
+      assert_select "a.ps-xcard-go[href$=?]", "#sheet-exercise-#{@devoirs.last.public_id}"
+    end
+    assert_select "a.ps-start", 0
+    assert_select ".ps-xcard-assign, .ps-xcard-up", 0
+  end
+
+  test "the student sees their own medal and grade, with « Voir ma correction » towards their best copy; a classmate's medal stays unseen" do
+    treated(@student, @devoirs.first, 60)
+    best = treated(@student, @devoirs.first, 75)
+    treated(@student, @devoirs.first, 70)
+    treated(create_student(classroom: @classroom), @devoirs.first, 100)
+    sign_in_as @student
+
+    get course_sheet_path(@course.slug, @devoir_sheet)
+
+    assert_select card(@devoirs.first) do
+      assert_select ".ps-xcard-bar a", text: /Commencer/, count: 0
+      assert_select ".ps-xcard-bar a.ps-xcard-correction[href*=?]", "/#{best.public_id}", text: "Voir ma correction"
+      assert_select ".ps-xcard-mine [data-medal=silver]"
+      assert_select ".ps-xcard-mine", text: /15\/20/
+      assert_select "[data-medal=gold]", 0
+    end
+    assert_select card(@devoirs.last) do
+      assert_select ".ps-xcard-none", text: "Pas encore fait"
+    end
+  end
+
+  test "a perfect copy counts as gold, and a blank copy is not done" do
+    treated(@student, @devoirs.first, 100)
+    create_exercise_session(student: @student, exercise: @devoirs.last, status: "completed", score_percent: 0)
+    sign_in_as @student
+
+    get course_sheet_path(@course.slug, @devoir_sheet)
+
+    assert_select "#{card(@devoirs.first)} .ps-xcard-mine [data-medal=gold]"
+    assert_select "#{card(@devoirs.first)} .ps-xcard-mine", text: /20\/20/
+    assert_select "#{card(@devoirs.last)} .ps-xcard-none", text: "Pas encore fait"
+  end
+
+  test "a class assignment not handed in yet reads « À rendre … » and « Devoir de la classe »" do
+    create_assignment(classroom: @classroom, assignable: @devoirs.first, due_on: Date.current + 3)
+    sign_in_as @student
+
+    get course_sheet_path(@course.slug, @devoir_sheet)
+
+    assert_select card(@devoirs.first) do
+      assert_select ".ps-xcard-tag--due", text: /À rendre/
+      assert_select ".ps-xcard-bar .ps-xcard-none", text: "Devoir de la classe"
+      assert_select "a.ps-xcard-go"
+    end
+    assert_select "#{card(@devoirs.last)} .ps-xcard-tag--due", 0
+  end
+
+  test "the teacher is unchanged by the student card: no student bar" do
+    sign_in_as @teacher
+
+    get course_sheet_path(@course.slug, @devoir_sheet)
+
+    assert_select "a.ps-xcard-go, .ps-xcard-mine, a.ps-xcard-correction", 0
   end
 
   # Audit B-046 : la feuille suit la matière de l'enseignant comme la leçon.
