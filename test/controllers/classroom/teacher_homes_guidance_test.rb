@@ -348,25 +348,12 @@ class Classroom::TeacherHomesGuidanceTest < ActionDispatch::IntegrationTest
 
   # ---- invite « Installer » --------------------------------------------------------------------------------------------------
 
-  test "install invitation: not during the getting started, not before the first active class; after both, it is there" do
+  test "install invitation: served from the first visit, during the getting started and before any active class" do
     get_home
-    assert_select "dialog#install_banner", 0
-
-    @students << create_student(classroom: @classroom)
-    5.times { |index| log("exercise_completed", user: @students[index], role: "student") }
-    get teacher_home_path
-    assert_select "dialog#install_banner", 0, "the getting started is still on screen"
+    assert_select "dialog#install_banner", 1
 
     log("assignment_created", exercises: 1)
     get teacher_home_path
-    assert_select "dialog#install_banner"
-  end
-
-  test "install invitation: a teacher who gave a first assignment but has no active class yet does not get it" do
-    log("assignment_created", exercises: 1)
-
-    get_home
-
-    assert_select "dialog#install_banner", 0
+    assert_select "dialog#install_banner", 1
   end
 end

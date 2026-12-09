@@ -33,10 +33,4 @@ class Entities::Classroom::TeacherGettingStartedTest < ActiveSupport::TestCase
     assert Start.visible?(facts(shared: true, students: 9))
     assert_not Start.visible?(facts(assigned: true))
   end
-
-  test "the install invitation waits for the first active class and the end of the getting started" do
-    assert Start.install_invite?(facts(assigned: true, active_class: true))
-    assert_not Start.install_invite?(facts(assigned: true, active_class: false))
-    assert_not Start.install_invite?(facts(assigned: false, active_class: true))
-  end
 end
