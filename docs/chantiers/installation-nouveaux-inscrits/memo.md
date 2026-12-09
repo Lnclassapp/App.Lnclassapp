@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Type de cycle** | bugfix |
-| **Statut** | planifié |
+| **Statut** | livré |
 | **Ouvert le** | 2026-12-09 |
 | **Branche** | `fix/installation-nouveaux-inscrits` |
 | **Programme** | — |
