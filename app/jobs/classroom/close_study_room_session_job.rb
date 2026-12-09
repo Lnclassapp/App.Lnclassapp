@@ -10,7 +10,8 @@ module Classroom
     # Exécuté avant l'échéance (séance prolongée) : on se replanifie à l'échéance relue en base. Séance disparue : rien à clore, on le journalise (id seul).
     # Tout autre échec est levé pour que Solid Queue le voie et le rejoue.
     def perform(session_id)
-      result = UseCases::Classroom::CloseStudyRoomSession.new(sessions: Repositories::Classroom::StudyRoomClosingRepository.new, clock: -> { Time.current })
+      result = UseCases::Classroom::CloseStudyRoomSession.new(sessions: Repositories::Classroom::StudyRoomClosingRepository.new,
+                                                              event_log: Repositories::Analytics::EventLogRepository.new, clock: -> { Time.current })
                                                          .call(session_id:)
       return if result.success?
 

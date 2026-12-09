@@ -1,6 +1,6 @@
 # 🌐 DELIVERY · Communication::AuthoredMessagesController
 # Rôle : « Mes annonces » et le formulaire d'annonce (nouvelle, modifiée) de l'équipe, d'une direction ou d'un enseignant ; encadré et toast du plafond ; fermés à l'enseignant tant que le drapeau du pilote teacher_announcements_enabled est éteint
-# ADR  : 0026, 0028, 0045, 0078, 0081, 0094, XXXX (envois de notifications) · UDR : 0071 (§3.7, §3.8), 0075 (§3.3), XXXX (§3.6)
+# ADR  : 0026, 0028, 0045, 0078, 0081, 0094, XXXX (envois de notifications), ADR-XXXX-evenements-d-usage-v2 (§4.2 : announcement_published écrit par les use cases) · UDR : 0071 (§3.7, §3.8), 0075 (§3.3), XXXX (§3.6)
 module Communication
   class AuthoredMessagesController < AuthenticatedController
     allow_roles :teacher, :school_admin, :team
@@ -151,7 +151,7 @@ module Communication
       { messages:, attachments: Repositories::Communication::AttachmentStore.new, schools: Repositories::School::SchoolRepository.new,
         classrooms: Repositories::Classroom::ClassroomRepository.new, teachings: Repositories::Classroom::TeachingRepository.new,
         audit_log: Repositories::Identity::AuditLogRepository.new, illustrations:, transaction: Repositories::Shared::Transaction.new,
-        clock: Time.zone, push_pass: Gateways::Communication::PushPass.new }
+        clock: Time.zone, push_pass: Gateways::Communication::PushPass.new, event_log: Repositories::Analytics::EventLogRepository.new }
     end
   end
 end

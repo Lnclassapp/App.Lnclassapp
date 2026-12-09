@@ -15,7 +15,8 @@ module StudyRoomLifecycle
   def settle_session(session)
     return session if session.closed_at || Time.current < session.ends_at
 
-    UseCases::Classroom::CloseStudyRoomSession.new(sessions: Repositories::Classroom::StudyRoomClosingRepository.new, clock: -> { Time.current })
+    UseCases::Classroom::CloseStudyRoomSession.new(sessions: Repositories::Classroom::StudyRoomClosingRepository.new,
+                                                   event_log: Repositories::Analytics::EventLogRepository.new, clock: -> { Time.current })
                                               .call(session_id: session.id)
     session.reload
   end

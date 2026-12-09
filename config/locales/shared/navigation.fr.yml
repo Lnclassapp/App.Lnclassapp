@@ -96,20 +96,24 @@ fr:
         label: "Navigation principale"
         more: "Plus"
         more_label: "Plus de destinations : %{entries}"
-      # UDR-0078 §3.1 : bandeau d'installation, élève (tutoiement) et enseignant (vouvoiement), dans le shell
+      # UDR-0078 §3.1 : bandeau d'installation, élève (tutoiement), enseignant et direction (vouvoiement), dans le shell
       install_banner:
         title:
           student: "Installe Lnclass sur ton téléphone"
           teacher: "Installez Lnclass sur votre téléphone"
+          school_admin: "Installez Lnclass sur votre téléphone"
         body:
           student: "Retrouve tes fiches de cours et tes exercices en un geste, depuis ton écran d'accueil."
           teacher: "Retrouvez vos classes en un geste, depuis votre écran d'accueil."
+          school_admin: "Retrouvez vos classes et vos enseignants en un geste, depuis votre écran d'accueil."
         ios_share:
           student_html: "Touche <strong>Partager</strong>"
           teacher_html: "Touchez <strong>Partager</strong>"
+          school_admin_html: "Touchez <strong>Partager</strong>"
         ios_add:
           student_html: "Puis <strong>Sur l'écran d'accueil</strong>"
           teacher_html: "Puis <strong>Sur l'écran d'accueil</strong>"
+          school_admin_html: "Puis <strong>Sur l'écran d'accueil</strong>"
         install: "Installer"
         later: "Plus tard"
     home:

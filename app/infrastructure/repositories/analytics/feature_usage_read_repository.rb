@@ -1,22 +1,20 @@
 # 🔌 INFRA · Repositories::Analytics::FeatureUsageReadRepository
-# Rôle : adaptateur de FeatureUsageReadPort ; socle de la vague 2, répond « pas de donnée » jusqu'au lot qui écrit les requêtes
+# Rôle : adaptateur unique de FeatureUsageReadPort ; délègue les trois lectures à FeatureUsageQuery
 # ADR  : XXXX (événements d'usage v2) §4.2
 module Repositories
   module Analytics
     class FeatureUsageReadRepository
       include Ports::Analytics::FeatureUsageReadPort
 
-      def adoption(segment:, from:, to:)
-        Entities::Analytics::Feature::ALL.index_with { { users: 0, base: 0, active_days: nil } }
+      def initialize(query: Queries::Analytics::FeatureUsageQuery.new)
+        @query = query
       end
 
-      def retention_s4(segment:, week:)
-        Entities::Analytics::Feature::ALL.index_with { nil }
-      end
+      def adoption(segment:, from:, to:) = @query.adoption(segment:, from:, to:)
 
-      def interest(from:, to:)
-        Entities::Analytics::Door::ALL.index_with { 0 }
-      end
+      def retention_s4(segment:, week:) = @query.retention_s4(segment:, week:)
+
+      def interest(from:, to:) = @query.interest(from:, to:)
     end
   end
 end
