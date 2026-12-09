@@ -21,6 +21,7 @@ module UseCases
         @kouassi = create_teacher(school: @lauriers, classrooms: [ @b3, @c3 ], last_name: "Kouassi", gender: "male")
         @kamate = create_school_admin(school: @lauriers, last_name: "Kamaté")
         @fatou = create_team_member(second_factor: false, first_name: "Fatou")
+        @event_log = FakeEventLog.new
       end
 
       def actor(user) = Repositories::Identity::UserRepository.new.actor_for(user_id: user.id)
@@ -64,7 +65,8 @@ module UseCases
           schools: Repositories::School::SchoolRepository.new, classrooms: Repositories::Classroom::ClassroomRepository.new,
           teachings: Repositories::Classroom::TeachingRepository.new, audit_log: Repositories::Identity::AuditLogRepository.new,
           illustrations: Repositories::Communication::IllustrationRepository.new, transaction:,
-          policy: Policies::Communication::PublishPolicy.new, clock: Clock.new(NOW), push_pass: (@push_pass ||= FakePushPass.new)
+          policy: Policies::Communication::PublishPolicy.new, clock: Clock.new(NOW), push_pass: (@push_pass ||= FakePushPass.new),
+          event_log: @event_log
         )
       end
 
@@ -92,6 +94,51 @@ module UseCases
       def statuses(records) = records.map { it.reload.status }
 
       def published_events = Orm::AuditEvent.where(action: "message.published")
+
+      # ADR-XXXX-evenements-d-usage-v2 §4.2 : announcement_published, écrit à la parution, pour son auteur, une fois par annonce.
+      test "EV-1 — a published announcement writes announcement_published for its author: audience, audio, one key per announcement" do
+        result = create(@kamate, audience: "teachers", audio: StringIO.new(MP3))
+
+        assert result.success?
+        event = @event_log.named("announcement_published").sole
+        digest = Digest::SHA256.hexdigest("announcement_published:#{result.value.message.id}:#{@kamate.id}")
+        assert_equal [ @kamate.id, "school_admin", @lauriers.id, "ann:#{digest}", { "audience" => "teachers", "has_audio" => true } ],
+                     [ event.user_id, event.role, event.school_id, event.dedup_key, event.properties ]
+      end
+
+      test "EV-2 — without audio the property says false; the team writes under its role" do
+        assert create(@fatou, scope: "national", audience: "all").success?
+
+        event = @event_log.named("announcement_published").sole
+        assert_equal [ "team", { "audience" => "all", "has_audio" => false } ], [ event.role, event.properties ]
+      end
+
+      test "EV-3 — a draft, a scheduled announcement and a refusal write nothing" do
+        assert create(@kamate, commit: "draft", audience: "teachers").success?
+        assert create(@kamate, audience: "teachers", published_at: "2026-10-05T10:00").success?
+        assert_equal :forbidden, create(@kouassi, scope: "national", audience: "all").code
+        refute create(@kamate, title: "").success?
+
+        assert_empty @event_log.events
+      end
+
+      # La parution lit l'annonce relue de la base : une audience hors liste (forgée) n'entre jamais dans le journal.
+      class ForgedAudience < SimpleDelegator
+        def create(message:) = __getobj__.create(message:).with(audience: "Jean 0700000000")
+      end
+
+      test "EV-4 — an audience outside the closed list is never written, and the publication still succeeds" do
+        assert create(@kamate, messages: ForgedAudience.new(Repositories::Communication::MessageRepository.new), audience: "teachers").success?
+
+        assert_empty @event_log.events
+      end
+
+      test "EV-5 — a journal that fails does not stop the publication" do
+        @event_log.fail_next!
+
+        assert create(@kamate, audience: "teachers").success?
+        assert_equal "published", Orm::Message.find_by!(author_id: @kamate.id).status
+      end
 
       test "PN-D1 — the team asking to warn students, audience all or students, sets push_requested" do
         %w[all students].each do |audience|
@@ -437,7 +484,8 @@ module UseCases
             schools: Repositories::School::SchoolRepository.new, classrooms: Repositories::Classroom::ClassroomRepository.new,
             teachings: Repositories::Classroom::TeachingRepository.new, audit_log: Repositories::Identity::AuditLogRepository.new,
             illustrations: Repositories::Communication::IllustrationRepository.new, transaction: Repositories::Shared::Transaction.new,
-            policy: Policies::Communication::PublishPolicy.new, clock: Data.define(:now).new(@now), push_pass: FakePushPass.new
+            policy: Policies::Communication::PublishPolicy.new, clock: Data.define(:now).new(@now), push_pass: FakePushPass.new,
+            event_log: FakeEventLog.new
           ).call(actor: Repositories::Identity::UserRepository.new.actor_for(user_id: @fatou.id),
                  dto: Dtos::Communication::MessageInput.new(title:, body: "Le texte.", illustration: "info", audience: "all",
                                                             commit: "publish"))

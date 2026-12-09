@@ -1,6 +1,6 @@
 # 🧠 DOMAINE · UseCases::Communication::CreateMessage
 # Rôle : l'équipe, une direction ou un enseignant rédige une annonce : brouillon, programmée, ou publiée tout de suite sous le plafond de 3
-# ADR  : 0028, 0045, 0078, 0081, 0094 · UDR : 0071, 0075
+# ADR  : 0028, 0045, 0078, 0081, 0094, ADR-XXXX-evenements-d-usage-v2 (§4.2 : announcement_published) · UDR : 0071, 0075
 module UseCases
   module Communication
     class CreateMessage
@@ -23,6 +23,20 @@ module UseCases
         # Les plus anciennes de live sont archivées jusqu'à ce qu'il en reste LIVE_CAP - 1. L'annonce qui paraît n'est
         # pas comptée : relue sous le verrou, elle n'est pas encore en ligne. Une annonce figée entre-temps n'est pas
         # réécrite (update rend nil). → [Message archivées], la plus ancienne d'abord
+        # ADR-XXXX-evenements-d-usage-v2 §4.2 : à chaque parution (ici, UpdateMessage et le job), un fait announcement_published sur
+        # le compte de l'auteur, une fois par annonce. La valeur de `audience` est validée contre la liste fermée de
+        # Message::AUDIENCES : hors liste, rien n'est écrit. Le résultat du journal n'est pas une erreur (l'adaptateur le
+        # signale) : la parution continue. author : l'Actor de l'auteur ; event_log et attachments : les ports du use case.
+        def record_publication(message, author, now)
+          return unless Entities::Communication::Message::AUDIENCES.include?(message.audience)
+
+          @event_log.record(event: Entities::Analytics::Event.new(
+            name: "announcement_published", user_id: author.user_id, role: author.role.to_s, school_id: message.school_id, occurred_at: now,
+            dedup_key: "ann:#{Digest::SHA256.hexdigest("announcement_published:#{message.id}:#{author.user_id}")}",
+            properties: { audience: message.audience, has_audio: @attachments.attached?(message_id: message.id, kind: :audio) }
+          ))
+        end
+
         def make_room(live)
           excess = [ live.size - (Entities::Communication::Message::LIVE_CAP - 1), 0 ].max
           live.first(excess).filter_map { @messages.update(message: it.with(status: "archived")) }
@@ -122,8 +136,9 @@ module UseCases
 
       # illustrations : IllustrationRepositoryPort, la bibliothèque de l'équipe (ADR-0081 §4.3) ; push_pass : PushPassPort,
       # demandé à la parution d'une annonce qui prévient les élèves (ADR-0147, amendement II : elle part tout de suite).
+      # event_log : Ports::Analytics::EventLogPort, pour announcement_published (ADR-XXXX-evenements-d-usage-v2 §4.2).
       def initialize(messages:, attachments:, schools:, classrooms:, teachings:, audit_log:, illustrations:, transaction:,
-                     policy:, clock:, push_pass:)
+                     policy:, clock:, push_pass:, event_log:)
         @messages = messages
         @attachments = attachments
         @schools = schools
@@ -135,6 +150,7 @@ module UseCases
         @policy = policy
         @clock = clock
         @push_pass = push_pass
+        @event_log = event_log
       end
 
       # dto : Dtos::Communication::MessageInput.
@@ -161,7 +177,10 @@ module UseCases
           author_id: actor.user_id, **written(dto, targets, illustration_id, actor)
         ))
         store_files(message.id, dto)
-        journal_publication(message, now) if message.status == "published"
+        if message.status == "published"
+          journal_publication(message, now)
+          record_publication(message, actor, now)
+        end
         @push_pass.request if message.status == "published" && message.push_requested
         Shared::Result.success(Saved.new(message:, archived:))
       end

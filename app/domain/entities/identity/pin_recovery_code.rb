@@ -20,6 +20,8 @@ module Entities
     end
     PinRecoveryCode::TTL = 15.minutes
     PinRecoveryCode::LENGTH = 8
+    # Le canal écrit dans pin_reset_requested / pin_reset_completed : le code de récupération est aujourd'hui le seul chemin (ADR-XXXX-evenements-d-usage-v2 §4.2).
+    PinRecoveryCode::CHANNEL = "recovery_code".freeze
     PinRecoveryCode::MAX_FAILED_ATTEMPTS = 5
   end
 end
