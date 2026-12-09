@@ -11,7 +11,7 @@ class WaveTwoReadRepositoriesTest < ActiveSupport::TestCase
 
     assert_equal Entities::Analytics::Feature::ALL, adoption.keys
     assert_equal({ users: 0, base: 0, active_days: nil }, adoption.values.first)
-    assert_equal Entities::Analytics::Feature::ALL.index_with { nil }, repository.retention_s4(segment: :teachers, week: nil)
+    assert_equal Entities::Analytics::Feature::ALL.index_with { nil }, repository.retention_s4(segment: :teachers, week: Entities::Analytics::SchoolWeek.new(monday: Date.new(2026, 11, 30)))
     assert_equal Entities::Analytics::Door::ALL.index_with { 0 }, repository.interest(from: FROM, to: TO)
   end
 
