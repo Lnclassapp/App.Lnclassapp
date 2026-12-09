@@ -14,8 +14,8 @@ module Ports
         raise NotImplementedError, "#{self.class} doit implémenter #locked"
       end
 
-      # Les questions, les copies (copies: true), la correction (corrections: true), le corrigé manuel et les notes (grades: nil, :all ou l'id d'un élève).
-      def load(session_id:, copies:, corrections:, grades:)
+      # Les questions, les copies des participants non retirés, la correction (corrections: true), le corrigé manuel et les notes de tous.
+      def load(session_id:, corrections:)
         raise NotImplementedError, "#{self.class} doit implémenter #load"
       end
 
@@ -23,7 +23,7 @@ module Ports
         raise NotImplementedError, "#{self.class} doit implémenter #publish_key"
       end
 
-      # mark : la somme des points sur 20 (ou nil) ; question_points : { "q1" => 6.5 }.
+      # mark : la somme des points sur 20 ; question_points : { "q1" => 6.5 } ; tous deux nil quand aucune marque n'est soumise : seule l'appréciation s'écrit, la note déjà donnée reste.
       def store_grade(session_id:, student_id:, mark:, question_points:, comment:, viewer:)
         raise NotImplementedError, "#{self.class} doit implémenter #store_grade"
       end

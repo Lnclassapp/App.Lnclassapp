@@ -7,12 +7,14 @@ module Entities
       OUT_OF = 20.0
       RankEntry = Data.define(:rank, :name, :mark, :own)
 
-      # Les 20 points à parts égales, au demi-point, le reste sur la dernière question (cinq questions au plus : le reste reste positif).
+      # Les 20 points à parts égales, quel que soit le nombre de questions : chacune reçoit le demi-point inférieur de 20/n, puis l'écart à 20 est réparti
+      # par demi-points, un par question en partant de la dernière. Au-delà de 40 questions (20/n < 0,5), même règle au centième.
       def self.manual_scale(keys)
         return {} if keys.empty?
 
-        share = (OUT_OF / keys.size * 2).round / 2.0
-        keys.each_with_index.to_h { |key, index| [ key, index == keys.size - 1 ? OUT_OF - share * (keys.size - 1) : share ] }
+        units = keys.size > 40 ? 100 : 2
+        base, extra = (OUT_OF.to_i * units).divmod(keys.size)
+        keys.each_with_index.to_h { |key, index| [ key, (base + (index >= keys.size - extra ? 1 : 0)) / units.to_f ] }
       end
 
       # Sujet corrigé seul : les 20 points sont répartis entre les seules questions qui se corrigent (les autres en sortent).

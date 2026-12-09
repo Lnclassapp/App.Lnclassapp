@@ -15,7 +15,7 @@
     <% else %>
       <% if @closed %>
         <p role="status" class="text-center text-sm text-mute"><%= t("classroom.study_room_posts.feedback.closed") %></p>
-      <% elsif @reply_to || @subject %>
+      <% elsif (@reply_to || @subject) && !announcing %>
         <p class="text-sm text-ink">
           <%= @reply_to ? t("study_rooms.reply_to_author", name: @reply_to.author_name) : t("study_rooms.reply_to_subject", title: @subject.title) %>
           <%= link_to t("study_rooms.cancel_reply"), room_path, class: "ml-2 inline-flex min-h-tap items-center text-brand-strong underline" %>
@@ -37,7 +37,7 @@
                      class="grid size-tap cursor-pointer list-none place-items-center rounded-full bg-line text-ink marker:content-none <%= focus_ring %> [&::-webkit-details-marker]:hidden">
               <%= ui_icon "plus" %>
             </summary>
-            <ul role="menu" class="absolute bottom-full left-0 mb-2 w-56 rounded-card bg-white p-1 shadow-lg ring-1 ring-line">
+            <ul role="menu" class="absolute bottom-full left-0 mb-2 w-56 rounded-card bg-white p-1 shadow-pop">
               <li role="none">
                 <%= link_to "#{room_path}?mode=announcement", role: "menuitem", data: { action: "classroom--composer-mode#announce" },
                             class: "flex min-h-tap items-center gap-3 rounded-ln px-3 text-base text-ink hover:bg-line #{focus_ring}" do %>

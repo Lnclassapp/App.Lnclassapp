@@ -23,11 +23,11 @@ module Repositories
         end
       end
 
-      def load(session_id:, copies:, corrections:, grades:)
+      def load(session_id:, corrections:)
         session = Orm::StudyRoomSession.find(session_id)
         subject = session.subject
-        Loaded.new(questions: subject.questions, corrections: corrections ? subject.corrections : {}, copies: copies ? copy_rows(session) : [],
-                   key_entries: session.answer_key&.entries || {}, grades: grade_rows(session, grades))
+        Loaded.new(questions: subject.questions, corrections: corrections ? subject.corrections : {}, copies: copy_rows(session),
+                   key_entries: session.answer_key&.entries || {}, grades: grade_rows(session))
       end
 
       def publish_key(session_id:, entries:, viewer:, at:)
@@ -37,7 +37,8 @@ module Repositories
 
       def store_grade(session_id:, student_id:, mark:, question_points:, comment:, viewer:)
         grade = Orm::StudyRoomGrade.find_or_initialize_by(study_room_session_id: session_id, student_id:)
-        grade.update!(mark:, question_points:, comment:, graded_by_id: (viewer.user_id unless viewer.invitation_id), graded_by_invitation_id: viewer.invitation_id)
+        grade.assign_attributes(mark:, question_points:) if question_points
+        grade.update!(comment:, graded_by_id: (viewer.user_id unless viewer.invitation_id), graded_by_invitation_id: viewer.invitation_id)
       end
 
       private
@@ -72,11 +73,8 @@ module Repositories
         end
       end
 
-      def grade_rows(session, scope)
-        return {} unless scope
-
-        rows = scope == :all ? session.grades : session.grades.where(student_id: scope)
-        rows.to_h { [ it.student_id, GradeRow.new(mark: it.mark, question_points: it.question_points, comment: it.comment) ] }
+      def grade_rows(session)
+        session.grades.to_h { [ it.student_id, GradeRow.new(mark: it.mark, question_points: it.question_points, comment: it.comment) ] }
       end
     end
   end

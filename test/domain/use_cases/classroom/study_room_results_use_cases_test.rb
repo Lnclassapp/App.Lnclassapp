@@ -21,9 +21,9 @@ module UseCases
           yield @state
         end
 
-        def load(session_id:, copies:, corrections:, grades:)
+        def load(session_id:, corrections:)
           @loads += 1
-          @last_load = { copies:, corrections:, grades: }
+          @last_load = { corrections: }
           @loaded
         end
 
@@ -121,7 +121,7 @@ module UseCases
         assert grade(results, marks: { "q1" => "correct", "q2" => "wrong" }, comment: " Bien ").success?
         assert_equal [ BigDecimal("10"), { "q1" => 10.0, "q2" => 0.0 }, "Bien" ], results.graded
         assert grade(results, marks: { "q1" => "", "q2" => "" }, comment: "Seulement").success?
-        assert_equal [ nil, {}, "Seulement" ], results.graded
+        assert_equal [ nil, nil, "Seulement" ], results.graded
         assert grade(results, marks: { "q1" => "", "q2" => "correct" }).success?
         assert_equal [ BigDecimal("10"), { "q2" => 10.0 }, nil ], results.graded
         assert grade(results, marks: { "q1" => "wrong" }).success?
@@ -136,7 +136,7 @@ module UseCases
         assert_equal :invalid, grade(automatic, marks: { "q1" => "correct" }).code
         assert_equal :invalid, grade(automatic, marks: {}, comment: "").code
         assert grade(automatic, marks: {}, comment: "Revois la leçon").success?
-        assert_equal [ nil, {}, "Revois la leçon" ], automatic.graded
+        assert_equal [ nil, nil, "Revois la leçon" ], automatic.graded
       end
 
       test "each reader asks the repository for the copies, corrections and grades their rights allow" do
@@ -146,15 +146,15 @@ module UseCases
 
         results = FakeResults.new(state(automatic: true), loaded:)
         assert read(results).success?
-        assert_equal({ copies: true, corrections: true, grades: :all }, results.last_load)
+        assert_equal({ corrections: true }, results.last_load)
 
         results = FakeResults.new(state(participation: :enrolled, automatic: false), loaded:)
         assert read(results, viewer: student).success?
-        assert_equal({ copies: true, corrections: false, grades: :all }, results.last_load)
+        assert_equal({ corrections: false }, results.last_load)
 
         results = FakeResults.new(state(participation: :none, automatic: false), loaded:)
         assert read(results, viewer: absent).success?
-        assert_equal({ copies: true, corrections: false, grades: :all }, results.last_load)
+        assert_equal({ corrections: false }, results.last_load)
       end
 
       test "a student reads his own verdicts, points and appreciation, the ranking of all and the shortened names of the others" do

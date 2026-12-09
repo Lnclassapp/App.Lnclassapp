@@ -224,7 +224,7 @@ class Classroom::StudyRoomResultsTest < ActionDispatch::IntegrationTest
       assert_select "form#study_room_grade_#{@student.public_id}"
       assert_select "form#study_room_grade_#{@student.public_id} input[type=radio][name='marks[q1]'][value=correct][checked]"
       assert_select "form#study_room_grade_#{@student.public_id} input[type=radio][name='marks[q2]'][value=wrong][checked]"
-      assert_select "form#study_room_grade_#{@student.public_id} input[name^='points'], form#study_room_grade_#{@student.public_id} input[name=mark]", count: 0
+      assert_select "form#study_room_grade_#{@student.public_id} input[type=number], form#study_room_grade_#{@student.public_id} input[type=text], form#study_room_grade_#{@student.public_id} input[name^='points'], form#study_room_grade_#{@student.public_id} input[name=mark]", count: 0
       assert_select "form#study_room_grade_#{@student.public_id}", text: /Question 1 · 10 points/
       assert_select "form#study_room_publish_key", count: 0
       assert_select "#study_room_ranking li:first-child", text: /#{@student.first_name} #{@student.last_name}.*10 sur 20/m
@@ -317,6 +317,90 @@ class Classroom::StudyRoomResultsTest < ActionDispatch::IntegrationTest
     travel_to @ends + 1.minute do
       get study_room_results_path("classe", @classroom, session)
       assert_select "#study_room_own_copy", count: 0
+    end
+  end
+
+  test "a comment alone never touches the marks already given, on a free subject or a lesson subject" do
+    session = composed_session(questions: 2)
+    Orm::StudyRoomGrade.create!(study_room_session: session, student: @student, mark: 14, question_points: {}, graded_by: @teacher)
+    sign_in_as @teacher
+    travel_to @ends + 1.minute do
+      patch study_room_grade_path("classe", @classroom, session, @student), params: { comment: "Seulement un mot" }
+      assert_redirected_to study_room_results_path("classe", @classroom, session)
+      patch study_room_grade_path("classe", @classroom, session, @student), params: { marks: { q1: "", q2: "" }, comment: "Toujours un mot" }
+      assert_redirected_to study_room_results_path("classe", @classroom, session)
+    end
+    grade = Orm::StudyRoomGrade.find_by!(student: @student)
+    assert_equal [ BigDecimal("14"), {}, "Toujours un mot" ], [ grade.mark, grade.question_points, grade.comment ]
+    lesson = lesson_session
+    Orm::StudyRoomGrade.create!(study_room_session: lesson, student: @student, mark: 14, question_points: {}, graded_by: @teacher)
+    travel_to @ends + 1.minute do
+      patch study_room_grade_path("classe", @classroom, lesson, @student), params: { comment: "Revois la leçon" }
+      assert_redirected_to study_room_results_path("classe", @classroom, lesson)
+    end
+    grade = Orm::StudyRoomGrade.find_by!(study_room_session: lesson, student: @student)
+    assert_equal [ BigDecimal("14"), "Revois la leçon" ], [ grade.mark, grade.comment ]
+  end
+
+  test "a marks parameter that is not a hash is refused and the grade stays as it was" do
+    session = composed_session
+    Orm::StudyRoomGrade.create!(study_room_session: session, student: @student, mark: 20, question_points: { "q1" => 20.0 }, graded_by: @teacher)
+    sign_in_as @teacher
+    travel_to @ends + 1.minute do
+      [ { marks: "foo", comment: "x" }, { marks: [ "x" ], comment: "x" }, { marks: "", comment: "x" } ].each do |params|
+        patch study_room_grade_path("classe", @classroom, session, @student), params: params
+        assert_redirected_to study_room_results_path("classe", @classroom, session)
+        assert_equal "La note n’a pas pu être enregistrée. Vérifie la note et l’appréciation.", flash[:alert]
+      end
+    end
+    grade = Orm::StudyRoomGrade.find_by!(student: @student)
+    assert_equal [ BigDecimal("20"), { "q1" => 20.0 }, nil ], [ grade.mark, grade.question_points, grade.comment ]
+  end
+
+  test "on a lesson subject the corrector has no marking control, a mark is refused and an old hand-typed mark is ignored for the computed one" do
+    session = lesson_session
+    Orm::StudyRoomGrade.create!(study_room_session: session, student: @student, mark: 14, question_points: {}, comment: "Ancienne note", graded_by: @teacher)
+    sign_in_as @teacher
+    travel_to @ends + 1.minute do
+      get study_room_results_path("classe", @classroom, session)
+      form = "form#study_room_grade_#{@student.public_id}"
+      assert_select form
+      assert_select "#{form} input[type=radio], #{form} input[type=number], #{form} input[type=text]", count: 0
+      assert_select "#{form} textarea[name=comment]"
+      assert_select "#study_room_ranking li:first-child", text: /20 sur 20/
+      assert_not_includes response.body, "14 sur 20"
+      patch study_room_grade_path("classe", @classroom, session, @student), params: { marks: { q1: "correct" } }
+      assert_redirected_to study_room_results_path("classe", @classroom, session)
+      assert_equal "La note n’a pas pu être enregistrée. Vérifie la note et l’appréciation.", flash[:alert]
+      sign_in_as @student
+      get study_room_results_path("classe", @classroom, session)
+      assert_select "#study_room_own_grade", text: /20 sur 20/
+      assert_select "#study_room_own_grade", text: /Ancienne note/
+      assert_not_includes response.body, "14 sur 20"
+    end
+  end
+
+  test "a private room ranking lists an absent member at zero and shortens the names of the others" do
+    room = Orm::PrivateStudyRoom.create!(owner: @student, name: "Salle du soir")
+    Orm::PrivateStudyRoomMembership.create!(private_study_room: room, student: @peer)
+    Orm::PrivateStudyRoomMembership.create!(private_study_room: room, student: @absent)
+    session = Orm::StudyRoomSession.create!(private_study_room: room, organizer: @student, title: "Privée", starts_at: @starts, ends_at: @ends,
+                                            custom_questions: [ { "type" => "written", "prompt" => "Écris", "details" => "" } ])
+    @peer.update!(last_name: "Zorrino")
+    @student.update!(last_name: "Quenum")
+    [ @student, @peer ].each { take_part(session, it, "q1" => "secret-abc") }
+    Orm::StudyRoomGrade.create!(study_room_session: session, student: @peer, mark: 20, question_points: { "q1" => 20 }, graded_by: @student)
+    sign_in_as @absent
+    travel_to @ends + 1.minute do
+      get study_room_results_path("privees", room, session)
+      assert_response :ok
+      ranks = css_select("#study_room_ranking li").map { it.text.squish }
+      assert_equal 3, ranks.size
+      assert_match(/\A1 #{@peer.first_name} #{@peer.last_name.first}\. 20 sur 20\z/, ranks[0])
+      assert_match(/\A2 Toi 0 sur 20\z/, ranks[1])
+      assert_match(/#{@student.first_name} #{@student.last_name.first}\. Non noté\z/, ranks[2])
+      assert_not_includes response.body, @peer.last_name
+      assert_not_includes response.body, "secret-abc"
     end
   end
 
@@ -554,6 +638,16 @@ class Classroom::StudyRoomResultsTest < ActionDispatch::IntegrationTest
                                             custom_questions: prompts.map { { "type" => "written", "prompt" => it, "details" => "" } })
     take_part(session, @student, "q1" => "ma copie")
     take_part(session, @peer, "q1" => "copie du camarade")
+    session
+  end
+
+  def lesson_session
+    exercise = create_exercise(course: @course, lesson_wide: true, questions: 0)
+    single = exercise.questions.create!(position: 1, content: "Choix", question_type: "single_choice", points: 2)
+    [ "Juste", "Faux" ].each_with_index { |text, rank| single.answers.create!(position: rank + 1, content: text, correct: rank.zero?) }
+    session = Orm::StudyRoomSession.create!(classroom: @classroom, organizer: @teacher, title: "Depuis la leçon", starts_at: @starts, ends_at: @ends,
+                                            course: @course, sheet_key: "sujet-1", exercise_public_ids: [ exercise.public_id ], custom_questions: [])
+    take_part(session, @student, "q1" => "o1")
     session
   end
 

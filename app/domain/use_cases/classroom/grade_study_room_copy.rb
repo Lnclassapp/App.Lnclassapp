@@ -39,7 +39,7 @@ module UseCases
 
       private
 
-      # → { mark:, points:, comment: } ou nil si rien n'est valable. points : les points de chaque question marquée (sa part si juste, sinon 0).
+      # → { mark:, points:, comment: } ou nil si rien n'est valable. Aucune marque soumise : mark et points restent nil et ne touchent pas la note déjà donnée. points : les points de chaque question marquée (sa part si juste, sinon 0).
       def parse(raw_marks, scale, raw_comment)
         text = raw_comment.to_s.strip
         return if text.length > MAX_COMMENT
@@ -50,8 +50,9 @@ module UseCases
         return if chosen.empty? && text.empty?
 
         verdicts = chosen.transform_values { VERDICTS.fetch(it) }
-        mark = Entities::Classroom::StudyRoomScoring.mark(scale, verdicts)
-        { mark: mark&.to_d, points: verdicts.to_h { |key, verdict| [ key, verdict == :correct ? scale.fetch(key) : 0.0 ] }, comment: text.presence }
+        return { mark: nil, points: nil, comment: text.presence } if verdicts.empty?
+
+        { mark: Entities::Classroom::StudyRoomScoring.mark(scale, verdicts).to_d, points: verdicts.to_h { |key, verdict| [ key, verdict == :correct ? scale.fetch(key) : 0.0 ] }, comment: text.presence }
       end
     end
   end

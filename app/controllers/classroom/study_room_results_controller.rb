@@ -27,11 +27,17 @@ module Classroom
       return render_not_found unless participation
 
       input = params.permit(:comment, marks: {})
-      result = use_case(UseCases::Classroom::GradeStudyRoomCopy).call(session_id: @session.id, viewer:, student_id: participation.student_id, marks: input.to_h.fetch("marks", {}), comment: input[:comment])
+      result = use_case(UseCases::Classroom::GradeStudyRoomCopy).call(session_id: @session.id, viewer:, student_id: participation.student_id, marks: marks_param(input), comment: input[:comment])
       finish(result, done: "classroom.study_room_results.graded", invalid: "classroom.study_room_results.grade_invalid")
     end
 
     private
+
+    # Un tableau de marques ; une clé `marks` qui n'en est pas un (texte, liste) est transmise telle quelle et refusée par le use case.
+    def marks_param(input)
+      raw = params[:marks]
+      raw.is_a?(ActionController::Parameters) ? input.to_h.fetch("marks") : (raw || {})
+    end
 
     def load_session
       @session = @access.sessions.find_by(public_id: params[:public_id])

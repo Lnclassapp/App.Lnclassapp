@@ -22,7 +22,7 @@ module UseCases
         return Shared::Result.failure(:unavailable) unless state.window.state(now) == :closed
         return Shared::Result.failure(:expired) if Entities::Classroom::StudyRoomRetention.expired?(state.window.ends_at, now)
 
-        loaded = @results.load(session_id:, copies: true, corrections: state.automatic, grades: :all)
+        loaded = @results.load(session_id:, corrections: state.automatic)
         Shared::Result.success(build(loaded, state, grant, viewer))
       end
 
@@ -65,6 +65,7 @@ module UseCases
         { "text" => Entities::Classroom::StudyRoomGrading.expected(question, correction), "explanation" => correction["explanation"].presence }.compact
       end
 
+      # Une note saisie à la main au lot E sur un sujet tiré d'un cours est ignorée : la note calculée des verdicts fait foi (seule l'appréciation reste lue).
       # Verdicts, points par question et appréciation : le lecteur pour sa copie, les correcteurs pour toutes. La note sur 20 est celle du classement, lue de tous.
       # Sujet corrigé seul : le verdict est celui de la correction ; sujet libre : celui que le correcteur a marqué (points > 0 : juste), absent tant que la copie n'est pas notée.
       def copy_view(row, loaded, state, grant, viewer, scale)
