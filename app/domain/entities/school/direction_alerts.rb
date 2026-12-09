@@ -1,39 +1,39 @@
 # 🧠 DOMAINE · Entities::School::DirectionAlerts
-# Rôle : alertes de la carte « Établissement » de la direction : lesquelles, dans quel ordre, trois noms de classe au plus
-# UDR  : 0074 (§3.2, §3.3) · une alerte n'existe que si son compte est positif ; « rouge » se lit par WorkSignal
+# Rôle : alertes de « À surveiller » de la direction : lesquelles, dans quel ordre, trois noms de classe au plus
+# UDR  : accueil-direction-adoption-des-enseignants (§3.5) · une alerte n'existe que si son compte est positif ; D3 : aucun jugement par le taux
 module Entities
   module School
     module DirectionAlerts
-      # submission_rate : taux de rendu en % entier, ou nil quand il n'est pas calculé.
-      ClassroomFacts = Data.define(:name, :students_count, :teachers_count, :submission_rate)
-      # names : les premiers noms de classe, dans l'ordre reçu ; others : les classes de l'alerte qui ne sont pas nommées.
-      Alert = Data.define(:kind, :names, :others, :count)
+      # assignments_in_window : devoirs donnés à la classe dans la fenêtre de l'accueil (AdoptionWindow).
+      ClassroomFacts = Data.define(:public_id, :name, :level_slug, :students_count, :teachers_count, :assignments_in_window)
+      # names : les premiers noms de classe, dans l'ordre reçu ; others : les classes de l'alerte qui ne sont pas nommées ;
+      # lead : la première classe de l'alerte (là où le lien mène), nil quand aucune classe n'est en cause.
+      Alert = Data.define(:kind, :names, :others, :count, :lead)
       NAMED = 3
 
-      # classrooms : [ClassroomFacts], triées comme les classes (niveau, puis nom) ; teachers_without_classroom : un compte.
-      # → [Alert], dans l'ordre de la carte.
-      def self.call(school_active:, classrooms:, teachers_without_classroom:)
+      # classrooms : [ClassroomFacts], triées comme les classes (niveau, puis nom). → [Alert], dans l'ordre de la liste.
+      def self.call(school_active:, classrooms:)
         [
-          unnamed(:inactive, school_active ? 0 : 1),
+          inactive(school_active),
           named(:without_teacher, classrooms.select { it.teachers_count.zero? }),
           named(:without_students, classrooms.select { it.students_count.zero? }),
-          named(:red_signal, classrooms.select { WorkSignal.for(it.submission_rate) == :red }),
-          unnamed(:teachers_without_classroom, teachers_without_classroom)
+          named(:idle_classrooms, classrooms.select { it.students_count.positive? && it.assignments_in_window.zero? })
         ].compact
       end
 
       def self.named(kind, classrooms)
         return if classrooms.empty?
 
-        Alert.new(kind:, names: classrooms.first(NAMED).map(&:name), others: [ classrooms.size - NAMED, 0 ].max, count: classrooms.size)
+        Alert.new(kind:, names: classrooms.first(NAMED).map(&:name), others: [ classrooms.size - NAMED, 0 ].max,
+                  count: classrooms.size, lead: classrooms.first)
       end
 
-      # L'établissement non actif et les enseignants sans classe se comptent ; aucune classe n'y est nommée.
-      def self.unnamed(kind, count)
-        Alert.new(kind:, names: [], others: 0, count:) if count.positive?
+      # L'établissement non actif se dit seul ; aucune classe n'y est nommée.
+      def self.inactive(school_active)
+        Alert.new(kind: :inactive, names: [], others: 0, count: 1, lead: nil) unless school_active
       end
 
-      private_class_method :named, :unnamed
+      private_class_method :named, :inactive
     end
   end
 end

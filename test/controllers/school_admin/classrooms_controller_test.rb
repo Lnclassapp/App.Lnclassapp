@@ -90,11 +90,9 @@ class SchoolAdmin::ClassroomsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#classroom_session_days", 0
   end
 
-  def card(key, **) = tc("school_card.#{key}", **)
-  def levels_t(key, **) = tc("levels.#{key}", **)
-  def signal(color, key) = I18n.t("school_admin.signals.#{color}.#{key}")
+  def tca(key, **) = tc("adoption.#{key}", **)
 
-  # Students of a classroom, each handing in the first `handed` assignments given.
+  # Students of a classroom, each handing in the first `handed` assignments given this week.
   def fill(klass, students:, assignments:, handed: [])
     teacher = create_teacher(school: @school, classrooms: [ klass ])
     given = Array.new(assignments) { create_assignment(classroom: klass, by: teacher) }
@@ -103,9 +101,20 @@ class SchoolAdmin::ClassroomsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  # AD-02 to AD-08, AD-20, AD-22 (UDR-0074 §3.2 to §3.4, §3.11): the home of the direction, greeting by first name, then the
-  # school card, the level bubbles and the deferred activity, in this order.
-  test "AD-02, AD-20, AD-22: the home greets by first name, under « Accueil », with one h1 and the four sections in order" do
+  def give(teacher, days_ago)
+    log_event("assignment_created", at: Time.current - days_ago.days, user_id: teacher.id, role: "teacher", school_id: @school.id)
+  end
+
+  def teacher_with_class(first_name, name: "Test", level: @level)
+    klass = create_classroom(school: @school, level:, name: "Classe #{first_name}")
+    create_teacher(school: @school, first_name:, last_name: name, classrooms: [ klass ])
+  end
+
+  def whatsapp_text(href) = Rack::Utils.parse_query(URI.parse(href).query).fetch("text")
+
+  # Accueil de la direction (UDR accueil-direction-adoption-des-enseignants) : l'adoption d'abord, trois chiffres, des
+  # lignes de niveau, « À surveiller » absent sans ligne, les annonces, puis « Chercher un élève ». Aucun rouge.
+  test "§3.1: the home greets by first name, names the school and the 7 days, and holds one h1 and its sections in order" do
     sign_in_as @admin
 
     get school_admin_classrooms_path
@@ -113,229 +122,345 @@ class SchoolAdmin::ClassroomsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "title", text: "#{tc('index.page_title')} · Direction · Lnclass"
     assert_select "h1", count: 1, text: tc("index.greeting", name: @admin.first_name)
+    today = Time.zone.today
+    assert_select "header p, main p", text: tc("index.subtitle", school: "Lycée Moderne de Bouaké", from: I18n.l(today - 6, format: "%-d %b"),
+                                                                to: I18n.l(today, format: "%-d %b"))
     assert_select "nav a[aria-current=page][href=?]", school_admin_classrooms_path, text: I18n.t("shared.navigation.home")
-    assert_select "main div.grid.gap-5 > div[id]", count: 3 do |sections|
-      assert_equal %w[direction_home_school direction_home_levels direction_home_activity], sections.map { it["id"] }
-    end
-    assert_select "main h2", count: 3
-    assert_select "#student_work, table", count: 0
-    assert_no_match(/Travail des élèves/, response.body)
+    ids = css_select("main [id]").map { it["id"] } & %w[direction_home_adoption direction_home_figures direction_home_levels
+                                                           direction_home_watch direction_home_student_search]
+    assert_equal %w[direction_home_adoption direction_home_figures direction_home_levels direction_home_watch direction_home_student_search], ids
+    assert_select "#direction_home_school, #direction_home_activity, #direction_home_level_bubbles, #signal_legend, turbo-frame#direction_home_activity_feed", count: 0
+    assert_select "[class*=signal-], [class*=text-error], [class*=bg-error]", count: 0, message: "D3 : plus de rouge dans l'espace direction"
+    assert_no_match(/Rien à signaler|Travail des élèves|Faits seul/, response.body)
   end
 
-  test "AD-02: the school card names the school, its type and year, and counts classrooms, each student once, and teachers" do
-    @school.update!(school_type: "private")
-    second = create_classroom(school: @school, level: @level, name: "2nde C 2")
-    create_classroom(school: @school, level: @level, name: "2nde C 9", status: "archived")
-    both = create_student(classroom: @classroom)
-    Orm::ClassroomStudent.create!(joined_via: "standard", classroom: second, student: both, primary: false, joined_at: Time.current)
-    create_student(classroom: second)
-    create_teacher(school: @school, classrooms: [ @classroom, second ])
+  test "§3.2: the adoption card says « N sur M ont donné un devoir », in words and in a bar, never a percentage" do
+    give(teacher_with_class("Awa"), 1)
+    give(teacher_with_class("Koffi"), 6)
+    teacher_with_class("Bintou")
     sign_in_as @admin
 
     get school_admin_classrooms_path
 
-    assert_select "#direction_home_school" do
-      assert_select "h2", text: "Lycée Moderne de Bouaké"
-      assert_select "p", text: card("subtitle", type: "Privé", year: Entities::Classroom::SchoolYear.current(Date.current))
-      assert_select "ul#direction_home_figures.grid.grid-cols-3 > li.rounded-ln.bg-mist", count: 3
-      assert_select "ul#direction_home_figures li:nth-child(1)", text: /\A\s*2\s+#{card('figures.classrooms', count: 2)}\s*\z/
-      assert_select "ul#direction_home_figures li:nth-child(2)", text: /\A\s*2\s+#{card('figures.students', count: 2)}\s*\z/
-      assert_select "ul#direction_home_figures li:nth-child(3)", text: /\A\s*1\s+#{card('figures.teachers', count: 1)}\s*\z/
+    title = tca("title", count: 2, adopted: 2, total: 3)
+    assert_equal "2 sur 3 ont donné un devoir", title
+    assert_select "#direction_home_adoption" do
+      assert_select "p", text: tca("label")
+      assert_select "h2.text-2xl.tabular-nums", text: title
+      assert_select "[role=progressbar][aria-label=?][aria-valuenow='2'][aria-valuemax='3']", title
+      assert_select "[class*=bg-brand]"
     end
-    assert_equal [ "classe", "classes", "élève", "élèves", "enseignant", "enseignants" ],
-                 %w[classrooms students teachers].flat_map { |key| [ 1, 2 ].map { card("figures.#{key}", count: it) } }
-    assert_no_match(/Tle D 9|Intrus|Lycée Classique/, response.body)
+    assert_no_match(/\d+\s?%/, css_select("#direction_home_adoption").text)
   end
 
-  test "AD-03: four alerts in order, each naming its classrooms, with the link where the direction acts" do
-    create_student(classroom: @classroom)
-    empty = create_classroom(school: @school, level: @level, name: "2nde C 2")
-    create_teacher(school: @school, classrooms: [ empty ])
-    fill(create_classroom(school: @school, level: @level, name: "2nde C 3"), students: 13, assignments: 1, handed: Array.new(4, 1))
-    create_teacher(school: @school)
+  test "§3.2: the title agrees in the singular: « 1 sur 1 a donné un devoir »" do
+    give(teacher_with_class("Awa"), 0)
+    @school.reload
+    assert_equal 1, Orm::TeacherSchool.where(school: @school).count
     sign_in_as @admin
 
     get school_admin_classrooms_path
 
-    assert_select "#direction_home_school" do
-      assert_select "h3", text: card("alerts_title")
-      assert_select "ul#direction_home_alerts > li", count: 4 do |items|
-        assert_equal %w[alert_without_teacher alert_without_students alert_red_signal alert_teachers_without_classroom],
-                     items.map { it["id"] }
-      end
-      assert_select "#alert_without_teacher", text: /#{card('alerts.without_teacher', count: 1, names: '2nde C 1')}/
-      assert_select "#alert_without_teacher a[href=?]", school_admin_school_path(anchor: "school_link"), text: card("links.invite")
-      assert_select "#alert_without_students", text: card("alerts.without_students", count: 1, names: "2nde C 2")
-      assert_select "#alert_red_signal", text: card("alerts.red_signal", count: 1, names: "2nde C 3")
-      assert_select "#alert_without_students a, #alert_red_signal a", count: 0
-      assert_select "#alert_teachers_without_classroom", text: /#{card('alerts.teachers_without_classroom', count: 1)}/
-      assert_select "#alert_teachers_without_classroom a[href=?]", school_admin_teachers_path, text: card("links.teachers")
-      assert_select "li > span.bg-warning-soft.text-warning svg[aria-hidden=true]", count: 4
-      assert_select "#direction_home_all_clear", count: 0
-    end
-    assert_equal "1 classe avec peu d'activité : 2nde C 3", card("alerts.red_signal", count: 1, names: "2nde C 3")
+    assert_select "#direction_home_adoption h2", text: "1 sur 1 a donné un devoir"
   end
 
-  test "AD-03: an alert names three classrooms at most, by name, then « et N autres »; two or three names read as a sentence" do
-    names = [ "2nde C 2", "2nde C 3", "2nde C 4", "2nde C 5" ]
-    names.each { create_classroom(school: @school, level: @level, name: it) }
+  test "§3.2: an idle teacher is a row with the gap in weeks, the classes, and « Lui écrire », a WhatsApp link with a ready message and no number" do
+    awa = teacher_with_class("Awa", name: "Koné")
+    give(awa, 21)
     sign_in_as @admin
 
     get school_admin_classrooms_path
 
-    assert_select "#alert_without_teacher", text: /5 classes sans enseignant : 2nde C 1, 2nde C 2, 2nde C 3 et 2 autres/
-    assert_select "#alert_without_students", text: /5 classes sans élève : 2nde C 1, 2nde C 2, 2nde C 3 et 2 autres/
-
-    # L'accueil est gardé 5 minutes (AD-23) : chaque nouvelle lecture ici part d'un cache vide.
-    Orm::Classroom.where(name: names.last(2)).destroy_all
-    Rails.cache.clear
-    get school_admin_classrooms_path
-
-    assert_select "#alert_without_teacher", text: /3 classes sans enseignant : 2nde C 1, 2nde C 2 et 2nde C 3/
-
-    Orm::Classroom.where(name: "2nde C 2").destroy_all
-    Rails.cache.clear
-    get school_admin_classrooms_path
-
-    assert_select "#alert_without_teacher", text: /2 classes sans enseignant : 2nde C 1 et 2nde C 3/
-    assert_equal "a, b et 1 autre", card("alerts.names_more", names: "a, b", count: 1)
+    row = css_select("#direction_home_adoption li").find { it.text.include?("Awa Koné") }
+    assert_not_nil row
+    assert_includes row.text.squish, tca("inactive.detail", gap: tca("gap.weeks", count: 3), classes: tca("classes", count: 1))
+    assert_includes row.text, "aucun devoir depuis 3 semaines"
+    link = row.at_css("a")
+    assert_equal tca("write"), link.text.strip
+    assert_equal [ "_blank", "noopener" ], [ link["target"], link["rel"] ]
+    assert_equal tca("write_message", first_name: "Awa"), whatsapp_text(link["href"])
+    assert_match(%r{\Ahttps://wa\.me/\?text=}, link["href"], "a share link, with no phone number")
+    assert_no_match(/tel:|wa\.me\/\d/, css_select("#direction_home_adoption").to_s)
+    assert_select "#direction_home_adoption li span.bg-warning-soft span.text-warning", text: "AK"
   end
 
-  test "AD-04: an inactive school alerts first, and leads to the « Établissement » page" do
-    @school.update!(status: "inactive")
+  test "§3.2: a teacher who never gave an assignment reads « jamais », never a number of days" do
+    teacher_with_class("Awa", name: "Koné")
     sign_in_as @admin
 
     get school_admin_classrooms_path
 
-    assert_response :success
-    assert_select "ul#direction_home_alerts > li:first-child#alert_inactive" do
-      assert_select "span", text: /#{Regexp.escape(card('alerts.inactive'))}/
-      assert_select "a[href=?]", school_admin_school_path, text: card("links.school")
-    end
+    assert_select "#direction_home_adoption li", text: /#{Regexp.escape(tca('inactive.never_detail', classes: tca('classes', count: 1)))}/
+    assert_match(/jamais/, css_select("#direction_home_adoption li").text)
+    assert_no_match(/\d+ jours/, css_select("#direction_home_adoption").text)
   end
 
-  test "AD-05: without alert the card says « Rien à signaler », and its footer leads to « Établissement » and « Anciens élèves »" do
-    fill(@classroom, students: 2, assignments: 1, handed: [ 1 ])
+  test "§3.2: a teacher without classroom is a row « inscrit, pas encore de classe » with « Envoyer le lien », a POST that records the share" do
+    awa = create_teacher(school: @school, first_name: "Awa", last_name: "Koné")
     sign_in_as @admin
 
     get school_admin_classrooms_path
 
-    assert_select "#direction_home_school" do
-      assert_select "ul#direction_home_alerts", count: 0
-      assert_select "p#direction_home_all_clear.text-success", text: card("all_clear") do
-        assert_select "svg[aria-hidden=true]", count: 1
-      end
-      assert_select "div.border-t a", count: 2
-      assert_select "div.border-t a[href=?]", school_admin_school_path, text: card("links.school")
-      assert_select "div.border-t a#departed-students-link[href=?]", school_admin_departed_students_path, text: card("links.departed")
-    end
+    assert_select "#direction_home_adoption li", text: /#{Regexp.escape(tca('without_classroom.detail'))}/
+    assert_select "#direction_home_adoption li span.bg-tint-green span.text-ink", text: "AK"
+    assert_select "#direction_home_adoption form[action=?][method=post][target=_blank] button", school_admin_school_link_share_path(teacher: awa.public_id),
+                  text: tca("send_link")
   end
 
-  test "AD-06: one bubble per level with an active classroom, by level, each with its drawing and leading to its level" do
-    sixth = create_level(name: "6ème", position: 1)
-    third = create_level(name: "3ème", position: 4)
-    final = create_level(name: "Tle", position: 7)
-    create_level(name: "5ème", position: 2).then { create_classroom(school: @school, level: it, name: "5ème 1", status: "archived") }
-    create_classroom(school: @school, level: final, name: "Tle D 1", series: create_series(name: "D"))
-    create_classroom(school: @school, level: final, name: "Tle C 1", series: create_series(name: "C"))
-    create_classroom(school: @school, level: third, name: "3ème 1")
-    create_classroom(school: @school, level: sixth, name: "6ème 1")
+  test "§3.2: idle teachers come first, then those without classroom; three rows, then « Voir plus (n) » folds the rest" do
+    2.times { |index| give(teacher_with_class("Idle#{index}"), 20 + index) }
+    2.times { |index| create_teacher(school: @school, first_name: "Sans#{index}", last_name: "Classe") }
     sign_in_as @admin
 
     get school_admin_classrooms_path
 
-    assert_select "#direction_home_levels h2", text: levels_t("title")
-    assert_select "nav#direction_home_level_bubbles[aria-label=?] ul.grid.grid-cols-4 > li", levels_t("label"), count: 4 do |items|
-      assert_equal %w[level_6eme level_3eme level_2nde level_tle], items.map { it.at_css("a")["id"] }
-    end
-    { "6eme" => "6ème", "3eme" => "3ème", "2nde" => "2nde", "tle" => "Tle" }.each do |slug, name|
-      assert_select "a#level_#{slug}[href=?]", school_admin_level_path(slug) do
-        assert_select "img[src^=?][alt='']", "/assets/levels/#{slug}"
-        assert_select "span", text: name
-      end
-    end
-    assert_select "a#level_tle span.sr-only", text: levels_t("sr_level", count: 2)
-    assert_select "a#level_6eme span.sr-only", text: levels_t("sr_level", count: 1)
-    assert_no_match(/5ème/, response.body)
+    assert_select "#direction_home_adoption ul li[hidden]", count: 1
+    assert_select "#direction_home_adoption button[data-action='reveal#more']", text: I18n.t("shared.screens.more", count: 1)
+    names = css_select("#direction_home_adoption ul li").map { it.text.squish[/Idle\d|Sans\d/] }
+    assert_equal %w[Idle1 Idle0 Sans0 Sans1], names
   end
 
-  test "AD-07, AD-22: a level that hands in 55 % carries a yellow dot, said in the bubble's name, and the legend explains it" do
-    third = create_level(name: "3ème", position: 4)
-    fill(create_classroom(school: @school, level: third, name: "3ème 1"), students: 5, assignments: 2, handed: [ 2, 2, 1, 1 ])
-    fill(create_classroom(school: @school, level: third, name: "3ème 2"), students: 5, assignments: 2, handed: [ 2, 2, 1 ])
+  test "§3.2: when everyone gave an assignment this week, the card has no row" do
+    give(teacher_with_class("Awa"), 2)
     sign_in_as @admin
 
     get school_admin_classrooms_path
 
-    assert_select "a#level_3eme" do
-      assert_select "span.relative > span.bg-signal-yellow[aria-hidden=true]", count: 1
-      assert_select "span.sr-only", text: "#{levels_t('sr_level', count: 2)}#{signal(:yellow, :sr)}"
-    end
-    assert_equal ", 2 classes, participation à encourager", "#{levels_t('sr_level', count: 2)}#{signal(:yellow, :sr)}"
-    assert_select "a#level_2nde [class*=bg-signal]", count: 0
-    assert_select "a#level_2nde span.sr-only", text: levels_t("sr_level", count: 1)
-    assert_select "#direction_home_levels #signal_legend" do
-      assert_select "details summary span.sr-only", text: "Aide : #{I18n.t('school_admin.signals.legend_title')}"
-      assert_select "details div", text: tc("tips.submission_rate")
-      %i[green yellow red].each { assert_select "span", text: signal(it, :legend) }
-    end
-    assert_select "[title]", count: 0
+    assert_select "#direction_home_adoption ul", count: 0
   end
 
-  # CA-17 (accueil-eleve, ADR-0089 §4.2, UDR-0084 §3.7): next to the level's rate, « Faits seul (7 j) : N », outside the
-  # bubble's link; another school's student is never counted.
-  test "CA-17: the 2nde bubble reads « Faits seul (7 j) : 1 » for a session done alone 3 days ago, not another school's" do
-    student = create_student(classroom: @classroom)
-    create_exercise_session(student:, status: "completed", started_at: 3.days.ago, completed_at: 3.days.ago)
-    intruder = Orm::ClassroomStudent.find_by!(classroom: @other).student
-    create_exercise_session(student: intruder, status: "completed", started_at: 1.day.ago, completed_at: 1.day.ago)
+  test "§3.5: a school without teacher says « Aucun enseignant inscrit » and invites them; no « 0 sur 0 »" do
     sign_in_as @admin
 
     get school_admin_classrooms_path
 
-    assert_select "nav#direction_home_level_bubbles li" do
-      assert_select "a#level_2nde + p#level_2nde_self_practice", text: /\A\s*Faits seul\s+\(7 j\) : 1\s*\z/
+    assert_select "#direction_home_adoption" do
+      assert_select "h2", text: tca("empty.title")
+      assert_select "a[href=?]", school_admin_school_path(anchor: "school_link"), text: tca("empty.action")
+      assert_select "[role=progressbar]", count: 0
     end
-    assert_select "a#level_2nde p", count: 0
+    assert_no_match(/0 sur 0/, response.body)
   end
 
-  test "AD-07: without any dot, the levels have no legend" do
+  test "§3.2: another school's teacher, and a teacher's classes elsewhere, never show" do
+    foreign = create_teacher(school: create_school(name: "Lycée Classique d'Abidjan"), first_name: "Intruse", last_name: "Ailleurs")
+    give(foreign, 30)
     sign_in_as @admin
 
     get school_admin_classrooms_path
 
-    assert_select "nav#direction_home_level_bubbles li", count: 1
-    assert_select "#signal_legend", count: 0
+    assert_no_match(/Intruse|Ailleurs|Lycée Classique/, response.body)
   end
 
-  test "AD-08: without an active classroom this year, « Niveaux » says so and leads to « Établissement »" do
+  test "§3.3: three figures: students who worked, assignments handed in, classrooms; each count as « N sur M »" do
+    fill(@classroom, students: 3, assignments: 2, handed: [ 2, 1 ])
+    create_exercise_session(student: Orm::ClassroomStudent.where(classroom: @classroom).first.student, status: "completed", completed_at: 1.day.ago)
+    sign_in_as @admin
+
+    get school_admin_classrooms_path
+
+    assert_select "ul#direction_home_figures.grid.grid-cols-3 > li.rounded-card.bg-white", count: 3
+    assert_select "#direction_home_figures li:nth-child(1)", text: /2 sur 3\s+#{Regexp.escape(tc('figures.students_worked'))}/
+    assert_select "#direction_home_figures li:nth-child(2)", text: /3 sur 6\s+#{Regexp.escape(tc('figures.submitted'))}/
+    assert_select "#direction_home_figures li:nth-child(3)", text: /1\s+#{Regexp.escape(tc('figures.classrooms', count: 1))}/
+  end
+
+  test "§3.3: a denominator at 0 is written « — », never « 0 sur 0 » nor « 0 % »" do
+    sign_in_as @admin
+
+    get school_admin_classrooms_path
+
+    assert_select "#direction_home_figures li:nth-child(1)", text: /—\s+#{Regexp.escape(tc('figures.students_worked'))}/
+    assert_select "#direction_home_figures li:nth-child(2)", text: /—\s+#{Regexp.escape(tc('figures.submitted'))}/
+    assert_no_match(/0 sur 0|0 %/, css_select("#direction_home_figures").text)
+  end
+
+  test "§3.3: the change in students who worked is said in words, a sign and an arrow, against the week before" do
+    students = Array.new(4) { create_student(classroom: @classroom) }
+    students.first(3).each { create_exercise_session(student: it, status: "completed", completed_at: 1.day.ago) }
+    create_exercise_session(student: students.first, status: "completed", completed_at: 9.days.ago)
+    sign_in_as @admin
+
+    get school_admin_classrooms_path
+
+    assert_select "#direction_home_figures li:nth-child(1)", text: /#{Regexp.escape(tc('figures.change.up', count: 2))}/
+    assert_equal "↑ 2 de plus", tc("figures.change.up", count: 2)
+    assert_equal [ "↓ 1 de moins", "= autant que la semaine d'avant" ], [ tc("figures.change.down", count: 1), tc("figures.change.same") ]
+  end
+
+  test "§3.4: one flat row per level with a bar and « N sur M », all the same blue, the whole row leading to the level" do
+    fill(create_classroom(school: @school, level: create_level(name: "6ème", position: 1), name: "6ème 1"), students: 2, assignments: 1, handed: [ 1, 1 ])
+    fill(@classroom, students: 4, assignments: 2, handed: [ 1 ])
+    sign_in_as @admin
+
+    get school_admin_classrooms_path
+
+    assert_select "section#direction_home_levels h2", text: tc("levels.title")
+    assert_select "#direction_home_levels ul > li", count: 2 do |rows|
+      assert_equal [ "6ème", "2nde" ], rows.map { it.text.squish[/6ème|2nde/] }
+    end
+    assert_select "#direction_home_levels a[href=?]", school_admin_level_path("6eme"), text: /6ème.*2 sur 2/m
+    assert_select "#direction_home_levels a[href=?]", school_admin_level_path("2nde"), text: /2nde.*1 sur 8/m
+    assert_select "#direction_home_levels [role=progressbar]", count: 2
+    assert_select "#direction_home_levels [class*=signal], #direction_home_levels svg.text-warning", count: 0
+  end
+
+  test "§3.4: only the weakest level carries a detail, a count and no judgement" do
+    fill(create_classroom(school: @school, level: create_level(name: "6ème", position: 1), name: "6ème 1"), students: 2, assignments: 1, handed: [ 1, 1 ])
+    fill(@classroom, students: 4, assignments: 10, handed: [ 2 ])
+    sign_in_as @admin
+
+    get school_admin_classrooms_path
+
+    assert_select "#direction_home_levels li", text: /#{Regexp.escape(tc('levels.weakest', level: '2nde', count: 2, submitted: 2, expected: 40))}/
+    assert_equal "2nde : 2 devoirs rendus sur 40 attendus ces 7 jours", tc("levels.weakest", level: "2nde", count: 2, submitted: 2, expected: 40)
+    assert_select "#direction_home_levels li", text: /attendus ces 7 jours/, count: 1
+  end
+
+  test "§3.4: a level with no assignment this week reads « — » and has no detail" do
+    sign_in_as @admin
+
+    get school_admin_classrooms_path
+
+    assert_select "#direction_home_levels li", text: /2nde.*—/m
+    assert_no_match(/attendus ces/, css_select("#direction_home_levels").text)
+  end
+
+  test "§3.4: more than three levels fold behind « Voir plus (n) »" do
+    %w[6ème 5ème 4ème].each_with_index { |name, index| create_classroom(school: @school, level: create_level(name:, position: index + 1), name: "#{name} 1") }
+    sign_in_as @admin
+
+    get school_admin_classrooms_path
+
+    assert_select "#direction_home_levels li", count: 4
+    assert_select "#direction_home_levels li[hidden]", count: 1
+    assert_select "#direction_home_levels button", text: I18n.t("shared.screens.more", count: 1)
+  end
+
+  test "§3.4: without an active classroom this year, « Niveaux » says so and leads to « Établissement »" do
     @classroom.update!(status: "archived", archived_at: Time.current)
     sign_in_as @admin
 
     get school_admin_classrooms_path
 
     assert_response :success
-    assert_select "ul#direction_home_figures li:nth-child(1)", text: /0\s+#{card('figures.classrooms', count: 0)}/
+    assert_select "ul#direction_home_figures li:nth-child(3)", text: /0\s+#{tc('figures.classrooms', count: 0)}/
     assert_select "#direction_home_levels" do
-      assert_select "nav", count: 0
-      assert_select "p", text: levels_t("empty.title")
-      assert_select "p", text: levels_t("empty.description")
-      assert_select "a[href=?]", school_admin_school_path, text: levels_t("empty.action")
+      assert_select "ul", count: 0
+      assert_select "p", text: tc("levels.empty.title")
+      assert_select "a[href=?]", school_admin_school_path, text: tc("levels.empty.action")
     end
   end
 
-  test "AD-17 (home side): the recent activity loads later, in a lazy frame towards the activity of the school" do
+  test "§3.5: « À surveiller » lists the class alerts, a neutral icon for a finding, with the link where the direction acts" do
+    create_student(classroom: @classroom)
     sign_in_as @admin
 
     get school_admin_classrooms_path
 
-    assert_select "#direction_home_activity" do
-      assert_select "h2", text: tc("index.activity.title")
-      assert_select "p", text: tc("index.activity.subtitle")
-      assert_select "turbo-frame#direction_home_activity_feed[src=?][loading=lazy][target=_top]", school_admin_activity_path do
-        assert_select "[role=status][aria-busy=true]", count: 1
+    assert_select "section#direction_home_watch h2", text: tc("watch.title")
+    assert_select "#alert_without_teacher", text: /#{Regexp.escape(tc('watch.alerts.without_teacher', count: 1, names: '2nde C 1'))}/
+    assert_select "#alert_without_teacher a[href=?]", school_admin_school_path(anchor: "school_link"), text: tc("watch.links.invite")
+    assert_select "#alert_without_teacher svg.text-mute[aria-hidden=true]"
+    assert_select "#alert_idle_classrooms", text: /#{Regexp.escape(tc('watch.alerts.idle_classrooms', count: 1, names: '2nde C 1'))}/
+    assert_select "#alert_idle_classrooms svg.text-warning[aria-hidden=true]"
+    assert_select "#alert_idle_classrooms a[href=?]", school_admin_classroom_path(@classroom.public_id), text: tc("watch.links.classroom")
+  end
+
+  test "§3.5: an empty classroom leads to its page (its code); several idle classrooms lead to the level of the first" do
+    second = create_classroom(school: @school, level: @level, name: "2nde C 2")
+    create_student(classroom: @classroom)
+    create_student(classroom: second)
+    create_classroom(school: @school, level: @level, name: "2nde C 3")
+    sign_in_as @admin
+
+    get school_admin_classrooms_path
+
+    assert_select "#alert_without_students a[href=?]", school_admin_classroom_path(Orm::Classroom.find_by!(name: "2nde C 3").public_id), text: tc("watch.links.classroom")
+    assert_select "#alert_idle_classrooms a[href=?]", school_admin_level_path(@level.slug), text: tc("watch.links.level")
+  end
+
+  test "§3.5: an alert names three classrooms at most, then « et N autres »; two or three read as a sentence" do
+    %w[2nde\ C\ 2 2nde\ C\ 3 2nde\ C\ 4 2nde\ C\ 5].each { create_classroom(school: @school, level: @level, name: it) }
+    sign_in_as @admin
+
+    get school_admin_classrooms_path
+
+    assert_select "#alert_without_teacher", text: /5 classes sans enseignant : 2nde C 1, 2nde C 2, 2nde C 3 et 2 autres/
+
+    Orm::Classroom.where(name: [ "2nde C 4", "2nde C 5" ]).destroy_all
+    Rails.cache.clear
+    get school_admin_classrooms_path
+
+    assert_select "#alert_without_teacher", text: /3 classes sans enseignant : 2nde C 1, 2nde C 2 et 2nde C 3/
+    assert_equal "a, b et 1 autre", tc("watch.alerts.names_more", names: "a, b", count: 1)
+  end
+
+  test "§3.5: an inactive school alerts first and leads to the « Établissement » page" do
+    @school.update!(status: "inactive")
+    sign_in_as @admin
+
+    get school_admin_classrooms_path
+
+    assert_response :success
+    assert_select "#direction_home_watch li:first-child#alert_inactive" do
+      assert_select "span", text: /#{Regexp.escape(tc('watch.alerts.inactive'))}/
+      assert_select "a[href=?]", school_admin_school_path, text: tc("watch.links.school")
+    end
+  end
+
+  test "§3.5: without any alert, « À surveiller » is absent, and nothing says « Rien à signaler »" do
+    fill(@classroom, students: 2, assignments: 1, handed: [ 1 ])
+    sign_in_as @admin
+
+    get school_admin_classrooms_path
+
+    assert_select "#direction_home_watch", count: 0
+    assert_no_match(/Rien à signaler/, response.body)
+  end
+
+  test "§3.6: « Chercher un élève » is a plain grey field with a placeholder and an accessible name, and no visible button" do
+    sign_in_as @admin
+
+    get school_admin_classrooms_path
+
+    assert_select "#direction_home_student_search" do
+      assert_select "form[role=search][method=get][action=?]", school_admin_student_search_path
+      assert_select "input[type=search][name=q].bg-line.min-h-tap[aria-label=?][placeholder=?]", I18n.t("school_admin.student_searches.form.home_label"),
+                    I18n.t("school_admin.student_searches.form.home_placeholder")
+      assert_select "input.border, input[class*=border-]", count: 0
+      assert_select "button.sr-only"
+    end
+  end
+
+  test "§3.7: when the figures cannot be read, the error is reported and the page says so, with the arrivals and the search still there" do
+    create_school_admin(school: @school, first_name: "Aya")
+    sign_in_as @admin
+
+    report = assert_error_reported(ActiveRecord::ConnectionTimeoutError) do
+      stub_any_instance(Queries::School::DirectionHomeQuery, :call, ->(**) { raise ActiveRecord::ConnectionTimeoutError, "pool épuisé" }) do
+        get school_admin_classrooms_path
       end
     end
+
+    assert report.handled
+    assert_response :success
+    assert_select "[role=alert]", text: /#{Regexp.escape(tc('index.error.title'))}/
+    assert_select "[role=alert] a[href=?]", school_admin_classrooms_path, text: tc("index.error.retry")
+    assert_select "#staff_arrivals", count: 1
+    assert_select "#direction_home_student_search form", count: 1
+    assert_select "#direction_home_adoption, #direction_home_figures, #direction_home_levels", count: 0
+    assert_select "h1", text: tc("index.greeting", name: @admin.first_name)
+  end
+
+  test "§3.1: the rank without the gesture to invite still reads the card, the figures and the levels" do
+    give(teacher_with_class("Awa"), 21)
+    sign_in_as create_school_admin(school: @school, position: "secretary")
+
+    get school_admin_classrooms_path
+
+    assert_response :success
+    assert_select "#direction_home_adoption, #direction_home_figures, #direction_home_levels", count: 3
   end
 
   test "DS-09: the classroom page shows its figures, then each student handed in over given and their medals" do
@@ -669,7 +794,7 @@ class SchoolAdmin::ClassroomsControllerTest < ActionDispatch::IntegrationTest
     get school_admin_classrooms_path
 
     assert_response :success
-    assert_select "#staff_arrivals[role=status].mb-6.rounded-ln.bg-school\\/10.px-4.py-3.text-sm.text-ink + div.grid > #direction_home_school"
+    assert_select "#staff_arrivals[role=status].mb-6.rounded-ln.bg-school\\/10.px-4.py-3.text-sm.text-ink + div.grid > #direction_home_adoption"
     assert_select "#staff_arrivals p", 2
     assert_select "#staff_arrivals p:nth-of-type(1)", text: arrival("#{@admin.first_name} #{@admin.last_name}", day(Time.current), :invitation)
     assert_select "#staff_arrivals p:nth-of-type(2)", text: arrival("Aya Koné", day(2.days.ago), :code)

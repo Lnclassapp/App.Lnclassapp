@@ -1,0 +1,32 @@
+<%# 🌐 UI · school_admin/classrooms/_watch — « À surveiller » de l'accueil de la direction (§3.5) %>
+<%# Rôle : les alertes de classe (établissement inactif, sans enseignant, sans élève, sans devoir depuis 7 jours), une icône neutre pour un constat, l'ambre seulement pour l'inactivité ; absente sans ligne %>
+<%# UDR  : accueil-direction-adoption-des-enseignants (§3.5) · l'ordre et le contenu viennent du domaine (DirectionAlerts) · jamais « Rien à signaler » · locals: (home:) -%>
+<% if home.alerts.any? %>
+  <% link_class = "inline-flex w-fit min-h-tap items-center gap-1 font-medium text-brand-strong focus-visible:outline-2 focus-visible:outline-brand" %>
+  <%= tag.section id: "direction_home_watch", "aria-labelledby": "direction_home_watch_title" do %>
+    <h2 id="direction_home_watch_title" class="px-4 pb-2 text-sm font-medium text-mute"><%= t(".title") %></h2>
+    <ul class="overflow-hidden rounded-card bg-white py-1">
+      <% home.alerts.each do |alert| %>
+        <%# Trois noms au plus, puis « et N autres » ; sinon une phrase : « a, b et c ». %>
+        <% names = alert.others.zero? ? alert.names.to_sentence : t(".alerts.names_more", names: alert.names.join(", "), count: alert.others) %>
+        <% lead = alert.lead %>
+        <%# Le geste de l'alerte : [libellé, adresse]. Une classe seule mène à sa page ; plusieurs classes inactives, au niveau de la première. %>
+        <% link = case alert.kind
+                  when :inactive then [ t(".links.school"), school_admin_school_path ]
+                  when :without_teacher then [ t(".links.invite"), school_admin_school_path(anchor: "school_link") ]
+                  when :without_students then [ t(".links.classroom"), school_admin_classroom_path(lead.public_id) ]
+                  when :idle_classrooms
+                    alert.count == 1 ? [ t(".links.classroom"), school_admin_classroom_path(lead.public_id) ] : [ t(".links.level"), school_admin_level_path(lead.level_slug) ]
+                  end %>
+        <li id="alert_<%= alert.kind %>" class="flex items-start gap-3 px-4 py-2.5 text-base text-ink">
+          <%= ui_icon(alert.kind == :idle_classrooms ? "exclamation-triangle" : "information-circle", variant: :mini, size: :sm,
+                      class: class_names("mt-1", alert.kind == :idle_classrooms ? "text-warning" : "text-mute")) %>
+          <span class="min-w-0 flex-1">
+            <%= t(".alerts.#{alert.kind}", count: alert.count, names:) %>
+            <%= link_to link.first, link.last, class: link_class if link %>
+          </span>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+<% end %>

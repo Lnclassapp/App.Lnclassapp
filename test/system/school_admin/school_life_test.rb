@@ -27,8 +27,9 @@ class SchoolAdmin::SchoolLifeTest < ApplicationSystemTestCase
 
       visit school_admin_classrooms_path
       within("#direction_home_student_search") do
+        # Le bouton n'est lu que par les lecteurs d'écran (UDR accueil-direction §3.6) : on valide au clavier, par Entrée.
         fill_in I18n.t("school_admin.student_searches.form.label"), with: "kouas"
-        click_on I18n.t("school_admin.student_searches.form.submit")
+        find("input[type=search]").send_keys(:enter)
       end
       assert_selector "#student_search_list li", count: 1
       assert no_horizontal_scroll?, "les résultats défilent en largeur à 390 px"

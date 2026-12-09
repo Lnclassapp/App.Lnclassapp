@@ -1,7 +1,7 @@
 require "test_helper"
 
 # AD-14 to AD-16 (UDR-0074 §3.10, owner's decision of 2026-10-04): the direction's home shows the student carousel of
-# the announcements it reads, between « Niveaux » and « Activité récente », in reading only: no card carries a cross,
+# the announcements it reads, after « À surveiller » and before « Chercher un élève », in reading only: no card carries a cross,
 # and a forged dismissal is refused by the announcements' own rule (ADR-0078 §4.2, unchanged).
 class SchoolAdmin::HomeAnnouncementsTest < ActionDispatch::IntegrationTest
   setup do
@@ -11,9 +11,9 @@ class SchoolAdmin::HomeAnnouncementsTest < ActionDispatch::IntegrationTest
     create_classroom(school: @school, level: create_level(name: "3ème", position: 4), name: "3ème 1")
   end
 
-  def sections = css_select("main [id]").map { it["id"] } & %w[direction_home_school direction_home_levels student_home_announcements direction_home_activity]
+  def sections = css_select("main [id]").map { it["id"] } & %w[direction_home_adoption direction_home_levels direction_home_watch student_home_announcements direction_home_student_search]
 
-  test "AD-14: the national and the school's announcements show, another school's never, between the levels and the activity" do
+  test "AD-14: the national and the school's announcements show, another school's never, after the levels, before the search" do
     national = create_message(author: @team, title: "Rentrée numérique", audience: "all")
     own = create_message(author: @team, title: "Réunion des directions", audience: "school_admins", school: @school)
     create_message(author: @team, title: "Ailleurs", audience: "school_admins", school: create_school(name: "Lycée de Yopougon"))
@@ -23,7 +23,7 @@ class SchoolAdmin::HomeAnnouncementsTest < ActionDispatch::IntegrationTest
     get school_admin_classrooms_path
 
     assert_response :success
-    assert_equal %w[direction_home_school direction_home_levels student_home_announcements direction_home_activity], sections
+    assert_equal %w[direction_home_adoption direction_home_levels direction_home_watch student_home_announcements direction_home_student_search], sections
     assert_select "#student_home_announcements" do
       assert_select "li", text: /Rentrée numérique/
       assert_select "li", text: /Réunion des directions/
@@ -55,6 +55,6 @@ class SchoolAdmin::HomeAnnouncementsTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "#student_home_announcements", count: 0
-    assert_equal %w[direction_home_school direction_home_levels direction_home_activity], sections
+    assert_equal %w[direction_home_adoption direction_home_levels direction_home_watch direction_home_student_search], sections
   end
 end
