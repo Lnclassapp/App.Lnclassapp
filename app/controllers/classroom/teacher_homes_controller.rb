@@ -1,6 +1,6 @@
 # 🌐 DELIVERY · Classroom::TeacherHomesController
-# Rôle : accueil enseignant (TR-05) : classes, cours, annonces, Historique (les devoirs de la semaine), « Inviter » ; sans école : l'écran de sortie
-# ADR  : 0026, 0030, 0040, 0063, 0078, 0094, hors-connexion (§4.1, §4.6) · UDR : 0006, 0026, 0050, 0077, 0098, écrans enseignant §3.3
+# Rôle : accueil enseignant (TR-05) : liste de démarrage, « À faire aujourd'hui », classes, cours, annonces, Historique (les devoirs de la semaine), « Inviter » ; sans école : l'écran de sortie
+# ADR  : 0026, 0030, 0040, 0063, 0078, 0094, hors-connexion (§4.1, §4.6) · UDR : 0006, 0026, 0050, 0077, 0098, écrans enseignant §3.3, accueil-enseignant-a-faire-aujourd-hui
 module Classroom
   class TeacherHomesController < AuthenticatedController
     include ColleagueInvitation
@@ -17,6 +17,7 @@ module Classroom
       @home = Queries::Classroom::TeacherHomeQuery.new.call(**scope)
       # ux-compte-enseignant Lot A : l'Historique de l'accueil montre les devoirs de la semaine (« Cette semaine » est retirée).
       @history = Queries::Classroom::TeacherFollowUpsQuery.new.call(**scope)
+      load_guidance(scope)
       @announcements = announcements
       @invite = colleague_invite
       # Seul un enseignant qui peut inviter (établissement actif) peut se porter garant : la même condition (ADR-0063).
@@ -24,6 +25,20 @@ module Classroom
     end
 
     private
+
+    # UDR accueil-enseignant-a-faire-aujourd-hui §3.5 : la liste du jour est lue en direct ; si elle échoue (@today nil), l'erreur est
+    # rapportée et seule sa section est remplacée, les autres s'affichent. Même repli pour la liste de démarrage (@getting_started nil :
+    # non affichée), lue sur les événements existants.
+    def load_guidance(scope)
+      guidance = Repositories::Classroom::TeacherGuidanceReadRepository.new
+      today = Date.current
+      @getting_started = Rails.error.handle(severity: :error, context: { screen: "teacher_home_getting_started" }, fallback: -> { nil }) do
+        guidance.getting_started(**scope, today:)
+      end
+      @today = Rails.error.handle(severity: :error, context: { screen: "teacher_home_today" }, fallback: -> { nil }) do
+        guidance.today(**scope, today:)
+      end
+    end
 
     # UDR-0077 §3.1 : le carrousel de l'élève, par la règle de lecture, en un nombre fixe de requêtes (ADR-0067).
     def announcements

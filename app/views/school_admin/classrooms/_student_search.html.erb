@@ -1,0 +1,8 @@
+<%# 🌐 UI · school_admin/classrooms/_student_search — « Chercher un élève » de l'accueil de la direction (§3.6) %>
+<%# Rôle : libellé de groupe puis le formulaire GET existant, restylé en champ gris plein sans bouton visible ; comportement et résultats inchangés ; « Anciens élèves » reste atteignable d'ici (la carte « Établissement » qui le portait a disparu) %>
+<%# UDR  : accueil-direction-adoption-des-enseignants (§3.6), 0094 (§3.1), ADR-0036 · locals: () -%>
+<section id="direction_home_student_search">
+  <%= render "school_admin/student_searches/form", plain: true %>
+  <%= link_to t(".departed"), school_admin_departed_students_path, id: "departed-students-link",
+              class: "mt-1 inline-flex min-h-tap items-center px-4 text-sm font-medium text-brand-strong focus-visible:outline-2 focus-visible:outline-brand" %>
+</section>

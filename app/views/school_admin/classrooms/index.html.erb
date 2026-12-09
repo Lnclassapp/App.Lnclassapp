@@ -1,9 +1,13 @@
-<%# 🌐 UI · school_admin/classrooms/index — accueil de la direction (AD-02 à AD-08, ID-10) %>
-<%# Rôle : « Bonjour », bandeau d'arrivée, puis « Établissement », « Niveaux », « Annonces » (sans croix) et « Activité récente » (différée) %>
-<%# ADR  : 0065, 0077, 0078 · UDR : 0052, 0070 (§3.3), 0071, 0074 (§3.2, §3.10, §3.11) · lecture seule : les sections ne portent que des liens %>
+<%# 🌐 UI · school_admin/classrooms/index — accueil de la direction : l'adoption des enseignants d'abord, plus de rouge %>
+<%# Rôle : « Bonjour », bandeau d'arrivée, puis adoption, trois chiffres, niveaux, « À surveiller », annonces (sans croix) et « Chercher un élève » ; en cas d'échec de lecture, l'erreur et la recherche %>
+<%# ADR  : 0065, 0077, 0078 · UDR : accueil-direction-adoption-des-enseignants (§3.1 à §3.7), 0070 (§3.3), 0074 (§3.10) · lecture seule : les sections ne portent que des liens ; locals de page : @home (nil si la lecture a échoué) %>
 <% page_title t(".page_title") %>
 <% content_for :nav_key, "home" %>
-<%= ui_page_header title: t(".greeting", name: shell_user.first_name) %>
+<% subtitle = if @home
+     window = @home.window.current
+     t(".subtitle", school: @home.school_name, from: l(window.from, format: "%-d %b"), to: l(window.to, format: "%-d %b"))
+   end %>
+<%= ui_page_header title: t(".greeting", name: shell_user.first_name), subtitle: %>
 
 <% if @arrivals.any? %>
   <%# Le premier du mois s'écrit « 1er » (UDR-0056, comme departed_teachers/index). %>
@@ -16,16 +20,18 @@
 <% end %>
 
 <div class="grid gap-5">
-  <%= render "school_card", home: @home %>
-  <%= render "levels", home: @home %>
-  <%# UDR-0074 §3.10 : en lecture seule, sans croix (décision du porteur du 2026-10-04) ; absent sans annonce lisible. %>
-  <% if @announcements.any_readable? %>
-    <%= render "communication/messages/carousel", carousel: @announcements, dismissible: false %>
-  <% end %>
-  <%= ui_card id: "direction_home_activity", title: t(".activity.title"), subtitle: t(".activity.subtitle"), icon: "bolt" do %>
-    <%# UDR-0074 §3.11 : chargée après la page, par SchoolAdmin::ActivitiesController ; ses liens ouvrent la page entière. %>
-    <%= turbo_frame_tag "direction_home_activity_feed", src: school_admin_activity_path, loading: :lazy, target: "_top" do %>
-      <%= ui_loading_state variant: :skeleton %>
+  <% if @home %>
+    <%= render "adoption", home: @home %>
+    <%= render "figures", home: @home %>
+    <%= render "levels", home: @home %>
+    <%= render "watch", home: @home %>
+    <%# UDR-0074 §3.10 : en lecture seule, sans croix (décision du porteur du 2026-10-04) ; absent sans annonce lisible. %>
+    <% if @announcements.any_readable? %>
+      <%= render "communication/messages/carousel", carousel: @announcements, dismissible: false %>
     <% end %>
+  <% else %>
+    <%= ui_error_state title: t(".error.title"), message: t(".error.message"), retry_href: school_admin_classrooms_path, retry_label: t(".error.retry") %>
   <% end %>
+  <%# UDR-0094 §3.1 : rendu aussi pour un établissement inactif, et quand la lecture a échoué. %>
+  <%= render "student_search" %>
 </div>

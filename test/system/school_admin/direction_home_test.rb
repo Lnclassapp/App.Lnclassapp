@@ -1,9 +1,9 @@
 require "application_system_test_case"
 
-# AD-02 to AD-13, AD-17, AD-20 to AD-22 (UDR-0074), the nominal journey of the PRD §3: the direction signs in on its home,
-# reads its school card and its alerts, opens the level whose bubble carries a dot, then the red classroom, and comes back
-# to the level; the recent activity loads after the page. The error path: the address of a level without a classroom is a
-# 404. The same journey on a 390 px phone, from the bottom bar, without the page scrolling sideways.
+# AD-02 to AD-13, AD-20 to AD-22 (UDR-0074, amended by UDR accueil-direction), the nominal journey of the PRD §3: the direction
+# signs in on its home, reads the adoption of its teachers and its alerts, opens a level from its flat row, then its weakest
+# classroom, and comes back to the level. The error path: the address of a level without a classroom is a 404. The same
+# journey on a 390 px phone, from the bottom bar, without the page scrolling sideways. D3: no red anywhere.
 class SchoolAdmin::DirectionHomeTest < ApplicationSystemTestCase
   SIGN_IN_WAIT = SystemAuthenticationHelper::SIGN_IN_WAIT
 
@@ -17,7 +17,7 @@ class SchoolAdmin::DirectionHomeTest < ApplicationSystemTestCase
     create_classroom(school:, level: sixth, name: "6ème 1")
     teacher = create_teacher(school:, classrooms: [ @good, @red ], gender: "male", last_name: "Kouassi")
     exercise = create_exercise(title: "Les fractions")
-    # 3ème 1: 2 students, both hand in (green) ; 3ème 2: 3 students, one hands in (1 on 3, red) ; 3ème: 3 / 5.
+    # 3ème 1: 2 students, both hand in ; 3ème 2: 3 students, one hands in (1 on 3) ; 3ème: 3 sur 5.
     # ADR médailles lues à la clôture : 70 % gives Argent, written at closing and read by the screens.
     { @good => 2, @red => 1 }.each do |classroom, handing_in|
       assignment = create_assignment(classroom:, assignable: exercise, by: teacher)
@@ -46,7 +46,7 @@ class SchoolAdmin::DirectionHomeTest < ApplicationSystemTestCase
     end
   end
 
-  # Constat du challenger (phase 5, R1) : à 360 px — le plus petit Android courant —, « enseignants » sortait de sa tuile.
+  # Constat du challenger (phase 5, R1) : à 360 px — le plus petit Android courant —, un libellé sortait de sa tuile.
   test "AD-21: on a 360 px phone, each figure's label stays inside its tile" do
     with_mobile_viewport([ 360, 740 ]) do
       sign_in_as @admin
@@ -72,32 +72,33 @@ class SchoolAdmin::DirectionHomeTest < ApplicationSystemTestCase
     assert_selector "h1", text: "Bonjour, Adjoua", wait: SIGN_IN_WAIT
     assert_current_path school_admin_classrooms_path
     within(nav) { assert_selector "a[aria-current=page][href='#{school_admin_classrooms_path}']", text: tn(:home) }
-    within("#direction_home_school") do
-      assert_text "Lycée Moderne de Bouaké"
+    within("#direction_home_adoption") do
+      assert_text "0 sur 1"
+      assert_selector "[role=progressbar]"
+    end
+    within("#direction_home_watch") do
       assert_selector "#alert_without_teacher", text: "6ème 1"
-      assert_selector "#alert_red_signal", text: "3ème 2"
+      assert_selector "#alert_without_students", text: "6ème 1"
     end
     assert_selector "#level_6eme"
-    assert_selector "#level_3eme span.bg-signal-yellow"
-    # The activity frame is lazy: on a phone it loads once scrolled into view, never before (data is costly).
-    scroll_to find("#direction_home_activity")
-    within("#direction_home_activity_feed") { assert_text "M. Kouassi a donné « Les fractions » à 3ème 1" }
+    assert_selector "#level_3eme", text: "3 sur 5"
+    assert_no_selector "[class*=signal-]"
     assert_no_horizontal_scroll
 
-    find("#level_3eme").click
+    find("#level_3eme a").click
 
     assert_current_path school_admin_level_path("3eme")
     assert_selector "h1", text: "3ème"
     within(nav) { assert_selector "a[aria-current=page]", text: tn(:home) }
-    assert_selector "#classroom_#{@good.public_id} span.bg-signal-green"
+    assert_selector "#classroom_#{@good.public_id} [role=progressbar]"
     within("#classroom_#{@red.public_id}") do
-      assert_selector "span.bg-signal-red"
+      assert_selector "[role=progressbar]"
       # UDR médailles direction : « 1 devoir rendu sur 3 » and the medals of the classroom, never a rate nor an average.
       assert_text I18n.t("school_admin.levels.classroom_card.submitted", count: 1, total: 3)
       assert_text "1 Argent"
       assert_no_text "%"
     end
-    assert_selector "#signal_legend"
+    assert_no_selector "#signal_legend"
     assert_no_horizontal_scroll
 
     find("#classroom_#{@red.public_id} a").click

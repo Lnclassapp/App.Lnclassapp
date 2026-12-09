@@ -159,3 +159,18 @@ Réécrit l'accueil de l'équipe (contrôleur et vue existants), `Queries::Analy
 
 ### Collisions vague 2
 Seul le Lot 0 touche migrations (CHECK), `ALLOWED_PROPERTIES`, ports gelés, `routes.rb` des onglets, `_tabs`, navigation et jeu standard. E5 ajoute des routes de redirection à `routes.rb` : seul lot de la vague à le faire après le Lot 0. E5 et E6 ne partagent aucun use case. F, G, H n'écrivent que leurs fichiers ; un besoin hors fiche remonte à l'orchestrateur.
+
+## Vague 3 — fiches (figées le 2026-12-09)
+
+Les trois UDR d'accueil sont les consignes exécutables (`docs/decisions/udr/XXXX-accueil-eleve-ton-prochain-exercice.md`, `…-enseignant-a-faire-aujourd-hui.md`, `…-direction-adoption-des-enseignants.md`) : structure, jetons, états, Turbo, accessibilité, « ce qui est mesuré ». Les points de leur § « À trancher » sont appliqués à l'option prudente (journal § Vague 3) ; un exécutant ne les rouvre pas. Un lot = une UDR = une PR. Critère commun : chaque état obligatoire de l'UDR (vide, chargement, erreur, rôle sans droit) a un test de vue ou de contrôleur ; aucun nouveau use case d'écriture, sauf si l'UDR en nomme un ; captures 390 et 1440 px de chaque écran, jeu standard rejoué, thèmes clair et sombre pour l'accueil élève. Ordre : **I et K tout de suite** (parallèle de la vague 2, aucun fichier commun) ; **J après E5** (E5 écrit `empty_state_seen` dans « Ma classe », même vue et même use case que J).
+
+### Lot I — Accueil de l'enseignant (branche `feature/accueil-enseignant`)
+UDR « accueil enseignant ». Fichiers : `classroom/teacher_homes/*` (`_today`, `_getting_started`, mes classes), la query de lecture et son port/repository, locales dédiées, tests. D5 (fin du filet orange) passe par le helper de couleur de rôle, sans toucher aux autres écrans. **Preuve** : seuils « 7 jours sans devoir » et « 50 % de réussite au plus sur 4 réponses » aux bornes ; liste de démarrage cochée selon les événements existants, non rejouée quand tout est fait ; enseignant sans classe ; refus des autres rôles inchangé.
+
+### Lot J — Accueil de l'élève (branche `feature/accueil-eleve`, après E5)
+UDR « accueil élève ». Fichiers : `classroom/student_homes/*`, `next_step/_*`, `student_classrooms/show` (« Ma classe » sans cul-de-sac, y compris la carte « Entraîne-toi seul » livrée par X2), série de la semaine (un jour compte s'il y a un exercice terminé, objectif 5 jours), query, locales, tests. Pas de barre basse, pas de « Bonjour <prénom> ». **Preuve** : une seule carte d'action en tête dans chaque état (devoir, notion à revoir, entraînement libre, accès bloqué) ; aucun écran vide sans lien.
+
+### Lot K — Accueil de la direction (branche `feature/accueil-direction`)
+UDR « accueil direction ». Fichiers : `school_admin/classrooms/*` (`_adoption`, `_levels`, « À surveiller », « Chercher un élève »), query de lecture (adoption sur 7 jours glissants, « adopté » = au moins un devoir donné), port/repository, locales, tests. D3 : plus de rouge dans l'espace direction (`signal-*` remplacé selon l'UDR). « Lui écrire » : lien WhatsApp prérempli, non mesuré (pas de `teacher_nudged` en vague 3). **Preuve** : adoption « N sur M » (jamais un pourcentage), école sans enseignant, 404 hors direction de l'école.
+
+### Vague 4 — Lot L (support et santé), ADR « mesure de santé technique » ratifié le 2026-12-09 ; après E5 (`help_requested`) : à cadrer à ce moment-là dans `plan.md`.

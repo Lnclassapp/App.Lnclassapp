@@ -239,8 +239,9 @@ class NavigationHelperTest < ActionView::TestCase
 
   # RE-05, RE-11 (UDR-0068 §3.4, UDR-0069 §3.1).
   # UDR enseignant §3.3 : classes, niveaux, annonces, cette semaine (activity), puis l'historique.
-  test "the teacher's home reads classrooms, courses, announcements, activities then history; the team's has no referential" do
-    assert_equal %i[classrooms courses announcements history], home_sections_for(:teacher).map(&:first)
+  # Pilotage produit, Lot I : « À faire aujourd'hui » ouvre l'accueil.
+  test "the teacher's home reads today, classrooms, courses, announcements, then history; the team's has no referential" do
+    assert_equal %i[today classrooms courses announcements history], home_sections_for(:teacher).map(&:first)
     assert_equal %i[regions activity], home_sections_for(:team).map(&:first)
   end
 
@@ -260,11 +261,13 @@ class NavigationHelperTest < ActionView::TestCase
   end
 
   # UDR enseignant §3.1 : la couleur du bandeau, des barres et des segments se choisit par le rôle, à un seul endroit.
-  test "role_fill_class gives the student's blue and the teacher's yellow, and nothing for the other roles" do
+  # D5 (UDR accueil enseignant §3.1) : une seule couleur de marque, l'orange n'est plus la couleur d'un rôle.
+  test "role_fill_class gives the brand blue to the student and the teacher, and nothing for the other roles" do
     assert_equal "bg-brand", role_fill_class(:student)
     assert_equal "bg-brand", role_fill_class("student")
-    assert_equal "bg-teacher", role_fill_class(:teacher)
-    assert_equal "bg-teacher", role_fill_class("teacher")
+    assert_equal "bg-brand", role_fill_class(:teacher)
+    assert_equal "bg-brand", role_fill_class("teacher")
+    assert_equal role_ink_classes(:student), role_ink_classes(:teacher)
     assert_raises(KeyError) { role_fill_class(:team) }
   end
 

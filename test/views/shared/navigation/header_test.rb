@@ -12,7 +12,7 @@ module Shared
         render partial: "shared/navigation/header", locals: { user: nil }
 
         assert_select "header.max-lg\\:hidden" do
-          assert_select "div.bg-teacher.h-1.max-lg\\:hidden[aria-hidden=true]", 1
+          assert_select "div.bg-brand.h-1.max-lg\\:hidden[aria-hidden=true]", 1
           assert_select "a.lg\\:flex[href='/']" do
             assert_select "img[src*='logo']", 1
             assert_select "span", "Lnclass"

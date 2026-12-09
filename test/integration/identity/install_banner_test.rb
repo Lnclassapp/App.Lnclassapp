@@ -18,12 +18,28 @@ class Identity::InstallBannerMarkupTest < ActionDispatch::IntegrationTest
     assert_hidden_banner(role: "student")
   end
 
-  test "CA-9 — the teacher's page carries the banner, hidden, in their words" do
-    sign_in_as create_teacher
+  # Pilotage produit, Lot I (UDR accueil enseignant §3.3) : l'invite attend la première classe active (5 élèves ont terminé un exercice
+  # dans une même classe) et la fin de la liste de démarrage (un premier devoir donné) ; jamais pendant le démarrage.
+  test "CA-9 — the teacher's page carries the banner, hidden, in their words, once the first class is active and the first assignment given" do
+    classroom = create_classroom
+    teacher = create_teacher(classrooms: [ classroom ])
+    create_assignment(classroom:, assignable: create_exercise, by: teacher)
+    5.times do
+      log_event("exercise_completed", at: Time.current, user_id: create_student(classroom:).id, role: "student", classroom_id: classroom.id)
+    end
+    sign_in_as teacher
     get teacher_home_path
 
     assert_response :ok
     assert_hidden_banner(role: "teacher")
+  end
+
+  test "CA-9 — a teacher who is only getting started does not get the banner yet" do
+    sign_in_as create_teacher
+    get teacher_home_path
+
+    assert_response :ok
+    assert_no_banner
   end
 
   test "CA-9 — the student's other pages never carry the banner" do

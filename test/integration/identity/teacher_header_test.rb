@@ -12,13 +12,13 @@ class Identity::TeacherHeaderTest < ActionDispatch::IntegrationTest
 
   def tn(key, **) = I18n.t("shared.navigation.#{key}", **)
 
-  test "CA-T6, CA-G12: the teacher's header — avatar on the left, help on the right below lg; from lg the logo, a yellow strip, help then avatar" do
+  test "CA-T6, CA-G12: the teacher's header — avatar on the left, help on the right below lg; from lg the logo, a blue strip (one brand colour, D5), help then avatar" do
     sign_in_as create_teacher(school: create_school(name: "Lycée moderne 2"), first_name: "Awa", last_name: "Traoré")
 
     get teacher_home_path
 
     assert_response :success
-    assert_select "header > div.bg-teacher.h-1.max-lg\\:hidden[aria-hidden=true]", 1
+    assert_select "header > div.bg-brand.h-1.max-lg\\:hidden[aria-hidden=true]", 1
     assert_select "header .ui-badge", 0
     assert_select "header [aria-controls=account-menu]", 0
     assert_select "header > div.flex > a.hidden.lg\\:flex[href='#{teacher_home_path}']" do
