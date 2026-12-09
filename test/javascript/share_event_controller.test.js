@@ -38,3 +38,10 @@ test("un signalement en échec ne casse rien", async () => {
 
   assert.equal(fetched.length, 1)
 })
+
+test("l'ouverture du QR poste le canal qr avec le genre, rien d'autre", async () => {
+  await build("classroom").qr()
+
+  assert.equal(fetched.length, 1)
+  assert.deepEqual(JSON.parse(fetched[0].init.body), { name: "class_link_shared", kind: "classroom", channel: "qr" })
+})

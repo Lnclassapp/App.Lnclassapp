@@ -43,7 +43,7 @@ L'ADR-0049 n'autorisait, pour les élèves mineurs, que les faits d'apprentissag
 |---|---|---|---|
 | `followup_viewed` | `RecordView`, suivi d'un devoir ou fiche d'un élève, côté enseignant ou direction | `view:<SHA-256 de « user:object:id:jour »>` (aucun identifiant public dans la clé) | `object` (assignment, student) ; `assignment_id` (identifiant interne du devoir, même forme que `reminder_sent`, seulement si `object` = assignment ; jamais d'identifiant d'élève) ; `classroom_id` en colonne |
 | `reminder_sent` | route « relancer » : enregistre puis redirige vers WhatsApp | — | `assignment_id`, `count`, `channel` |
-| `class_link_shared` | route de partage WhatsApp (redirige) ; copie du code ou du lien (`RecordBrowserEvent`) ; QR affiché | `share:<user>:<kind>:<channel>:<jour>` | `channel` (whatsapp, copy, qr, poster), `kind` (classroom, school ; `school` : direction seule sur la copie) |
+| `class_link_shared` | route de partage WhatsApp (redirige) ; copie du code ou du lien et ouverture de la fenêtre du QR de la classe (`RecordBrowserEvent`, canal `copy` par défaut ou `qr`) | `share:<user>:<kind>:<channel>:<jour>` | `channel` (whatsapp, copy, qr, poster), `kind` (classroom, school ; `school` : direction seule, copie et QR ; le QR n'est affiché que dans la carte « Inscrire vos élèves » d'une classe, donc `kind: classroom` aujourd'hui ; l'affiche (`poster`) reste à écrire) |
 | `school_joined` | use cases d'adhésion à un établissement (code, lien, demande validée) | `school:<user>:<school>` | `via` (code, link, request) |
 | `exercise_abandoned` | passage d'une séance à `abandoned` | `abandon:<session public_id>` | `exercise_id`, `answered`, `assigned` |
 

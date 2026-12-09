@@ -1,5 +1,5 @@
 # 🌐 DELIVERY · Analytics::BrowserEventsController
-# Rôle : reçoit les faits que seul le navigateur connaît (pwa_installed, push_opened, copie d'un lien) : un POST JSON, nom, clé d'envoi ou genre seulement, réponse 204
+# Rôle : reçoit les faits que seul le navigateur connaît (pwa_installed, push_opened, copie ou QR d'un lien) : un POST JSON, nom, clé d'envoi ou genre seulement, réponse 204
 # ADR  : XXXX journal d'événements (§4.3), ADR-XXXX-evenements-d-usage-v2 · menace : nom fermé (422 sinon), envoi vérifié côté serveur, aucun corps libre, limite de débit
 module Analytics
   class BrowserEventsController < ApplicationController
@@ -14,7 +14,7 @@ module Analytics
 
     def create
       result = use_case.call(actor: current_actor, name: params[:name].to_s, delivery: delivery_param, platform:,
-                               visitor_id: readable_origin&.fetch("v"), kind: params[:kind].presence.then { it.is_a?(String) ? it : nil })
+                               visitor_id: readable_origin&.fetch("v"), kind: string_param(:kind), channel: string_param(:channel))
       head(result.success? ? :no_content : :unprocessable_entity)
     end
 
@@ -27,7 +27,9 @@ module Analytics
     end
 
     # Une chaîne seulement : un tableau ou un objet forgé n'est pas une clé d'envoi.
-    def delivery_param = params[:delivery].presence.then { it.is_a?(String) ? it : nil }
+    def delivery_param = string_param(:delivery)
+
+    def string_param(key) = params[key].presence.then { it.is_a?(String) ? it : nil }
 
     # Classe grossière (jamais l'agent utilisateur lui-même, qui n'est pas écrit).
     def platform = PLATFORMS.find { |pattern, _| request.user_agent.to_s.match?(pattern) }&.last || "other"
