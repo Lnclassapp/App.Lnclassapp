@@ -1090,7 +1090,8 @@
 
   .ps-xcard-head {
     display: flex;
-    gap: 12px;
+    flex-wrap: wrap;
+    gap: 8px 12px;
     align-items: center;
     padding: 14px 16px 8px;
   }
@@ -1381,6 +1382,85 @@
 
   .ps-xcard-medal[data-medal="bronze"] svg {
     color: #b8692e;
+  }
+
+  /* Carte de l'élève (lot E) : « Commencer » plein, « Voir ma correction » en pilule douce, sa médaille et sa note à droite. */
+  .ps-page:has(.ps-paper--cards) .ps-xcard-go {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 16px 0 12px;
+    border-radius: 99px;
+    background: var(--color-brand-strong);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .ps-page:has(.ps-paper--cards) .ps-xcard-go:hover {
+    background: var(--color-brand);
+    color: #fff;
+  }
+
+  .ps-xcard-go-icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .ps-page:has(.ps-paper--cards) .ps-xcard-correction {
+    padding: 0 16px;
+    background: var(--color-mist);
+    color: var(--color-ink);
+  }
+
+  .ps-page:has(.ps-paper--cards) .ps-xcard-correction:hover {
+    background: var(--color-brand-soft);
+    color: var(--color-ink);
+  }
+
+  .ps-xcard-mine {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    margin-left: auto;
+    color: var(--color-ink);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .ps-xcard-mine small {
+    color: var(--color-mute);
+    font-size: 13px;
+    font-weight: 400;
+  }
+
+  .ps-xcard-bar > .ps-xcard-none {
+    margin-left: auto;
+  }
+
+  /* Carte de l'équipe : « Brouillon : pas encore assignable » à la place de la commande, à gauche ; le nombre reste à droite */
+  .ps-xcard-bar > .ps-xcard-draft {
+    margin-left: 0;
+    padding-left: 0;
+    white-space: normal;
+  }
+
+  .ps-xcard-bar > .ps-xcard-draft + .ps-xcard-done {
+    margin-left: auto;
+  }
+
+  .ps-xcard-tag--due {
+    background: var(--color-warning-soft);
+    color: var(--color-warning);
+  }
+
+  /* Une fraction ou un indice dépasse la ligne de la carte (interligne 1,45) : la question défile en x, elle ne rogne pas en y. */
+  .ps-xcard .ps-paper-list > li {
+    padding-block: 4px;
   }
 
   .ps-xcard :focus-visible {

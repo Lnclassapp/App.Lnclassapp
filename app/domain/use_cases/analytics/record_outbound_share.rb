@@ -1,6 +1,6 @@
 # 🧠 DOMAINE · UseCases::Analytics::RecordOutboundShare
 # Rôle : écrit les deux faits d'un lien sortant vers WhatsApp (reminder_sent, class_link_shared) avant la redirection du contrôleur
-# ADR  : ADR-XXXX-evenements-d-usage-v2 (§4.1, §6) · appelé après l'autorisation du contrôleur ; RecordUsagePolicy limite l'écriture à l'enseignant et à la direction, sur leur compte ; la destination n'entre jamais ici
+# ADR  : ADR-0154 (§4.1, §6) · appelé après l'autorisation du contrôleur ; RecordUsagePolicy limite l'écriture à l'enseignant et à la direction, sur leur compte ; la destination n'entre jamais ici
 module UseCases
   module Analytics
     class RecordOutboundShare

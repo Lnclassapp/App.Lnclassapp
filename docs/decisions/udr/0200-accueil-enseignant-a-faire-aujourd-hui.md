@@ -1,8 +1,8 @@
-# UDR-XXXX : Accueil enseignant — « À faire aujourd'hui », liste de démarrage, une seule couleur de marque
+# UDR-0200 : Accueil enseignant — « À faire aujourd'hui », liste de démarrage, une seule couleur de marque
 <!-- index
 titre: Accueil enseignant : « À faire aujourd'hui » et liste de démarrage
 statut: Accepté
-adr-lie: [XXXX](../adr/XXXX-evenements-d-usage-v2.md)
+adr-lie: [0154](../adr/0154-evenements-d-usage-v2.md)
 problematique: l'accueil enseignant dit « 40/40 élèves en retard » sans geste, ne guide pas le premier usage et porte un bandeau orange qui se lit comme l'urgence
 -->
 

@@ -58,7 +58,7 @@ Lancés en parallèle, une branche et une PR chacun, sans fichier partagé entre
 - **Attendu** : mesure avant/après sur le jeu standard (temps serveur, nombre de requêtes SQL), cause trouvée et corrigée, cible < 1 s serveur ; comportement identique.
 - **Preuve** : chiffres avant/après dans la PR ; tests existants verts ; test de nombre de requêtes si un N+1 est corrigé.
 
-### Lot E1 — Événements P1 (ADR-XXXX-evenements-d-usage-v2)
+### Lot E1 — Événements P1 (ADR-0154)
 - `followup_viewed`, `reminder_sent`, `class_link_shared`, `school_joined`, `exercise_abandoned` : déclencheurs, clés et propriétés de l'ADR §4.1 ; migration du CHECK ; use case `Analytics::RecordView` ; route « enregistrer puis rediriger » pour la relance et le partage WhatsApp ; copie du lien par l'entrée navigateur existante.
 - `active_day` inchangé. `onboarding_step` non créé.
 - **Preuve** : tests de l'ADR §7 ; aucun JavaScript de mesure ajouté hors de l'entrée navigateur existante.
@@ -77,7 +77,7 @@ Lancés en parallèle, une branche et une PR chacun, sans fichier partagé entre
 
 ## Vague 1 — fiches (figées le 2026-12-09)
 
-Ordre : **Lot 0** seul, fusionné, puis **A, B, C, D** en parallèle (un worktree, une branche, une PR chacun, depuis `Develop` après la fusion du Lot 0). Critères : `prd.md` §4. Mise en page : UDR-XXXX-cockpit-de-l-equipe (consigne exécutable) et maquettes `maquettes/equipe-*.html`. Captures 390 et 1440 px de chaque écran touché, jeu standard rejoué, dans `/tmp/claude-0/s/302228728137/scratchpad/captures/<lot>-<écran>-<largeur>.png` (jamais commitées).
+Ordre : **Lot 0** seul, fusionné, puis **A, B, C, D** en parallèle (un worktree, une branche, une PR chacun, depuis `Develop` après la fusion du Lot 0). Critères : `prd.md` §4. Mise en page : UDR-0201 (consigne exécutable) et maquettes `maquettes/equipe-*.html`. Captures 390 et 1440 px de chaque écran touché, jeu standard rejoué, dans `/tmp/claude-0/s/302228728137/scratchpad/captures/<lot>-<écran>-<largeur>.png` (jamais commitées).
 
 ### Lot 0 — socle restant (branche `feature/pilotage-socle`)
 
@@ -122,7 +122,7 @@ Un lot, une PR vers `Develop`, avant le train vers Staging. Ordre d'exécution :
 1. **Couverture à 100 % (ADR-0024)** : branches de `Teams::DashboardsController` (l. 60, 65, 70, 77 et ligne 71 : paramètres hors liste, période `year`, école et classe inconnues) ; méthodes abstraites des ports `CockpitReadPort`, `TeacherFunnelReadPort`, `RetentionReadPort` (test qui vérifie `NotImplementedError`, comme les autres ports) ; branches l. 35 et 74 de `Queries::Analytics::TeacherFunnelQuery`.
 2. **Filtres conservés** : `_week_picker` reçoit un local `extra:` (hash) rendu en champs cachés ; `_tabs` garde `week` seul (les filtres sont propres à un onglet). La Rétention passe `population` et `split` au sélecteur de semaine ; valeurs hors liste ignorées (texte simple seulement).
 3. **`_bars` à 1440 px** : les barres remplissent la largeur de leur carte (SVG `viewBox` + `preserveAspectRatio="none"` ou grille flex) ; inchangé à 390 px.
-4. **UDR « cockpit »** (`docs/decisions/udr/XXXX-cockpit-de-l-equipe.md`) : tableau de rétention S+1 à S+6 ; jetons `brand` (pas `primary`).
+4. **UDR « cockpit »** (`docs/decisions/udr/0201-cockpit-de-l-equipe.md`) : tableau de rétention S+1 à S+6 ; jetons `brand` (pas `primary`).
 5. **Notes des revues** (journal § « Revues de sécurité de la vague 1 ») : tests de refus enseignant, élève, visiteur de l'onglet Établissements ; plafond du « Voir plus » des établissements (200 lignes au plus, dit à l'écran) ; test d'une source ou d'un canal hors liste affiché « Autre » (Entonnoirs, Cockpit). Non faits (écrits au journal) : cache des requêtes de l'entonnoir, petits effectifs par établissement.
 6. **Orphelins de l'ancien AARRR** : **hors lot** (Lot 0 de la vague 2, UDR §4). Ne rien supprimer.
 
@@ -164,7 +164,7 @@ Seul le Lot 0 touche migrations (CHECK), `ALLOWED_PROPERTIES`, ports gelés, `ro
 
 ## Vague 3 — fiches (figées le 2026-12-09)
 
-Les trois UDR d'accueil sont les consignes exécutables (`docs/decisions/udr/XXXX-accueil-eleve-ton-prochain-exercice.md`, `…-enseignant-a-faire-aujourd-hui.md`, `…-direction-adoption-des-enseignants.md`) : structure, jetons, états, Turbo, accessibilité, « ce qui est mesuré ». Les points de leur § « À trancher » sont appliqués à l'option prudente (journal § Vague 3) ; un exécutant ne les rouvre pas. Un lot = une UDR = une PR. Critère commun : chaque état obligatoire de l'UDR (vide, chargement, erreur, rôle sans droit) a un test de vue ou de contrôleur ; aucun nouveau use case d'écriture, sauf si l'UDR en nomme un ; captures 390 et 1440 px de chaque écran, jeu standard rejoué, thèmes clair et sombre pour l'accueil élève. Ordre : **I et K tout de suite** (parallèle de la vague 2, aucun fichier commun) ; **J après E5** (E5 écrit `empty_state_seen` dans « Ma classe », même vue et même use case que J).
+Les trois UDR d'accueil sont les consignes exécutables (`docs/decisions/udr/0199-accueil-eleve-ton-prochain-exercice.md`, `…-enseignant-a-faire-aujourd-hui.md`, `…-direction-adoption-des-enseignants.md`) : structure, jetons, états, Turbo, accessibilité, « ce qui est mesuré ». Les points de leur § « À trancher » sont appliqués à l'option prudente (journal § Vague 3) ; un exécutant ne les rouvre pas. Un lot = une UDR = une PR. Critère commun : chaque état obligatoire de l'UDR (vide, chargement, erreur, rôle sans droit) a un test de vue ou de contrôleur ; aucun nouveau use case d'écriture, sauf si l'UDR en nomme un ; captures 390 et 1440 px de chaque écran, jeu standard rejoué, thèmes clair et sombre pour l'accueil élève. Ordre : **I et K tout de suite** (parallèle de la vague 2, aucun fichier commun) ; **J après E5** (E5 écrit `empty_state_seen` dans « Ma classe », même vue et même use case que J).
 
 ### Lot I — Accueil de l'enseignant (branche `feature/accueil-enseignant`)
 UDR « accueil enseignant ». Fichiers : `classroom/teacher_homes/*` (`_today`, `_getting_started`, mes classes), la query de lecture et son port/repository, locales dédiées, tests. D5 (fin du filet orange) passe par le helper de couleur de rôle, sans toucher aux autres écrans. **Preuve** : seuils « 7 jours sans devoir » et « 50 % de réussite au plus sur 4 réponses » aux bornes ; liste de démarrage cochée selon les événements existants, non rejouée quand tout est fait ; enseignant sans classe ; refus des autres rôles inchangé.

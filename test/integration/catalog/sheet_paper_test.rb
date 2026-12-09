@@ -53,8 +53,9 @@ class Catalog::SheetPaperTest < ActionDispatch::IntegrationTest
       assert_select ".ps-paper-footer", text: "Sujet d'entraînement rédigé par Lnclass. Ce n'est pas un sujet officiel."
       assert_select "[data-controller=prepare-sheet]", 0
     end
-    assert_select "a.ps-start", text: "Commencer l'exercice"
-    assert_select ".ps-paper input, .ps-paper select, .ps-paper textarea, .ps-paper fieldset, .ps-paper form, .ps-paper button", 0
+    assert_select "a.ps-xcard-go", text: /Commencer/
+    assert_select "a.ps-start", 0
+    assert_select ".ps-paper input, .ps-paper select, .ps-paper textarea, .ps-paper fieldset, .ps-paper form, .ps-paper button:not(.ps-xcard-toggle)", 0
     assert_select ".ps-remember, .ps-progress, .ps-hint, .ps-actions", 0
     [ "Indice", "Pense au rapport.", "Notions mobilisées", "À retenir", "Vérifier ma réponse" ].each { assert_no_match including(it), response.body }
   end
@@ -225,8 +226,8 @@ class Catalog::SheetPaperTest < ActionDispatch::IntegrationTest
     get classroom_course_sheet_path(@classroom.public_id, @course.slug, "sujet-#{@subject.position}")
 
     assert_response :success
-    assert_select "#{exercise_paper(@second)} h2", text: including("Brouillon")
-    assert_select "#{exercise_paper(@first)} h2", text: /Brouillon/, count: 0
+    assert_select "#{exercise_paper(@second)} .ps-xcard-head #content_status_exercise_#{@second.public_id}", text: /Brouillon/
+    assert_select "#{exercise_paper(@first)} .ps-xcard-head #content_status_exercise_#{@first.public_id}", text: /Publié/
     assert_select "a.ps-start", 0
   end
 end

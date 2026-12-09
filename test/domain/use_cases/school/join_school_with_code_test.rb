@@ -161,7 +161,7 @@ module UseCases
         assert_empty @sessions.moves, "le premier établissement est le principal : la session n'a rien à retenir"
       end
 
-      # ADR-XXXX-evenements-d-usage-v2 §4.1 : school_joined, clé school:<user>:<school>, voie code ou link.
+      # ADR-0154 §4.1 : school_joined, clé school:<user>:<school>, voie code ou link.
       test "school_joined : le choix dans la DRENA écrit via code, une fois" do
         join("sch-32")
 

@@ -1,8 +1,8 @@
-# UDR-XXXX : Accueil direction — l'adoption des enseignants d'abord, plus de rouge
+# UDR-0198 : Accueil direction — l'adoption des enseignants d'abord, plus de rouge
 <!-- index
 titre: Accueil direction : adoption des enseignants, plus de rouge
 statut: Accepté
-adr-lie: [XXXX](../adr/XXXX-evenements-d-usage-v2.md)
+adr-lie: [0154](../adr/0154-evenements-d-usage-v2.md)
 problematique: l'accueil de la direction dit les effectifs et des pastilles rouges, pas si ses enseignants utilisent Lnclass ni quoi faire pour chacun
 -->
 

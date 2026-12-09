@@ -1,7 +1,7 @@
 # 🧠 DOMAINE · UseCases::School::JoinSchoolWithCode
 # Rôle : un enseignant rejoint un établissement actif, choisi dans sa DRENA ou par un lien /i/<jeton>, jamais celui qui l'a
 #        retiré, trois au plus ; le premier est le principal, un suivant devient l'établissement courant de sa session
-# ADR  : 0028, 0063, 0071, 0083, 0094, 0103, ADR-XXXX-evenements-d-usage-v2 (school_joined) · UDR : 0056, 0079, 0099
+# ADR  : 0028, 0063, 0071, 0083, 0094, 0103, ADR-0154 (school_joined) · UDR : 0056, 0079, 0099
 module UseCases
   module School
     class JoinSchoolWithCode

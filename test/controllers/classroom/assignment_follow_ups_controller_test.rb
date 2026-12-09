@@ -486,7 +486,7 @@ class Classroom::AssignmentFollowUpsControllerTest < ActionDispatch::Integration
 
   # --- Relance WhatsApp ---------------------------------------------------------------------------------------------------------
 
-  # ADR-XXXX-evenements-d-usage-v2 : la relance est un POST qui redirige ; le lien wa.me est l'emplacement de la réponse.
+  # ADR-0154 : la relance est un POST qui redirige ; le lien wa.me est l'emplacement de la réponse.
   def remind_href
     post classroom_assignment_reminder_path(@classroom.public_id, request.path.split("/").last)
     response.location

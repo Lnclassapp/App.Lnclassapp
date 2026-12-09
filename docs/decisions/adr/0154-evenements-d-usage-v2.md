@@ -1,4 +1,4 @@
-# ADR-XXXX : Le journal d'usage s'ouvre aux consultations, aux relances et au comportement des élèves
+# ADR-0154 : Le journal d'usage s'ouvre aux consultations, aux relances et au comportement des élèves
 <!-- index
 titre: Événements d'usage v2 (consultations, relances, comportement des élèves)
 statut: Accepté
