@@ -51,12 +51,28 @@
 | Annonce « bienvenue sur Lnclass — preparer » : majuscule et accent | Contenu des annonces | correction dans l'écran Annonces |
 | Bouton « Croissance » de l'accueil équipe = même écran que « Tableau de bord » | Équipe | vague 2 (accueil équipe) |
 
+## Lot X3 — fiche de révision lente : mesure et verdict
+
+Mesure du 2026-12-09, jeu standard (`bin/jeu-standard`, activité réduite, 7 établissements, 1 733 élèves, 75 leçons publiées), élève du Groupe Scolaire Modèle Savane en 2de-Tle, session HTTP réelle (`ActionDispatch::Integration::Session`), page chauffée puis mesurée. Leçon la plus lourde : 4 notions, 73 Ko de HTML.
+
+| Adresse | Temps serveur | Requêtes SQL |
+|---|---|---|
+| `/student/fiches` | 40 ms (Views 5 ms) | 8 |
+| `/courses/:slug/fiche` (élève : rendu direct, pas de 301) | 50 à 60 ms (Views 20 ms) ; 122 ms à froid | 14 |
+| `/courses/:slug` (page de la leçon, 4 à 5 notions) | 105 à 135 ms | 60 à 69 |
+
+Verdict : **le serveur n'est pas la cause**. Les 3,3 s observées ne se reproduisent pas côté serveur (cible < 1 s tenue avec un facteur 15) et la fiche ne fait pas de N+1 : 14 requêtes, dont 3 pour la fiche elle-même (`RevisionSheetQuery` lit les notions en un `pluck`). Reste côté client, hors de portée d'un lot serveur : rendu KaTeX (`math_controller`, chunk `auto-render` de 270 Ko chargé à la demande, plus ses polices), feuille `prepare_sheet`, figures SVG, et latence réseau du conteneur de mesure. À confirmer par une mesure navigateur (Lighthouse ou DevTools) sur l'environnement réel, pas par un lot de plus côté serveur.
+
+Seul vrai N+1 relevé, sur la page de la leçon (pas la fiche) : `record_reads` rejoue, pour chaque notion, un `find_by_slug`, le chargement du cours, deux écritures (`essential_reads`, `analytics_events`) chacune dans sa transaction, soit une dizaine de requêtes par notion (60 à 69 au total). Non corrigé ici : cela change un use case et sa transaction, pas un détail de requête.
+
 ## Dette laissée derrière
 
 | Quoi | Pourquoi reporté | Chantier de suivi |
 |---|---|---|
 | Sondage de product-market fit (enseignants) | P3, adultes seulement | à ouvrir |
 | Rejouer le journal sur le jeu standard | Hors cadrage ; condition de recette | Lot 0 de la vague 1 |
+| Mesure navigateur de la fiche de révision (KaTeX, figures, réseau) | Les 3,3 s ne viennent pas du serveur (X3) | à ouvrir si la lenteur persiste |
+| `record_reads` : une dizaine de requêtes par notion à l'ouverture de la leçon | Change un use case et sa transaction | à ouvrir (optimize) |
 
 ## Clôture
 
