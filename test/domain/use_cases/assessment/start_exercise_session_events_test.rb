@@ -58,7 +58,7 @@ module UseCases
         assert_equal 1, @log.named("exercise_started").size
       end
 
-      # ADR-XXXX-evenements-d-usage-v2 §4.1 : le passage d'une séance à abandoned écrit exercise_abandoned (clé abandon:<séance>).
+      # ADR-0154 §4.1 : le passage d'une séance à abandoned écrit exercise_abandoned (clé abandon:<séance>).
       test "recommander abandonne la séance ouverte : exercise_abandoned avec les réponses données et le devoir" do
         session = Entities::Assessment::ExerciseSession.new(id: 1, public_id: "old1", student_id: 7, exercise_id: 40, status: "started", question_count: 5,
                                                             answered_count: 2, correct_count: 1, progress_percent: 40, score_percent: nil, kind: "standard",

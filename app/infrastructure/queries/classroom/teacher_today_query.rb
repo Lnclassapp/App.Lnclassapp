@@ -1,6 +1,6 @@
 # 🔌 INFRA · Queries::Classroom::TeacherTodayQuery
 # Rôle : les faits de « À faire aujourd'hui » : par classe de l'enseignant, effectif présent, devoirs échus non rendus, remédiation possible, dernier devoir ; lecture en direct, aucun cache
-# ADR  : 0041, 0067, 0072 (§4.4), 0101, ADR-XXXX-evenements-d-usage-v2 (reminder_sent, followup_viewed) · UDR : accueil-enseignant-a-faire-aujourd-hui (§3.2) · nombre fixe de requêtes (11), quel que soit le nombre de classes
+# ADR  : 0041, 0067, 0072 (§4.4), 0101, ADR-0154 (reminder_sent, followup_viewed) · UDR : accueil-enseignant-a-faire-aujourd-hui (§3.2) · nombre fixe de requêtes (11), quel que soit le nombre de classes
 module Queries
   module Classroom
     class TeacherTodayQuery

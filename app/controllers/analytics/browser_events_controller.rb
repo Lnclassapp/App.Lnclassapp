@@ -1,6 +1,6 @@
 # 🌐 DELIVERY · Analytics::BrowserEventsController
 # Rôle : reçoit les faits que seul le navigateur connaît (pwa_installed, push_opened, copie ou QR d'un lien) : un POST JSON, nom, clé d'envoi ou genre seulement, réponse 204
-# ADR  : XXXX journal d'événements (§4.3), ADR-XXXX-evenements-d-usage-v2 · menace : nom fermé (422 sinon), envoi vérifié côté serveur, aucun corps libre, limite de débit
+# ADR  : XXXX journal d'événements (§4.3), ADR-0154 · menace : nom fermé (422 sinon), envoi vérifié côté serveur, aucun corps libre, limite de débit
 module Analytics
   class BrowserEventsController < ApplicationController
     allow_unauthenticated_access

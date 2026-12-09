@@ -1,4 +1,4 @@
-// pilotage-produit, Lot E1 (ADR-XXXX-evenements-d-usage-v2 §4.1) : la copie du lien signale class_link_shared, le genre seulement.
+// pilotage-produit, Lot E1 (ADR-0154 §4.1) : la copie du lien signale class_link_shared, le genre seulement.
 // Lancer : node --test test/javascript/share_event_controller.test.js (aucun navigateur : fetch est simulé).
 import { test, beforeEach } from "node:test"
 import assert from "node:assert/strict"

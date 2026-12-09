@@ -51,7 +51,7 @@ class SchoolAdminRoutesTest < ActionDispatch::IntegrationTest
              [ "PUT", "/school-admin/school/classroom-settings/:public_id(.:format)" ],
              # ADR-0077 : retirer une autre direction.
              [ "DELETE", "/school-admin/school/staff/:public_id(.:format)" ],
-             # ADR-XXXX-evenements-d-usage-v2 : le partage WhatsApp du lien de l'établissement écrit le fait puis redirige.
+             # ADR-0154 : le partage WhatsApp du lien de l'établissement écrit le fait puis redirige.
              [ "POST", "/school-admin/school/link-share(.:format)" ] ].freeze
 
   test "under /school-admin, only the direction's gestures accept anything but GET" do

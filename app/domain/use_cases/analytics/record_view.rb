@@ -1,6 +1,6 @@
 # 🧠 DOMAINE · UseCases::Analytics::RecordView
 # Rôle : écrit une consultation (followup_viewed : suivi d'un devoir ou fiche d'un élève) pour l'enseignant ou la direction qui regarde, une fois par objet et par jour
-# ADR  : ADR-XXXX-evenements-d-usage-v2 (§4.1, §4.3) · appelé par le contrôleur après l'autorisation de la page ; RecordUsagePolicy limite l'écriture à l'enseignant et à la direction, sur leur compte
+# ADR  : ADR-0154 (§4.1, §4.3) · appelé par le contrôleur après l'autorisation de la page ; RecordUsagePolicy limite l'écriture à l'enseignant et à la direction, sur leur compte
 module UseCases
   module Analytics
     class RecordView

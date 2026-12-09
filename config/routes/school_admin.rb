@@ -17,7 +17,7 @@ scope "school-admin", module: "school_admin", as: "school_admin" do
   get "teachers/:public_id/removal", to: "teachers#removal", as: :teacher_removal
   post "teachers/:public_id/reinstatement", to: "teacher_reinstatements#create", as: :teacher_reinstatement
   resource :school, only: :show
-  # ADR-XXXX-evenements-d-usage-v2 : le partage WhatsApp du lien de l'établissement écrit le fait, puis redirige (303) vers wa.me.
+  # ADR-0154 : le partage WhatsApp du lien de l'établissement écrit le fait, puis redirige (303) vers wa.me.
   post "school/link-share", to: "school_link_shares#create", as: :school_link_share
   # Lot D partage-classe-k-factor : le kit d'affiches de son établissement, sans identifiant (l'établissement vient du compte).
   get "posters", to: "/classroom/school_posters#show", as: :posters

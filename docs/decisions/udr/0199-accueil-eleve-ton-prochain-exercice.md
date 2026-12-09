@@ -1,8 +1,8 @@
-# UDR-XXXX : Accueil élève — « Ton prochain exercice » en tête, « Ma classe » sans cul-de-sac
+# UDR-0199 : Accueil élève — « Ton prochain exercice » en tête, « Ma classe » sans cul-de-sac
 <!-- index
 titre: Accueil élève : « Ton prochain exercice » en tête
 statut: Accepté
-adr-lie: [XXXX](../adr/XXXX-evenements-d-usage-v2.md)
+adr-lie: [0154](../adr/0154-evenements-d-usage-v2.md)
 problematique: l'élève ouvre l'accueil pour faire un exercice et lit d'abord une carte de classe, un QR et quatre raccourcis ; « Ma classe » peut ne rien proposer
 -->
 
