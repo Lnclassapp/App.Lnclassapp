@@ -193,6 +193,31 @@ class Catalog::PrepareSheetsControllerTest < ActionDispatch::IntegrationTest
     assert_select "button.ps-btn--primary", text: "Vérifier ma réponse", count: 0
   end
 
+  # ux-assignation-enseignant, lot C : la carte est celle de l'enseignant ; hors classe, aucune statistique ; l'élève ne change pas.
+  test "outside a class the teacher reads the card, with « Voir plus » and her toggle, but no statistic" do
+    sign_in_as @teacher
+
+    get course_sheet_path(@course.slug, @devoir_sheet)
+
+    assert_select "section.ps-xcard#sheet-exercise-#{@devoirs.first.public_id}" do
+      assert_select ".ps-xcard-badge", text: "1"
+      assert_select "button.ps-xcard-toggle", text: "Voir plus"
+      assert_select ".ps-xcard-bar #assignment_#{@classroom.public_id}_Exercise_#{@devoirs.first.public_id}"
+    end
+    assert_select ".ps-xcard-stat", 0
+    assert_select "[data-medal]", 0
+  end
+
+  test "the student reads the sheet to fill, without any card" do
+    sign_in_as @student
+
+    get fill_course_sheet_path(@course.slug, @devoir_sheet)
+
+    assert_response :success
+    assert_select ".ps-xcard", 0
+    assert_select ".ps-xcard-toggle", 0
+  end
+
   # Audit B-046 : la feuille suit la matière de l'enseignant comme la leçon.
   test "B-046: a teacher of another subject gets 404 on the sheet" do
     sign_in_as create_teacher(material: create_material(name: "Matière étrangère"), classrooms: [ @classroom ])

@@ -1019,3 +1019,274 @@
     margin-inline: calc(var(--sheet-margin-x) + 12px) 12px;
   }
 }
+
+/* ---- La carte de l'exercice, vue enseignant (ux-assignation-enseignant, lot C) ------------------------------------------
+   À l'écran, la page de lecture de l'enseignant est une pile de cartes aux jetons du design system (clair et sombre) ; le sujet
+   complet en épreuve, lui, reste celui de l'impression (@media print, plus bas). Maquette : docs/chantiers/ux-assignation-enseignant/maquettes/. */
+@media screen {
+  .ps-page:has(.ps-paper--cards) {
+    background: var(--color-mist);
+    color: var(--color-ink);
+    font-family: var(--font-sans, system-ui, sans-serif);
+    padding-block: 8px 64px;
+  }
+
+  .ps-page:has(.ps-paper--cards) a {
+    color: var(--color-brand-strong);
+  }
+
+  .ps-paper--cards.ps-sheet {
+    background: transparent;
+    box-shadow: none;
+    padding: 0 12px;
+    max-width: 680px;
+    gap: 12px;
+  }
+
+  .ps-paper--cards.ps-sheet::before,
+  .ps-paper--cards.ps-sheet::after {
+    content: none;
+  }
+
+  .ps-paper--cards .ps-header,
+  .ps-paper--cards .ps-paper-footer {
+    display: none;
+  }
+
+  .ps-paper--cards .ps-paper-title {
+    align-items: flex-start;
+    text-align: left;
+    padding: 4px 4px 8px;
+  }
+
+  .ps-paper--cards .ps-paper-heading {
+    font-size: 14px;
+    font-weight: 500;
+    text-transform: none;
+    color: var(--color-mute);
+  }
+
+  .ps-paper--cards .ps-paper-name {
+    font-size: 24px;
+    font-weight: 500;
+    line-height: 1.2;
+    color: var(--color-ink);
+  }
+
+  .ps-paper--cards .ps-paper-rubric {
+    font-style: normal;
+    color: var(--color-mute);
+  }
+
+  .ps-xcard {
+    margin: 0;
+    overflow: hidden;
+    border-radius: 20px;
+    background: var(--color-white);
+    color: var(--color-ink);
+    font-size: 15px;
+    line-height: 1.45;
+  }
+
+  .ps-xcard-head {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 14px 16px 8px;
+  }
+
+  .ps-xcard-badge {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: var(--color-brand-soft);
+    color: var(--color-brand-strong);
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .ps-xcard-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  .ps-xcard-title .ps-paper-exercise-number {
+    text-decoration: none;
+  }
+
+  .ps-xcard-print-points {
+    display: none;
+  }
+
+  .ps-xcard-meta {
+    margin: 2px 0 0;
+    font-size: 13px;
+    color: var(--color-mute);
+  }
+
+  .ps-xcard-body {
+    position: relative;
+    padding: 4px 16px 0;
+  }
+
+  .ps-xcard[data-clipped] .ps-xcard-body {
+    max-height: 120px;
+    overflow: hidden;
+  }
+
+  .ps-xcard[data-clipped] .ps-xcard-body::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 48px;
+    background: linear-gradient(transparent, var(--color-white));
+    pointer-events: none;
+  }
+
+  .ps-xcard-toggle {
+    min-height: 44px;
+    padding: 6px 16px 10px;
+    border: 0;
+    background: none;
+    color: var(--color-brand-strong);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .ps-xcard-toggle[hidden] {
+    display: none;
+  }
+
+  .ps-xcard-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 0 16px 10px;
+  }
+
+  .ps-xcard-tag {
+    border-radius: 99px;
+    padding: 2px 10px;
+    background: var(--color-mist);
+    color: var(--color-mute);
+    font-size: 12px;
+  }
+
+  .ps-xcard-tag--done {
+    background: var(--color-brand-soft);
+    color: var(--color-brand-strong);
+  }
+
+  .ps-xcard-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 1px solid var(--color-line);
+    padding: 8px 12px;
+  }
+
+  .ps-xcard-assign {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .ps-xcard-stat {
+    margin-left: auto;
+  }
+
+  .ps-xcard-medals,
+  .ps-xcard-none {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 8px;
+    border-radius: 12px;
+    white-space: nowrap;
+    font-size: 14px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-decoration: none;
+  }
+
+  .ps-page:has(.ps-paper--cards) .ps-xcard-medals {
+    color: var(--color-ink);
+  }
+
+  .ps-page:has(.ps-paper--cards) .ps-xcard-medals:hover {
+    background: var(--color-mist);
+    color: var(--color-ink);
+  }
+
+  .ps-xcard-none {
+    color: var(--color-mute);
+    font-size: 13px;
+    font-weight: 400;
+  }
+
+  .ps-xcard-medal {
+    display: inline-flex;
+    gap: 3px;
+    align-items: center;
+  }
+
+  /* Teintes propres aux médailles, lisibles en clair et en sombre : trois paliers qu'on distingue d'un coup d'œil. */
+  .ps-xcard-medal[data-medal="gold"] svg {
+    color: #e0a400;
+  }
+
+  .ps-xcard-medal[data-medal="silver"] svg {
+    color: #9aa3ad;
+  }
+
+  .ps-xcard-medal[data-medal="bronze"] svg {
+    color: #b8692e;
+  }
+
+  .ps-xcard :focus-visible {
+    outline-color: var(--color-brand-strong);
+  }
+
+  .ps-xcard table,
+  .ps-xcard th,
+  .ps-xcard td {
+    color: inherit;
+  }
+
+  .ps-xcard .ps-paper-table th,
+  .ps-xcard .ps-paper-table td {
+    border-color: var(--color-line-strong);
+  }
+
+  .ps-xcard .ps-paper-table thead th {
+    background: var(--color-mist);
+  }
+}
+
+/* À l'impression : l'épreuve entière, sans carte, sans bouton, sans barre. */
+@media print {
+  .ps-xcard-badge,
+  .ps-xcard-meta,
+  .ps-xcard-toggle,
+  .ps-xcard-tags,
+  .ps-xcard-bar {
+    display: none;
+  }
+
+  .ps-xcard-head {
+    display: block;
+  }
+
+  .ps-xcard-body {
+    max-height: none;
+    overflow: visible;
+  }
+}
