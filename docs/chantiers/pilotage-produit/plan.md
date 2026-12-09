@@ -70,3 +70,7 @@ Lancés en parallèle, une branche et une PR chacun, sans fichier partagé entre
 ### Lot E3 — Numéro du devoir dans `followup_viewed` (feature)
 - Décision du porteur (2026-12-09) : l'équipe doit savoir quel devoir a été consulté. `Analytics::RecordView` écrit `assignment_id` (identifiant interne, même forme que `reminder_sent`, pour croiser les deux) quand `object` = assignment ; ajouté à la liste fermée de `followup_viewed`. Fiche d'élève inchangée : aucun identifiant d'élève en propriété, clé toujours hachée.
 - **Preuve** : propriété présente pour un devoir, absente pour une fiche d'élève (test du use case et du contrôleur).
+
+### Lot E4 — Canal QR de `class_link_shared` (feature)
+- Décision du porteur (2026-12-09) : compter l'usage du QR du lien de classe. Le QR est déjà dans la page (fenêtre `#classroom-qr`), aucune requête serveur ne l'affiche : geste compté = l'ouverture de la fenêtre (`modal:opened`), signalée par `share-event#qr` à l'entrée navigateur existante, `channel: "qr"`. `RecordBrowserEvent` accepte `channel` (copy par défaut, qr), mêmes règles d'acteur et de genre que la copie ; clé `share:<user>:<kind>:qr:<jour>`. Propriétés inchangées. L'affiche (`poster`) n'est pas dans ce lot.
+- **Preuve** : tests rouges puis verts (use case, contrôleur, Stimulus, vue : l'écoute est sur la seule fenêtre du QR).

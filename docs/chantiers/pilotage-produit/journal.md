@@ -16,6 +16,7 @@
 | 2026-12-09 | Les 3 corrections hors chantier sont lancées tout de suite (Markdown de la remédiation, « Ma classe » vide, fiche de révision lente), une PR chacune | Demande du porteur | non |
 | 2026-12-09 | Les événements P1 sont avancés avant le reste de la vague 1 (Lot E1) | Demande du porteur ; ils remplissent le journal dès maintenant, les écrans viendront le lire | oui (même ADR) |
 | 2026-12-09 | `followup_viewed` porte `assignment_id` (devoir seulement, jamais l'élève) : Lot E3 | Décision du porteur : l'équipe doit savoir quel devoir a été consulté ; même forme que `reminder_sent` pour croiser | oui (même ADR, §4.1) |
+| 2026-12-09 | L'usage du QR du lien de classe est compté : `class_link_shared` canal `qr`, à l'ouverture de sa fenêtre (Lot E4) ; l'affiche n'y est pas | Décision du porteur ; le QR est rendu dans la page, l'ouverture est le seul geste observable ; aucune propriété ajoutée | oui (même ADR, §4.1) |
 
 ## À trancher
 
@@ -30,6 +31,7 @@
 
 - [ ] 2026-12-09 · pilotage-produit · Lot E1 · `school_joined` : la voie « standard » (école choisie dans sa DRENA) s'écrit `via: code`, le lien d'un établissement ou d'un collègue `via: link`, une demande validée (équipe ou garant) `via: request` — appliqué ; autre : une quatrième valeur `drena` (demande une retouche de l'ADR §4.1) ; recommandé : l'état actuel. L'inscription d'un enseignant avec école (`RegisterTeacher`) n'écrit pas `school_joined` : `signup_completed` porte déjà la voie (`flow`), un fait ne s'écrit qu'une fois.
 - [ ] 2026-12-09 · pilotage-produit · Lot E1 · Non écrit dans ce lot : `class_link_shared` canaux `qr` (le QR est dans une fenêtre déjà rendue, aucune consultation serveur) et `poster` (affiche : pages `posters#show`) ; `followup_viewed` pour l'équipe (l'ADR vise enseignant et direction) ; `classroom_id` sur la copie du lien (l'entrée navigateur n'envoie que le genre) — appliqué ; recommandé : écrire `poster` à l'ouverture de l'affiche au prochain lot.
+- [ ] 2026-12-09 · pilotage-produit · Lot E4 · Écrit : `class_link_shared` canal `qr` (ouverture de la fenêtre QR de la classe, enseignant ou direction). Non écrit : le canal `poster` (affiche, pas dans ce lot) ; un QR de l'établissement pour la direction (aucun n'existe dans son écran : le QR de l'établissement n'est montré qu'aux élèves, non compté) ; un téléchargement ou une capture du QR (invisibles du serveur) — appliqué ; recommandé : `poster` à l'ouverture de `posters#show` au prochain lot.
 
 ## Retouches
 

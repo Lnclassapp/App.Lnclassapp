@@ -18,6 +18,13 @@ class Classroom::ClassroomsQrTest < ActionDispatch::IntegrationTest
     assert_includes response.body, join_qr_svg_for(@classroom.reload.link_token)
   end
 
+  # pilotage-produit, Lot E4 : l'ouverture de la fenêtre du QR (et d'elle seule) signale class_link_shared canal qr.
+  test "seule la fenêtre du QR signale son ouverture au journal d'usage" do
+    assert_select "#classroom_link[data-controller~='share-event'][data-share-event-kind-value='classroom']", 1
+    assert_select "[data-action='modal:opened->share-event#qr'] dialog#classroom-qr", 1
+    assert_select "[data-action='modal:opened->share-event#qr'] dialog#change-classroom-link", 0
+  end
+
   test "la fenêtre du QR propose d'imprimer l'affiche de la classe" do
     assert_select "dialog#classroom-qr a[href='#{classroom_poster_path(@classroom.public_id)}'][target='_blank']",
                   text: /Imprimer l'affiche/

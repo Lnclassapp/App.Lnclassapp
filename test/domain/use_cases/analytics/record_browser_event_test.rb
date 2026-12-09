@@ -97,6 +97,33 @@ module UseCases
         assert_empty @log.events
       end
 
+      # Lot E4 : l'ouverture du QR de la classe (canal qr), même règle d'acteur et de genre que la copie ; clé distincte de la copie.
+      test "class_link_shared : le QR d'un enseignant écrit canal qr, une fois par jour, à côté de la copie" do
+        teacher = Entities::Identity::Actor.new(user_id: 8, role: :teacher, school_id: 3)
+
+        2.times { assert call("class_link_shared", actor: teacher, kind: "classroom", channel: "qr").success? }
+        assert call("class_link_shared", actor: teacher, kind: "classroom").success?
+
+        assert_equal [ [ "share:8:classroom:qr:2026-12-02", { "kind" => "classroom", "channel" => "qr" } ],
+                       [ "share:8:classroom:copy:2026-12-02", { "kind" => "classroom", "channel" => "copy" } ] ],
+                     @log.named("class_link_shared").map { [ it.dedup_key, it.properties ] }
+      end
+
+      test "class_link_shared : QR, school réservé à la direction ; élève, sans compte ou canal inconnu, rien n'est écrit" do
+        teacher = Entities::Identity::Actor.new(user_id: 8, role: :teacher, school_id: 3)
+        direction = Entities::Identity::Actor.new(user_id: 9, role: :school_admin, school_id: 3)
+
+        assert call("class_link_shared", actor: teacher, kind: "school", channel: "qr").success?
+        assert call("class_link_shared", kind: "classroom", channel: "qr").success? # élève
+        assert call("class_link_shared", actor: nil, kind: "classroom", channel: "qr").success?
+        assert call("class_link_shared", actor: teacher, kind: "classroom", channel: "whatsapp").success?
+        assert call("class_link_shared", actor: teacher, kind: "classroom", channel: [ "qr" ]).success?
+        assert_empty @log.events
+
+        assert call("class_link_shared", actor: direction, kind: "school", channel: "qr").success?
+        assert_equal [ "share:9:school:qr:2026-12-02" ], @log.named("class_link_shared").map(&:dedup_key)
+      end
+
       test "un nom non autorisé est refusé (invalid) et n'écrit rien" do
         [ "exercise_completed", "active_day", "", nil, :pwa_installed ].each do |name|
           assert_equal :invalid, call(name).code, name.inspect
