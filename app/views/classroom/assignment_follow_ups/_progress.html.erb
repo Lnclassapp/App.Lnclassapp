@@ -1,7 +1,7 @@
 <%# 🌐 UI · classroom/assignment_follow_ups/_progress — « Où en est la classe » : faits + pas encore faits = élèves, la barre, la phrase du prochain geste et la relance %>
 <%# Rôle : trois chiffres d'une seule lecture (done, present − done, present) ; plus de case de médaille à 0 : les médailles sont dites dans la phrase ; « Relancer les M sur WhatsApp » seulement s'il reste des élèves %>
 <%# ADR  : 0063, 0079, 0097 (§4.6) · UDR : ux-compte-enseignant (suivi d'un devoir), 0109 (§3.2), accueil-enseignant-actions (§3.7) · la phrase vient du domaine (Entities::Assessment::NextStep), la vue la traduit %>
-<%# locals: (comprehension:, follow_up:, overdue:, remind_url:) -%>
+<%# locals: (comprehension:, follow_up:, overdue:, remind_path:) -%>
 <% done = comprehension.done %>
 <% present = comprehension.present %>
 <% pending = present - done %>
@@ -31,7 +31,7 @@
       <% if sentence.any? %>
         <p id="comprehension_next_step" class="text-base text-ink"><span class="sr-only"><%= t("assessment.comprehension.next_step.label") %> · </span><%= sentence.join(" ") %></p>
       <% end %>
-      <%= render "assessment/comprehension/remind_button", remind_url:, class: "w-full", relaunch_count: pending if remind_url %>
+      <%= render "assessment/comprehension/remind_button", remind_path:, class: "w-full", relaunch_count: pending if remind_path %>
     </div>
   <% end %>
 </section>

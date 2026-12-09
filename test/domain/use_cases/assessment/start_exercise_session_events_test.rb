@@ -58,6 +58,30 @@ module UseCases
         assert_equal 1, @log.named("exercise_started").size
       end
 
+      # ADR-XXXX-evenements-d-usage-v2 §4.1 : le passage d'une séance à abandoned écrit exercise_abandoned (clé abandon:<séance>).
+      test "recommander abandonne la séance ouverte : exercise_abandoned avec les réponses données et le devoir" do
+        session = Entities::Assessment::ExerciseSession.new(id: 1, public_id: "old1", student_id: 7, exercise_id: 40, status: "started", question_count: 5,
+                                                            answered_count: 2, correct_count: 1, progress_percent: 40, score_percent: nil, kind: "standard",
+                                                            knowledge_gap_id: nil, classroom_assignment_id: 9, started_at: NOW - 60, completed_at: nil)
+        start(sessions: [ session ], restart: true)
+
+        event = @log.named("exercise_abandoned").sole
+        assert_equal [ 7, "student", 3, 3, "abandon:old1", { "exercise_id" => 40, "answered" => 2, "assigned" => true } ],
+                     [ event.user_id, event.role, event.school_id, event.classroom_id, event.dedup_key, event.properties ]
+      end
+
+      test "sans journal, recommencer réussit et n'écrit rien" do
+        assert_predicate start(sessions: [ opened ], restart: true, event_log: nil), :success?
+        assert_empty @log.events
+      end
+
+      test "sans séance ouverte, ou en reprenant la même, aucun exercise_abandoned" do
+        start
+        start(sessions: [ opened ])
+
+        assert_empty @log.named("exercise_abandoned")
+      end
+
       test "un élève bloqué n'écrit rien" do
         assert_equal :locked, start(access: Base::FakeAccess.new(:blocked)).code
         assert_empty @log.events

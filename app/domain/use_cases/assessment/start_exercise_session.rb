@@ -1,6 +1,6 @@
 # 🧠 DOMAINE · UseCases::Assessment::StartExerciseSession
 # Rôle : l'élève démarre ou reprend un exercice publié ; « Recommencer » abandonne la session ouverte et en ouvre une autre
-# ADR  : 0026, 0028, 0043, 0048, 0054, 0115, 0121 (attach_assignment), 0126 (contexte billing, §4.6 : garde d'accès), journal-evenements-analytics (exercise_started)
+# ADR  : 0026, 0028, 0043, 0048, 0054, 0115, 0121 (attach_assignment), 0126 (contexte billing, §4.6 : garde d'accès), journal-evenements-analytics (exercise_started), ADR-XXXX-evenements-d-usage-v2 (exercise_abandoned)
 module UseCases
   module Assessment
     class StartExerciseSession
@@ -54,7 +54,10 @@ module UseCases
       end
 
       def begin_session(actor, exercise, current, attach_assignment)
-        @sessions.abandon(id: current.id, at: @clock.now) if current
+        if current
+          @sessions.abandon(id: current.id, at: @clock.now)
+          log_abandon(actor, current)
+        end
         started = @sessions.start(session: new_session(actor, exercise, attach_assignment))
         log_start(actor, started)
         started
@@ -69,6 +72,19 @@ module UseCases
           name: "exercise_started", user_id: actor.user_id, role: "student", school_id: actor.school_id, classroom_id:, occurred_at: @clock.now,
           dedup_key: "start:#{session.public_id}",
           properties: { exercise_id: session.exercise_id, assigned: !session.classroom_assignment_id.nil?, kind: session.kind }
+        ))
+      end
+
+      # exercise_abandoned (clé abandon:<séance>) : « Recommencer » ferme la séance ouverte avant d'en ouvrir une autre ; réponses données
+      # et devoir rattaché, jamais le contenu. Le journal ne fait jamais échouer le redémarrage.
+      def log_abandon(actor, session)
+        return unless @event_log
+
+        classroom_id = @memberships.primary_for(student_id: actor.user_id)&.classroom_id
+        @event_log.record(event: Entities::Analytics::Event.new(
+          name: "exercise_abandoned", user_id: actor.user_id, role: "student", school_id: actor.school_id, classroom_id:, occurred_at: @clock.now,
+          dedup_key: "abandon:#{session.public_id}",
+          properties: { exercise_id: session.exercise_id, answered: session.answered_count, assigned: !session.classroom_assignment_id.nil? }
         ))
       end
 
