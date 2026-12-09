@@ -1,0 +1,44 @@
+<%# 🌐 UI · school_admin/classrooms/_adoption — carte d'adoption de l'accueil de la direction (§3.2, §3.5) %>
+<%# Rôle : « 4 sur 6 ont donné un devoir », une barre, puis un geste par enseignant à relancer (inactif, puis sans classe) ; sans enseignant : « Aucun enseignant inscrit » %>
+<%# UDR  : accueil-direction-adoption-des-enseignants (§3.2, §3.5), 0092 (gestes par rang), 0128 (message prêt) · « Lui écrire » : lien de partage sans numéro, non mesuré ; « Envoyer le lien » : route qui écrit class_link_shared (kind school) · locals: (home:) -%>
+<% adoption = home.adoption %>
+<%= ui_card id: "direction_home_adoption" do %>
+  <% if adoption.total.zero? %>
+    <h2 class="text-2xl font-medium text-ink"><%= t(".empty.title") %></h2>
+    <p class="mt-1 text-sm text-mute"><%= t(".empty.description") %></p>
+    <div class="mt-4"><%= ui_button t(".empty.action"), href: school_admin_school_path(anchor: "school_link"), variant: :primary %></div>
+  <% else %>
+    <% title = t(".title", count: adoption.adopted, adopted: adoption.adopted, total: adoption.total) %>
+    <p class="text-sm text-mute"><%= t(".label") %></p>
+    <h2 class="mt-1 text-2xl font-medium text-ink tabular-nums"><%= title %></h2>
+    <div class="mt-3"><%= ui_progress done: adoption.adopted, total: adoption.total, role: :student, label: title %></div>
+    <% if adoption.nudges.any? %>
+      <div class="mt-3">
+        <%# Dans le bloc d'un layout, la clé relative se lirait sous shared.screens.group : clés entières. %>
+        <%= render layout: "shared/screens/group", locals: { id: "direction_home_nudges", title: nil, label: t(".nudges_label"), total: adoption.nudges.size } do %>
+          <% adoption.nudges.each_with_index do |nudge, index| %>
+            <% teacher = nudge.teacher %>
+            <% classes = t("school_admin.classrooms.adoption.classes", count: teacher.classrooms_count) %>
+            <% inactive = nudge.kind == :inactive %>
+            <%# Une pastille d'initiales : ambre pour l'inactivité (le mot est à côté), vert pâle pour un enseignant sans classe. %>
+            <% initials = tag.span(avatar_initials(teacher.name), class: inactive ? "text-warning" : "text-ink") %>
+            <% detail = if !inactive then t("school_admin.classrooms.adoption.without_classroom.detail")
+                        elsif nudge.gap.unit == :never then t("school_admin.classrooms.adoption.inactive.never_detail", classes:)
+                        else t("school_admin.classrooms.adoption.inactive.detail", classes:, gap: school_admin_gap_text(nudge.gap)) end %>
+            <% action = if inactive
+                          link_to t("school_admin.classrooms.adoption.write"), whatsapp_share_url(t("school_admin.classrooms.adoption.write_message", first_name: teacher.first_name)), target: "_blank", rel: "noopener",
+                                  "aria-label": t("school_admin.classrooms.adoption.write_label", name: teacher.name),
+                                  class: "inline-flex min-h-tap items-center font-medium text-brand-strong focus-visible:outline-2 focus-visible:outline-brand"
+                        else
+                          ui_outbound_button t("school_admin.classrooms.adoption.send_link"), school_admin_school_link_share_path(teacher: teacher.public_id), variant: :ghost, size: :sm,
+                                                              "aria-label": t("school_admin.classrooms.adoption.send_link_label", name: teacher.name)
+                        end %>
+            <%= render "shared/screens/row", id: "nudge_#{teacher.public_id}", folded: index >= ComponentsHelper::REVEAL_LIMIT,
+                                              title: [ teacher.name, teacher.material ].compact.join(" · "), detail:,
+                                              href: nil, trailing: action, icon: initials, tint: (inactive ? "bg-warning-soft" : "bg-tint-green") %>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+<% end %>

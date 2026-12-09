@@ -34,7 +34,7 @@ class SchoolAdmin::DepartedStudentsTest < ApplicationSystemTestCase
       assert_selector "main#main", wait: SIGN_IN_WAIT
 
       assert_no_page_reload do
-        click_on I18n.t("school_admin.classrooms.school_card.links.departed")
+        click_on I18n.t("school_admin.classrooms.student_search.departed")
         assert_current_path school_admin_departed_students_path
         assert_selector "h1", text: t("title")
       end
