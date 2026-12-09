@@ -9,7 +9,7 @@
       <%= tag.li data: { reveal_target: "item", controller: "math" }, hidden: index >= ComponentsHelper::REVEAL_LIMIT, class: "flex min-h-tap items-center gap-3 px-4 py-2.5" do %>
         <span class="grid size-10 shrink-0 place-items-center rounded-ln bg-brand-soft text-brand-strong tabular-nums" aria-hidden="true"><%= question.number %></span>
         <span class="min-w-0 flex-1 text-base leading-snug font-medium text-pretty text-ink">
-          <span class="sr-only"><%= t("classroom.assignment_follow_ups.remediation.question_number", number: question.number) %> · </span><%= strip_tags(question.content) %>
+          <span class="sr-only"><%= t("classroom.assignment_follow_ups.remediation.question_number", number: question.number) %> · </span><%= sheet_text(CGI.unescapeHTML(strip_tags(question.content))) %>
         </span>
         <span class="shrink-0 text-right">
           <span class="block text-base font-medium text-ink tabular-nums"><%= t("classroom.assignment_follow_ups.weakest.score", correct: question.correct, answered: question.answered) %></span>

@@ -19,14 +19,14 @@
         <%= ui_badge t("#{scope}.detailed"), tone: :info %>
       </p>
       <% if remediation.pitfall.present? %>
-        <p class="text-sm text-warning"><%= t("#{scope}.pitfall", text: remediation.pitfall) %></p>
+        <p class="text-sm text-warning"><%= t("#{scope}.pitfall_html", text: sheet_text(remediation.pitfall)) %></p>
       <% end %>
     </div>
     <ol>
       <% questions.each_with_index do |question, index| %>
         <%= tag.li data: { reveal_target: "item" }, hidden: index >= limit, class: "border-t border-line px-4 py-4" do %>
           <p class="text-xs text-mute"><%= t("#{scope}.question_number", number: index + 1) %></p>
-          <p class="mt-1 text-base whitespace-pre-line text-ink"><%= question.kind_name.in?(%w[fill_blank select]) ? question.content.sub(Entities::Assessment::QuestionKinds::FillBlank::MARKER, "……………") : strip_tags(question.content) %></p>
+          <p class="mt-1 text-base whitespace-pre-line text-ink"><%= sheet_text(question.kind_name.in?(%w[fill_blank select]) ? question.content.sub(Entities::Assessment::QuestionKinds::FillBlank::MARKER, "……………") : CGI.unescapeHTML(strip_tags(question.content))) %></p>
           <%= render "classroom/assignment_follow_ups/correction", question:, scope: %>
         <% end %>
       <% end %>
