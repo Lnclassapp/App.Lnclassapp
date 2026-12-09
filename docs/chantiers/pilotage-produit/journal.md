@@ -39,6 +39,16 @@
 - [ ] 2026-12-09 · pilotage-produit · Lot 0 · Chiffres : séparateur de milliers et espace avant `%` sont des espaces insécables (comme `Teams::AarrrHelper`) ; la variation s'écrit « +10,0 % vs S-1 » avec une espace insécable avant `%` et le signe moins `−` — appliqué ; recommandé : l'état actuel.
 - [ ] 2026-12-09 · pilotage-produit · Lot 0 · Ports gelés : paramètres nommés (`between(from:, to:)`, `add(holiday:)`, `remove(public_id:)` : la règle « aucune route avec `:id` numérique » impose un `public_id` à la période) ; `WeeklyActivesReadPort#series(role:, weeks:)` prend une liste de `SchoolWeek`, et `rolled_up_at` est le lendemain du dernier jour du cumul quotidien — appliqué.
 
+### Lot A
+
+- [ ] 2026-12-09 · pilotage-produit · Lot A · Titre : `<h1>` « Cockpit » et sous-titre « Semaine du 30 nov. · Chiffres arrêtés le … » (UDR §3.1, partial `_header` du Lot 0), et non la semaine en titre comme dans la maquette — appliqué ; recommandé : l'état actuel.
+- [ ] 2026-12-09 · pilotage-produit · Lot A · Acquisition : `signup_completed` de la semaine, tous rôles confondus (élèves, enseignants, direction), source absente dite « Accès direct » — appliqué ; autre : élèves seuls (cohérent avec la North Star) ; recommandé : élèves seuls dès que le Lot C affiche les enseignants par canal.
+- [ ] 2026-12-09 · pilotage-produit · Lot A · Lien du levier « Enseignants actifs » : `/teams/dashboard/retention?population=teachers` ; le nom du paramètre appartient au Lot B (bascule Élèves / Enseignants) — appliqué ; à aligner à la fusion de B si son paramètre diffère.
+- [ ] 2026-12-09 · pilotage-produit · Lot A · « Voir plus (n) » de l'Acquisition : un `<details>` natif (aucun JavaScript, adresse inchangée) plutôt qu'une page ; « Revenu » : « — » tant qu'aucune carte n'est activée dans la semaine — appliqué ; recommandé : l'état actuel.
+- [ ] 2026-12-09 · pilotage-produit · Lot A · Fenêtre de lecture : l'objectif, S-1 et la croissance moyenne lisent les 12 semaines closes du sélecteur ; pour les plus anciennes, S-1 peut manquer (« — ») et l'objectif attendre — appliqué ; autre : lire 12 semaines de plus avant la semaine choisie ; recommandé : l'état actuel (l'équipe regarde les dernières semaines).
+- [ ] 2026-12-09 · pilotage-produit · Lot A · Rétention S+1 : cohorte = élèves inscrits la semaine S-1 (`analytics_student_facts.signed_up_on`), « retenu » = ligne d'actif élève en S ; sa variation se dit en points, les autres leviers en % contre la dernière semaine hors vacances — appliqué ; recommandé : l'état actuel.
+- [ ] 2026-12-09 · pilotage-produit · Lot A · Fichiers hors fiche : `Entities::Analytics::{CockpitSummary,LeverMovement}`, `UseCases::Analytics::BuildCockpit` et `Policies::Analytics::ReadCockpitPolicy` (ADR-0028 impose une politique injectée à tout use case ; le contrôleur ne porte aucune règle), `test/system/teams/aarrr_dashboard_test.rb` réécrit pour le Cockpit, et les tests de l'ancien écran AARRR retirés de `dashboards_controller_test.rb` (les cadres `cohorts` et `schools` et leurs routes restent, comme leurs partials : suppression au Lot 0 de la vague 2) — appliqué.
+
 ## Retouches
 
 - …
