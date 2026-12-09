@@ -30,7 +30,7 @@ class Identity::SchoolStaffRegistrationTest < ApplicationSystemTestCase
       assert_toast I18n.t("identity.school_staff_registrations.create.created")
       assert_current_path school_admin_classrooms_path
       assert_selector "h1", text: /\ABonjour, /
-      assert_selector "#direction_home_school"
+      assert_selector "#direction_home_adoption"
       assert no_horizontal_scroll?, "l'accueil de la direction défile en largeur à 390 px"
     end
     admin = Orm::User.find_by!(contact: "0701020304", role: "school_admin")

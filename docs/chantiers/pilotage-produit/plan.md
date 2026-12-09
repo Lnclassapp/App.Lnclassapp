@@ -173,4 +173,4 @@ UDR « accueil élève ». Fichiers : `classroom/student_homes/*`, `next_step/_*
 ### Lot K — Accueil de la direction (branche `feature/accueil-direction`)
 UDR « accueil direction ». Fichiers : `school_admin/classrooms/*` (`_adoption`, `_levels`, « À surveiller », « Chercher un élève »), query de lecture (adoption sur 7 jours glissants, « adopté » = au moins un devoir donné), port/repository, locales, tests. D3 : plus de rouge dans l'espace direction (`signal-*` remplacé selon l'UDR). « Lui écrire » : lien WhatsApp prérempli, non mesuré (pas de `teacher_nudged` en vague 3). **Preuve** : adoption « N sur M » (jamais un pourcentage), école sans enseignant, 404 hors direction de l'école.
 
-### Vague 4 — Lot L (support et santé), après ratification de l'ADR « mesure de santé technique » par le porteur et après E5 (`help_requested`) : à cadrer à ce moment-là dans `plan.md`.
+### Vague 4 — Lot L (support et santé), ADR « mesure de santé technique » ratifié le 2026-12-09 ; après E5 (`help_requested`) : à cadrer à ce moment-là dans `plan.md`.

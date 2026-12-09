@@ -116,7 +116,7 @@ class Finitions::PublicPagesTest < ApplicationSystemTestCase
 
     assert_current_path school_admin_classrooms_path, wait: SIGN_IN_WAIT
     assert_selector "h1", text: /\ABonjour, /
-    assert_selector "#direction_home_school"
+    assert_selector "#direction_home_adoption"
   end
 
   test "FU-33: an invitation sent without a name comes back in 422, focus on « Nom », nothing kept for the sign-in" do
