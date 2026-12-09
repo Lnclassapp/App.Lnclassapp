@@ -1,6 +1,6 @@
 <%# 🌐 UI · classroom/study_room_posts/index — l'onglet « Messages » (l'ex-Récré) : annonces épinglées, discussion en bulles, champ d'envoi fixé en bas %>
-<%# Rôle : les annonces des professeurs en haut (3 puis « Voir plus »), le formulaire d'annonce pour eux, puis les messages du plus ancien au plus récent (les miens à droite) ; sections vides masquées ; lecture seule pendant une composition ou une suspension (statut dans le champ d'envoi) %>
-<%# UDR  : 0197, 0173 §3 (règles 2, 4, 5, 7, 8), chantier ux-salle-de-revision lots V et Y %>
+<%# Rôle : les annonces des professeurs en haut (3 puis « Voir plus »), puis les messages du plus ancien au plus récent (les miens à droite) ; sections vides masquées ; l'annonce se rédige dans le champ d'envoi (menu « + » réservé au professeur) ; lecture seule pendant une composition ou une suspension (statut dans le champ d'envoi) %>
+<%# UDR  : 0197, 0173 §3 (règles 2, 4, 5, 7, 8), chantier ux-salle-de-revision lots V et Y, chantier salle-de-revision lot F %>
 <% page_title t("study_rooms.tab_messages") %>
 <% content_for :toasts_bottom, true %>
 <%= render layout: "classroom/study_rooms/room", locals: { tab: :messages, shell: in_shell? } do %>
@@ -10,13 +10,6 @@
         <%= render "classroom/study_room_posts/post", post:, folded: index >= ComponentsHelper::REVEAL_LIMIT %>
       <% end %>
     <% end %>
-  <% end %>
-  <% if @access.official? && @access.announce? %>
-    <%# Lot Y : un seul champ visible par défaut (celui du bas) ; la carte d'annonce s'ouvre derrière une ligne. %>
-    <details id="room-announcement-form" class="rounded-card bg-white">
-      <summary class="flex min-h-tap cursor-pointer items-center px-4 text-base font-medium text-brand-strong focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"><%= t("study_rooms.publish_announcement") %></summary>
-      <div class="px-4 pb-4"><%= render "classroom/study_room_posts/form", kind: "announcement", reply_to: nil, subject: nil %></div>
-    </details>
   <% end %>
   <% if @messages.any? %>
     <section id="room-messages" aria-label="<%= t("study_rooms.messages") %>">

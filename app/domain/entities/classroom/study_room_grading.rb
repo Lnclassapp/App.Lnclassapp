@@ -1,27 +1,15 @@
 # 🧠 DOMAINE · Entities::Classroom::StudyRoomGrading
-# Rôle : corrige une réponse sur le sujet figé d'une séance tirée d'un cours : verdict par question, bonne réponse en texte, points ; une réponse rédigée n'a pas de verdict
+# Rôle : corrige une réponse sur le sujet figé d'une séance tirée d'un cours : verdict par question et bonne réponse en texte ; une réponse rédigée n'a pas de verdict
 # ADR  : 0153
 module Entities
   module Classroom
     module StudyRoomGrading
-      Score = Data.define(:earned, :total)
-
       # → :correct, :wrong, :blank, ou nil quand la question ne se corrige pas seule : réponse rédigée, ou correction absente ou incomplète.
       def self.verdict(question, correction, answer)
         return unless gradable?(question, correction)
         return :blank if empty?(answer)
 
         correct?(question, correction, answer) ? :correct : :wrong
-      end
-
-      # Toute la question ou rien : les points d'une question juste. Une question non corrigeable sort du total ; nil sans question corrigeable.
-      def self.score(questions, corrections, answers)
-        graded = questions.select { gradable?(it, corrections.fetch(it["key"], {})) }
-        total = graded.sum { it.fetch("points").to_f }
-        return unless total.positive?
-
-        earned = graded.select { verdict(it, corrections.fetch(it["key"], {}), answers[it["key"]]) == :correct }.sum { it.fetch("points").to_f }
-        Score.new(earned:, total:)
       end
 
       # La bonne réponse en texte, ou nil quand la correction n'en donne pas (réponse rédigée sans critère).
@@ -105,7 +93,7 @@ module Entities
         end.compact.join(" · ")
       end
 
-      private_class_method :gradable?, :filled?, :empty?, :correct?, :blanks_correct?, :numeric_close?, :texts_of, :expected_text, :selected_texts
+      private_class_method :filled?, :empty?, :correct?, :blanks_correct?, :numeric_close?, :texts_of, :expected_text, :selected_texts
     end
   end
 end

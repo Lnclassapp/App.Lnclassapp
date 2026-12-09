@@ -1,5 +1,5 @@
-<%# 🌐 UI · classroom/study_room_results/show — après la séance : comparaison par question, corrigé, note privée, notes et corrigé du correcteur %>
-<%# Rôle : une carte d'état du corrigé ; la note de l'élève (visible par lui seul) ; une carte blanche par question avec le corrigé puis les réponses de chacun ; formulaires du correcteur en fin de page %>
+<%# 🌐 UI · classroom/study_room_results/show — après la séance : copie corrigée, note sur 20, classement, comparaison par question, saisie des points du correcteur %>
+<%# Rôle : une carte d'état du corrigé ; la copie corrigée de l'élève (réponse, corrigé, points par question) ; sa note ; le classement des notes sur 20 ; une carte par question avec le corrigé puis les réponses de chacun ; formulaires du correcteur en fin de page %>
 <%# UDR  : 0197 (Réponses et corrigé), 0173 §3 · aucun Stimulus : formulaires HTML, réponse par redirection %>
 <% page_title @session.title %>
 <% s = "classroom.study_room_results.show" %>
@@ -16,19 +16,61 @@
       <p class="text-sm text-mute"><%= t("#{s}.copies_hidden") %></p>
     <% end %>
   </section>
-  <% if own && (own.mark || own.comment.present? || own.score) %>
-    <section id="study_room_own_grade" aria-labelledby="study_room_own_grade_title" class="space-y-1 rounded-card bg-brand-soft p-4 text-brand-strong">
-      <h2 id="study_room_own_grade_title" class="text-sm"><%= t("#{s}.own_grade") %></h2>
-      <% if own.score %>
-        <p class="text-2xl font-medium tabular-nums"><%= t("#{s}.points_score", earned: number_with_precision(own.score.earned, precision: 2, strip_insignificant_zeros: true), total: number_with_precision(own.score.total, precision: 2, strip_insignificant_zeros: true)) %></p>
-      <% end %>
-      <% if own.mark %>
-        <p class="text-2xl font-medium tabular-nums"><%= t("#{s}.mark", mark: number_with_precision(own.mark, precision: 2, strip_insignificant_zeros: true, separator: ",")) %></p>
-      <% end %>
-      <% if own.comment.present? %>
-        <p class="text-base break-words whitespace-pre-wrap"><%= own.comment %></p>
-      <% end %>
-      <p class="text-sm"><%= t("#{s}.private_note") %></p>
+  <% if own %>
+    <section id="study_room_own_copy" aria-labelledby="study_room_own_copy_title" class="space-y-3 rounded-card bg-white p-4">
+      <h2 id="study_room_own_copy_title" class="text-base font-medium text-ink"><%= t("#{s}.own_copy") %></h2>
+      <ul class="divide-y divide-line">
+        <% @results.questions.each do |question| %>
+          <% number = question["key"] %>
+          <% entry = key.entries[number] %>
+          <% text = study_room_answer_text(question, own.answers[number]) %>
+          <% earned = own.points[number] %>
+          <%= tag.li id: "study_room_own_#{number}", class: "space-y-2 py-3" do %>
+            <p class="text-sm text-mute"><%= t("classroom.study_room_copies.show.question", number: number.delete("q")) %></p>
+            <p class="text-base font-medium break-words whitespace-pre-wrap text-ink"><%= question["prompt"] %></p>
+            <div class="space-y-1">
+              <p class="text-sm text-mute"><%= t("#{s}.your_answer") %></p>
+              <p class="text-base break-words whitespace-pre-wrap <%= text ? "text-ink" : "text-mute" %>"><%= text || t("study_rooms.terminee.unanswered") %></p>
+            </div>
+            <% if entry %>
+              <div class="space-y-1 rounded-ln bg-success-soft p-3 text-ink">
+                <p class="text-sm font-medium"><%= t("#{s}.key_label") %></p>
+                <% if entry["text"].present? %><p class="text-base break-words whitespace-pre-wrap"><%= entry["text"] %></p><% end %>
+                <% if entry["explanation"].present? %><p class="text-sm break-words whitespace-pre-wrap"><%= entry["explanation"] %></p><% end %>
+              </div>
+            <% end %>
+            <% if earned && @results.scale[number] %>
+              <p class="text-sm font-medium tabular-nums text-brand-strong"><%= t("#{s}.points_score", earned: study_room_number(earned), total: study_room_number(@results.scale[number])) %></p>
+            <% end %>
+          <% end %>
+        <% end %>
+      </ul>
+    </section>
+    <% if own.mark || own.comment.present? %>
+      <section id="study_room_own_grade" aria-labelledby="study_room_own_grade_title" class="space-y-1 rounded-card bg-brand-soft p-4 text-brand-strong">
+        <h2 id="study_room_own_grade_title" class="text-sm"><%= t("#{s}.own_grade") %></h2>
+        <% if own.mark %>
+          <p class="text-2xl font-medium tabular-nums"><%= t("#{s}.mark", mark: study_room_number(own.mark)) %></p>
+        <% end %>
+        <% if own.comment.present? %>
+          <p class="text-base break-words whitespace-pre-wrap"><%= own.comment %></p>
+        <% end %>
+      </section>
+    <% end %>
+  <% end %>
+  <% if @results.can_rank && @results.ranking.any? %>
+    <section id="study_room_ranking" aria-labelledby="study_room_ranking_title" class="space-y-2 rounded-card bg-white p-4">
+      <h2 id="study_room_ranking_title" class="text-base font-medium text-ink"><%= t("#{s}.ranking_title") %></h2>
+      <p class="text-sm text-mute"><%= t("#{s}.ranking_hint") %></p>
+      <ol class="divide-y divide-line">
+        <% @results.ranking.each do |entry| %>
+          <li class="flex min-h-tap items-center gap-3 py-2 <%= "rounded-ln bg-brand-soft px-3 text-brand-strong" if entry.own %>">
+            <span class="w-6 shrink-0 text-center text-sm font-medium tabular-nums text-mute"><%= entry.rank || t("#{s}.no_rank") %></span>
+            <span class="min-w-0 flex-1 text-base break-words <%= entry.own ? "font-medium" : "text-ink" %>"><%= entry.own ? t("#{s}.you") : entry.name %></span>
+            <span class="shrink-0 text-base tabular-nums <%= entry.mark ? "font-medium text-ink" : "text-mute" %>"><%= entry.mark ? t("#{s}.mark", mark: study_room_number(entry.mark)) : t("#{s}.not_marked") %></span>
+          </li>
+        <% end %>
+      </ol>
     </section>
   <% end %>
   <% @results.questions.each do |question| %>
@@ -86,11 +128,26 @@
       <% @results.copies.each do |copy| %>
         <%= form_with url: study_room_grade_path(@access.kind, @access.room, @session, copy.student_public_id), method: :patch, id: "study_room_grade_#{copy.student_public_id}", class: "space-y-3 rounded-card bg-white p-4" do %>
           <p class="text-base font-medium text-ink"><%= copy.name %></p>
-          <% if copy.score %><p class="text-sm text-mute"><%= t("#{s}.auto_score", earned: number_with_precision(copy.score.earned, precision: 2, strip_insignificant_zeros: true), total: number_with_precision(copy.score.total, precision: 2, strip_insignificant_zeros: true)) %></p><% end %>
-          <div class="space-y-1">
-            <%= label_tag "mark_#{copy.student_public_id}", t("#{s}.mark_label"), class: "text-sm text-mute" %>
-            <%= text_field_tag :mark, (number_with_precision(copy.mark, precision: 2, strip_insignificant_zeros: true, separator: ",") if copy.mark), id: "mark_#{copy.student_public_id}", inputmode: "decimal", autocomplete: "off", maxlength: 5, class: input_class %>
-          </div>
+          <% if key.kind == :automatic %>
+            <p class="text-sm text-mute"><%= copy.mark ? t("#{s}.grade_mark", mark: study_room_number(copy.mark)) : t("#{s}.not_marked") %></p>
+          <% else %>
+            <% @results.questions.each do |question| %>
+              <% number = question["key"] %>
+              <% chosen = copy.verdicts[number].to_s %>
+              <%= tag.fieldset class: "space-y-1" do %>
+                <legend class="text-sm text-mute"><%= t("#{s}.question_mark_label", number: number.delete("q"), total: study_room_number(@results.scale[number])) %></legend>
+                <div class="flex gap-2">
+                  <% [ [ "correct", "mark_correct" ], [ "wrong", "mark_wrong" ], [ "", "mark_none" ] ].each do |value, label| %>
+                    <label class="flex min-h-tap flex-1 cursor-pointer items-center justify-center rounded-ln bg-line px-2 text-base text-ink has-[:checked]:bg-brand has-[:checked]:text-on-brand has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand">
+                      <%= radio_button_tag "marks[#{number}]", value, chosen == value, id: "marks_#{copy.student_public_id}_#{number}_#{value.presence || "none"}", class: "sr-only" %>
+                      <%= t("#{s}.#{label}") %>
+                    </label>
+                  <% end %>
+                </div>
+              <% end %>
+            <% end %>
+            <p class="text-sm font-medium text-ink"><%= copy.mark ? t("#{s}.grade_mark", mark: study_room_number(copy.mark)) : t("#{s}.not_marked") %></p>
+          <% end %>
           <div class="space-y-1">
             <%= label_tag "comment_#{copy.student_public_id}", t("#{s}.comment_label"), class: "text-sm text-mute" %>
             <%= text_area_tag :comment, copy.comment, id: "comment_#{copy.student_public_id}", rows: 2, maxlength: 1000, class: input_class %>

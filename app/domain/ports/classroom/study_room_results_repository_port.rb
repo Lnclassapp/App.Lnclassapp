@@ -1,5 +1,5 @@
 # 🧠 DOMAINE · Ports::Classroom::StudyRoomResultsRepositoryPort
-# Rôle : contrat de lecture et d'écriture des rendus d'une séance terminée (copies, corrigé manuel, notes)
+# Rôle : contrat de lecture et d'écriture des rendus d'une séance terminée (copies, corrigé manuel, juste ou faux par question et notes)
 # ADR  : 0153
 module Ports
   module Classroom
@@ -23,7 +23,8 @@ module Ports
         raise NotImplementedError, "#{self.class} doit implémenter #publish_key"
       end
 
-      def store_grade(session_id:, student_id:, mark:, comment:, viewer:)
+      # mark : la somme des points sur 20 (ou nil) ; question_points : { "q1" => 6.5 }.
+      def store_grade(session_id:, student_id:, mark:, question_points:, comment:, viewer:)
         raise NotImplementedError, "#{self.class} doit implémenter #store_grade"
       end
     end

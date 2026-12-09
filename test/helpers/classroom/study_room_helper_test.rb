@@ -11,5 +11,9 @@ module Classroom
         assert_equal "01/12", study_room_time(Time.zone.local(2026, 12, 1, 9, 0))
       end
     end
+
+    test "points are written with a comma and no useless zero" do
+      assert_equal [ "6,5", "10", "0", "13,33" ], [ 6.5, 10.0, 0.0, 13.333 ].map { study_room_number(it) }
+    end
   end
 end

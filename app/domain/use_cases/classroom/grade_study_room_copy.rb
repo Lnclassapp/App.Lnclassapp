@@ -1,11 +1,11 @@
-# 🧠 DOMAINE · Note et appréciation individuelles d'un participant
-# Rôle : un correcteur note après la clôture ; la note n'est lue que par l'élève concerné et les correcteurs
+# 🧠 DOMAINE · Juste ou faux par question et appréciation individuelle d'un participant
+# Rôle : un correcteur marque chaque réponse d'un sujet libre après la clôture ; la note sur 20 est la somme des parts des questions justes, calculée seule ; elle figure au classement
 # ADR  : 0153
 module UseCases
   module Classroom
     class GradeStudyRoomCopy
-      MAX_MARK = 20
       MAX_COMMENT = 1_000
+      VERDICTS = { "correct" => :correct, "wrong" => :wrong }.freeze
 
       def initialize(policy:, results:, clock:)
         @policy = policy
@@ -13,9 +13,10 @@ module UseCases
         @clock = clock
       end
 
-      # mark : « 14,5 » ou « 14.5 » sur 20, ou vide ; comment : l'appréciation, ou vide ; l'un des deux au moins.
+      # marks : { "q1" => "correct" | "wrong" | "" } (une question laissée vide n'est pas marquée) ; comment : l'appréciation, ou vide ; l'un des deux au moins.
+      # Seul un sujet libre se marque par question ; un sujet corrigé seul se note tout seul et reçoit une appréciation.
       # → :not_found (séance absente ou élève non inscrit), :forbidden, :unavailable, :expired, :invalid.
-      def call(session_id:, viewer:, student_id:, mark:, comment:)
+      def call(session_id:, viewer:, student_id:, marks:, comment:)
         @results.locked(session_id:, viewer:, target_student_id: student_id) do |state|
           next Shared::Result.failure(:not_found) unless state&.subject
 
@@ -27,26 +28,30 @@ module UseCases
           next Shared::Result.failure(:expired) if Entities::Classroom::StudyRoomRetention.expired?(state.window.ends_at, now)
           next Shared::Result.failure(:not_found) unless state.target_enrolled
 
-          parsed = parse(mark, comment)
+          scale = state.automatic ? {} : Entities::Classroom::StudyRoomScoring.manual_scale(state.question_keys)
+          parsed = parse(marks, scale, comment)
           next Shared::Result.failure(:invalid) unless parsed
 
-          @results.store_grade(session_id:, student_id:, mark: parsed.first, comment: parsed.last, viewer:)
+          @results.store_grade(session_id:, student_id:, mark: parsed[:mark], question_points: parsed[:points], comment: parsed[:comment], viewer:)
           Shared::Result.success
         end
       end
 
       private
 
-      # → [note | nil, appréciation | nil] ou nil si rien n'est valable.
-      def parse(raw_mark, raw_comment)
+      # → { mark:, points:, comment: } ou nil si rien n'est valable. points : les points de chaque question marquée (sa part si juste, sinon 0).
+      def parse(raw_marks, scale, raw_comment)
         text = raw_comment.to_s.strip
         return if text.length > MAX_COMMENT
+        return unless raw_marks.is_a?(Hash)
 
-        mark = raw_mark.to_s.strip.empty? ? nil : Entities::Assessment::QuestionKinds::Numeric.parse(raw_mark)&.round(2)
-        return if raw_mark.to_s.strip.present? && !mark&.between?(0, MAX_MARK)
-        return if mark.nil? && text.empty?
+        chosen = raw_marks.to_h { |key, value| [ key.to_s, value.to_s ] }.reject { |_, value| value.empty? }
+        return unless chosen.all? { |key, value| scale.key?(key) && VERDICTS.key?(value) }
+        return if chosen.empty? && text.empty?
 
-        [ mark, text.presence ]
+        verdicts = chosen.transform_values { VERDICTS.fetch(it) }
+        mark = Entities::Classroom::StudyRoomScoring.mark(scale, verdicts)
+        { mark: mark&.to_d, points: verdicts.to_h { |key, verdict| [ key, verdict == :correct ? scale.fetch(key) : 0.0 ] }, comment: text.presence }
       end
     end
   end

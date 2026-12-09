@@ -29,7 +29,7 @@ module UseCases
 
         def publish_key(session_id:, entries:, viewer:, at:) = @published = entries
 
-        def store_grade(session_id:, student_id:, mark:, comment:, viewer:) = @graded = [ mark, comment ]
+        def store_grade(session_id:, student_id:, mark:, question_points:, comment:, viewer:) = @graded = [ mark, question_points, comment ]
       end
 
       setup do
@@ -51,8 +51,8 @@ module UseCases
         PublishStudyRoomAnswerKey.new(policy:, results:, clock: -> { at }).call(session_id: 1, viewer:, entries:)
       end
 
-      def grade(results, viewer: @teacher, at: @ends, mark: "12", comment: "")
-        GradeStudyRoomCopy.new(policy:, results:, clock: -> { at }).call(session_id: 1, viewer:, student_id: 5, mark:, comment:)
+      def grade(results, viewer: @teacher, at: @ends, marks: { "q1" => "correct" }, comment: "")
+        GradeStudyRoomCopy.new(policy:, results:, clock: -> { at }).call(session_id: 1, viewer:, student_id: 5, marks:, comment:)
       end
 
       test "a missing session or a session never opened is not found by the three use cases" do
@@ -110,16 +110,33 @@ module UseCases
         assert_equal({ "q1" => "Corrigé" }, results.published)
       end
 
-      test "a grade needs an enrolled student, a mark between 0 and 20 or a comment" do
+      test "a grade needs an enrolled student, a right or wrong mark per question or a comment" do
         assert_equal :not_found, grade(FakeResults.new(state(target_enrolled: false))).code
-        [ [ "21", "" ], [ "-1", "" ], [ "x", "" ], [ "", "" ], [ "10", "x" * 1001 ] ].each do |mark, comment|
-          assert_equal :invalid, grade(FakeResults.new(state), mark:, comment:).code, [ mark, comment ].inspect
+        two = state(question_keys: %w[q1 q2])
+        [ [ { "q1" => "maybe" }, "" ], [ { "q9" => "correct" }, "" ], [ {}, "" ], [ { "q1" => "" }, " " ],
+          [ { "q1" => "correct" }, "x" * 1001 ], [ nil, "" ], [ "texte", "" ] ].each do |marks, comment|
+          assert_equal :invalid, grade(FakeResults.new(two), marks:, comment:).code, [ marks, comment ].inspect
         end
-        results = FakeResults.new(state)
-        assert grade(results, mark: "14,555", comment: " Bien ").success?
-        assert_equal [ BigDecimal("14.56"), "Bien" ], results.graded
-        assert grade(results, mark: "", comment: "Seulement").success?
-        assert_equal [ nil, "Seulement" ], results.graded
+        results = FakeResults.new(two)
+        assert grade(results, marks: { "q1" => "correct", "q2" => "wrong" }, comment: " Bien ").success?
+        assert_equal [ BigDecimal("10"), { "q1" => 10.0, "q2" => 0.0 }, "Bien" ], results.graded
+        assert grade(results, marks: { "q1" => "", "q2" => "" }, comment: "Seulement").success?
+        assert_equal [ nil, {}, "Seulement" ], results.graded
+        assert grade(results, marks: { "q1" => "", "q2" => "correct" }).success?
+        assert_equal [ BigDecimal("10"), { "q2" => 10.0 }, nil ], results.graded
+        assert grade(results, marks: { "q1" => "wrong" }).success?
+        assert_equal [ BigDecimal("0"), { "q1" => 0.0 }, nil ], results.graded
+      end
+
+      test "the twenty points are shared between the questions and a lesson subject is never marked by hand" do
+        three = FakeResults.new(state(question_keys: %w[q1 q2 q3]))
+        assert grade(three, marks: { "q1" => "correct", "q2" => "correct", "q3" => "correct" }).success?
+        assert_equal [ BigDecimal("20"), { "q1" => 6.5, "q2" => 6.5, "q3" => 7.0 } ], three.graded.first(2)
+        automatic = FakeResults.new(state(automatic: true))
+        assert_equal :invalid, grade(automatic, marks: { "q1" => "correct" }).code
+        assert_equal :invalid, grade(automatic, marks: {}, comment: "").code
+        assert grade(automatic, marks: {}, comment: "Revois la leçon").success?
+        assert_equal [ nil, {}, "Revois la leçon" ], automatic.graded
       end
 
       test "each reader asks the repository for the copies, corrections and grades their rights allow" do
@@ -133,32 +150,75 @@ module UseCases
 
         results = FakeResults.new(state(participation: :enrolled, automatic: false), loaded:)
         assert read(results, viewer: student).success?
-        assert_equal({ copies: true, corrections: false, grades: 2 }, results.last_load)
+        assert_equal({ copies: true, corrections: false, grades: :all }, results.last_load)
 
         results = FakeResults.new(state(participation: :none, automatic: false), loaded:)
         assert read(results, viewer: absent).success?
-        assert_equal({ copies: false, corrections: false, grades: nil }, results.last_load)
+        assert_equal({ copies: true, corrections: false, grades: :all }, results.last_load)
       end
 
-      test "a student reads only his own verdicts and grade, and the names of the others are shortened" do
-        questions = [ { "key" => "q1", "input" => "choice_one", "points" => 1.0, "options" => [ { "id" => "o1", "text" => "A" } ] } ]
-        rows = [ Repository::CopyRow.new(student_id: 2, public_id: "me", first_name: "Awa", last_name: "Koné", answers: { "q1" => "o1" }),
-                 Repository::CopyRow.new(student_id: 3, public_id: "peer", first_name: "Bintou", last_name: "Traoré", answers: { "q1" => "o2" }) ]
-        loaded = Repository::Loaded.new(questions:, corrections: { "q1" => { "correct" => [ "o1" ] } }, copies: rows, key_entries: {},
-                                        grades: { 2 => Repository::GradeRow.new(mark: BigDecimal("15"), comment: "Bien") })
+      test "a student reads his own verdicts, points and appreciation, the ranking of all and the shortened names of the others" do
+        questions = [ { "key" => "q1", "input" => "choice_one", "options" => [ { "id" => "o1", "text" => "A" } ] }, { "key" => "q2", "input" => "long_text" },
+                      { "key" => "q3", "input" => "choice_one", "options" => [ { "id" => "o1", "text" => "A" } ] } ]
+        rows = [ Repository::CopyRow.new(student_id: 2, public_id: "me", first_name: "Awa", last_name: "Koné", answers: { "q1" => "o1", "q3" => "o2" }),
+                 Repository::CopyRow.new(student_id: 3, public_id: "peer", first_name: "Bintou", last_name: "Traoré", answers: { "q1" => "o2", "q3" => "o2" }) ]
+        loaded = Repository::Loaded.new(questions:, corrections: { "q1" => { "correct" => [ "o1" ] }, "q3" => { "correct" => [ "o1" ] } }, copies: rows, key_entries: {},
+                                        grades: { 2 => Repository::GradeRow.new(mark: BigDecimal("15"), question_points: {}, comment: "Bien"),
+                                                  3 => Repository::GradeRow.new(mark: nil, question_points: {}, comment: "Privé") })
         results = FakeResults.new(state(participation: :enrolled, automatic: true), loaded:)
         student = Entities::Classroom::StudyRoomViewer.new(user_id: 2, invitation_id: nil, student: true, grader: false)
 
         view = read(results, viewer: student).value
         me, peer = view.copies
-        assert_equal [ "Awa", { "q1" => :correct }, 15 ], [ me.name, me.verdicts, me.mark ]
-        assert_equal [ "Bintou T.", {}, nil, nil ], [ peer.name, peer.verdicts, peer.score, peer.mark ]
+        assert_equal [ "Awa", { "q1" => :correct, "q3" => :wrong }, { "q1" => 10.0, "q3" => 0.0 }, 10.0, "Bien" ], [ me.name, me.verdicts, me.points, me.mark, me.comment ]
+        assert_equal [ "Bintou T.", {}, {}, 0.0, nil ], [ peer.name, peer.verdicts, peer.points, peer.mark, peer.comment ]
+        assert_equal({ "q1" => 10.0, "q3" => 10.0 }, view.scale)
+        assert view.can_rank
+        assert_equal [ [ 1, "Awa", 10.0, true ], [ 2, "Bintou T.", 0.0, false ] ], view.ranking.map { [ it.rank, it.name, it.mark, it.own ] }
         assert_equal :automatic, view.key.kind
-        assert_equal({ "q1" => { "text" => "A" } }, view.key.entries)
+        assert_equal({ "q1" => { "text" => "A" }, "q3" => { "text" => "A" } }, view.key.entries)
         assert_not view.can_publish
         graded = read(results).value
         assert_equal [ "Awa Koné", "Bintou Traoré" ], graded.copies.map(&:name)
         assert_equal [ :correct, :wrong ], graded.copies.map { it.verdicts["q1"] }
+        assert_equal [ "Bien", "Privé" ], graded.copies.map(&:comment)
+        assert_equal [ "Awa Koné", "Bintou Traoré" ], graded.ranking.map(&:name)
+      end
+
+      test "a free subject ranks the marks of the correctors, unmarked copies last, and shows verdicts and points to their owner" do
+        questions = [ { "key" => "q1", "input" => "long_text" }, { "key" => "q2", "input" => "long_text" } ]
+        rows = [ Repository::CopyRow.new(student_id: 2, public_id: "me", first_name: "Awa", last_name: "Koné", answers: {}),
+                 Repository::CopyRow.new(student_id: 3, public_id: "peer", first_name: "Bintou", last_name: "Traoré", answers: {}),
+                 Repository::CopyRow.new(student_id: 4, public_id: "third", first_name: "Kofi", last_name: "Yao", answers: {}) ]
+        loaded = Repository::Loaded.new(questions:, corrections: {}, copies: rows, key_entries: {},
+                                        grades: { 2 => Repository::GradeRow.new(mark: BigDecimal("10"), question_points: { "q1" => 10.0, "q2" => 0.0 }, comment: nil),
+                                                  3 => Repository::GradeRow.new(mark: BigDecimal("20"), question_points: { "q1" => 10.0, "q2" => 10.0 }, comment: nil) })
+        results = FakeResults.new(state(participation: :enrolled, question_keys: %w[q1 q2]), loaded:)
+        student = Entities::Classroom::StudyRoomViewer.new(user_id: 2, invitation_id: nil, student: true, grader: false)
+
+        view = read(results, viewer: student).value
+        assert_equal({ "q1" => 10.0, "q2" => 10.0 }, view.scale)
+        assert_equal [ { "q1" => :correct, "q2" => :wrong }, {}, {} ], view.copies.map(&:verdicts)
+        assert_equal [ { "q1" => 10.0, "q2" => 0.0 }, {}, {} ], view.copies.map(&:points)
+        assert_equal [ [ 1, "Bintou T." ], [ 2, "Awa" ], [ nil, "Kofi Y." ] ], view.ranking.map { [ it.rank, it.name ] }
+        assert_equal [ 20.0, 10.0, nil ], view.ranking.map(&:mark)
+      end
+
+      test "an absent member reads the ranking of the participants and himself at zero, never their copies; a removed student reads nothing" do
+        rows = [ Repository::CopyRow.new(student_id: 2, public_id: "peer", first_name: "Bintou", last_name: "Traoré", answers: { "q1" => "secret" }) ]
+        loaded = Repository::Loaded.new(questions: [ { "key" => "q1", "input" => "long_text" } ], corrections: {}, copies: rows, key_entries: {},
+                                        grades: { 2 => Repository::GradeRow.new(mark: BigDecimal("20"), question_points: { "q1" => 20.0 }, comment: "Privé") })
+        absent = Entities::Classroom::StudyRoomViewer.new(user_id: 3, invitation_id: nil, student: true, grader: false)
+        enrolled = Entities::Classroom::StudyRoomViewer.new(user_id: 2, invitation_id: nil, student: true, grader: false)
+
+        view = read(FakeResults.new(state(participation: :none), loaded:), viewer: absent).value
+        assert view.can_rank
+        assert_not view.can_read_copies
+        assert_equal [], view.copies
+        assert_equal [ [ 1, "Bintou T.", 20.0, false ], [ 2, "", 0.0, true ] ], view.ranking.map { [ it.rank, it.name, it.mark, it.own ] }
+        assert_equal :forbidden, read(FakeResults.new(state(participation: :removed), loaded:), viewer: enrolled).code
+        assert_equal 1, read(FakeResults.new(state(participation: :enrolled), loaded:), viewer: enrolled).value.ranking.size
+        assert_equal 1, read(FakeResults.new(state(participation: :none), loaded:)).value.ranking.size
       end
     end
   end

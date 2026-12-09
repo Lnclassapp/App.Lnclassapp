@@ -92,18 +92,7 @@ module Entities
         assert_nil Grading.expected(q, { "criteria" => nil })
       end
 
-      test "the score adds the points of the right questions and ignores written ones" do
-        one = question("choice_one", "key" => "q1", "options" => [])
-        two = question("choice_one", "key" => "q2", "points" => 1.0, "options" => [])
-        text = question("long_text", "key" => "q3")
-        corrections = { "q1" => { "correct" => [ "o1" ] }, "q2" => { "correct" => [ "o1" ] } }
-        score = Grading.score([ one, two, text ], corrections, { "q1" => "o1", "q2" => "o2", "q3" => "x" })
-
-        assert_equal [ 2.0, 3.0 ], [ score.earned, score.total ]
-        assert_nil Grading.score([ text ], {}, {})
-      end
-
-      test "a question whose correction is missing or incomplete has no verdict whatever the answer, and leaves the total" do
+      test "a question whose correction is missing or incomplete has no verdict whatever the answer" do
         cases = {
           "choice_one" => [ {}, { "correct" => nil }, { "correct" => [] }, { "correct" => [ nil ] } ],
           "choice_many" => [ {}, { "correct" => [] } ],
@@ -123,16 +112,6 @@ module Entities
         [ {}, { "accepted" => [] }, { "accepted" => [ [] ] }, { "accepted" => [ [ "" ] ] }, { "accepted" => [ [ "a" ], [ "  " ] ] } ].each { assert_nil Grading.verdict(text, it, [ "a", "b" ]), it.inspect }
       end
 
-      test "the score leaves out the questions that cannot be corrected, and is nil when none can" do
-        ok = question("choice_one", "key" => "q1", "points" => 1.0)
-        broken = question("choice_one", "key" => "q2", "points" => 5.0)
-        corrections = { "q1" => { "correct" => [ "o1" ] } }
-        score = Grading.score([ ok, broken ], corrections, { "q1" => "o1", "q2" => "o1" })
-
-        assert_equal [ 1.0, 1.0 ], [ score.earned, score.total ]
-        assert_nil Grading.score([ broken ], corrections, { "q2" => "o1" })
-      end
-
       test "the expected text never fails on a missing correction" do
         %w[choice_one choice_many order match long_text].each { assert Grading.expected(question(it), {}).blank?, it }
         assert_equal "", Grading.expected(question("blanks_select"), {})
@@ -142,10 +121,6 @@ module Entities
 
       test "an unknown input kind is a programming error, not a wrong answer" do
         assert_raises(ArgumentError) { Grading.verdict(question("hologram"), { "x" => 1 }, "a") }
-      end
-
-      test "a question without points is a data error" do
-        assert_raises(KeyError) { Grading.score([ { "key" => "q1", "input" => "choice_one" } ], { "q1" => { "correct" => [ "o1" ] } }, {}) }
       end
     end
   end

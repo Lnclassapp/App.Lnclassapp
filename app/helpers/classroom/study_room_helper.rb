@@ -1,5 +1,5 @@
 # 🌐 UI · Classroom::StudyRoomHelper — petits formats de la liste des salles et de la salle
-# Rôle : l'heure d'une ligne de la liste (l'heure du jour, sinon « hier », sinon la date) ; l'extrait « Auteur : message » ; la ligne d'une séance
+# Rôle : l'heure d'une ligne de la liste (l'heure du jour, sinon « hier », sinon la date) ; l'extrait « Auteur : message » ; la ligne d'une séance ; un nombre de points à la française
 # UDR  : 0197 (chantier ux-salle-de-revision, lot V)
 module Classroom
   module StudyRoomHelper
@@ -41,6 +41,9 @@ module Classroom
       { hours_value: t("classroom.study_room_copies.show.hours", count: "%{count}"), minutes_value: t("classroom.study_room_copies.show.minutes", count: "%{count}"),
         seconds_label_value: t("classroom.study_room_copies.show.seconds", count: "%{count}") }
     end
+
+    # Lot F : « 6,5 », « 14,5 », « 8 » (virgule, sans zéros inutiles).
+    def study_room_number(value) = number_with_precision(value, precision: 2, strip_insignificant_zeros: true, separator: ",")
 
     # La réponse d'un élève à une question figée, en texte lisible (jamais la correction) : ids de propositions traduits en leur texte.
     def study_room_answer_text(question, value)
