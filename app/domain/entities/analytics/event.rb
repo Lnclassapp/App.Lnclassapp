@@ -1,6 +1,6 @@
 # 🧠 DOMAINE · Entities::Analytics::Event
 # Rôle : fait d'usage du journal analytics_events ; valide nom, rôle, clé et propriétés (valeurs scalaires, 1 Ko, interdits)
-# ADR  : XXXX (journal d'événements), ADR-XXXX-evenements-d-usage-v2 (consultations, relances, partages, adhésions, abandons ; vague 2 : correctifs, salles, annonces, hors ligne, aide)
+# ADR  : XXXX (journal d'événements), ADR-0154 (consultations, relances, partages, adhésions, abandons ; vague 2 : correctifs, salles, annonces, hors ligne, aide)
 module Entities
   module Analytics
     class Event
@@ -42,13 +42,13 @@ module Entities
         "revision_contact_submitted" => REVISION_CONTEXT,
         "revision_pdf_requested" => REVISION_CONTEXT,
         "whatsapp_group_clicked" => REVISION_CONTEXT + %w[placement destination_id],
-        # ADR-XXXX-evenements-d-usage-v2 §4.1 (vague 1) : jamais d'URL de destination, de nom d'élève ni de texte saisi.
+        # ADR-0154 §4.1 (vague 1) : jamais d'URL de destination, de nom d'élève ni de texte saisi.
         "followup_viewed" => %w[object assignment_id],
         "reminder_sent" => %w[assignment_id count channel],
         "class_link_shared" => %w[channel kind],
         "school_joined" => %w[via],
         "exercise_abandoned" => %w[exercise_id answered assigned],
-        # ADR-XXXX-evenements-d-usage-v2 §4.2 (vague 2) : propriétés de docs/chantiers/pilotage-produit/evenements.md §3, élèves compris.
+        # ADR-0154 §4.2 (vague 2) : propriétés de docs/chantiers/pilotage-produit/evenements.md §3, élèves compris.
         "correction_opened" => %w[exercise_id medal],
         "remediation_assigned" => %w[exercise_id classroom_id],
         "study_room_created" => STUDY_ROOM_PROPERTIES,
@@ -80,7 +80,7 @@ module Entities
             dedup_key: "active:#{user_id}:#{at.utc.to_date.iso8601}")
       end
 
-      # ADR-XXXX-evenements-d-usage-v2 §4.1 : un partage de lien (classe ou établissement), une fois par canal et par jour.
+      # ADR-0154 §4.1 : un partage de lien (classe ou établissement), une fois par canal et par jour.
       def self.link_shared(user_id:, role:, school_id:, kind:, channel:, at:, classroom_id: nil)
         new(name: "class_link_shared", user_id:, role:, school_id:, classroom_id:, occurred_at: at,
             dedup_key: "share:#{user_id}:#{kind}:#{channel}:#{at.utc.to_date.iso8601}", properties: { kind:, channel: })

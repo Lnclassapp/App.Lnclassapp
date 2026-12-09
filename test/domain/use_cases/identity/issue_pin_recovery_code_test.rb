@@ -80,8 +80,41 @@ module UseCases
         IssuePinRecoveryCode.new(users: FakeUsers.new([ STUDENT, COLLEAGUE, MEMBER ]), memberships: @memberships,
                                  teachings: FakeTeachings.new(taught), pin_recoveries: @pin_recoveries, audit_log: @audit,
                                  transaction: @transaction, policy: Policies::Identity::IssuePinRecoveryCodePolicy.new,
-                                 digest_key: KEY, clock: Clock.new(NOW))
+                                 digest_key: KEY, clock: Clock.new(NOW), event_log: (@event_log = FakeEventLog.new))
                             .call(actor:, target_public_id: target)
+      end
+
+      # ADR-XXXX-evenements-d-usage-v2 §4.2 : pin_reset_requested, sur le compte de celui qui a oublié, canal seul, jamais le code.
+      test "EV-1 — a code issued writes pin_reset_requested for the account that forgot: its role, the channel, once a day" do
+        issue
+        issue
+
+        event = @event_log.named("pin_reset_requested").sole
+        assert_equal [ 20, "student", 1, "pinreq:20:2026-09-26", { "channel" => "recovery_code" } ],
+                     [ event.user_id, event.role, event.school_id, event.dedup_key, event.properties ]
+      end
+
+      test "EV-2 — the team issuing writes the same fact without a school; the code never enters the journal" do
+        result = issue(actor: TEAM, target: COLLEAGUE.public_id)
+
+        event = @event_log.named("pin_reset_requested").sole
+        assert_equal [ 21, "teacher", nil ], [ event.user_id, event.role, event.school_id ]
+        assert_not_includes event.properties.to_s + event.dedup_key, result.value.code
+      end
+
+      test "EV-3 — a refusal writes nothing, and a journal that fails does not stop the code" do
+        issue(taught: {})
+        assert_empty @event_log.events
+
+        issue_with_failing_log = -> do
+          log = FakeEventLog.new.tap(&:fail_next!)
+          IssuePinRecoveryCode.new(users: FakeUsers.new([ STUDENT ]), memberships: FakeMemberships.new(STUDENT.id => membership),
+                                   teachings: FakeTeachings.new(5 => [ 3 ]), pin_recoveries: FakePinRecoveries.new, audit_log: FakeAudit.new,
+                                   transaction: FakeTransaction.new, policy: Policies::Identity::IssuePinRecoveryCodePolicy.new,
+                                   digest_key: KEY, clock: Clock.new(NOW), event_log: log)
+                              .call(actor: TEACHER, target_public_id: STUDENT.public_id)
+        end
+        assert issue_with_failing_log.call.success?
       end
 
       # Revue de la PR #250, constat 3 (ADR-0094 §10) : l'enseignant de A et de B, passé dans A, n'émet rien pour l'élève de

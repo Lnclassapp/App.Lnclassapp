@@ -1,13 +1,15 @@
 # 🧠 DOMAINE · UseCases::Identity::ResetPinWithCode
 # Rôle : nouveau PIN par code de récupération ; coupe toutes les sessions et lève le verrouillage
-# ADR  : 0146, 0028 (exempté de policy : le visiteur n'est pas connecté), 0032, 0050
+# ADR  : 0146, 0028 (exempté de policy : le visiteur n'est pas connecté), 0032, 0050, ADR-XXXX-evenements-d-usage-v2 (§4.2 : pin_reset_completed)
 module UseCases
   module Identity
     class ResetPinWithCode
       # Contact inconnu, code absent, révoqué ou faux : le même message.
       INVALID = { base: [ :invalid_recovery ] }.freeze
 
-      def initialize(users:, pin_recoveries:, sessions:, push_subscriptions:, login_attempts:, audit_log:, transaction:, digest_key:, clock:, devices:)
+      # event_log : Ports::Analytics::EventLogPort ; la fin du parcours s'écrit sur le compte, canal seul : ni le code, ni le numéro, ni le PIN.
+      def initialize(users:, pin_recoveries:, sessions:, push_subscriptions:, login_attempts:, audit_log:, transaction:, digest_key:, clock:, devices:,
+                     event_log:)
         @users = users
         @pin_recoveries = pin_recoveries
         @sessions = sessions
@@ -18,6 +20,7 @@ module UseCases
         @digest_key = digest_key
         @clock = clock
         @devices = devices
+        @event_log = event_log
       end
 
       # dto : Dtos::Identity::PinResetInput. → success | :invalid | :expired
@@ -60,6 +63,15 @@ module UseCases
         @devices.revoke_all_for(user_id: user.id)
         @login_attempts.clear_failures(contact: dto.contact)
         @audit_log.record(action: "pin.reset", actor_id: user.id, subject_type: "User", subject_id: user.id, ip: dto.ip, at: now)
+        record_completion(user, now)
+      end
+
+      # Le résultat du journal n'est pas une erreur : un échec est déjà signalé par l'adaptateur, le PIN est changé quand même.
+      def record_completion(user, now)
+        @event_log.record(event: Entities::Analytics::Event.new(
+          name: "pin_reset_completed", user_id: user.id, role: user.role, occurred_at: now,
+          dedup_key: "pinok:#{user.id}:#{now.utc.to_date.iso8601}", properties: { channel: Entities::Identity::PinRecoveryCode::CHANNEL }
+        ))
       end
     end
   end

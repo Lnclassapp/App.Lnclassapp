@@ -18,6 +18,13 @@
 - 2026-12-09 · Lot D : la date « pour <date> » sous le bouton est calculée à l'affichage de la page ; si elle change avant l'appui (minuit, jours de séance modifiés ailleurs), l'assignation prend la date du moment de l'appui, comme avant. Pas de garde `expected_due_on` sur la création unitaire. Réversible.
 - 2026-12-09 · Lot D : le code serveur par lot est gardé (route, use case, flux Turbo) ; les vues `_batch_bar` et `_batch_panel` et le contrôleur Stimulus `assignment-batch` restent dans le dépôt, sans appelant. Le test système du parcours par lot est supprimé, ses tests de contrôleur restent. À trancher : les retirer.
 - 2026-12-09 · Lot D : plusieurs classes hors classe : une pilule « Assigné à <classe> » par classe assignée, et une liste « Assigner » pour les autres (liste ouverte au premier appui). Dans la liste, une classe sans jours ouvre le panneau des jours. Réversible.
+- 2026-12-09 · Lot E : la meilleure copie traitée (note la plus haute, la plus récente à égalité) donne la médaille, la note sur 20 et « Voir ma correction » ; une copie vide n'est pas « faite ». Réversible.
+- 2026-12-09 · Lot E : un devoir de la classe non rendu garde « Commencer » ; échéance par `due_text` (« En retard · prévu … » si dépassée, « À rendre » seul sans date) ; fait seul mais devoir encore dû : médaille à droite, étiquette conservée. Réversible.
+- 2026-12-09 · Lot E : « Ma classe » (devoir reçu, `student_assigned_sheets`) a son propre rendu de lecture : laissé tel quel, sans carte. Réversible.
+- 2026-12-09 · Lot E : la carte étant plus étroite que l'épreuve, deux tests système de mise en page (tableaux, formules) déplient les cartes (« Voir plus ») ; le test du QCM de mots n'exige plus le tableau non empilé sur ordinateur. Interligne des questions en carte : `padding-block: 4px` pour ne pas rogner une fraction (touche aussi la carte de l'enseignant, correctif sans changement de rendu visible).
+- 2026-12-09 · Lot F : le statut « Publié » / « Brouillon » est celui, déjà présent, du menu ⋮ (`content_status_menu`), déplacé dans l'en-tête de la carte plutôt qu'une seconde pastille en double. Sur téléphone, la pastille « Brouillon — visible uniquement par l'équipe » passe sous le titre (retour à la ligne). Réversible.
+- 2026-12-09 · Lot F : « a fait » = copie terminée et traitée (au moins une réponse), comme la médaille de l'élève ; une copie vide ou en cours n'est pas comptée. Réversible.
+- 2026-12-09 · Lot F : le nombre remplace la statistique de classe (`_card_stat`) pour l'équipe, y compris dans une classe ; le suivi « Réussite » de la classe (`_success`) reste dans la commande d'assignation, inchangé. Réversible.
 
 ## 2026-12-06 — Ouverture
 - Audit en captures (voir memo). Maquette de la liste : `maquettes/lecon.html` (en attente de validation).
@@ -34,3 +41,13 @@
 - Plan : lots C et D (plan.md, vague 2).
 - Lot C livré : requête `ClassExerciseMedalsQuery`, partiel `_card_stat`, contrôleur Stimulus `catalog--exercise-card`, icône `medal` (vendor/lnclass-icons/24/solid). Captures envoyées, jamais commitées.
 - Lot D livré : pilule « Assigner » en un appui (`_card_assign`, `_card_pick`), toast « Annuler » (action existante des toasts, 5 s), icône `assign-up` (contour et pleine) ; « Choisir » et le bandeau quittent la feuille de l'enseignant. Captures envoyées, jamais commitées.
+
+## 2026-12-09 — Vague 3 : la carte pour l'élève et l'équipe
+- Le porteur testait en élève et ne voyait pas la vague 2 (réservée à l'enseignant) ; il demande la version élève et équipe.
+- Maquette `maquettes/exercice-carte-eleve-equipe.html` validée. Décisions du porteur : « Commencer » ouvre la feuille à remplir à cet exercice ; l'équipe voit « N élèves l'ont fait ».
+- Plan : lots E et F (plan.md, vague 3).
+- Lot E livré : requête `StudentSheetResultsQuery` (médaille, note, échéance de l'élève connecté seul), barre de l'élève dans `_paper` (local `student`), « Commencer » à l'ancre `sheet-exercise-<id>` de la feuille à remplir, bouton du bas supprimé. Captures envoyées, jamais commitées.
+
+## 2026-12-09 — Lot F : la carte de l'équipe
+- Lot F livré : requête `ExerciseStudentsDoneQuery` (élèves distincts, copies terminées et traitées, tous établissements, une requête groupée, lue pour l'équipe seule), local `students_done` dans `_paper`, carte aussi sur la page de la feuille dans une classe (équipe). Captures envoyées, jamais commitées.
+

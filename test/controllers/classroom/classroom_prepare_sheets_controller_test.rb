@@ -203,11 +203,11 @@ class Classroom::ClassroomPrepareSheetsControllerTest < ActionDispatch::Integrat
     assert_select "#sheet-success-#{@ex.public_id}"
   end
 
-  test "the team keeps the paper exercise with its bar, without the card" do
+  test "the team reads the card in the class too, with its bar and the number of students who did it" do
     sign_in_as create_team_member
     get classroom_course_sheet_path(@classroom.public_id, @course.slug, @sheet)
 
-    assert_select ".ps-xcard", 0
-    assert_select "section.ps-paper-exercise .ps-actions"
+    assert_select "section.ps-paper-exercise.ps-xcard .ps-xcard-bar"
+    assert_select "section.ps-paper-exercise .ps-xcard-done"
   end
 end

@@ -17,6 +17,11 @@ Rails.application.routes.draw do
   # (pwa_installed, push_opened), un POST sans corps libre. Contrôleur : Analytics::BrowserEventsController.
   post "analytics/browser-events", to: "analytics/browser_events#create", as: :analytics_browser_events
 
+  # Pilotage-produit, Lot E5 (ADR-XXXX-evenements-d-usage-v2 §4.2, §6) : « enregistrer puis rediriger », la destination est celle du serveur.
+  # « Besoin d'aide ? » (écran fermé, puis WhatsApp du support) et une porte « Bientôt disponible » (porte fermée, puis l'accueil du rôle).
+  post "analytics/help-requests", to: "analytics/help_requests#create", as: :analytics_help_requests
+  post "analytics/feature-interests", to: "analytics/feature_interests#create", as: :analytics_feature_interests
+
   draw :identity
   draw :school
   draw :classroom

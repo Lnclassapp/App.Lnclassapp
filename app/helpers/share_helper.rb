@@ -1,6 +1,6 @@
 # 🌐 DELIVERY · ShareHelper
 # Rôle : liens de partage vers WhatsApp (wa.me) et l'application SMS, avec un message prêt ; liens sortants, aucun script tiers
-# ADR  : 0049, 0063, ADR-XXXX-evenements-d-usage-v2 · UDR : 0050
+# ADR  : 0049, 0063, ADR-0154 · UDR : 0050
 module ShareHelper
   def whatsapp_share_url(text) = "https://wa.me/?text=#{ERB::Util.url_encode(text)}"
   # Bouton qui POSTE vers une route serveur « enregistrer puis rediriger » (303 vers WhatsApp) : le serveur écrit le fait d'usage et

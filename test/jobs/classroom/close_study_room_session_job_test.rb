@@ -59,4 +59,31 @@ class Classroom::CloseStudyRoomSessionJobTest < ActiveJob::TestCase
   ensure
     Rails.logger = original if original
   end
+
+  test "an unexpected closing failure is raised so that the queue sees it and retries" do
+    error = assert_raises(Classroom::CloseStudyRoomSessionJob::Failed) do
+      with_closing_result(Shared::Result.failure(:forbidden)) { Classroom::CloseStudyRoomSessionJob.perform_now(@session.id) }
+    end
+    assert_includes error.message, "code=forbidden"
+    assert_includes error.message, "session_id=#{@session.id}"
+  end
+
+  test "a session deleted between the closing attempt and the replanning is logged and not replanned" do
+    id = @session.id
+    Orm::StudyRoomSession.where(id:).delete_all
+    lines = []
+    original = Rails.logger
+    Rails.logger = Logger.new(StringIO.new).tap { |it| it.formatter = proc { |_, _, _, message| lines << message } }
+    assert_no_enqueued_jobs do
+      with_closing_result(Shared::Result.failure(:unavailable)) { Classroom::CloseStudyRoomSessionJob.perform_now(id) }
+    end
+    assert_equal 1, lines.size
+    assert_includes lines.first, "session_id=#{id}"
+  ensure
+    Rails.logger = original if original
+  end
+
+  private
+
+  def with_closing_result(result, &) = stub_any_instance(UseCases::Classroom::CloseStudyRoomSession, :call, ->(**) { result }, &)
 end

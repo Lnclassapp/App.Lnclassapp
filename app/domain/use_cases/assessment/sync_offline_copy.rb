@@ -1,6 +1,6 @@
 # 🧠 DOMAINE · UseCases::Assessment::SyncOfflineCopy
 # Rôle : le serveur reçoit une copie rendue hors ligne, la vérifie (jeton, version, droits, pause), la recorrige seul et la range terminée ; une copie refusée n'écrit rien
-# ADR  : hors-connexion pages ouvertes et copies synchronisées (§4.5 ; menace P4, R1 à R6), 0026, 0033, 0043, 0054, 0115, 0120-questions-a-plusieurs-cases-et-indice (cases), 0121 (§4 ; amendé : la copie d'un devoir est rattachée au devoir), 0126 (garde d'accès), journal-evenements-analytics (exercise_completed, active_day)
+# ADR  : hors-connexion pages ouvertes et copies synchronisées (§4.5 ; menace P4, R1 à R6), 0026, 0033, 0043, 0054, 0115, 0120-questions-a-plusieurs-cases-et-indice (cases), 0121 (§4 ; amendé : la copie d'un devoir est rattachée au devoir), 0126 (garde d'accès), journal-evenements-analytics (exercise_completed, active_day), ADR-XXXX-evenements-d-usage-v2 (offline_copy_synced)
 module UseCases
   module Assessment
     class SyncOfflineCopy
@@ -173,6 +173,15 @@ module UseCases
         ))
         @event_log.record(event: Entities::Analytics::Event.active_day(user_id: actor.user_id, role: "student", school_id: actor.school_id,
                                                                        classroom_id:, at: session.completed_at))
+        log_synced(actor, session, classroom_id)
+      end
+
+      # offline_copy_synced (ADR-XXXX-evenements-d-usage-v2 §4.2) : une fois par copie rangée, à l'heure où le serveur la reçoit ; l'exercice seul.
+      def log_synced(actor, session, classroom_id)
+        @event_log.record(event: Entities::Analytics::Event.new(
+          name: "offline_copy_synced", user_id: actor.user_id, role: "student", school_id: actor.school_id, classroom_id:, occurred_at: @clock.now,
+          dedup_key: "offsync:#{session.public_id}", properties: { exercise_id: session.exercise_id }
+        ))
       end
 
       def award(session, level, now)
