@@ -83,7 +83,7 @@ class Classroom::StudentClassroomsControllerTest < ActionDispatch::IntegrationTe
     assert_no_match "Commencer", css_select(".ps-page").text
   end
 
-  def sections = css_select("#student_classroom [id^=student_classroom_]:not([id$=_title])").map { it["id"] }
+  def sections = css_select("#student_classroom [id^=student_classroom_]:not([id$=_title]):not([id$=_action])").map { it["id"] }
 
   # UDR-0173 §3 (règle 1) : d'abord ce qui est à faire, « Exercices assignés », puis « Fiches de cours », puis « Exercices
   # traités », en une colonne, chacune en carte blanche.
@@ -137,7 +137,7 @@ class Classroom::StudentClassroomsControllerTest < ActionDispatch::IntegrationTe
 
     get student_classroom_path
 
-    assert_equal %w[student_classroom_no_teacher], sections
+    assert_equal %w[student_classroom_no_teacher student_classroom_practice], sections
     message = I18n.t("classroom.student_homes.invite_teacher.message", classroom: "Tle D 1", school: "Lycée Classique",
                                                                       link: new_teacher_registration_url)
     assert_select "section#student_classroom_no_teacher[aria-labelledby=student_classroom_no_teacher_title]" do
@@ -341,8 +341,12 @@ class Classroom::StudentClassroomsControllerTest < ActionDispatch::IntegrationTe
     get student_classroom_path
 
     assert_select "#student_classroom_courses, #student_classroom_assigned, #student_classroom_treated, #student_classroom_gaps", 0
-    assert_select "#student_classroom", text: including(tl("show.assigned_empty_description"))
+    assert_select "#student_classroom", text: including(tl("practice.description"))
     assert_select "#main [data-controller=reveal]", 0
+    assert_no_match(/Rien à faire/, response.body)
+    # Cul-de-sac évité : un seul bouton vers les cours de son niveau (la liste est déjà filtrée sur son niveau).
+    assert_select "#student_classroom_practice h2", text: tl("practice.title")
+    assert_select "#student_classroom_practice a[href=?]", courses_path, text: including(tl("practice.action")), count: 1
   end
 
   # ADR-0076 §4.1 (CA-8) : la page est personnelle, jamais dans un cache partagé ; ADR-0067 : un nombre fixe de requêtes.
