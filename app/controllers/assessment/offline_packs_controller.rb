@@ -1,9 +1,10 @@
 # 🌐 DELIVERY · Assessment::OfflinePacksController
 # Rôle : sert à l'élève autorisé le paquet de corrigé d'un exercice (JSON, no-store) pour le faire hors ligne, devoir à rendre compris ; trace chaque remise, sans trace pas de corrigé
-# ADR  : hors-connexion pages ouvertes et copies synchronisées (§4.4 et amendement « Devoir à rendre », §4.7) · menace C1 (remise tracée, marque pour l'enseignant), C2 (même autorisation que StartExerciseSession), C3 (jeton signé)
+# ADR  : hors-connexion pages ouvertes et copies synchronisées (§4.4 et amendement « Devoir à rendre », §4.7), XXXX-evenements-d-usage-v2 (offline_copy_downloaded) · menace C1 (remise tracée, marque pour l'enseignant), C2 (même autorisation que StartExerciseSession), C3 (jeton signé)
 module Assessment
   class OfflinePacksController < AuthenticatedController
     include ReadsOwnLevel
+    include RecordsBehavior
 
     allow_roles :student
 
@@ -37,6 +38,9 @@ module Assessment
     def render_pack(pack)
       issued_at = Time.zone.now.utc.change(usec: 0)
       return head(:service_unavailable) unless record_delivery(pack.exercise_id, issued_at)
+
+      # offline_copy_downloaded (ADR-XXXX-evenements-d-usage-v2 §4.2) : seulement une fois la remise tracée et le corrigé sur le point d'être servi.
+      behavior.offline_copy_downloaded(actor: current_actor, exercise_id: pack.exercise_id)
 
       token = Repositories::Assessment::OfflinePackSigner.new.sign(student_id: current_actor.user_id, exercise_id: pack.exercise_id,
                                                                   digest: pack.digest, issued_at:)

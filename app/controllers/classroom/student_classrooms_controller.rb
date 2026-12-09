@@ -3,6 +3,8 @@
 # ADR  : 0026, 0028, 0040 · UDR : 0006, 0011, 0076 · jamais la liste nominative ; sans classe active, l'accueil qui propose d'en choisir une
 module Classroom
   class StudentClassroomsController < AuthenticatedController
+    include RecordsBehavior
+
     allow_roles :student
 
     def show
@@ -21,7 +23,16 @@ module Classroom
       @assigned_sheets = Queries::Classroom::StudentAssignedSheetsQuery.new.call(actor: current_actor)
       # suivi-classe-lecon §3.3 : le même exercice que sur la page de résultat et dans la leçon, pour chaque fiche à revoir.
       @remediation_proposals = Queries::Assessment::RemediationProposalsQuery.new.call(student_id: current_actor.user_id)
+      record_empty_state if empty_classroom?
       render :show
     end
+
+    # Rien à faire ni à lire : la vue n'a plus que « Entraîne-toi seul » (la même règle que `show.html.erb`). Écrit empty_state_seen (écran
+    # student_classroom), une fois par jour ; la page ne dépend pas du journal (ADR-XXXX-evenements-d-usage-v2 §4.2).
+    def empty_classroom?
+      @assigned_sheets.empty? && @classroom.pending_gaps.empty? && @classroom.treated_exercises.empty? && @classroom.courses.empty?
+    end
+
+    def record_empty_state = behavior.empty_state_seen(actor: current_actor, screen: "student_classroom")
   end
 end

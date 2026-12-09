@@ -1,6 +1,6 @@
 # 🌐 DELIVERY · Classroom::StudyRoomInvitationsController
 # Rôle : rejoindre une salle avec un compte élève ou un accès enseignant invité distinct
-# ADR : 0153 · UDR : 0197
+# ADR : 0153, XXXX-evenements-d-usage-v2 (study_room_joined) · UDR : 0197
 module Classroom
   class StudyRoomInvitationsController < ApplicationController
     PENDING_COOKIE = :pending_study_room_invitation
@@ -8,6 +8,7 @@ module Classroom
 
     include ShellLayout
     include FirstExercisePrompt
+    include RecordsBehavior
 
     allow_unauthenticated_access
     # UDR-0197, chantier ux-salle-de-revision : l'élève connecté rejoint une salle dans son shell ; le visiteur sans
@@ -35,7 +36,7 @@ module Classroom
       result = repository.redeem(code:, actor: current_actor, at: Time.current)
       return render :unavailable, status: :not_found if result.code == :not_found
 
-      render_result result, success: ->(access) { enter_room(access) }
+      render_result result, success: ->(access) { record_join(access); enter_room(access) }
     end
 
     def guest
@@ -64,6 +65,15 @@ module Classroom
     def start_student_login
       cookies.encrypted[PENDING_COOKIE] = cookie_options.merge(value: code, expires: 15.minutes.from_now)
       redirect_to new_session_path, status: :see_other
+    end
+
+    # study_room_joined (ADR-XXXX-evenements-d-usage-v2 §4.2) : un élève qui entre dans la salle d'un autre, une fois par salle et par membre ;
+    # le propriétaire qui rouvre son lien et l'enseignant invité n'écrivent rien.
+    def record_join(access)
+      room = access.private_study_room
+      if current_actor&.student? && !access.teacher? && current_actor.user_id != room.owner_id
+        behavior.study_room_joined(actor: current_actor, room_id: room.id, kind: "private", size: room.memberships.active.count + 1)
+      end
     end
 
     def enter_room(access)
