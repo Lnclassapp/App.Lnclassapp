@@ -72,6 +72,10 @@
 - [ ] 2026-12-09 · pilotage-produit · Lot D · « Aucun devoir depuis 14 jours » se lit dans `analytics_events` (`assignment_created`, 14 jours qui finissent le dimanche de la semaine choisie) : c'est la seule lecture du journal brut de l'onglet, faute d'agrégat par établissement pour les devoirs (UDR : « aucun onglet ne lit le journal brut ») — appliqué, requête indexée `(name, occurred_on)` ; autre : un agrégat hebdomadaire des devoirs (vague 2) ; recommandé : l'agrégat quand le volume le demande.
 - [ ] 2026-12-09 · pilotage-produit · Lot D · Filtre « En baisse » = à risque ou variation négative ; « Voir plus (n) » recharge la page entière (`more=1`, adresse partageable) — appliqué. Titre de l'onglet resté « Établissements » (clé du Lot 0) plutôt que « Santé des établissements » de la maquette. « Prochain geste » : le lien « Voir la fiche » ouvre la fiche CRM sans relance pré-remplie (la maquette la prévoyait ; la route de relance n'est pas dans ce lot) — appliqué ; recommandé : pré-remplir en lot de suite.
 
+### Revues de sécurité de la vague 1 (notes, aucun bloquant)
+
+- [ ] 2026-12-09 · pilotage-produit · Notes des revues #832–#835, non appliquées : tests de refus enseignant, élève et visiteur propres à l'onglet Établissements ; « Voir plus » des établissements sans plafond ; test d'un canal ou d'une source hors liste affiché « Autre » (Entonnoirs, Cockpit : `default:` sur la traduction des sources) ; trois requêtes de l'entonnoir sans cache ; libellé de source libre et petits effectifs par établissement (Rétention : acceptables tant que l'écran est réservé à l'équipe). Option prudente : un lot « suites de la vague 1 » avec la couverture du train.
+
 ## Retouches
 
 - …
