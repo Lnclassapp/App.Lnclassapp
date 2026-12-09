@@ -23,6 +23,10 @@ Preuve : `bin/ci-quiet` niveau pr vert sur chaque SHA ci-dessus (ligne dans chaq
 
 **V1-suites** : fait (#836, fiche dans `plan.md`). Point 6 (orphelins de l'ancien AARRR) reporté au Lot 0 de la vague 2. Jeu standard local : 8 cohortes élèves non vides, S+1 à S+4 non nulles ; Entonnoir enseignant 8 → 8 → 8 → 3 → 0 (marches 5 et suivantes non alimentées par le jeu). Note de revue reportée : un test qui vérifie que `db/seeds/standard/pilotage.rb` refuse la production (il réécrit désormais `users.created_at`) — à faire au Lot 0 de la vague 2.
 
+**Constats de la session parente (2026-12-09), vérifiés sur le jeu standard local après V1-suites** : tuiles « Élèves activés » (14), « Rétention S+1 » (8 %), « Acquisition » (176) remplies ; Rétention et Entonnoir non vides ; barres pleine largeur à 1440 px. Restent :
+- develop.lnclass.com : le compte équipe de l'environnement (variable `LNCLASS_TEAM_CONTACT`) arrive sur `/students` et `/teams/dashboard` rend 404 — ce compte n'y a pas de profil équipe, ou la connexion choisit un autre profil. À vérifier avant la recette du Cockpit sur Develop et Staging.
+- « Ce qui a bougé » dit « Rétention S+1 en hausse de 31,6 % » quand la tuile dit « +2 pts » : la variation de la rétention doit s'y dire en points (petite correction, Lot 0 de la vague 2).
+
 **Train vers Staging (préparé, non lancé)** : `origin/Develop` 7672576 a 48 commits absents de `origin/Staging`. À faire par la session de train : PR `Develop` → `Staging`, suite complète sur GitHub (statut `ci`, tâches ≤ 5 min), revue `security-reviewer` du diff de la vague 1, recette Staging des 4 onglets (390 et 1440 px) après `bin/jeu-standard` ; vérifier sur develop.lnclass.com que la Rétention et l'Entonnoir sont remplis une fois le jeu rejoué.
 
 ## Décisions
