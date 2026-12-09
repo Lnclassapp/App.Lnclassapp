@@ -1,9 +1,93 @@
-<%# 🌐 UI · teams/cockpit/features/show — onglet « Fonctionnalités » du Cockpit : en-tête, onglets, sélecteur de semaine ; socle vide, rempli par le Lot F %>
-<%# Rôle : dit « Pas encore de données sur cette semaine » tant qu'aucun tableau n'est branché %>
-<%# UDR  : XXXX (cockpit de l'équipe) §3 · maquette equipe-fonctionnalites.html %>
+<%# 🌐 UI · teams/cockpit/features/show — onglet « Fonctionnalités » du Cockpit : bascule Élèves / Enseignants, tableau d'usage, portes « Bientôt disponible » %>
+<%# Rôle : adoption (barre SVG), jours par mois, rétention S+4 et verdict de chaque fonctionnalité sur 30 jours ; « — » sans mesure, jamais 0 % ; une porte sans clic dit « 0 intérêt » %>
+<%# UDR  : XXXX (cockpit de l'équipe) §3 § Fonctionnalités · maquette equipe-fonctionnalites.html %>
 <% page_title t(".page_title") %>
 <% content_for :nav_key, "dashboard" %>
+<% week_param = { week: @week.to_param } %>
 <%= render "teams/cockpit/header", title: t(".title"), week: @week, holidays: @holidays, rolled_up_at: @rolled_up_at %>
 <%= render "teams/cockpit/tabs", current: :features %>
-<%= render "teams/cockpit/week_picker", url: team_dashboard_features_path, week: @week, weeks: @weeks, holidays: @holidays %>
-<%= render "teams/cockpit/empty" %>
+<%= render "teams/cockpit/week_picker", url: team_dashboard_features_path, week: @week, weeks: @weeks, holidays: @holidays, extra: { population: @population } %>
+
+<div role="group" aria-label="<%= t(".population.label") %>" class="mb-5 flex gap-2">
+  <% Ports::Analytics::FeatureUsageReadPort::SEGMENTS.each do |population| %>
+    <% current = population == @population %>
+    <%= link_to t(".population.#{population}"), team_dashboard_features_path(week_param.merge(population: population)),
+          "aria-current": (current ? "true" : nil),
+          class: class_names("inline-flex min-h-tap items-center rounded-ln px-5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-brand",
+                             "bg-ink text-white" => current, "bg-mist text-ink hover:bg-line" => !current) %>
+  <% end %>
+</div>
+
+<% if @failed %>
+  <%= render "teams/dashboards/frame_error" %>
+<% else %>
+  <% if @usage.base.zero? %>
+    <%= render "teams/cockpit/empty" %>
+  <% else %>
+    <p class="mb-3 text-sm text-mute"><%= t(".period", from: feature_day(@usage.from), to: feature_day(@usage.to)) %> · <%= t(".base.#{@population}", count: @usage.base) %></p>
+    <section class="mb-5 rounded-card border border-line bg-white p-5">
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-160 text-sm tabular-nums">
+          <caption class="sr-only"><%= t(".table.caption.#{@population}") %></caption>
+          <thead>
+            <tr class="text-left text-xs text-mute">
+              <th scope="col" class="py-2 pr-3 font-medium"><%= t(".table.feature") %></th>
+              <th scope="col" class="px-3 py-2 font-medium"><%= t(".table.adoption") %></th>
+              <th scope="col" class="px-3 py-2 text-right font-medium"><%= t(".table.days") %></th>
+              <th scope="col" class="px-3 py-2 text-right font-medium"><%= t(".table.retention") %></th>
+              <th scope="col" class="py-2 pl-3 font-medium"><%= t(".table.verdict") %></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-line">
+            <% @usage.rows.each do |row| %>
+              <tr>
+                <th scope="row" class="py-3 pr-3 text-left font-medium text-ink">
+                  <%= t(".features.#{row.feature}.name") %>
+                  <span class="block text-xs font-normal text-mute"><%= t(".features.#{row.feature}.counts") %></span>
+                </th>
+                <td class="px-3 py-3">
+                  <% if row.adoption.nil? %>
+                    <span class="text-mute"><%= feature_percent(nil) %></span>
+                  <% else %>
+                    <div class="flex items-center gap-2">
+                      <svg viewBox="0 0 100 8" preserveAspectRatio="none" role="img" aria-label="<%= t(".table.adoption_label", value: feature_percent(row.adoption)) %>" class="h-2 w-24 shrink-0">
+                        <rect x="0" y="0" width="100" height="8" rx="2" class="fill-mist" />
+                        <rect x="0" y="0" width="<%= feature_bar_width(row.adoption) %>" height="8" rx="2" class="fill-brand" />
+                      </svg>
+                      <span aria-hidden="true" class="text-ink"><%= feature_percent(row.adoption) %></span>
+                    </div>
+                  <% end %>
+                </td>
+                <td class="px-3 py-3 text-right text-ink"><%= feature_days(row.active_days) %></td>
+                <td class="px-3 py-3 text-right text-ink"><%= feature_percent(row.retention) %></td>
+                <td class="py-3 pl-3"><%= feature_verdict_badge(row.verdict) %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <p data-verdict-legend class="mb-5 text-xs text-mute">
+      <%= t(".legend", adoption: feature_percent(Entities::Analytics::FeatureVerdict::CORE_ADOPTION),
+                       retention: feature_percent(Entities::Analytics::FeatureVerdict::RETENTION_FLOOR),
+                       base: Entities::Analytics::FeatureVerdict::MIN_BASE) %>
+    </p>
+  <% end %>
+
+  <section data-doors class="mb-5 rounded-card border border-line bg-white p-5" aria-labelledby="features-doors">
+    <h2 id="features-doors" class="text-base font-medium text-ink"><%= t(".doors.title") %></h2>
+    <p class="mt-1 text-sm text-mute"><%= t(".doors.note") %></p>
+    <ul class="mt-3 divide-y divide-line">
+      <% @usage.doors.each do |door| %>
+        <li class="flex items-baseline justify-between gap-3 py-3">
+          <div>
+            <span data-door-name class="text-sm font-medium text-ink"><%= t(".doors.#{door.door}.name") %></span>
+            <span class="block text-xs text-mute"><%= t(".doors.#{door.door}.hint") %></span>
+          </div>
+          <span data-door-count class="shrink-0 text-sm tabular-nums text-ink"><%= t(".doors.count", count: door.count) %></span>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>
+<p class="mt-4 text-sm text-mute"><%= t(".decision") %></p>
