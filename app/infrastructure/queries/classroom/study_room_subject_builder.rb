@@ -28,7 +28,7 @@ module Queries
         else
           session.custom_questions.each_with_index do |row, index|
             key = "q#{index + 1}"
-            questions << { "key" => key, "type" => row["type"], "input" => "long_text", "prompt" => row["prompt"], "details" => row["details"] }
+            questions << custom_question(row, key)
             corrections[key] = {}
           end
         end
@@ -36,6 +36,16 @@ module Queries
       end
 
       private
+
+      # Un sujet libre n'a ni propositions ni correction : seul « Vrai ou faux » sait se rendre en choix (Vrai, Faux), corrigé à la main ;
+      # les autres formats restent une réponse rédigée (recette Develop du 2026-12-09, défaut 4).
+      def custom_question(row, key)
+        question = { "key" => key, "type" => row["type"], "input" => "long_text", "prompt" => row["prompt"], "details" => row["details"] }
+        return question unless row["type"] == "true_false"
+
+        options = %w[true false].each_with_index.map { |value, index| { "id" => "o#{index + 1}", "text" => I18n.t("study_rooms.true_false_options.#{value}") } }
+        question.merge("input" => "choice_one", "options" => options)
+      end
 
       def lesson_exercises(session)
         found = Orm::Exercise.where(public_id: session.exercise_public_ids, course_id: session.course_id, status: "published").index_by(&:public_id)

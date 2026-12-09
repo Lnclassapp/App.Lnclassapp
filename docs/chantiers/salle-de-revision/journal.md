@@ -15,6 +15,7 @@ Ma classe ouvre via les affectations actives du pilote. Un élève hors pilote p
 ## À trancher
 
 - ~~Avant E, fixer la durée de conservation des rendus et les modalités associées.~~ Tranché par le porteur le 2026-12-08 : jusqu'à la fin de l'année scolaire (appliqué au lot E).
+- **Réversible, option prudente appliquée** (bugfix Vrai/faux, 2026-12-09) · Le formulaire d'un sujet libre propose 11 formats, mais une question libre n'a ni propositions ni correction : seul « Vrai ou faux » se rend désormais en choix (Vrai, Faux, corrigé à la main). Choix unique, choix multiple, trous, ordonner, relier et sélection restent une réponse rédigée. À trancher : restreindre la liste du formulaire à « Vrai ou faux », « Rédigé » et « Sur le cahier », ou laisser l'enseignant écrire ses propositions dans « Propositions ou précisions ».
 
 ## Retouches
 
@@ -89,3 +90,8 @@ Le porteur a tranché : annonce par un « + » dans le champ d'envoi (plus de ca
 - **Réversible** · Le barème n'est pas modifiable : chaque question reçoit le demi-point inférieur de 20/n, l'écart à 20 est réparti par demi-points, un par question en partant de la dernière (au centième au-delà de 40 questions). Valable pour tout nombre de questions, y compris un sujet tiré d'un cours ; toutes les parts sont positives et le total vaut 20.
 - **Réversible** · Sans aucune marque soumise, seul le commentaire s'écrit : la note déjà donnée (marques ou note du lot E) reste. Sur un sujet tiré d'un cours, une note saisie au lot E est ignorée au profit de la note calculée.
 - **Fichiers hors fiche touchés** · `db/schema.rb`, migration `add_question_points_to_study_room_grades`, locales `study_room_results.fr.yml` et `study_room_activity.fr.yml`, `test/controllers/classroom/study_room_activity_test.rb`, `test/domain/entities/classroom/study_room_grading_test.rb` (la méthode `score` par points de question est retirée).
+
+## 2026-12-09 — Bugfix Vrai/faux d'un sujet libre
+
+- Recette Develop, défaut 4 : une question « Vrai ou faux » d'un sujet libre arrivait en zone de texte. Cause : `StudyRoomSubjectBuilder` figeait toute question libre en `long_text`. Correctif : la question libre `true_false` est figée en `choice_one` avec les options Vrai et Faux (libellés `study_rooms.true_false_options`), sans correction (corrigé manuel). Les séances déjà figées gardent leur zone de texte.
+- Test de régression rouge d'abord : `study_room_composition_test.rb`, « a true or false question of a free subject… ».
