@@ -35,7 +35,7 @@ class StandardPilotageTest < ActiveSupport::TestCase
 
     assert_operator first, :>, 0
     assert_equal first, seeded.count
-    assert_equal %w[class_link_shared followup_viewed reminder_sent], seeded.distinct.order(:name).pluck(:name)
+    assert_equal %w[class_created class_link_shared followup_viewed reminder_sent school_joined], seeded.distinct.order(:name).pluck(:name)
     assert_equal [ "teacher" ], seeded.distinct.pluck(:role)
     assert_empty seeded.where("user_id NOT IN (?)", Orm::TeacherProfile.where(joined_via: "standard").select(:user_id))
     assert_operator seeded.maximum(:occurred_on), :<=, Date.new(2026, 12, 8)
@@ -49,5 +49,49 @@ class StandardPilotageTest < ActiveSupport::TestCase
     Queries::Analytics::RollupWeeklyActives.new.call(weeks: [ week ])
 
     assert_operator Repositories::Analytics::WeeklyActivesReadRepository.new.teachers(week:), :>, 0
+  end
+
+  # Étalement des inscriptions (V1-suites, point 7) : le jeu inscrit tout le monde au chargement ; le pilotage les répartit sur les 10 dernières semaines closes.
+  def students = Orm::User.where(role: "student", id: Orm::ClassroomStudent.where(joined_via: "standard").select(:student_id))
+  def teachers = Orm::User.where(role: "teacher", id: Orm::TeacherProfile.where(joined_via: "standard").select(:user_id))
+  def monday(user) = user.created_at.to_date.beginning_of_week
+  def backfill = Queries::Analytics::BackfillEvents.new.call(only: %w[users])
+
+  test "students and teachers of the set sign up over the last 10 closed weeks, the same way at every replay" do
+    play
+    first = students.order(:id).pluck(:id, :created_at)
+    last_monday = Entities::Analytics::SchoolWeek.last_closed(NOW.to_date).monday
+
+    weeks = students.map { monday(it) }.uniq.sort
+    assert_equal 10, weeks.size
+    assert_equal last_monday - 63, weeks.first
+    assert_equal last_monday, weeks.last
+    assert_operator students.maximum(:created_at).to_date, :<=, last_monday + 6
+    assert_operator teachers.map { monday(it) }.uniq.size, :>=, 6
+
+    play
+    assert_equal first, students.order(:id).pluck(:id, :created_at)
+  end
+
+  test "the journal signs students up on their spread date, even when a first load had already written them" do
+    backfill # première reprise : tous inscrits au chargement
+    play
+    backfill
+
+    spread = Orm::AnalyticsEvent.where(name: "signup_completed", user_id: students.select(:id)).distinct.pluck(:occurred_on)
+    assert_operator spread.map(&:beginning_of_week).uniq.size, :>=, 6
+    assert_equal students.map { it.created_at.to_date }.sort, Orm::AnalyticsEvent.where(name: "signup_completed", user_id: students.select(:id)).pluck(:occurred_on).sort
+  end
+
+  test "no fictitious fact of a teacher precedes their signup, and the teacher funnel has its first three steps filled" do
+    play
+    backfill
+    signups = teachers.to_h { [ it.id, it.created_at ] }
+
+    assert_empty seeded.where(role: "teacher").select { it.occurred_at < signups.fetch(it.user_id) }
+    week = Entities::Analytics::SchoolWeek.last_closed(NOW.to_date)
+    steps = Queries::Analytics::TeacherFunnelQuery.new.funnel(week:).fetch(:steps)
+
+    assert_operator steps.first(3).map { it[:count] }.min, :>, 0, steps.inspect
   end
 end

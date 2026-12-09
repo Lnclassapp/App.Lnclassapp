@@ -91,8 +91,9 @@ class Teams::Cockpit::CockpitTest < ActionDispatch::IntegrationTest
 
     assert_select "[data-north-star]", text: /\+10,0#{NBSP}% vs S-1/
     assert_select "[data-north-star]", text: /\+10,0#{NBSP}%\/semaine/
-    assert_select "[data-north-star] svg text", text: "vac."
-    assert_select "[data-north-star] svg[role=img][aria-label]"
+    assert_select "[data-north-star] [data-bar-labels] span", text: "vac.", count: 1
+    assert_select "[data-north-star] [data-bar-labels] span", 12
+    assert_select "[data-north-star] svg[role=img][aria-label][preserveAspectRatio=none]" # les barres remplissent la largeur de la carte à 1440 px
   end
 
   test "the bars show the twelve weeks and the chosen week from the address, an unknown one falls back to the last closed week" do
@@ -156,6 +157,15 @@ class Teams::Cockpit::CockpitTest < ActionDispatch::IntegrationTest
     assert_select "[data-acquisition]", text: /Voir plus \(1\)/
     assert_select "[data-revenue]", text: /Bêta : vente fermée/
     assert_select "[data-revenue]", text: /4/
+  end
+
+  test "a source outside the closed list reads « Autre », never a missing translation" do
+    Orm::AnalyticsDailyCount.create!(day: MONDAY + 1, name: "signup_completed", role: "student", source: "<b>zzz</b>", events: 4)
+
+    open_cockpit
+
+    assert_select "[data-acquisition] ul[data-top] li", text: /Autre\s*4/
+    assert_select "[data-acquisition]", text: /zzz|translation missing/i, count: 0
   end
 
   test "an empty acquisition says there is no data yet, the revenue shows a dash" do

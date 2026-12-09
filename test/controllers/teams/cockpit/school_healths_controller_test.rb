@@ -73,12 +73,49 @@ class Teams::Cockpit::SchoolHealthsControllerTest < ActionDispatch::IntegrationT
     assert_select "main table", 0
   end
 
-  test "a school admin gets a 404" do
+  test "the page, filtered or fully expanded, is refused to a school admin, a teacher and a student (404) and to a visitor (sign-in)" do
     sign_out
-    sign_in_as create_school_admin
+    [ create_school_admin, create_teacher, create_student ].each do |user|
+      sign_in_as user
 
+      [ team_dashboard_school_health_path, team_dashboard_school_health_path(filter: "down", more: 1) ].each do |path|
+        get path
+
+        assert_response :not_found, "#{user.role} #{path}"
+      end
+      sign_out
+    end
     get team_dashboard_school_health_path
 
-    assert_response :not_found
+    assert_redirected_to new_session_path
+  end
+
+  test "« Voir plus » never lists more than the ceiling, and the page says so" do
+    stub_ceiling(3) do
+      5.times { |i| seed(create_school(name: "Ecole #{i}"), 10, 10) } # 7 établissements au total
+
+      get team_dashboard_school_health_path(more: 1)
+
+      assert_select "main table tbody tr", 3
+      assert_select "main", text: /Les 3 premiers établissements sur 7/
+      assert_select "a", text: /Voir plus/, count: 0
+    end
+  end
+
+  test "under the ceiling nothing is said about it" do
+    get team_dashboard_school_health_path(more: 1)
+
+    assert_select "main", text: /premiers établissements/, count: 0
+  end
+
+  def stub_ceiling(value)
+    controller = Teams::Cockpit::SchoolHealthsController
+    original = controller::MAX_ROWS
+    controller.send(:remove_const, :MAX_ROWS)
+    controller.const_set(:MAX_ROWS, value)
+    yield
+  ensure
+    controller.send(:remove_const, :MAX_ROWS)
+    controller.const_set(:MAX_ROWS, original)
   end
 end

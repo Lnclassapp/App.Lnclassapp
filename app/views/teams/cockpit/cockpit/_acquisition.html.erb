@@ -10,7 +10,7 @@
     <ul data-top class="divide-y divide-line">
       <% shown.each do |row| %>
         <li class="flex items-center justify-between gap-3 py-2 text-sm text-ink">
-          <span><%= t("analytics.shared.sources.#{row[:source]}") %></span>
+          <span><%= t("analytics.shared.sources.#{row[:source]}", default: t("analytics.shared.sources.unknown")) %></span>
           <span class="tabular-nums"><%= cockpit_number(row[:count]) %></span>
         </li>
       <% end %>
@@ -21,7 +21,7 @@
         <ul class="divide-y divide-line">
           <% rest.each do |row| %>
             <li class="flex items-center justify-between gap-3 py-2 text-sm text-ink">
-              <span><%= t("analytics.shared.sources.#{row[:source]}") %></span>
+              <span><%= t("analytics.shared.sources.#{row[:source]}", default: t("analytics.shared.sources.unknown")) %></span>
               <span class="tabular-nums"><%= cockpit_number(row[:count]) %></span>
             </li>
           <% end %>
