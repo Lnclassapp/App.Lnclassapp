@@ -58,7 +58,7 @@ class FinitionsTeamAccountsTest < ApplicationSystemTestCase
     sign_in_as @member
     page.driver.browser.execute_cdp("Browser.grantPermissions", permissions: %w[clipboardReadWrite clipboardSanitizedWrite])
 
-    within("#team_home_shortcuts") { click_link "Inviter un membre" }
+    within("#team_home_more") { click_link "Inviter un membre" }
     within("dialog#invitation-modal[open]") do
       assert_equal "invitation_contact", evaluate_script("document.activeElement.id")
       assert_equal "Inviter un membre de l'équipe · Équipe · Lnclass", page.title
