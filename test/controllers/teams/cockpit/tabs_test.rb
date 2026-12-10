@@ -37,7 +37,7 @@ class Teams::Cockpit::TabsTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_session_path
   end
 
-  test "each tab shows its title, the seven tabs with the open one current, the last closed week and the empty state" do
+  test "each tab shows its title, the eight tabs with the open one current, the last closed week and the empty state" do
     sign_in_as @member
 
     TABS.each_key do |key|
@@ -46,7 +46,7 @@ class Teams::Cockpit::TabsTest < ActionDispatch::IntegrationTest
       assert_response :success
       assert_select "main h1", I18n.t("teams.cockpit.#{key.to_s.pluralize}.show.title")
       assert_select "main header p", text: /Semaine du 30 nov\./
-      assert_select "nav[aria-label='Onglets du Cockpit'] a", 7
+      assert_select "nav[aria-label='Onglets du Cockpit'] a", 8
       assert_select "nav[aria-label='Onglets du Cockpit'] a[aria-current=page]", 1
       assert_select "nav[aria-label='Onglets du Cockpit'] a[aria-current=page][href='#{tab_path(key)}']"
       assert_select "nav[aria-label='Onglets du Cockpit'] a[href='#{team_dashboard_path}']", text: "Cockpit"
@@ -54,12 +54,12 @@ class Teams::Cockpit::TabsTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "the seven tabs are in order, the two tabs of the second wave after Établissements and Support et santé last, in a strip that scrolls sideways at 390 px" do
+  test "the eight tabs are in order, the two tabs of the second wave after Établissements and Support et santé last, in a strip that scrolls sideways at 390 px" do
     sign_in_as @member
 
     get team_dashboard_features_path
 
-    assert_equal [ "Cockpit", "Rétention", "Entonnoirs", "Établissements", "Fonctionnalités", "Contenus", "Support et santé" ],
+    assert_equal [ "Cockpit", "Rétention", "Entonnoirs", "Établissements", "Fonctionnalités", "Contenus", "Utilisateurs", "Support et santé" ],
                  css_select("nav[aria-label='Onglets du Cockpit'] a").map { it.text.strip }
     assert_select "nav[aria-label='Onglets du Cockpit'] ul.overflow-x-auto"
   end

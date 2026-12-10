@@ -46,7 +46,7 @@ class Teams::Health::OverviewsControllerTest < ActionDispatch::IntegrationTest
 
     assert_select "main h1", "Support et santé"
     assert_select "title", /Support et santé/
-    assert_select "nav[aria-label='Onglets du Cockpit'] a", 7
+    assert_select "nav[aria-label='Onglets du Cockpit'] a", 8
     assert_select "nav[aria-label='Onglets du Cockpit'] a[aria-current=page][href='#{team_dashboard_health_path}']", text: "Support et santé"
     assert_select "main", text: /Décision permise/
     assert_select "main", text: /temps serveur, hors réseau/i

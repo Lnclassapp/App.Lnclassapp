@@ -18,6 +18,7 @@
 - [ ] 2026-12-10 · utilisateurs-et-entretiens · Texte de l'invitation WhatsApp — appliqué : « Bonjour <prénom>, c'est <équipier> de l'équipe Lnclass… accepterais-tu un appel de 15 minutes cette semaine ? » (vouvoiement pour enseignants et directions) ; autres : texte fourni par le porteur ; recommandé : appliqué, à relire
 - [ ] 2026-12-10 · utilisateurs-et-entretiens · Conservation du temps passé — appliqué : 90 jours, comme le journal d'usage ; autres : 400 jours (comparer d'une année sur l'autre) ; recommandé : 90 jours
 - [ ] 2026-12-10 · utilisateurs-et-entretiens · Composition des « 10 à appeler » — appliqué : 4 gros utilisateurs, 3 nouveaux, 3 décrocheurs, par rôle choisi, stable sur la semaine, sans les personnes interviewées ni sans numéro ; autres : tous rôles mélangés ; recommandé : appliqué
+- [ ] 2026-12-10 · utilisateurs-et-entretiens · Code d'échec de `write_notes` au-delà de 2 000 caractères — appliqué : `Shared::Result.failure(:invalid, errors: { notes: :too_long })` (`:notes_too_long` n'est pas dans `Shared::Result::ERROR_CODES`, fichier partagé hors lot) ; autres : ajouter `:notes_too_long` à `ERROR_CODES` ; recommandé : appliqué (les lots C testent `code == :invalid` et `errors[:notes] == :too_long`)
 - [ ] 2026-12-10 · utilisateurs-et-entretiens · Place de l'onglet — appliqué : après « Contenus », avant « Support et santé » ; autres : en dernier ; recommandé : appliqué
 
 ## Retouches
