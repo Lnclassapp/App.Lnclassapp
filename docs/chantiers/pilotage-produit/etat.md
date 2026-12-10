@@ -2,7 +2,7 @@
 
 > Tenu par l'orchestrateur ([`docs/workflows/orchestrateur.md`](../../workflows/orchestrateur.md)). Ni secret, ni identifiant.
 
-**Mis à jour le** : 2026-12-10 · **Vague** : les 4 vagues sont fusionnées sur Develop · **Où on en est** : tout le code des vagues 1 à 4 est sur Develop. **Un premier train est parti sans cette session** : Kamkara007 a fusionné #854 (Develop → Staging) puis #855 (Staging → main) le 2026-12-09 ; ils emportent E5, E6, F, G, H et L1 (#847 à #852). **Pas encore sur Staging ni en production** : L2 (#857), J (#858), K et I (#838, #839 si absents de #854), et les PR #859 (cockpit-activite) et #860 (utilisateurs-et-entretiens) fusionnées ensuite. Staging et main ont du retard sur Develop ; un nouveau train n'est lancé que sur accord explicite du porteur. Aucune PR ouverte du chantier.
+**Mis à jour le** : 2026-12-10 · **Vague** : les 4 vagues sont fusionnées sur Develop · **Où on en est** : tout le code des vagues 1 à 4 est sur Develop. **Un premier train est parti sans cette session** : Kamkara007 a fusionné #854 (Develop → Staging) puis #855 (Staging → main) le 2026-12-09 ; ils emportent K, I, E5, E6, F, G, H et L1 (#838, #839, #847 à #852). **Pas encore sur Staging ni en production** : L2 (#857), J (#858) et les PR #859 (cockpit-activite) et #860 (utilisateurs-et-entretiens) fusionnées ensuite. Staging et main ont du retard sur Develop ; un nouveau train n'est lancé que sur accord explicite du porteur. Aucune PR ouverte du chantier.
 
 ## Lots
 
