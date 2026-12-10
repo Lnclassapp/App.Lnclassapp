@@ -42,12 +42,14 @@
   </head>
 
   <%# UDR-0054 §3.3 : auto-focus de page (premier champ en erreur, sinon le champ que l'écran déclare) %>
-  <body data-controller="autofocus">
+  <%# ADR temps passé et suivi des entretiens §4 : le battement n'est posé que pour l'élève, l'enseignant et la direction connectés (jamais l'équipe, jamais un visiteur) %>
+  <% presence = respond_to?(:current_actor) && current_actor && Policies::Analytics::RecordPresencePolicy::ROLES.include?(current_actor.role.to_s) %>
+  <%= tag.body data: { controller: ["autofocus", ("presence" if presence)].compact.join(" "), presence_url_value: (analytics_presence_path if presence) } do %>
     <%# ADR-0051 : navigateur hors liste — on prévient sans bloquer (@outdated_browser posé par allow_browser) %>
     <% if @outdated_browser %><div class="outdated-browser" role="status"><%= t("layouts.outdated_browser") %></div><% end %>
     <%= render "shared/toasts" %>
     <%# UDR-0006 : cible des modales CRUD (lien data-turbo-frame="modal"), vidée à la fermeture %>
     <%= turbo_frame_tag "modal" %>
     <%= content_for?(:body) ? yield(:body) : yield %>
-  </body>
+  <% end %>
 </html>
