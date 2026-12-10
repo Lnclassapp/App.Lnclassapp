@@ -40,6 +40,8 @@ Les impasses, les hypothèses fausses, le temps perdu et sa cause. **Cette secti
 
 ## Ce qu'on a appris sur la codebase
 
+- CI : `test/db/schema_constraints_test.rb` exige une clé étrangère vers `users` sur toute colonne `user_id` ; `analytics_teacher_facts.user_id` y est ajouté à la liste des exceptions, comme `analytics_student_facts` (ADR de l'agrégat §4.2).
+- Challenger (rôle distinct des auteurs) : paramètres hostiles (`from=2026-13-40`, `to[]`, établissement et rôle inconnus) → 200, période 30 jours ; plage inversée 2026-12-01..2025-01-01 → 200, « du 17 sept. au 1 déc. » ; compte direction → 404 ; parcours nominal en captures 390 et 1440 px.
 Découvertes sur du code existant, pièges, dépendances non documentées.
 
 - Lot A : un rollup d'un jour (`RollupDailyActives#call`) prend ~90 ms pour 30 000 événements `active_day` sur 30 jours (1 000 comptes/jour, 50 établissements, base de test locale, 52 lignes écrites). Le volume haut (450 000 lignes sur 30 jours) reste à mesurer.
@@ -55,13 +57,15 @@ Ce qu'on a consciemment choisi de ne pas faire, et ce qu'il faudra reprendre.
 
 | Quoi | Pourquoi reporté | Chantier de suivi |
 |---|---|---|
-| | | |
+| Mesure des 400 ms faite base chaude (données juste insérées) | Pas de copie de production volumineuse en local ; tous les blocs sont sous 100 ms | Remesurer sur Staging à la recette |
+| Avis « établissement introuvable » non affiché : un établissement inconnu ou supprimé retombe sur « Tous les établissements » sans message | Comportement prudent et testé ; le message est un confort | à ouvrir si le porteur le demande |
+| Journal non purgé à 90 jours | Décision de données hors périmètre (À trancher) | décision séparée |
 
 ## Clôture
 
 | | |
 |---|---|
-| **Livré le** | AAAA-MM-JJ |
-| **PR** | |
-| **ADR produits** | |
-| **UDR produits** | |
+| **Livré le** | 2026-12-10 (PR prête, fusion après preuve) |
+| **PR** | #859 |
+| **ADR produits** | ADR-XXXX-agregat-d-activite-quotidienne (amende ADR-0151) |
+| **UDR produits** | UDR-XXXX-cockpit-onglet-activite (amende UDR-0201) |
