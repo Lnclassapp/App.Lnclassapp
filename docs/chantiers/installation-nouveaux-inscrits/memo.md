@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Type de cycle** | bugfix |
-| **Statut** | planifié |
+| **Statut** | livré |
 | **Ouvert le** | 2026-12-09 |
 | **Branche** | `fix/installation-nouveaux-inscrits` |
 | **Programme** | — |
@@ -28,7 +28,7 @@ Le porteur (2026-12-09) : « Plusieurs élèves me disent qu'ils ne voient pas l
 
 ## Décision du porteur
 
-2026-12-09 : « Lancer le correctif pour tous les users ». L'installation est proposée sur l'accueil de chaque rôle (élève, enseignant, direction) dès l'inscription, sans jamais deux fenêtres ouvertes en même temps. Amende UDR-0078, UDR-0179 §3.2 et UDR-0200 §3.3 : voir `UDR-0202`.
+2026-12-09 : « Lancer le correctif pour tous les users ». L'installation est proposée sur l'accueil de chaque rôle (élève, enseignant, direction) dès l'inscription, sans jamais deux fenêtres ouvertes en même temps. Amende UDR-0078, UDR-0179 §3.2 et UDR-0200 §3.3 : voir `UDR-0203`.
 
 ## Hors périmètre
 

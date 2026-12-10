@@ -1,0 +1,42 @@
+<%# 🌐 UI · teams/cockpit/users/_filters — filtres de l'onglet « Utilisateurs » : établissement, classe (élèves), segment, application %>
+<%# Rôle : formulaire GET, envoyé au changement d'une liste (contrôleur `search`) ; « Filtrer » reste visible sans JavaScript ; « Effacer les filtres » dès qu'un filtre est posé %>
+<%# UDR  : XXXX (onglet « Utilisateurs » du Cockpit) §3.5 · locals: (role:, filters:, list:) ; list est nil quand la lecture a échoué %>
+<% select_class = "min-h-tap w-full rounded-ln border border-line bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-brand" %>
+<% schools = list ? list.schools : [] %>
+<% classrooms = list ? list.classrooms : [] %>
+<% filtered = filters.values.any? %>
+<%= form_with url: team_dashboard_users_path, method: :get, local: true, data: { controller: "search" },
+      class: "mb-5 rounded-card border border-line bg-white p-4" do %>
+  <%= hidden_field_tag :role, role, id: nil %>
+  <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div>
+      <%= label_tag "users_school", t(".school"), class: "mb-1 block text-xs font-medium text-mute" %>
+      <%= select_tag :school, options_for_select([ [ t(".all_m"), "" ] ] + schools.map { [ it[:name], it[:public_id] ] }, filters[:school]),
+            id: "users_school", class: select_class, data: { action: "change->search#submit" } %>
+    </div>
+    <% if filters[:school] && role == :students %>
+      <div>
+        <%= label_tag "users_classroom", t(".classroom"), class: "mb-1 block text-xs font-medium text-mute" %>
+        <%= select_tag :classroom, options_for_select([ [ t(".all_f"), "" ] ] + classrooms.map { [ it[:name], it[:public_id] ] }, filters[:classroom]),
+              id: "users_classroom", class: select_class, data: { action: "change->search#submit" } %>
+      </div>
+    <% end %>
+    <div>
+      <%= label_tag "users_segment", t(".segment"), class: "mb-1 block text-xs font-medium text-mute" %>
+      <%= select_tag :segment, options_for_select([ [ t(".all_m"), "" ] ] + Entities::Analytics::UserSegments::SEGMENTS.map { [ t(".segments.#{it}"), it ] }, filters[:segment]),
+            id: "users_segment", class: select_class, data: { action: "change->search#submit" } %>
+    </div>
+    <div>
+      <%= label_tag "users_app", t(".app"), class: "mb-1 block text-xs font-medium text-mute" %>
+      <%= select_tag :app, options_for_select([ [ t(".all_f"), "" ] ] + Teams::Cockpit::UsersController::APPS.map { [ t(".apps.#{it}"), it ] }, filters[:app]),
+            id: "users_app", class: select_class, data: { action: "change->search#submit" } %>
+    </div>
+  </div>
+  <div class="mt-3 flex flex-wrap items-center gap-4">
+    <%= button_tag t(".apply"), type: "submit", name: nil, data: { search_target: "button" },
+          class: "inline-flex min-h-tap items-center rounded-ln bg-mist px-5 text-sm font-medium text-ink hover:bg-line focus-visible:outline-2 focus-visible:outline-brand" %>
+    <% if filtered %>
+      <%= link_to t(".clear"), team_dashboard_users_path(role: role), class: "inline-flex min-h-tap items-center text-sm text-brand underline focus-visible:outline-2 focus-visible:outline-brand" %>
+    <% end %>
+  </div>
+<% end %>

@@ -76,6 +76,7 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`audit-gems-loofah`](audit-gems-loofah/memo.md) | livré | bugfix | 2026-11-02 | Avis de sécurité loofah, nokogiri, rails-html-sanitizer |
 | [`audit-jobs-echecs-muets`](audit-jobs-echecs-muets/memo.md) | livré | bugfix | 2026-11-08 | Jobs : échecs muets (audit 2026-11-08) |
 | [`audit-perf-rapide`](audit-perf-rapide/memo.md) | livré | optimisation | 2026-11-08 | Audit perf rapide |
+| [`audit-ui-ux-ecrans`](audit-ui-ux-ecrans/memo.md) | livré | audit | 2026-12-10 | Audit UI/UX des écrans (équipe, élève, enseignant, direction) |
 | [`audit-ux-roles`](audit-ux-roles/) | pas de memo | — | — | — |
 | [`audit-yarn-braces`](audit-yarn-braces/memo.md) | livré en PR | bugfix | 2026-10-03 | L'audit Yarn bloque toute la CI sur une faille de braces sans correctif |
 | [`b001-privileges-equipe`](b001-privileges-equipe/memo.md) | livré | bugfix | 2026-11-08 | B-001 : privilèges entre sous-rôles de l'équipe |
@@ -117,6 +118,7 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`classes-par-niveau`](classes-par-niveau/memo.md) | livré | feature | 2026-09-28 | Ajuster le nombre de classes par niveau d'un établissement |
 | [`classroom-assignment-belongs-to-casses`](classroom-assignment-belongs-to-casses/memo.md) | livré | bugfix | 2026-09-18 | Les trois `belongs_to` scopés de `ClassroomAssignment` sont inutilisables |
 | [`classroom-code-adhesion-trop-long`](classroom-code-adhesion-trop-long/memo.md) | abandonné | bugfix | 2026-09-18 | Code d'adhésion généré trop long pour sa colonne |
+| [`cockpit-activite`](cockpit-activite/memo.md) | planifié | feature | 2026-12-10 | Cockpit : onglet « Activité » |
 | [`code-etablissement`](code-etablissement/memo.md) | livré | feature | 2026-09-28 | Code d'établissement pour l'inscription des enseignants |
 | [`comptes-de-test-staging`](comptes-de-test-staging/memo.md) | en cours | feature | 2026-11-05 | Comptes de test sur Staging |
 | [`connexion-inscription-eleve`](connexion-inscription-eleve/memo.md) | livré | feature | 2026-10-15 | Connexion et inscription de l'élève aux couleurs Wave et Djamo |
@@ -216,7 +218,7 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`inscription-enseignant`](inscription-enseignant/memo.md) | livré | feature | 2026-10-07 | Amélioration du parcours d'inscription des enseignants |
 | [`inscription-test-course`](inscription-test-course/memo.md) | livré | bugfix | 2026-10-30 | Le test d'inscription enseignant rouge sous charge |
 | [`installation-avant-inscription`](installation-avant-inscription/memo.md) | prouvé | bugfix | 2026-11-25 | Installation proposée avant l'inscription, par le navigateur |
-| [`installation-nouveaux-inscrits`](installation-nouveaux-inscrits/memo.md) | planifié | bugfix | 2026-12-09 | Installation proposée aux nouveaux inscrits |
+| [`installation-nouveaux-inscrits`](installation-nouveaux-inscrits/memo.md) | livré | bugfix | 2026-12-09 | Installation proposée aux nouveaux inscrits |
 | [`installation-pwa`](installation-pwa/memo.md) | livré | feature | 2026-10-07 | Installer Lnclass sur le téléphone (PWA) |
 | [`interface-eleve-organisation`](interface-eleve-organisation/memo.md) | livré | feature | 2026-10-05 | Organisation des écrans élève : accueil, « Ma classe » et rythme d'une session |
 | [`interface-enseignant-organisation`](interface-enseignant-organisation/memo.md) | livré | feature | 2026-10-05 | Organisation des écrans enseignant : accueil, catalogue, fiche et page d'une classe |
@@ -335,6 +337,7 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`toast-bienvenue-classe-intermittent`](toast-bienvenue-classe-intermittent/memo.md) | preuve | bugfix | 2026-12-03 | Le toast « Bienvenue dans ta classe ! » manque parfois : un préchargement réécrit la session |
 | [`totp-emetteur-par-environnement`](totp-emetteur-par-environnement/memo.md) | livré | bugfix | 2026-09-30 | Émetteur TOTP par environnement |
 | [`travail-eleves-budget`](travail-eleves-budget/memo.md) | livré | optimisation | 2026-10-05 | « Travail des élèves » de la direction sous son budget |
+| [`utilisateurs-et-entretiens`](utilisateurs-et-entretiens/memo.md) | planifié | feature | 2026-12-10 | Utilisateurs et entretiens |
 | [`ux-assignation-enseignant`](ux-assignation-enseignant/memo.md) | — | — | — | ux-assignation-enseignant |
 | [`ux-compte-enseignant`](ux-compte-enseignant/memo.md) | cadrage | feature | 2026-12-05 | UI/UX du compte enseignant |
 | [`ux-pages-eleve`](ux-pages-eleve/) | pas de memo | — | — | — |

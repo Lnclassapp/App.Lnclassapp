@@ -104,6 +104,13 @@ module UseCases
         def destroy_all_for(user_id:) = @journal << [ :pin_recoveries_erased, user_id ]
       end
 
+      class FakeUsageData
+        include Ports::Analytics::UsageDataEraserPort
+
+        def initialize(journal) = @journal = journal
+        def erase_for(user_id:) = @journal << [ :usage_data_erased, user_id ]
+      end
+
       class FakeAudit
         include Ports::Identity::AuditLogPort
 
@@ -124,7 +131,8 @@ module UseCases
                                photos: FakePhotos.new(@journal, failing: failing_photo), login_attempts: FakeLoginAttempts.new(@journal),
                                invitations: FakeInvitations.new(@journal),
                                second_factors: FakeSecondFactors.new(@journal),
-                               pin_recoveries: FakePinRecoveries.new(@journal), audit_log: FakeAudit.new(@journal),
+                               pin_recoveries: FakePinRecoveries.new(@journal), usage_data: FakeUsageData.new(@journal),
+                               audit_log: FakeAudit.new(@journal),
                                transaction: @transaction, policy: Policies::School::PurgeArchivedStaffPolicy.new,
                                clock: Clock.new(NOW))
                           .call(actor:, at: AT)
@@ -138,6 +146,7 @@ module UseCases
           [ :sessions_closed, user_id ],
           [ :second_factor_reset, user_id ],
           [ :pin_recoveries_erased, user_id ],
+          [ :usage_data_erased, user_id ],
           [ :staff_deleted, user_id ],
           [ :audit, { action: "school_staff.deleted", actor_id: nil, at: NOW, subject_type: "User", subject_id: user_id,
                       metadata: { school_id: 9 } } ] ]

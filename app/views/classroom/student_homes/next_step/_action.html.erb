@@ -1,0 +1,15 @@
+<%# 🌐 UI · classroom/student_homes/next_step/_action — l'unique bouton de la carte d'un exercice : « Commencer » (POST), « Faire cet exercice » ou « Reprendre à la question N » %>
+<%# Rôle : pleine largeur sous 640 px, de largeur naturelle au-delà ; une copie en cours se reprend par son lien, sinon la copie démarre comme depuis Ma classe ; l'aria-label commence par le texte visible et nomme l'exercice %>
+<%# UDR  : accueil-eleve-ton-prochain-exercice (§3.2 bouton, §3.7, §3.8) · locals: (exercise:, advised:) -%>
+<% scope = "classroom.student_homes.next_step" %>
+<% number = exercise.answered_count + 1 %>
+<% if exercise.started_session_public_id %>
+  <%= ui_button t("#{scope}.resume", number:), href: exercise_session_path(exercise.started_session_public_id), variant: :primary, icon: "arrow-path",
+                "aria-label": t("#{scope}.resume_label", number:, title: exercise.title), class: "mt-4 w-full sm:w-auto" %>
+<% else %>
+  <%= button_to exercise_sessions_path(exercise.public_id), form_class: "mt-4 block",
+                class: class_names(ComponentsHelper::BUTTON_BASE, ComponentsHelper::BUTTON_SIZES[:md], ComponentsHelper::BUTTON_VARIANTS[:primary], "w-full sm:w-auto"),
+                "aria-label": t("#{scope}.#{advised ? 'advised_label' : 'start_label'}", title: exercise.title) do %>
+    <%= ui_icon "play", size: :sm %><%= t("#{scope}.#{advised ? 'advised' : 'start'}") %>
+  <% end %>
+<% end %>

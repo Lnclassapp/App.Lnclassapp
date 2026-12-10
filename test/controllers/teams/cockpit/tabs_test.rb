@@ -1,6 +1,6 @@
 require "test_helper"
 
-# Pilotage produit, Lot 0 (UDR « cockpit de l'équipe » §3) puis vague 2 Lot 0 : cinq onglets sous /teams/dashboard (avec le Cockpit : six), équipe seule (404 sinon),
+# Pilotage produit, Lot 0 (UDR « cockpit de l'équipe » §3) puis vague 2 Lot 0 : cinq onglets sous /teams/dashboard (avec le Cockpit : six ; « Support et santé », vague 4, a sa propre adresse et son propre test), équipe seule (404 sinon),
 # semaine choisie par `week` (inconnue ou non close : la dernière semaine close), vacances lues du référentiel.
 class Teams::Cockpit::TabsTest < ActionDispatch::IntegrationTest
   TODAY = Time.zone.local(2026, 12, 9, 10) # un mercredi : la dernière semaine close est celle du 30 nov.
@@ -37,7 +37,7 @@ class Teams::Cockpit::TabsTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_session_path
   end
 
-  test "each tab shows its title, the six tabs with the open one current, the last closed week and the empty state" do
+  test "each tab shows its title, the nine tabs with the open one current, the last closed week and the empty state" do
     sign_in_as @member
 
     TABS.each_key do |key|
@@ -46,7 +46,7 @@ class Teams::Cockpit::TabsTest < ActionDispatch::IntegrationTest
       assert_response :success
       assert_select "main h1", I18n.t("teams.cockpit.#{key.to_s.pluralize}.show.title")
       assert_select "main header p", text: /Semaine du 30 nov\./
-      assert_select "nav[aria-label='Onglets du Cockpit'] a", 6
+      assert_select "nav[aria-label='Onglets du Cockpit'] a", 9
       assert_select "nav[aria-label='Onglets du Cockpit'] a[aria-current=page]", 1
       assert_select "nav[aria-label='Onglets du Cockpit'] a[aria-current=page][href='#{tab_path(key)}']"
       assert_select "nav[aria-label='Onglets du Cockpit'] a[href='#{team_dashboard_path}']", text: "Cockpit"
@@ -54,12 +54,22 @@ class Teams::Cockpit::TabsTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "the six tabs are in order, the two tabs of the second wave after Établissements, in a strip that scrolls sideways at 390 px" do
+  test "each of the five tabs links to Activité" do
+    sign_in_as @member
+
+    TABS.each_key do |key|
+      get tab_path(key)
+
+      assert_select "nav[aria-label='Onglets du Cockpit'] a[href='#{team_dashboard_activity_path}']", { text: "Activité", count: 1 }, key.to_s
+    end
+  end
+
+  test "the nine tabs are in order, Activité right after Cockpit, Utilisateurs before Support et santé, the two tabs of the second wave after Établissements and Support et santé last, in a strip that scrolls sideways at 390 px" do
     sign_in_as @member
 
     get team_dashboard_features_path
 
-    assert_equal %w[Cockpit Rétention Entonnoirs Établissements Fonctionnalités Contenus],
+    assert_equal [ "Cockpit", "Activité", "Rétention", "Entonnoirs", "Établissements", "Fonctionnalités", "Contenus", "Utilisateurs", "Support et santé" ],
                  css_select("nav[aria-label='Onglets du Cockpit'] a").map { it.text.strip }
     assert_select "nav[aria-label='Onglets du Cockpit'] ul.overflow-x-auto"
   end

@@ -2,7 +2,8 @@ require "test_helper"
 
 # CL-23, TR-04, AS-36, TR-02 (UDR-0010, UDR accueil élève): the student home. The old feed raised NameError as soon as the student had a
 # classroom, and a student without a classroom bounced between / and /students forever. Mvp-teacher-student, Lot D: the band, the
-# next-step card and its six states, the grid of seven, the announcements, the history.
+# next-step card and its six states, the grid of seven, the announcements, the history. Pilotage produit, Lot J: the card « Ton
+# prochain exercice » is first (StudentHomesNextStepTest carries its states); the QR and « Inviter » are in « Ma classe ».
 class Classroom::StudentHomesControllerTest < ActionDispatch::IntegrationTest
   setup do
     @classroom = create_classroom(name: "Tle D 1", school: create_school(name: "Lycée Classique"),
@@ -26,7 +27,7 @@ class Classroom::StudentHomesControllerTest < ActionDispatch::IntegrationTest
   end
 
 
-  CARD = "section#student_class_card".freeze
+  CARD = "section#student_next_step".freeze
 
   def assign_exercise(title, due_on: nil, assigned_at: 3.days.ago, **)
     exercise = create_exercise(essential: @essential, title:)
@@ -43,10 +44,11 @@ class Classroom::StudentHomesControllerTest < ActionDispatch::IntegrationTest
   def card_buttons = css_select("#{CARD} .ui-button-primary, #{CARD} .ui-button-secondary")
 
   # Amendement eleve-sans-prof (porteur, 2026-11-12) : « À faire » revient entre les annonces et l'historique.
-  test "CA-D1: the band, the class card, the grid, the announcements, « À faire », the history frame, the invitation in this order; no bottom bar, no « Paiement »" do
+  test "CA-D1: the band, the next-step card, the grid, the announcements, « À faire », the history frame, the invitation in this order; no bottom bar, no « Paiement »" do
     assign_exercise("Méiose, les étapes", due_on: Date.current + 2)
+    assign_exercise("Mitose", due_on: Date.current + 3)
     create_message(author: create_team_member(second_factor: false), title: "Rentrée", published_at: 1.hour.ago, audience: "all")
-    # Activation-eleve : un élève activé (une copie réussie) n'a plus la carte de son premier exercice.
+    # Activation-eleve : un élève activé (une copie réussie) lit « Ton prochain exercice », pas « Ton premier exercice ».
     complete(create_exercise(essential: @essential), score: 80)
     sign_in_as @student
 
@@ -54,11 +56,8 @@ class Classroom::StudentHomesControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "h1.sr-only", text: tl("show.page_title")
-    ids = css_select("#student_home [id]").map { it["id"] }
-    assert_equal %w[student_class_card student_subjects student_home_announcements student_to_do student_home_recent_activity student_invite_banner],
-                 ids & %w[student_class_card student_subjects student_home_announcements student_to_do student_home_recent_activity student_invite_banner]
-    assert_equal ids & %w[student_class_card student_subjects student_home_announcements student_to_do student_home_recent_activity student_invite_banner],
-                 %w[student_class_card student_subjects student_home_announcements student_to_do student_home_recent_activity student_invite_banner]
+    order = %w[student_next_step student_subjects student_home_announcements student_to_do student_home_recent_activity student_invite_banner]
+    assert_equal order, css_select("#student_home [id]").map { it["id"] } & order
     # The band is the shell's, above the column: 187 px, the help as an icon alone; the white starts 28 px above its bottom.
     assert_select "main > div.lg\\:hidden > header.student-band.bg-brand.text-on-brand.min-h-wave-band"
     assert_select "header.student-band a[href=?][aria-label=?]", help_path, "Besoin d'aide ?"
@@ -66,8 +65,11 @@ class Classroom::StudentHomesControllerTest < ActionDispatch::IntegrationTest
     assert_select "#student_home > div.-mt-wave-lap.rounded-t-wave.bg-white"
     assert_select "header.sticky.max-lg\\:hidden"
     assert_select "[class*='fixed bottom-0'], nav.fixed", 0
-    assert_no_match(/À faire ensuite|Paiement|Exercice du jour|Prochain exercice/, response.body)
+    assert_no_match(/À faire ensuite|Paiement|Exercice du jour/, response.body)
     assert_no_match "Bonjour", css_select("#main").text
+    # Une porte par action : la carte porte l'exercice le plus proche, « À faire » les autres.
+    assert_select "#{CARD} h2", text: "Méiose, les étapes"
+    assert_select "#student_to_do li", 1
   end
 
   test "the invitation banner is the only « Inviter »: WhatsApp in a new tab, a cross that hides it on this device" do
@@ -135,7 +137,7 @@ class Classroom::StudentHomesControllerTest < ActionDispatch::IntegrationTest
   end
 
 
-  test "CA-D1, CA-K3: the grid has no seventh « Inviter » tile; no « Paiement » ; no « abonnement » once subscribed (cartes-activation: the notice is for the free period)" do
+  test "CA-D1, CA-K3: the grid has no « Inviter » tile at all; no « Paiement » ; no « abonnement » once subscribed (cartes-activation: the notice is for the free period)" do
     %w[Mathématiques Physique-Chimie Français Histoire-Géographie Philosophie EDHC].each do |name|
       create_course(material: create_material(name:, category: "literature"), level: @classroom.level)
     end
@@ -144,27 +146,10 @@ class Classroom::StudentHomesControllerTest < ActionDispatch::IntegrationTest
 
     get student_home_path
 
-    assert_select "nav#student_subjects ul.lg\\:grid-cols-8 > li", 9
+    assert_select "nav#student_subjects ul.lg\\:grid-cols-8 > li", 8
     assert_select "nav#student_subjects a[id^=subject_]", 7
     assert_select "#subject_invite", 0
     assert_no_match(/paiement|abonnement/i, css_select("#main").text)
-  end
-
-  test "the class card: « Entrer en classe » opens Ma classe; the QR of the school replaces its sigle" do
-    @classroom.school.update!(sigle: "CM1T")
-    sign_in_as @student
-
-    get student_home_path
-
-    assert_select "section#student_class_card" do
-      assert_select "p", text: tl("class_card.label")
-      assert_select "h2#student_class_title", text: "Tle D 1"
-      assert_select "p", text: "Lycée Classique"
-      assert_select "button#student_school_qr_button #student_school_qr svg"
-      assert_select "#student_school_sigle", false
-      assert_select "a#student_class_enter[href=?]", student_classroom_path, text: tl("class_card.enter")
-      assert_select "img[alt='']"
-    end
   end
 
   test "CA-D7: no classroom: « Choisis ta classe », the code field, « Rejoindre », « Je n'ai pas de code »; grid, announcements, history hidden" do
@@ -276,8 +261,10 @@ class Classroom::StudentHomesControllerTest < ActionDispatch::IntegrationTest
 
     get student_home_path
 
-    assert_select "#student_home_gaps, #student_home_exercises, #student_home_daily, #student_next_step", 0
-    assert_select "#student_home a[href*='#notion-']", 0
+    assert_select "#student_home_gaps, #student_home_exercises, #student_home_daily", 0
+    # Une seule porte : la fiche à revoir la plus ancienne, dans la carte (état « à revoir »), nulle part ailleurs.
+    assert_select "#student_home a[href*='#notion-']", 1
+    assert_select "#student_next_step[data-state=review] a[href*='#notion-']", 1
   end
 
   test "the history is a lazy frame without a title of its own; its frame alone lists the last sessions by day, a note and the way to Mon historique" do
@@ -303,6 +290,18 @@ class Classroom::StudentHomesControllerTest < ActionDispatch::IntegrationTest
       assert_select "*", text: /%/, count: 0
       assert_select "a#student_history_more", 0
     end
+  end
+
+  test "J: the history frame of a student without an active class still lists the sessions (no card to exclude)" do
+    exercise = create_exercise(essential: @essential, title: "Méiose")
+    session = complete(exercise, score: 90)
+    Orm::ClassroomStudent.where(student_id: @student.id).update_all(left_at: Time.current)
+    sign_in_as @student
+
+    get student_home_path, headers: { "Turbo-Frame" => "student_home_recent_activity" }
+
+    assert_response :success
+    assert_select "a[href='#{exercise_session_result_path(session.public_id)}']", text: including("Méiose")
   end
 
   test "the history shows 3 lines by day, then « Voir plus » to Mon historique; yesterday has its own title" do
@@ -393,13 +392,15 @@ class Classroom::StudentHomesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "", css_select("turbo-frame#student_home_recent_activity").text.strip
   end
 
-  test "the class card has a title, and its section is named by it" do
+  test "the card has a title, and its section is named by it; the class card of the old home is gone" do
+    assign_exercise("Méiose, les étapes", due_on: Date.current + 2)
     sign_in_as @student
 
     get student_home_path
 
-    assert_select "section#student_class_card[aria-labelledby=student_class_title]"
-    assert_select "#student_class_title", text: "Tle D 1"
+    assert_select "section#student_next_step[aria-labelledby=student_next_step_title]"
+    assert_select "#student_next_step_title", text: "Méiose, les étapes"
+    assert_select "#student_class_card, #student_class_title, #student_class_enter", 0
   end
 
   test "the home reads classroom, then the page: nothing of the classmates and no code of the classroom" do
@@ -487,11 +488,13 @@ class Classroom::StudentHomesControllerTest < ActionDispatch::IntegrationTest
     assert_select "section#student_to_do h2.px-4", text: tl("to_do.title")
     # Porteur, 2026-11-24 : plus de compte « répondu/total » sur les lignes de « À faire ».
     assert_select "#student_to_do li", text: %r{\d+\s*/\s*\d+}, count: 0
-    assert_equal %w[Un Deux Trois Quatre Cinq], css_select("#student_to_do li a span.text-brand-strong.font-semibold.leading-snug").map { it.text.strip }
+    # Lot J : l'exercice le plus proche (« Un ») est dans la carte, « À faire » liste les autres.
+    assert_select "#student_next_step h2", text: "Un"
+    assert_equal %w[Deux Trois Quatre Cinq], css_select("#student_to_do li a span.text-brand-strong.font-semibold.leading-snug").map { it.text.strip }
     assert_select "#student_to_do li:not([hidden])", 3
-    assert_select "#student_to_do li[hidden]", 2
-    assert_select "#student_to_do button[data-reveal-target=button]", text: "Voir plus (2)"
-    assert_select "#student_to_do a[href=?]", exercise_path(exercises.first.public_id), text: including("demain")
+    assert_select "#student_to_do li[hidden]", 1
+    assert_select "#student_to_do button[data-reveal-target=button]", text: "Voir plus (1)"
+    assert_select "#student_to_do a[href=?]", exercise_path(exercises.second.public_id), text: including("À rendre")
   end
 
   test "À faire: without any open exercise the section, its title included, is absent" do
@@ -639,7 +642,7 @@ class Classroom::StudentHomesControllerTest < ActionDispatch::IntegrationTest
 
     get student_home_path
 
-    order = %w[student_class_card student_subjects student_home_announcements student_home_recent_activity]
+    order = %w[student_next_step student_subjects student_home_announcements student_home_recent_activity]
     assert_equal order, css_select("#student_home [id]").map { it["id"] } & order
     assert_equal [ "Devoirs communs", "Fiches 3", "Fiches 2", "Fiches 1", "Rentrée numérique" ], announcement_titles
   end
@@ -725,53 +728,48 @@ class Classroom::StudentHomesControllerTest < ActionDispatch::IntegrationTest
   # fenêtre du shell (StudentFirstExercisesControllerTest) ; l'accueil n'en garde plus la carte, et ne retire plus rien de ses listes.
   FIRST = "#student_first_exercise".freeze
 
-  test "CA-12: not activated, the home has no « Ton premier exercice » card, only the deferred frame of the window" do
+  test "CA-12: not activated, the card says « Ton premier exercice »; only the deferred frame of the window follows, no card of the window itself" do
     create_exercise(essential: @essential, title: "Les étapes de la méiose")
     sign_in_as @student
 
     get student_home_path
 
-    ids = css_select("#student_home [id]").map { it["id"] } & %w[student_class_card student_first_exercise student_subjects student_invite_cell]
-    assert_equal %w[student_class_card student_subjects student_invite_cell], ids
+    ids = css_select("#student_home [id]").map { it["id"] } & %w[student_next_step student_first_exercise student_subjects student_invite_cell]
+    assert_equal %w[student_next_step student_subjects], ids
     assert_select FIRST, 0
+    assert_select "#student_next_step p.uppercase", text: tl("next_step.first_overline")
     assert_select "turbo-frame#student_first_exercise_prompt[src=?]", student_first_exercise_path
   end
 
   MORE_SHEET = "dialog#student_more_sheet".freeze
 
-  # Chantier accueil-eleve-grille-plus (UDR accueil-eleve-grille-plus §3), CA-1 : « Inviter » puis « Plus » terminent la grille.
-  test "CA-1: the grid ends with the subjects, then « Inviter », then « Plus »; no « Invite tes camarades » section any more" do
+  # Chantier accueil-eleve-grille-plus (UDR accueil-eleve-grille-plus §3), CA-1 ; Lot J (§3.4) : « Plus » seule termine la grille, plus de case « Inviter ».
+  test "CA-1: the grid ends with the subjects, then « Plus »; no « Inviter » cell, no « Invite tes camarades » section" do
     sign_in_as @student
 
     get student_home_path
 
     ids = css_select("#student_home [id]").map { it["id"] } & %w[student_subjects subject_svt student_invite_cell student_more_cell]
-    assert_equal %w[student_subjects subject_svt student_invite_cell student_more_cell], ids
-    assert_select "nav#student_subjects ul.lg\\:grid-cols-8 > li", 3
-    assert_select "#student_invite_classmates, #student_invite_classmates_title", 0
-    assert_select "li#student_invite_cell form[action=?][method=post][target=_blank][data-turbo=false]", class_invite_path do
-      assert_select "button#student_invite_tile.w-full[aria-label=?]", tl("invite_tile.action_label", classroom: "Tle D 1") do
-        assert_select "span.size-14.rounded-full.bg-brand-soft.text-brand-strong svg"
-        assert_select "span", text: tl("invite_tile.action")
-      end
-    end
+    assert_equal %w[student_subjects subject_svt student_more_cell], ids
+    assert_select "nav#student_subjects ul.lg\\:grid-cols-8 > li", 2
+    assert_select "#student_invite_classmates, #student_invite_classmates_title, #student_invite_tile", 0
     assert_select "li#student_more_cell.lg\\:hidden button#student_more_button[type=button][aria-haspopup=dialog][aria-controls=student_more_sheet]" do
       assert_select "span.size-14.rounded-full.bg-line.text-ink svg"
       assert_select "span", text: I18n.t("shared.navigation.more.title")
     end
   end
 
-  test "CA-1: with no subject, « Inviter » and « Plus » stay and the empty sentence stays under the grid" do
+  test "CA-1: with no subject, « Plus » stays and the empty sentence stays under the grid" do
     sign_in_as create_student(classroom: create_classroom(level: create_level))
 
     get student_home_path
 
-    assert_select "nav#student_subjects li#student_invite_cell"
+    assert_select "nav#student_subjects li#student_invite_cell", 0
     assert_select "nav#student_subjects li#student_more_cell"
     assert_select "nav#student_subjects > p", text: tl("subjects.empty")
   end
 
-  test "CA-2: without a classroom, « Plus » is there and « Inviter » is not" do
+  test "CA-2: without a classroom, « Plus » is there and « Inviter » is not (it is not there with a classroom either)" do
     remove(@student, @classroom, at: 10.days.ago)
     sign_in_as @student
 
@@ -844,15 +842,17 @@ class Classroom::StudentHomesControllerTest < ActionDispatch::IntegrationTest
     assert_equal expected, labels
   end
 
-  test "activation CA-9: the assignment stays in « À faire », whoever the student, whichever the first exercise" do
+  test "activation CA-9: whoever the student, the nearest assignment is the card and the others stay in « À faire »" do
     brought = create_student(classroom: @classroom, joined_via: "code")
     @student = brought
     assign_exercise("Méiose, les étapes", due_on: Date.current + 2)
     assign_exercise("Mitose", due_on: Date.current + 3)
+    assign_exercise("Fission", due_on: Date.current + 4)
     sign_in_as brought
 
     get student_home_path
 
+    assert_select "#student_next_step h2", text: "Méiose, les étapes"
     assert_select "#student_to_do li", 2
     assert_select FIRST, 0
   end
@@ -864,6 +864,8 @@ class Classroom::StudentHomesControllerTest < ActionDispatch::IntegrationTest
     complete(create_exercise(essential: @essential), score: 80)
     exercise = create_exercise(essential: @essential, title: "Mitose", questions: 5)
     copy = create_exercise_session(student: @student, exercise:, answered_count: 2)
+    # Lot J : un devoir ouvert est la carte ; la copie du conseillé n'en est pas, elle reste dans l'historique.
+    assign_exercise("Le devoir", due_on: Date.current + 2)
     sign_in_as @student
 
     history
@@ -886,15 +888,15 @@ class Classroom::StudentHomesControllerTest < ActionDispatch::IntegrationTest
                   text: tl("history.redo")
   end
 
-  test "activation CA-13 (Lot D): the card is gone, so the copy in progress is in the history like any other" do
+  test "activation CA-13 (Lot J): the copy in progress the card resumes is not in the history; the completed copies are" do
     copy = create_exercise_session(student: @student, exercise: create_exercise(essential: @essential, title: "Mitose"), answered_count: 1)
     complete(create_exercise(essential: @essential, title: "Méiose"), score: 20)
     sign_in_as @student
 
     history
 
-    assert_select "a[href=?]", exercise_session_path(copy.public_id)
-    assert_select "turbo-frame#student_home_recent_activity li", 2
+    assert_select "a[href=?]", exercise_session_path(copy.public_id), 0
+    assert_select "turbo-frame#student_home_recent_activity li", 1
   end
 
   test "activation CA-14: neither completed nor in progress (an abandoned copy only): no history" do
@@ -907,6 +909,8 @@ class Classroom::StudentHomesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "activation: « Voir plus (n) » counts the completed copies Mon historique lists, not the copies in progress" do
+    # Lot J : un devoir ouvert est la carte, aucune copie en cours n'en sort de l'historique.
+    assign_exercise("Le devoir", due_on: Date.current + 2)
     complete(create_exercise(essential: @essential), score: 80).update!(completed_at: 1.hour.ago)
     2.times { create_exercise_session(student: @student, exercise: create_exercise(essential: @essential), started_at: 10.minutes.ago) }
     complete(create_exercise(essential: @essential), score: 80).update!(completed_at: 2.hours.ago)
