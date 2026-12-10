@@ -1,0 +1,185 @@
+# Onglet « Utilisateurs » du Cockpit (chantier utilisateurs-et-entretiens, Lot B) — UDR « onglet Utilisateurs » §3.
+# Lot C : la fiche, le contact, le suivi d'entretien et les dernières actions.
+fr:
+  teams:
+    cockpit:
+      users:
+        helper:
+          minutes: "%{count} min"
+          hours: "%{hours} h"
+          hours_minutes: "%{hours} h %{minutes}"
+          today: "aujourd'hui"
+          yesterday: "hier"
+          beyond_window: "plus de 90 j"
+          app:
+            android: "Android"
+            pwa: "Installée"
+        role:
+          student: "Élève"
+          teacher: "Enseignant"
+          school_admin: "Direction"
+        index:
+          page_title: "Utilisateurs · Cockpit"
+          title: "Utilisateurs"
+          subtitle: "Jour actif : au moins une trace dans l'application ce jour-là"
+          measured_since: "Temps passé mesuré depuis le %{date}"
+          not_measured: "Temps passé : pas encore mesuré"
+          roles:
+            label: "Rôle"
+            students: "Élèves"
+            teachers: "Enseignants"
+            school_admins: "Directions"
+          count:
+            students:
+              one: "%{formatted} élève"
+              other: "%{formatted} élèves"
+            teachers:
+              one: "%{formatted} enseignant"
+              other: "%{formatted} enseignants"
+            school_admins:
+              one: "%{formatted} direction"
+              other: "%{formatted} directions"
+          footer: "Décision permise : qui appeler cette semaine, et ce qu'on lui demande."
+        filters:
+          school: "Établissement"
+          classroom: "Classe"
+          segment: "Segment"
+          app: "Application"
+          all_m: "Tous"
+          all_f: "Toutes"
+          apply: "Filtrer"
+          clear: "Effacer les filtres"
+          segments:
+            new_7d: "Nouveaux (7 j)"
+            active: "Actifs (7 j)"
+            inactive_14d: "Inactifs depuis 14 j"
+            never_active: "Jamais activés"
+            heavy: "Gros utilisateurs"
+          apps:
+            installed: "Installée"
+            not_installed: "Non installée"
+        call_list:
+          title: "10 personnes à appeler cette semaine"
+          subtitle: "Tirage de la semaine du %{monday} : gros utilisateurs, nouveaux, décrocheurs. Les personnes déjà interviewées sont exclues."
+          fewer:
+            one: "%{count} personne seulement cette semaine"
+            other: "%{count} personnes seulement cette semaine"
+          reasons:
+            heavy: "Gros utilisateur"
+            new: "Nouveau"
+            dropped: "Décrocheur"
+        table:
+          caption:
+            students: "Élèves, 50 par page, du plus récemment actif au moins récent"
+            teachers: "Enseignants, 50 par page, du plus récemment actif au moins récent"
+            school_admins: "Directions, 50 par page, du plus récemment actif au moins récent"
+          name: "Nom"
+          phone: "Numéro"
+          place: "Établissement · classe"
+          signed_up: "Inscrit le"
+          last_active: "Dernier jour actif"
+          active_days: "Jours actifs (30 j)"
+          exercises: "Exercices terminés"
+          seconds_7: "Temps 7 j"
+          seconds_30: "Temps 30 j"
+          app: "Application"
+          origin: "Origine"
+          call: "Appeler %{name}"
+          states:
+            contacted: "Contacté"
+            interviewed: "Entretien fait"
+          empty_filtered: "Personne ne correspond à ces filtres."
+          empty:
+            students: "Aucun élève pour l'instant."
+            teachers: "Aucun enseignant pour l'instant."
+            school_admins: "Aucune direction pour l'instant."
+          pagination:
+            label: "Pagination"
+            previous: "Page précédente"
+            next: "Page suivante"
+            current: "Page %{page} sur %{pages}"
+        show:
+          page_title: "%{name} · Utilisateurs · Cockpit"
+          back: "← %{list}"
+          signed_up: "inscrit le %{date}"
+          figures: "Chiffres"
+          invitation:
+            informal: "Bonjour %{name}, c'est %{sender} de l'équipe Lnclass. Tu utilises Lnclass et ton avis nous aide à l'améliorer : accepterais-tu un appel de 15 minutes cette semaine ? Dis-nous quand ça t'arrange. Merci !"
+            formal: "Bonjour %{name}, c'est %{sender} de l'équipe Lnclass. Vous utilisez Lnclass et votre avis nous aide à l'améliorer : accepteriez-vous un appel de 15 minutes cette semaine ? Dites-nous quand cela vous arrange. Merci !"
+          interview:
+            state:
+              none: "Pas encore contacté"
+              contacted: "Contacté le %{date}"
+              interviewed: "Entretien fait le %{date}"
+        contact:
+          title: "Contact"
+          call: "Appeler"
+          call_label: "Appeler %{name}"
+          whatsapp: "WhatsApp"
+          whatsapp_label: "Écrire sur WhatsApp à %{name}"
+          none: "Pas de numéro enregistré."
+        interview:
+          title: "Suivi d'entretien"
+          modified: "Modifié par %{name} le %{date} à %{time}"
+          someone: "un équipier"
+          notes: "Notes d'entretien"
+          too_long: "2 000 caractères au plus"
+          conflict: "Un autre équipier a modifié cette fiche pendant que vous la lisiez. Elle est rechargée ci-dessous : rien n'a été écrasé, reprenez votre saisie si besoin."
+          contacted: "Marquer contacté"
+          interviewed: "Entretien fait"
+          save_notes: "Enregistrer les notes"
+        activity:
+          title: "Dernières actions"
+          empty: "Aucune action enregistrée ces 90 derniers jours."
+          labels:
+            visit_landed: "A ouvert une page d'accueil"
+            signup_started: "A commencé son inscription"
+            signup_completed: "S'est inscrit"
+            classroom_joined: "A rejoint une classe"
+            login_succeeded: "S'est connecté"
+            lesson_read: "A lu une fiche de cours"
+            exercise_started: "A commencé un exercice"
+            exercise_completed: "A terminé un exercice"
+            class_created: "A créé une classe"
+            assignment_created: "A créé un devoir"
+            app_opened: "A ouvert l'application"
+            pwa_installed: "A installé l'application"
+            push_sent: "A reçu une notification"
+            push_opened: "A ouvert une notification"
+            share_clicked: "A partagé Lnclass"
+            invite_opened: "A ouvert une invitation"
+            referral_signup: "A parrainé une inscription"
+            card_activated: "A activé une carte"
+            card_cancelled: "A annulé une carte"
+            remittance_recorded: "Un versement a été enregistré"
+            revision_sheet_opened: "A ouvert une fiche de révision"
+            notion_practice_started: "A commencé un entraînement de révision"
+            notion_practice_completed: "A terminé un entraînement de révision"
+            revision_contact_submitted: "A laissé son contact pour les révisions"
+            revision_pdf_requested: "A demandé une fiche de révision en PDF"
+            whatsapp_group_clicked: "A touché le lien du groupe WhatsApp"
+            followup_viewed: "A consulté le suivi"
+            reminder_sent: "A envoyé une relance"
+            class_link_shared: "A partagé le lien de sa classe"
+            school_joined: "A rejoint un établissement"
+            exercise_abandoned: "A quitté un exercice en cours"
+            correction_opened: "A ouvert une correction"
+            remediation_assigned: "A assigné un exercice de remédiation"
+            study_room_created: "A créé une salle de révision"
+            study_room_joined: "A rejoint une salle de révision"
+            study_room_session_completed: "A terminé une séance en salle de révision"
+            study_room_reported: "A signalé une salle de révision"
+            announcement_published: "A publié une annonce"
+            announcement_viewed: "A lu une annonce"
+            offline_copy_downloaded: "A téléchargé un exercice hors ligne"
+            offline_copy_synced: "A synchronisé un exercice hors ligne"
+            push_opted_out: "A désactivé les notifications"
+            pin_reset_requested: "A demandé un nouveau code PIN"
+            pin_reset_completed: "A choisi un nouveau code PIN"
+            help_requested: "A demandé de l'aide"
+            feature_interest: "A montré de l'intérêt pour une nouveauté"
+            empty_state_seen: "A vu un écran vide"
+            other: "Autre action"
+      user_interviews:
+        update:
+          saved: "Suivi enregistré"

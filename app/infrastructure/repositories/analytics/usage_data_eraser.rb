@@ -1,5 +1,5 @@
 # 🔌 INFRA · Repositories::Analytics::UsageDataEraser
-# Rôle : efface les lignes du journal d'événements et des agrégats par utilisateur d'un compte supprimé ; adaptateur unique de son port
+# Rôle : efface les lignes du journal d'événements, des agrégats, du temps passé et du suivi d'entretien par utilisateur d'un compte supprimé ; adaptateur unique de son port
 # ADR  : 0151, XXXX (événements d'usage v2) §5
 module Repositories
   module Analytics
@@ -11,6 +11,8 @@ module Repositories
         Orm::AnalyticsWeeklyActive.where(user_id:).delete_all
         Orm::AnalyticsStudentFact.where(user_id:).delete_all
         Orm::AnalyticsTeacherFact.where(user_id:).delete_all
+        Orm::AnalyticsDailyPresence.where(user_id:).delete_all
+        Orm::AnalyticsUserInterview.where(user_id:).delete_all
         true
       end
     end

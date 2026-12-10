@@ -39,14 +39,14 @@ class Teams::Health::OverviewsControllerTest < ActionDispatch::IntegrationTest
     Orm::AnalyticsDailyCount.create!(day: Date.new(2026, 12, 8), name: "active_day")
   end
 
-  test "the team opens the screen: title, current tab among the eight, decision it allows, and the way the figures are measured" do
+  test "the team opens the screen: title, current tab among the nine, decision it allows, and the way the figures are measured" do
     seed_measures
 
     open_health
 
     assert_select "main h1", "Support et santé"
     assert_select "title", /Support et santé/
-    assert_select "nav[aria-label='Onglets du Cockpit'] a", 8
+    assert_select "nav[aria-label='Onglets du Cockpit'] a", 9
     assert_select "nav[aria-label='Onglets du Cockpit'] a[aria-current=page][href='#{team_dashboard_health_path}']", text: "Support et santé"
     assert_select "main", text: /Décision permise/
     assert_select "main", text: /temps serveur, hors réseau/i

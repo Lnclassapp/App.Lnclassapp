@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_120200) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_130100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -102,6 +102,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_120200) do
     t.index ["name", "day"], name: "index_analytics_daily_counts_on_name_and_day"
   end
 
+  create_table "analytics_daily_presences", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.date "day", null: false
+    t.integer "seconds", default: 0, null: false
+    t.datetime "last_beat_at", null: false
+    t.index ["day"], name: "index_analytics_daily_presences_on_day"
+    t.index ["user_id", "day"], name: "index_analytics_daily_presences_on_user_id_and_day", unique: true
+    t.check_constraint "seconds >= 0 AND seconds <= 86400", name: "analytics_daily_presences_seconds_range"
+  end
+
   create_table "analytics_events", force: :cascade do |t|
     t.string "name", limit: 32, null: false
     t.bigint "user_id"
@@ -152,6 +162,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_120200) do
     t.index ["school_id", "signed_up_on"], name: "index_analytics_teacher_facts_on_school_id_and_signed_up_on"
     t.index ["signed_up_on"], name: "index_analytics_teacher_facts_on_signed_up_on"
     t.index ["user_id"], name: "index_analytics_teacher_facts_on_user_id", unique: true
+  end
+
+  create_table "analytics_user_interviews", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.datetime "contacted_at"
+    t.datetime "interviewed_at"
+    t.text "notes"
+    t.bigint "updated_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["updated_by_id"], name: "index_analytics_user_interviews_on_updated_by_id"
+    t.index ["user_id"], name: "index_analytics_user_interviews_on_user_id", unique: true
+    t.check_constraint "notes IS NULL OR char_length(notes) <= 2000", name: "analytics_user_interviews_notes_length"
   end
 
   create_table "analytics_weekly_actives", force: :cascade do |t|
@@ -1756,6 +1779,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_120200) do
   add_foreign_key "account_deletion_requests", "users", on_delete: :restrict
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "analytics_daily_presences", "users", on_delete: :cascade
+  add_foreign_key "analytics_user_interviews", "users", column: "updated_by_id", on_delete: :nullify
+  add_foreign_key "analytics_user_interviews", "users", on_delete: :cascade
   add_foreign_key "answers", "questions", on_delete: :restrict
   add_foreign_key "article_images", "articles", on_delete: :restrict
   add_foreign_key "articles", "article_images", column: "cover_image_id", on_delete: :restrict

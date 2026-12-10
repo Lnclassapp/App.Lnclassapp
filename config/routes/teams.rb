@@ -13,6 +13,10 @@ get "teams/dashboard/school_health", to: "teams/cockpit/school_healths#show", as
 # Pilotage produit, vague 2, Lot 0 : « Fonctionnalités » et « Contenus » ; mêmes règles (équipe seule, 404 sinon). Contrôleurs : lots F et G.
 get "teams/dashboard/features", to: "teams/cockpit/features#show", as: :team_dashboard_features
 get "teams/dashboard/contents", to: "teams/cockpit/contents#show", as: :team_dashboard_contents
+# Chantier utilisateurs-et-entretiens (ADR XXXX, UDR XXXX « onglet Utilisateurs ») : liste, fiche et suivi d'entretien ; équipe seule, 404 sinon. Contrôleurs : Lots B et C.
+get "teams/dashboard/users", to: "teams/cockpit/users#index", as: :team_dashboard_users
+get "teams/dashboard/users/:public_id", to: "teams/cockpit/users#show", as: :team_dashboard_user
+patch "teams/dashboard/users/:public_id/interview", to: "teams/cockpit/user_interviews#update", as: :team_dashboard_user_interview
 # Pilotage produit, vague 4, Lot L2 (ADR-0155, UDR « cockpit de l'équipe ») : « Support et santé », septième onglet ; équipe seule, 404 sinon.
 get "teams/dashboard/health", to: "teams/health/overviews#show", as: :team_dashboard_health
 # Cockpit « Activité » (UDR « cockpit, onglet Activité ») : huitième onglet, le jour avant la semaine ; équipe seule, 404 sinon.

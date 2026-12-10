@@ -83,6 +83,8 @@ class SchemaConstraintsTest < ActiveSupport::TestCase
 
   # ADR-0036 : the closed list of cascades, from a parent to its technical rows.
   CASCADES = %w[sessions login_attempts totp_credentials backup_codes pin_recovery_codes].freeze
+  # Chantier utilisateurs-et-entretiens (ADR « temps passé et suivi des entretiens ») : le temps passé et le suivi d'entretien d'une personne partent avec son compte.
+  USAGE_CASCADES = %w[analytics_daily_presences analytics_user_interviews].freeze
   # ADR-0078 §4.1 : the targeted classrooms and the dismissals of an announcement go with it.
   MESSAGE_CASCADES = %w[message_classrooms message_dismissals].freeze
   # ADR-XXXX (contexte crm) §4 : une école supprimée emporte son suivi ; seules les clés vers `schools` cascadent.
@@ -98,7 +100,7 @@ class SchemaConstraintsTest < ActiveSupport::TestCase
   # ADR-0094 §4.1 : the current school of a session is only a display choice; a deleted school puts it back on the primary.
   # ADR-0146 §4.1 : une session supprimée ou expirée garde l'abonnement, qui perd seulement sa session.
   # signup_attributions.inviter_id: the attribution outlives the inviter's deletion (ADR attribution-des-inscriptions-eleves).
-  NULLIFIES = [ %w[sessions current_school_id], %w[push_subscriptions session_id], %w[signup_attributions inviter_id],
+  NULLIFIES = [ %w[sessions current_school_id], %w[analytics_user_interviews updated_by_id], %w[push_subscriptions session_id], %w[signup_attributions inviter_id],
                 %w[growth_visits student_id], # visite anonyme d'abord : la ligne survit à l'effacement du compte (mesure)
                 %w[revision_campaigns essential_id] ].freeze # ADR-0152 : une leçon réécrite ou supprimée efface ses notions ; l'adresse courte reste réservée
   FRAMEWORK_TABLES = /\A(active_storage_|action_text_|solid_(queue|cache|cable)_|schema_migrations|ar_internal_metadata)/
@@ -592,7 +594,7 @@ class SchemaConstraintsTest < ActiveSupport::TestCase
   test "every foreign key restricts deletion, except the closed list of cascades" do
     application_tables.each do |table|
       connection.foreign_keys(table).each do |foreign_key|
-        cascade = (CASCADES.include?(table) && foreign_key.to_table == "users" && foreign_key.column == "user_id") ||
+        cascade = ((CASCADES + USAGE_CASCADES).include?(table) && foreign_key.to_table == "users" && foreign_key.column == "user_id") ||
                   (MESSAGE_CASCADES.include?(table) && foreign_key.to_table == "messages") ||
                   (ESSENTIAL_CASCADES.include?(table) && foreign_key.to_table == "essentials") ||
                   (PUSH_APPROVAL_CASCADES.include?(table) && %w[users push_approvals].include?(foreign_key.to_table)) ||

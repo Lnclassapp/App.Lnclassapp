@@ -336,6 +336,7 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`toast-bienvenue-classe-intermittent`](toast-bienvenue-classe-intermittent/memo.md) | preuve | bugfix | 2026-12-03 | Le toast « Bienvenue dans ta classe ! » manque parfois : un préchargement réécrit la session |
 | [`totp-emetteur-par-environnement`](totp-emetteur-par-environnement/memo.md) | livré | bugfix | 2026-09-30 | Émetteur TOTP par environnement |
 | [`travail-eleves-budget`](travail-eleves-budget/memo.md) | livré | optimisation | 2026-10-05 | « Travail des élèves » de la direction sous son budget |
+| [`utilisateurs-et-entretiens`](utilisateurs-et-entretiens/memo.md) | planifié | feature | 2026-12-10 | Utilisateurs et entretiens |
 | [`ux-assignation-enseignant`](ux-assignation-enseignant/memo.md) | — | — | — | ux-assignation-enseignant |
 | [`ux-compte-enseignant`](ux-compte-enseignant/memo.md) | cadrage | feature | 2026-12-05 | UI/UX du compte enseignant |
 | [`ux-pages-eleve`](ux-pages-eleve/) | pas de memo | — | — | — |

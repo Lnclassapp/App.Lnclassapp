@@ -41,7 +41,7 @@ L'équipe voit sur « Croissance » le parrainage des enseignants, mais rien du 
 4. Grille `grid gap-5 lg:grid-cols-2` :
    - Carte `ui_card id: "growth_funnel_referral"`, titre « R · Referral » : une phrase « Mesuré plus bas : k enseignant, conversion par partage, cycle viral. » + lien ancre `#growth_k` (`text-brand-strong underline-offset-4 hover:underline`). Aucun chiffre répété (dire chaque chose une seule fois).
    - Carte `ui_card id: "growth_funnel_revenue"`, titre « R · Revenu » : liste `dl` de trois lignes — Cartes activées sur la période · Montant (« 20 000 FCFA ») · Élèves abonnés aujourd'hui ; si la bêta est ouverte, `ui_badge` ton `:neutral` « Bêta ouverte : aucun élève n'est invité à payer ».
-5. Carte `ui_card id: "growth_funnel_unmeasured"`, titre « Non mesuré », sous-titre « La base ne garde pas ces traces » : `ul` de 5 puces — cours commencé ou terminé ; nombre et date de première connexion ; visites d'un écran et temps passé ; première ouverture de l'application ; temps de réponse par question.
+5. Carte `ui_card id: "growth_funnel_unmeasured"`, titre « Non mesuré », sous-titre « La base ne garde pas ces traces » : `ul` de 5 puces — cours commencé ou terminé ; nombre et date de première connexion ; visites d'un écran ; première ouverture de l'application ; temps de réponse par question.
 
 **Tokens**
 - Classes du design system existantes uniquement (`text-ink`, `text-mute`, `bg-mist`, `border-line`, `text-brand-strong`, `rounded-ln`) : aucune couleur littérale.
@@ -68,3 +68,7 @@ L'équipe voit sur « Croissance » le parrainage des enseignants, mais rien du 
 - Toute nouvelle mesure de parcours élève s'ajoute à cette section, pas dans une nouvelle page.
 - Un chiffre que la base ne permet pas de calculer va dans « Non mesuré », jamais en 0.
 - Si une table d'événements est un jour décidée (journal du chantier, À trancher), les lignes correspondantes quittent « Non mesuré ».
+
+## Amendement du 2026-12-10
+
+Le temps passé quitte « Non mesuré » : il est désormais mesuré par personne et par jour (ADR-XXXX-temps-passe-et-suivi-des-entretiens). La puce devient « visites d'un écran ». Le total n'est pas affiché sur cette page : il vit dans l'onglet « Utilisateurs » de l'équipe.
