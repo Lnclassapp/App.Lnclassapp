@@ -227,8 +227,8 @@ Fonctionnalité: Onglet Utilisateurs du Cockpit
 
 ## 6. Décisions rattachées
 
-- ADR-XXXX-temps-passe-et-suivi-des-entretiens — battement du navigateur, table du temps passé par jour, table du suivi d'entretien, conservation et effacement. Complète ADR-0049 (aucun outil tiers, mesure servie par l'application) et ADR-0154 (faits du navigateur).
-- UDR-XXXX-onglet-utilisateurs-du-cockpit — liste, filtres, fiche, suivi, « 10 à appeler ». Complète UDR-0201 (Cockpit de l'équipe) : huitième onglet.
+- ADR-0157 — battement du navigateur, table du temps passé par jour, table du suivi d'entretien, conservation et effacement. Complète ADR-0049 (aucun outil tiers, mesure servie par l'application) et ADR-0154 (faits du navigateur).
+- UDR-0204 — liste, filtres, fiche, suivi, « 10 à appeler ». Complète UDR-0201 (Cockpit de l'équipe) : huitième onglet.
 - UDR-0175 : la ligne « visites d'un écran et temps passé » de « Non mesuré » devient « visites d'un écran » (le temps passé est mesuré, par personne, dans l'onglet Utilisateurs) — amendement porté par le Lot A.
 
 ## 7. Mesures

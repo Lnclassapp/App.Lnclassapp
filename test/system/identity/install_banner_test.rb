@@ -86,7 +86,7 @@ class Identity::InstallBannerTest < ApplicationSystemTestCase
     end
   end
 
-  # Chantier installation-nouveaux-inscrits (UDR-XXXX-installation-proposee-a-tous §3) : un compte neuf voit la pop-up ; jamais deux fenêtres.
+  # Chantier installation-nouveaux-inscrits (UDR-0203 §3) : un compte neuf voit la pop-up ; jamais deux fenêtres.
   test "a brand-new student, with no exercise to offer, gets the install pop-up open on the first visit" do
     sign_in_as create_student(classroom: create_classroom)
 

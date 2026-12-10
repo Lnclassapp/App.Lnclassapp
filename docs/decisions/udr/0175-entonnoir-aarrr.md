@@ -71,4 +71,4 @@ L'équipe voit sur « Croissance » le parrainage des enseignants, mais rien du 
 
 ## Amendement du 2026-12-10
 
-Le temps passé quitte « Non mesuré » : il est désormais mesuré par personne et par jour (ADR-XXXX-temps-passe-et-suivi-des-entretiens). La puce devient « visites d'un écran ». Le total n'est pas affiché sur cette page : il vit dans l'onglet « Utilisateurs » de l'équipe.
+Le temps passé quitte « Non mesuré » : il est désormais mesuré par personne et par jour (ADR-0157). La puce devient « visites d'un écran ». Le total n'est pas affiché sur cette page : il vit dans l'onglet « Utilisateurs » de l'équipe.

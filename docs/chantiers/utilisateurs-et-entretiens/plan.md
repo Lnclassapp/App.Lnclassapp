@@ -2,7 +2,7 @@
 
 > Le nombre d'agents n'est pas décidé ici : il est **égal au nombre de lots sans dépendance en attente**.
 > Format des lots gelé dans [`guide/conventions.md`](../../guide/conventions.md#6-format-dun-lot).
-> Références : [PRD](prd.md) · ADR-XXXX-temps-passe-et-suivi-des-entretiens · UDR-XXXX-onglet-utilisateurs-du-cockpit.
+> Références : [PRD](prd.md) · ADR-0157 · UDR-0204.
 
 ## Graphe
 
