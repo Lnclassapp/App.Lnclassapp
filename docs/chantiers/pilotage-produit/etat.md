@@ -2,32 +2,34 @@
 
 > Tenu par l'orchestrateur ([`docs/workflows/orchestrateur.md`](../../workflows/orchestrateur.md)). Ni secret, ni identifiant.
 
-**Mis à jour le** : 2026-12-09 (fin de V1-suites) · **Vague** : 1 (fusionnée sur Develop, suites comprises) · **Où on en est** : lots 0, A–D et V1-suites fusionnés vers Develop. Jeu standard étalé : Rétention et Entonnoir remplis. Train vers Staging **préparé, non lancé**.
+**Mis à jour le** : 2026-12-10 · **Vague** : les 4 vagues sont fusionnées sur Develop · **Où on en est** : tout le code des vagues 1 à 4 est sur Develop ; **train vers Staging non lancé** (décision du porteur : pas de train avant la fin des 4 vagues ; la fin est atteinte, le lancement attend son accord explicite). Aucune PR ouverte du chantier.
 
 ## Lots
 
-| Lot | Responsable · session | Branche | PR de chantier | SHA vérifié | État |
-|---|---|---|---|---|---|
-| X1–X3, E1–E4, test refus équipe | executant-lot / orchestrateur | — | #819–#825, #827 | — | fusionnés (journée du 2026-12-09) |
-| 0 socle restant | executant-lot (Sonnet) | feature/pilotage-socle | #830 | d7652ddf | fusionné (revue sécu : 1 point corrigé avant fusion) |
-| D Établissements | executant-lot (Sonnet) | feature/cockpit-etablissements | #832 | 2a247463 | fusionné (revue sécu sans bloquant) |
-| C Entonnoir enseignant | executant-lot (Sonnet) | feature/cockpit-entonnoir | #833 | 7c0acc0c | fusionné (revue sécu sans bloquant) |
-| B Rétention | executant-lot (Sonnet) | feature/cockpit-retention | #834 | 72700ad6 | fusionné (revue sécu sans bloquant) |
-| A Cockpit de la semaine | executant-lot (Sonnet) | feature/cockpit-semaine | #835 | 412a9552 | fusionné (revue sécu sans bloquant) |
-| V1-suites | executant-lot (Sonnet) | feature/pilotage-v1-suites | #836 | 7f6558bc | fusionné (revue sécu sans bloquant, 1 note) |
-| Vague 2 : 0, F–H | — | — | — | — | après V1-suites |
-| Vague 3 : I–K | — | — | — | — | UDR à écrire |
-| Vague 4 : L | — | — | — | — | ADR à écrire |
+| Lot | Branche | PR | SHA vérifié | État |
+|---|---|---|---|---|
+| Vague 1 : X1–X3, E1–E4, 0, A–D, V1-suites | — | #819–#836 | — | fusionnés (2026-12-09) |
+| Vague 3 · K accueil direction | feature/accueil-direction | #838 | ebc4d799 | fusionné (revue sécu sans bloquant) |
+| Vague 3 · I accueil enseignant | feature/accueil-enseignant | #839 | 18874636 | fusionné (revue sécu sans bloquant) |
+| Vague 2 · 0 socle | feature/pilotage-v2-socle | #840 | f56880c9 | fusionné (revue sécu : 1 note reportée à E5/E6) |
+| Vague 2 · G Contenus | feature/cockpit-contenus | #847 | ec3b04ac | fusionné (revue sécu sans bloquant) |
+| Vague 2 · E6 événements adultes | feature/pilotage-v2-adultes | #848 | 41238fd3 | fusionné (3 notes basses) |
+| Vague 2 · E5 événements élèves | feature/pilotage-v2-eleves | #849 | 1fe2c230 | fusionné (3 notes basses) |
+| Vague 2 · F Fonctionnalités | feature/cockpit-fonctionnalites | #850 | 24681559 | fusionné (1 note corrigée) |
+| Vague 2 · H accueil équipe | feature/accueil-equipe | #851 | d91a1412 | fusionné (2 notes basses) |
+| Vague 4 · L1 collecte santé (ADR-0155) | feature/sante-collecte | #852 | c714797c | fusionné (3 notes corrigées, dont une boucle de réentrance) |
+| Vague 4 · L2 écran Support et santé | feature/sante-ecran | #857 | b334b54c | fusionné (2 notes basses) |
+| Vague 3 · J accueil élève | feature/accueil-eleve | #858 | 72c507f4 | fusionné (2 notes basses) |
 
-Preuve : `bin/ci-quiet` niveau pr vert sur chaque SHA ci-dessus (ligne dans chaque PR). Recette Staging : non faite (aucun train). Production : rien.
+Preuve : `bin/ci-quiet` niveau pr vert sur chaque SHA ci-dessus (ligne dans chaque PR). Recette Staging : non faite (aucun train). Production : rien. Captures 390 et 1440 px envoyées au porteur pour tous les écrans modifiés.
 
-**V1-suites** : fait (#836, fiche dans `plan.md`). Point 6 (orphelins de l'ancien AARRR) reporté au Lot 0 de la vague 2. Jeu standard local : 8 cohortes élèves non vides, S+1 à S+4 non nulles ; Entonnoir enseignant 8 → 8 → 8 → 3 → 0 (marches 5 et suivantes non alimentées par le jeu). Note de revue reportée : un test qui vérifie que `db/seeds/standard/pilotage.rb` refuse la production (il réécrit désormais `users.created_at`) — à faire au Lot 0 de la vague 2.
-
-**Constats de la session parente (2026-12-09), vérifiés sur le jeu standard local après V1-suites** : tuiles « Élèves activés » (14), « Rétention S+1 » (8 %), « Acquisition » (176) remplies ; Rétention et Entonnoir non vides ; barres pleine largeur à 1440 px. Restent :
-- develop.lnclass.com : le compte équipe de l'environnement (variable `LNCLASS_TEAM_CONTACT`) arrive sur `/students` et `/teams/dashboard` rend 404 — ce compte n'y a pas de profil équipe, ou la connexion choisit un autre profil. À vérifier avant la recette du Cockpit sur Develop et Staging.
-- « Ce qui a bougé » dit « Rétention S+1 en hausse de 31,6 % » quand la tuile dit « +2 pts » : la variation de la rétention doit s'y dire en points (petite correction, Lot 0 de la vague 2).
-
-**Train vers Staging (préparé, non lancé)** : `origin/Develop` 7672576 a 48 commits absents de `origin/Staging`. À faire par la session de train : PR `Develop` → `Staging`, suite complète sur GitHub (statut `ci`, tâches ≤ 5 min), revue `security-reviewer` du diff de la vague 1, recette Staging des 4 onglets (390 et 1440 px) après `bin/jeu-standard` ; vérifier sur develop.lnclass.com que la Rétention et l'Entonnoir sont remplis une fois le jeu rejoué.
+**Reste à faire (aucun n'est bloquant pour le train, tous écrits dans `journal.md` § À trancher)** :
+- **Câblage des vues sur `POST /analytics/help-requests` et `/analytics/feature-interests`** (E5) : tant que la carte d'aide (`shared/_help_sheet`) et les entrées « Bientôt disponible » ne l'appellent pas, `help_requested` et `feature_interest` ne s'écrivent pas en production. Petit lot à cadrer.
+- **`remediation_assigned` non écrit** (E6) : aucun geste « donner à la classe » n'existe et l'UDR-0194 interdit le bouton ; décision du porteur si on veut le mesurer.
+- **Jeu standard** : aucune séance abandonnée ni exercice à 20 séances, l'onglet Contenus y est quasi vide ; ajouter des séances déterministes dans `db/seeds/standard/activite.rb` avant la recette de cet onglet.
+- **Notes de revue basses non corrigées** : événement construit hors du rescue de l'adaptateur (E6, E5 clôture de séance) ; `kinds:` du repository de l'accueil équipe ouvert par défaut (H) ; `_tabs.html.erb` reprend `params[:week]` brut dans ses liens (sans exploitation) ; l'historique de l'accueil élève relance la lecture de l'accueil (J) ; `Rails.error.handle(StandardError)` large (K).
+- **Contradictions UDR (option prudente = UDR en vigueur, journal § Vague 3)** : UDR-0134 orange, UDR-0194 bouton « Donner », UDR-0164/0166 pourcentage, UDR-0084 « Bonjour ».
+- **develop.lnclass.com** : le compte équipe arrive sur `/students` et `/teams/dashboard` rend 404 — à vérifier avant toute recette du Cockpit sur Develop et Staging.
 
 ## Décisions
 
@@ -37,15 +39,14 @@ Ouvertes (réversibles, option prudente appliquée) : North Star (élèves appre
 
 ## Relais
 
-- **Décision du porteur (2026-12-09, après la préparation du train ci-dessus)** : **aucun train vers Staging avant la fin des 4 vagues.** Le « train préparé » de cette page est donc suspendu ; la suite complète et la couverture à 100 % ne tourneront qu'au train final. Option à proposer au porteur : un train intermédiaire après la vague 2.
-- Prochaine action · vague 2 : Lot 0 (orphelins de l'ancien AARRR, test de garde du seed, variation de la rétention dite en points dans « Ce qui a bougé »), puis F–H en parallèle (executant-lot Sonnet, worktrees). Vagues 3 et 4 : UDR par rôle, puis ADR « mesure de santé technique », d'abord.
-- À vérifier avant toute recette de Cockpit : compte équipe de develop.lnclass.com (constat de la session parente ci-dessus).
-- Deux sessions d'orchestration ont travaillé V1-suites en même temps (#836 fusionnée, #837 en double fermée sans fusion) : une seule session d'orchestration à la fois sur ce chantier.
-- Notes de la revue de #837, encore valables sur Develop si le code est identique : `cockpit_source_label` ne devrait traduire que les sources de `Entities::Analytics::Source` ; `cockpit_bars` avec une liste de semaines vide. Environnement cloud : Ruby 3.4.13 via rbenv (`PATH=/opt/rbenv/shims:$PATH`), `LANG=C.UTF-8` pour `bin/ci-quiet`, tests système impossibles (ChromeDriver 147 pour Chrome 158).
+- **Train vers Staging** : à lancer seulement sur accord explicite du porteur (Develop → Staging : PR, suite complète sur GitHub, statut `ci`, revue `security-reviewer` du diff des 4 vagues, recette Staging de tous les écrans à 390 et 1440 px après `bin/jeu-standard`). Écart à l'ouverture : plusieurs dizaines de commits (vagues 1 à 4).
+- Prochaine action possible : lot « câblage » des routes d'aide et d'intérêt (E5), jeu standard des séances abandonnées, puis recette Cockpit sur Develop (après vérification du compte équipe).
+- Une seule session d'orchestration à la fois sur ce chantier (V1-suites avait été exécutée en double).
+- Environnement cloud : Ruby 3.4.13 via rbenv (`PATH=/opt/rbenv/shims:$PATH`), `LANG=C.UTF-8 LC_ALL=C.UTF-8` pour `bin/ci-quiet` ; une base de test par worktree ; machine à 4 cœurs, un seul `bin/ci-quiet` et un seul processus de tests système à la fois, sinon faux échecs de charge.
 - Blocage éventuel · aucun.
 
 ## Prompt de reprise
 
 ```
-Orchestrateur de pilotage-produit, vague 2. Lis docs/chantiers/pilotage-produit/etat.md (Relais) et journal.md (À trancher). Pas de train vers Staging avant la fin des 4 vagues (décision du porteur). Cadre le Lot 0 de la vague 2 dans plan.md, lance-le avec executant-lot (Sonnet, worktree), puis F–H en parallèle. Une seule session d'orchestration sur le chantier. Captures 390 et 1440 px au porteur. Termine en mettant à jour etat.md.
+Orchestrateur de pilotage-produit. Lis docs/chantiers/pilotage-produit/etat.md (Relais, Reste à faire) et journal.md (À trancher). Les 4 vagues sont fusionnées sur Develop ; aucun train vers Staging sans l'accord explicite du porteur. Cadre le lot « câblage » des routes d'aide et d'intérêt (E5) dans plan.md et lance-le avec executant-lot (Sonnet, worktree), après la revue du porteur sur le train. Une seule session d'orchestration sur le chantier. Captures 390 et 1440 px au porteur. Termine en mettant à jour etat.md.
 ```
