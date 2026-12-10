@@ -1,0 +1,92 @@
+require "test_helper"
+
+# PRD « suivi d'entretien » : PATCH /teams/dashboard/users/:id/interview : équipe seule (404 sinon, rien d'écrit), 303 + toast, 422 au-delà de 2 000.
+class Teams::Cockpit::UserInterviewsControllerTest < ActionDispatch::IntegrationTest
+  setup do
+    travel_to Time.zone.local(2026, 12, 10, 14, 5)
+    @member = create_team_member(first_name: "Fatou")
+    @student = create_student(classroom: create_classroom(school: create_school), first_name: "Awa", last_name: "Koné", contact: "0701020304")
+  end
+
+  def row = Orm::AnalyticsUserInterview.find_by(user_id: @student.id)
+  def patch_step(step, notes: nil, id: @student.public_id) = patch(team_dashboard_user_interview_path(id), params: { step:, notes: }.compact)
+
+  test "contacted: 303 to the sheet anchor with the toast, the row is written with the actor" do
+    sign_in_as @member
+    patch_step("contacted")
+
+    assert_redirected_to "#{team_dashboard_user_url(@student.public_id)}#interview"
+    assert_equal 303, response.status
+    assert_equal "Suivi enregistré", flash[:notice]
+    assert_not_nil row.contacted_at
+    assert_nil row.interviewed_at
+    assert_equal @member.id, row.updated_by_id
+  end
+
+  test "interviewed with notes writes both" do
+    sign_in_as @member
+    patch_step("interviewed", notes: "Veut plus de quiz")
+
+    assert_equal 303, response.status
+    assert_equal "Veut plus de quiz", row.notes
+    assert_not_nil row.interviewed_at
+    assert_not_nil row.contacted_at
+  end
+
+  test "notes alone keep the state" do
+    sign_in_as @member
+    patch_step("notes", notes: "À rappeler")
+
+    assert_equal "À rappeler", row.notes
+    assert_nil row.contacted_at
+  end
+
+  test "2 001 characters render the sheet in 422, the text stays, the message is linked to the field, nothing is written" do
+    sign_in_as @member
+    patch_step("notes", notes: "a" * 2001)
+
+    assert_response :unprocessable_entity
+    assert_nil row
+    assert_select "h1", /Awa Koné/
+    assert_select "textarea[name=notes][aria-invalid=true][aria-describedby=interview-notes-error]", text: /\Aa{2001}\z/
+    assert_select "p#interview-notes-error.text-danger", text: /\A2 000 caractères au plus\z/
+  end
+
+  test "an unknown step is rejected without writing" do
+    sign_in_as @member
+    patch_step("deleted")
+
+    assert_response :unprocessable_entity
+    assert_nil row
+  end
+
+  test "a teacher, a direction and a student get 404 and nothing is written" do
+    [ create_teacher, create_school_admin, create_student ].each do |user|
+      sign_in_as user
+      patch_step("contacted")
+
+      assert_response :not_found
+      sign_out
+    end
+    assert_nil row
+  end
+
+  test "an unknown, anonymized or team person is 404" do
+    anonymous = create_student(anonymized_at: Time.current)
+    sign_in_as @member
+
+    [ "nope", anonymous.public_id, @member.public_id ].each do |id|
+      patch_step("contacted", id:)
+
+      assert_response :not_found
+    end
+    assert_equal 0, Orm::AnalyticsUserInterview.count
+  end
+
+  test "a visitor is sent to log in" do
+    patch_step("contacted")
+
+    assert_redirected_to new_session_path
+    assert_nil row
+  end
+end

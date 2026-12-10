@@ -1,0 +1,37 @@
+require "test_helper"
+
+module Repositories
+  module Analytics
+    # Adaptateur de UserInterviewPort : une ligne par utilisateur, upsert, entité en retour.
+    class UserInterviewRepositoryTest < ActiveSupport::TestCase
+      AT = Time.utc(2026, 12, 10, 14, 5)
+
+      setup { @student, @member = create_student, create_team_member(second_factor: false) }
+
+      def repo = UserInterviewRepository.new
+
+      test "it implements the frozen port" do
+        assert_includes UserInterviewRepository.ancestors, Ports::Analytics::UserInterviewPort
+      end
+
+      test "find is nil without follow-up" do
+        assert_nil repo.find(user_id: @student.id)
+      end
+
+      test "save creates then updates the single row of the user" do
+        first = Entities::Analytics::UserInterview.new(user_id: @student.id).contact(at: AT, by: @member.id)
+        saved = repo.save(interview: first)
+
+        assert_equal [ :contacted, @member.id ], [ saved.state, saved.updated_by_id ]
+
+        later = saved.interview(at: AT + 3600, by: @member.id).write_notes("Très bien", at: AT + 3600, by: @member.id).value
+        repo.save(interview: later)
+
+        assert_equal 1, Orm::AnalyticsUserInterview.where(user_id: @student.id).count
+        found = repo.find(user_id: @student.id)
+        assert_equal [ :interviewed, "Très bien", AT, AT + 3600 ], [ found.state, found.notes, found.contacted_at, found.interviewed_at ]
+        assert_instance_of Entities::Analytics::UserInterview, found
+      end
+    end
+  end
+end

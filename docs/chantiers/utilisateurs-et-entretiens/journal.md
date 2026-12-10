@@ -25,6 +25,11 @@
 - [ ] 2026-12-10 · utilisateurs-et-entretiens (Lot B) · Envoi des filtres au changement — appliqué : contrôleur Stimulus existant `search` (`change->search#submit`, bouton « Filtrer » masqué par JavaScript, visible sans) ; l'UDR cite `autosubmit#submit`, qui n'existe pas (`autosubmit` sert au code à 6 chiffres) ; autres : ajouter un contrôleur `submit-on-change` ; recommandé : appliqué
 - [ ] 2026-12-10 · utilisateurs-et-entretiens (Lot B) · Jour actif et faits émis par le système — appliqué : tout fait du journal portant le compte compte comme trace (y compris `push_sent`, `reminder_sent`), comme écrit dans le plan ; autres : exclure les faits que le compte n'a pas provoqués ; recommandé : à mesurer sur des données réelles avant de changer
 - [ ] 2026-12-10 · utilisateurs-et-entretiens (Lot B) · Pagination — appliqué : la barre « Page n sur m » ne s'affiche qu'à partir de deux pages ; autres : toujours l'afficher ; recommandé : appliqué
+- [ ] 2026-12-10 · utilisateurs-et-entretiens (Lot C) · `push_sent` dans « Dernières actions » — appliqué : affiché « A reçu une notification » (fait vrai, pas une action de la personne ; il ne fait pas un jour actif) ; autres : le masquer comme `active_day` ; recommandé : appliqué
+- [ ] 2026-12-10 · utilisateurs-et-entretiens (Lot C) · Prénoms du lecteur et du dernier modificateur — appliqué : un petit dépôt de lecture `Repositories::Analytics::UserNameRepository` passé au use case `ShowUser` (le port gelé `UserUsageReadPort` n'est pas élargi) ; autres : ajouter `first_names` au port ; recommandé : appliqué
+- [ ] 2026-12-10 · utilisateurs-et-entretiens (Lot C) · « Entretien fait » avec notes vides — appliqué : les notes déjà écrites sont conservées (seul « Enregistrer les notes » peut les vider) ; autres : vider les notes ; recommandé : appliqué
+- [ ] 2026-12-10 · utilisateurs-et-entretiens (Lot C) · Lien retour de la fiche — appliqué : « ← Élèves / Enseignants / Directions » (liste du rôle de la personne) au lieu du « ← Utilisateurs » de l'UDR ; autres : « ← Utilisateurs » ; recommandé : appliqué
+- [ ] 2026-12-10 · utilisateurs-et-entretiens (Lot C) · Lecture de la fiche en échec — appliqué : 500 avec l'en-tête, les onglets et la phrase d'erreur du Cockpit (comme la liste) ; autres : page d'erreur générale ; recommandé : appliqué
 
 ## Retouches
 

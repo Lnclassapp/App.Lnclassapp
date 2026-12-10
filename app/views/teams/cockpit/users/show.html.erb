@@ -1,0 +1,41 @@
+<%# 🌐 UI · teams/cockpit/users/show — fiche d'une personne : contact, chiffres, suivi d'entretien, 30 dernières actions %>
+<%# Rôle : préparer et suivre un entretien ; pages complètes, le suivi se soumet en Turbo Drive (303 → fiche, 422 → fiche) %>
+<%# UDR  : XXXX (onglet « Utilisateurs » du Cockpit) §3 fiche · locals : @sheet, @today, @failed, @notes, @errors %>
+<% usage = @sheet&.usage %>
+<% page_title usage ? t(".page_title", name: user_full_name(usage)) : t("teams.cockpit.users.index.page_title") %>
+<% content_for :nav_key, "dashboard" %>
+<header class="mb-5">
+  <% if usage %>
+    <%= link_to t(".back", list: user_list_label(usage)), user_list_path(usage), class: "inline-flex min-h-tap items-center text-sm text-brand focus-visible:outline-2 focus-visible:outline-brand" %>
+    <h1 class="font-display text-2xl font-medium text-ink"><%= user_full_name(usage) %></h1>
+    <p class="mt-1 text-sm text-mute"><%= user_subtitle(usage, @today) %></p>
+  <% else %>
+    <h1 class="font-display text-2xl font-medium text-ink"><%= t("teams.cockpit.users.index.title") %></h1>
+  <% end %>
+</header>
+<%= render "teams/cockpit/tabs", current: :users %>
+
+<% if usage %>
+  <%= render "teams/cockpit/users/contact", usage:, sender: @sheet.viewer_name %>
+
+  <section aria-labelledby="figures-title" class="mb-5 rounded-card border border-line bg-white p-5">
+    <h2 id="figures-title" class="sr-only"><%= t(".figures") %></h2>
+    <dl class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <% figures = [ [ :last_active, user_last_active(usage, @today) ], [ :active_days, usage.active_days_30 ] ] %>
+      <% figures << [ :exercises, usage.exercises_completed ] if usage.role == "student" %>
+      <% figures += [ [ :seconds_7, user_duration(usage.seconds_7) ], [ :seconds_30, user_duration(usage.seconds_30) ], [ :app, user_app(usage) ],
+                      [ :origin, [ usage.origin_source, usage.origin_campaign ].compact.join(" · ").presence || Teams::Cockpit::UsersHelper::DASH ] ] %>
+      <% figures.each do |key, value| %>
+        <div>
+          <dt class="text-xs text-mute"><%= t("teams.cockpit.users.table.#{key}") %></dt>
+          <dd class="text-xl font-medium tabular-nums text-ink"><%= value %></dd>
+        </div>
+      <% end %>
+    </dl>
+  </section>
+
+  <%= render "teams/cockpit/users/interview", usage:, interview: @sheet.interview, editor_name: @sheet.editor_name, notes: @notes, errors: @errors || {} %>
+  <%= render "teams/cockpit/users/activity", events: @sheet.events %>
+<% else %>
+  <%= render "teams/dashboards/frame_error" %>
+<% end %>

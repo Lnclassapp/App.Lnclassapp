@@ -10,6 +10,8 @@ module Queries
       ROLE_OF = { students: "student", teachers: "teacher", school_admins: "school_admin" }.freeze
       WINDOW = 90
       THIRTY = 30
+      MAX_PUBLIC_ID = 40
+      MAX_EVENTS = 100
       SEVEN = 7
       APP_CLAUSES = {
         installed: "AND (u.app_opened_at IS NOT NULL OR u.android_opened_at IS NOT NULL)",
@@ -46,6 +48,19 @@ module Queries
           scored << "interviewed_at IS NULL"
           fetch(roles: [ role ], base:, scored:, binds:, today:, limit: per_reason, offset: 0).fetch(:rows)
         end
+      end
+
+      # → UserUsage | nil : la fiche d'une personne (tous rôles hors équipe) ; inconnue, anonymisée, équipe ou identifiant qui n'est pas un texte → nil
+      def find(public_id:, today:)
+        return nil unless public_id.is_a?(String) && public_id.length <= MAX_PUBLIC_ID
+
+        fetch(roles: ROLE_OF.keys, base: [ "AND u.public_id = :public_id" ], scored: [], binds: { public_id: }, today:, limit: 1, offset: 0).fetch(:rows).first
+      end
+
+      # → [{ name:, occurred_at: }] : les faits les plus récents d'une personne, le plus récent d'abord ; `active_day` (un marqueur) et les propriétés ne sortent pas
+      def recent_events(user_id:, limit: 30)
+        Orm::AnalyticsEvent.where(user_id:).where.not(name: "active_day").order(occurred_at: :desc, id: :desc).limit(limit.to_i.clamp(1, MAX_EVENTS))
+                           .pluck(:name, :occurred_at).map { |name, occurred_at| { name:, occurred_at: } }
       end
 
       # → [{ public_id:, name: }] : les établissements où le rôle a au moins une personne

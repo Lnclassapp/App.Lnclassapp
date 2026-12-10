@@ -1,9 +1,11 @@
 # 🌐 DELIVERY · Teams::Cockpit::UsersController
-# Rôle : onglet « Utilisateurs » du Cockpit : liste par rôle, filtres, « 10 personnes à appeler » ; nettoie les paramètres, lit les use cases, ne calcule rien
+# Rôle : onglet « Utilisateurs » du Cockpit : liste par rôle, filtres, « 10 personnes à appeler », fiche d'une personne ; nettoie les paramètres, lit les use cases, ne calcule rien
 # ADR  : XXXX (temps passé et suivi des entretiens) · UDR : XXXX (onglet « Utilisateurs » du Cockpit) §3
 module Teams
   module Cockpit
     class UsersController < BaseController
+      include LoadsUserSheet
+
       APPS = %i[installed not_installed].freeze
       MAX_PAGE_DIGITS = 6
       MAX_ID_LENGTH = 14
@@ -16,6 +18,14 @@ module Teams
         @list = @call_list = nil
         guarded { read }
         return render_not_found if @denied
+
+        render status: @failed ? :internal_server_error : :ok
+      end
+
+      # Inconnue, anonymisée ou de l'équipe : 404, comme un compte hors équipe.
+      def show
+        result = load_sheet(params[:id].is_a?(String) ? params[:id] : nil)
+        return render_not_found if result&.failure?
 
         render status: @failed ? :internal_server_error : :ok
       end

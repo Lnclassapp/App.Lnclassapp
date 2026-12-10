@@ -211,4 +211,131 @@ class Teams::Cockpit::UsersControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :not_found
   end
+  # --- La fiche (Lot C) ---
+
+  def open_sheet(user) = (sign_in_as @member; get team_dashboard_user_path(user.public_id))
+
+  test "the sheet shows the numbers, the contact, the follow-up and the way back to the role list" do
+    one = student(first_name: "Awa", last_name: "Koné", contact: "0701020304")
+    log_active_day(one.id, on: Date.current - 1)
+    Orm::AnalyticsDailyPresence.create!(user_id: one.id, day: Date.current, seconds: 1800, last_beat_at: Time.current)
+    open_sheet(one)
+
+    assert_response :success
+    assert_select "h1", "Awa Koné"
+    assert_select "a[href='#{team_dashboard_users_path(role: :students)}']", text: /Élèves/
+    text = squash(css_select("main").text)
+    assert_includes text, "Élève · Lycée Alpha · 3ème A"
+    assert_includes text, "07 01 02 03 04"
+    assert_includes text, "aujourd'hui"
+    assert_includes text, "30 min"
+    assert_includes text, "Pas encore contacté"
+    assert_select "section#interview form[action='#{team_dashboard_user_interview_path(one.public_id)}'] textarea[name=notes][maxlength='2000']"
+    assert_select "section#interview button[name=step][value=contacted]"
+    assert_select "section#interview button[name=step][value=interviewed]"
+    assert_select "section#interview button[name=step][value=notes]"
+  end
+
+  test "the contact buttons carry the number and the invitation in the student's tutoiement, signed with the team member's first name" do
+    one = student(first_name: "Awa", last_name: "Koné", contact: "0701020304")
+    @member.update!(first_name: "Fatou")
+    open_sheet(one)
+
+    assert_select "a[href='tel:+2250701020304'][aria-label='Appeler Awa Koné']", text: "Appeler"
+    link = css_select("a[aria-label='Écrire sur WhatsApp à Awa Koné']").sole
+    assert_equal "_blank", link["target"]
+    assert_includes link["rel"], "noopener"
+    assert link["href"].start_with?("https://wa.me/2250701020304?text=")
+    message = CGI.unescape(link["href"].split("text=", 2).last)
+    assert_includes message, "Bonjour Awa, c'est Fatou de l'équipe Lnclass."
+    assert_includes message, "accepterais-tu un appel de 15 minutes"
+    assert_not_includes link["href"], " "
+  end
+
+  test "a teacher is addressed with vous and by first and last name" do
+    teacher = create_teacher(first_name: "Mariam", last_name: "Traoré", contact: "0505050505")
+    open_sheet(teacher)
+
+    link = css_select("a[aria-label^='Écrire sur WhatsApp']").sole
+    message = CGI.unescape(link["href"].split("text=", 2).last)
+    assert_includes message, "Bonjour Mariam Traoré,"
+    assert_includes message, "Vous utilisez Lnclass"
+    assert_includes message, "accepteriez-vous un appel de 15 minutes"
+  end
+
+  test "without a number there is a sentence and no button" do
+    one = student
+    one.update_columns(contact: nil)
+    open_sheet(one)
+
+    assert_includes squash(css_select("main").text), "Pas de numéro enregistré."
+    assert_select "a[href^='tel:']", 0
+    assert_select "a[href^='https://wa.me']", 0
+  end
+
+  test "the sheet lists at most 30 facts, newest first, in French, without any raw property nor the active day" do
+    one = student
+    35.times { |i| log_event("exercise_completed", at: Time.current - (i + 1).hours, user_id: one.id, properties: { "exercise_id" => 987_650 + i, "score" => 17 }) }
+    log_active_day(one.id, on: Date.current)
+    log_event("push_sent", at: Time.current - 1.minute, user_id: one.id, properties: { "motive" => "streak" })
+    open_sheet(one)
+
+    items = css_select("section[aria-labelledby=activity-title] ol li")
+    assert_equal 30, items.size
+    assert_includes items.first.text, "A reçu une notification"
+    assert_includes items[1].text, "A terminé un exercice"
+    assert_equal items.map { it.at_css("time")["datetime"] }.sort.reverse, items.map { it.at_css("time")["datetime"] }
+    assert_not_includes response.body, "987650"
+    assert_not_includes response.body, "streak"
+    assert_not_includes squash(css_select("section[aria-labelledby=activity-title]").text), "active_day"
+  end
+
+  test "an empty journal says so" do
+    open_sheet(student)
+
+    assert_includes squash(css_select("main").text), "Aucune action enregistrée ces 90 derniers jours."
+  end
+
+  test "the follow-up state and its author are shown" do
+    one = student
+    Orm::AnalyticsUserInterview.create!(user_id: one.id, contacted_at: Time.current, interviewed_at: Time.current, notes: "Très motivée", updated_by_id: @member.id)
+    open_sheet(one)
+
+    assert_includes squash(css_select("section#interview").text), "Entretien fait le 10 déc."
+    assert_includes squash(css_select("section#interview").text), "Modifié par #{@member.first_name} le 10 déc. à 10 h 00"
+    assert_select "textarea[name=notes]", text: /Très motivée/
+    assert_select "button[name=step][value=contacted]", 0
+    assert_select "button[name=step][value=interviewed]", 0
+  end
+
+  test "an unknown, anonymized or team person is 404, a non-member too" do
+    anonymous = create_student(anonymized_at: Time.current)
+    sign_in_as @member
+    [ "nope", anonymous.public_id, @member.public_id, "x" * 200 ].each do |id|
+      get team_dashboard_user_path(id)
+
+      assert_response :not_found
+    end
+    sign_out
+    [ create_teacher, create_school_admin, student ].each do |user|
+      sign_in_as user
+      get team_dashboard_user_path(student.public_id)
+
+      assert_response :not_found
+      sign_out
+    end
+  end
+
+  test "a read failure on the sheet answers 500 and keeps the header" do
+    one = student
+    sign_in_as @member
+    Queries::Analytics::UserUsageQuery.class_eval { alias_method :__orig_find, :find; define_method(:find) { |**| raise ActiveRecord::StatementInvalid, "boom" } }
+    begin
+      get team_dashboard_user_path(one.public_id)
+    ensure
+      Queries::Analytics::UserUsageQuery.class_eval { alias_method :find, :__orig_find; remove_method :__orig_find }
+    end
+
+    assert_response :internal_server_error
+  end
 end

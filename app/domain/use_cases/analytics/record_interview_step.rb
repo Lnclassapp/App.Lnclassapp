@@ -1,0 +1,47 @@
+# 🧠 DOMAINE · UseCases::Analytics::RecordInterviewStep
+# Rôle : une étape du suivi d'entretien d'une personne (contactée, entretien fait, notes) écrite au nom de l'équipier ; notes de 2 000 caractères au plus
+# ADR  : XXXX (temps passé et suivi des entretiens) §4 · appelé par Teams::Cockpit::UserInterviewsController#update
+module UseCases
+  module Analytics
+    class RecordInterviewStep
+      STEPS = %w[contacted interviewed notes].freeze
+
+      # users : Ports::Analytics::UserUsageReadPort ; interviews : Ports::Analytics::UserInterviewPort ;
+      # policy : Policies::Analytics::ReadCockpitPolicy ; clock : répond à #now.
+      def initialize(users:, interviews:, policy:, clock:)
+        @users = users
+        @interviews = interviews
+        @policy = policy
+        @clock = clock
+      end
+
+      # → Result(UserInterview) | :forbidden | :invalid (étape inconnue, ou errors[:notes] == :too_long) | :not_found
+      # Rien n'est écrit tant que tout n'est pas valide : « entretien fait » avec des notes trop longues n'écrit pas non plus la date.
+      def call(actor:, public_id:, step:, notes:)
+        denied = @policy.call(actor:)
+        return denied if denied.failure?
+        return Shared::Result.failure(:invalid, errors: { step: :unknown }) unless STEPS.include?(step)
+
+        now = @clock.now
+        usage = @users.find(public_id:, today: now.to_date)
+        return Shared::Result.failure(:not_found) unless usage
+
+        current = @interviews.find(user_id: usage.user_id) || Entities::Analytics::UserInterview.new(user_id: usage.user_id)
+        updated = apply(current, step:, notes:, at: now, by: actor.user_id)
+        return updated if updated.failure?
+
+        Shared::Result.success(@interviews.save(interview: updated.value))
+      end
+
+      private
+
+      def apply(interview, step:, notes:, at:, by:)
+        case step
+        when "contacted" then Shared::Result.success(interview.contact(at:, by:))
+        when "interviewed" then notes.present? ? interview.interview(at:, by:).write_notes(notes, at:, by:) : Shared::Result.success(interview.interview(at:, by:))
+        else interview.write_notes(notes, at:, by:)
+        end
+      end
+    end
+  end
+end
