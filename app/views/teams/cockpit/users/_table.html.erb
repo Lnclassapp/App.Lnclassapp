@@ -31,7 +31,7 @@
         <tbody class="divide-y divide-line">
           <% list.rows.each do |usage| %>
             <tr>
-              <th scope="row" class="py-3 pr-3 text-left font-medium text-ink">
+              <th scope="row" class="py-3 pr-3 text-left font-medium text-ink whitespace-nowrap">
                 <%= link_to user_full_name(usage), team_dashboard_user_path(usage.public_id), class: "focus-visible:outline-2 focus-visible:outline-brand" %>
                 <% unless usage.interview_state == :none %>
                   <span class="block text-xs font-normal text-mute"><%= t(".states.#{usage.interview_state}") %></span>
@@ -45,7 +45,7 @@
                   <span class="text-mute"><%= user_phone(nil) %></span>
                 <% end %>
               </td>
-              <td class="px-3 py-3"><%= user_place(usage) %></td>
+              <td class="px-3 py-3 whitespace-nowrap"><%= user_place(usage) %></td>
               <td class="px-3 py-3 whitespace-nowrap"><%= user_signed_up(usage.signed_up_on, today) %></td>
               <td class="px-3 py-3 whitespace-nowrap"><%= user_last_active(usage, today) %></td>
               <td class="px-3 py-3 text-right"><%= usage.active_days_30 %></td>

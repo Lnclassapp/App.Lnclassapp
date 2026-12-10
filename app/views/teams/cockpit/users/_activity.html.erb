@@ -11,7 +11,7 @@
       <% events.each do |event| %>
         <li class="flex justify-between gap-3 py-2 text-sm">
           <span class="text-ink"><%= t(".labels.#{Entities::Analytics::UserActivityLabel.key(event[:name])}") %></span>
-          <%= tag.time user_moment(event[:occurred_at]), datetime: event[:occurred_at].utc.iso8601, class: "text-mute" %>
+          <%= tag.time user_moment(event[:occurred_at]), datetime: event[:occurred_at].utc.iso8601, class: "shrink-0 whitespace-nowrap text-mute" %>
         </li>
       <% end %>
     </ol>
