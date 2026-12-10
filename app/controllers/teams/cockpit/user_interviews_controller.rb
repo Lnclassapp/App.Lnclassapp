@@ -1,5 +1,5 @@
 # 🌐 DELIVERY · Teams::Cockpit::UserInterviewsController
-# Rôle : écrit une étape du suivi d'entretien d'une personne (contactée, entretien fait, notes) ; succès : 303 vers la fiche, refus de saisie : la fiche en 422
+# Rôle : écrit une étape du suivi d'entretien d'une personne (contactée, entretien fait, notes) ; succès : 303 vers la fiche, refus de saisie : la fiche en 422 (500 si la fiche ne se relit pas)
 # ADR  : XXXX (temps passé et suivi des entretiens) §4 · UDR : XXXX (onglet « Utilisateurs » du Cockpit) §3 fiche · menace : équipe seule (404 sinon), étape et notes lues comme textes
 module Teams
   module Cockpit
@@ -27,7 +27,7 @@ module Teams
 
         @notes = text(:notes)
         @errors = result.errors
-        render "teams/cockpit/users/show", status: :unprocessable_entity
+        render "teams/cockpit/users/show", status: (@failed ? :internal_server_error : :unprocessable_entity)
       end
 
       # Un paramètre qui n'est pas un texte (tableau, hash) vaut absent.

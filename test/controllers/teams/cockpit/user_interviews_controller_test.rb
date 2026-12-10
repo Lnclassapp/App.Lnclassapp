@@ -52,6 +52,39 @@ class Teams::Cockpit::UserInterviewsControllerTest < ActionDispatch::Integration
     assert_select "p#interview-notes-error.text-danger", text: /\A2 000 caractères au plus\z/
   end
 
+  test "a refused note whose sheet cannot be read again answers 500, not 422" do
+    sign_in_as @member
+    repository = Repositories::Analytics::UserUsageReadRepository
+    original = repository.instance_method(:find)
+    calls = 0
+    repository.define_method(:find) do |**args|
+      (calls += 1) > 1 ? raise(ActiveRecord::StatementInvalid, "boom") : original.bind_call(self, **args)
+    end
+    begin
+      patch_step("notes", notes: "a" * 2001)
+    ensure
+      repository.define_method(:find, original)
+    end
+
+    assert_response :internal_server_error
+    assert_nil row
+  end
+
+  test "the notes step without a text keeps what was written: absent or not a text is refused, an empty text is a wanted erasure" do
+    Orm::AnalyticsUserInterview.create!(user_id: @student.id, notes: "à garder", updated_at: Time.current)
+    sign_in_as @member
+
+    patch team_dashboard_user_interview_path(@student.public_id), params: { step: "notes" }
+    assert_response :unprocessable_entity
+    patch team_dashboard_user_interview_path(@student.public_id), params: { step: "notes", notes: [ "x" ] }
+    assert_response :unprocessable_entity
+    assert_equal "à garder", row.notes
+
+    patch_step("notes", notes: "")
+    assert_equal 303, response.status
+    assert_equal "", row.notes
+  end
+
   test "an unknown step is rejected without writing" do
     sign_in_as @member
     patch_step("deleted")

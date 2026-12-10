@@ -52,6 +52,16 @@ module Analytics
       assert_equal 60, Orm::AnalyticsDailyPresence.sole.seconds
     end
 
+    test "a body carrying an address adds no line to the event journal" do
+      sign_in_as(create_student)
+      before = Orm::AnalyticsEvent.count
+
+      beat(params: { url: "https://lnclass.test/lecons/12?token=abc", address: "12 rue des Lilas", path: "/classe" })
+
+      assert_response :no_content
+      assert_equal before, Orm::AnalyticsEvent.count
+    end
+
     test "a second beat within 50 s adds nothing, and the answer is the same" do
       student = create_student
       sign_in_as(student)

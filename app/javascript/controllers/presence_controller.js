@@ -3,11 +3,11 @@
 // ADR  : XXXX (temps passé et suivi des entretiens) §4, §6 · UDR : « Mesure du temps passé (invisible) »
 import { Controller } from "@hotwired/stimulus"
 
-const INTERACTION_WINDOW_MS = 60_000
 const EVENTS = ["pointerdown", "keydown", "touchstart", "scroll"]
 
 export default class extends Controller {
-  static values = { url: String, interval: { type: Number, default: 60_000 } }
+  // interactionWindow : durée après une interaction pendant laquelle l'utilisateur compte comme présent (réglée courte par les tests système)
+  static values = { url: String, interval: { type: Number, default: 60_000 }, interactionWindow: { type: Number, default: 60_000 } }
 
   connect() {
     this.lastInteraction = 0
@@ -37,7 +37,7 @@ export default class extends Controller {
 
   beat() {
     if (!this.hasUrlValue || document.visibilityState !== "visible") return
-    if (Date.now() - this.lastInteraction >= INTERACTION_WINDOW_MS) return
+    if (Date.now() - this.lastInteraction >= this.interactionWindowValue) return
 
     const token = document.querySelector("meta[name=csrf-token]")?.content
     fetch(this.urlValue, {

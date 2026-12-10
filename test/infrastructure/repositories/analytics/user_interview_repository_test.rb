@@ -32,6 +32,28 @@ module Repositories
         assert_equal [ :interviewed, "Très bien", AT, AT + 3600 ], [ found.state, found.notes, found.contacted_at, found.interviewed_at ]
         assert_instance_of Entities::Analytics::UserInterview, found
       end
+
+      # Deux équipiers à la fois : une entité périmée qui n'a que des notes n'efface pas le suivi écrit entre-temps.
+      test "saving a stale entity with only notes keeps the follow-up already written" do
+        stale = Entities::Analytics::UserInterview.new(user_id: @student.id)
+        repo.save(interview: Entities::Analytics::UserInterview.new(user_id: @student.id).contact(at: AT, by: @member.id))
+
+        repo.save(interview: stale.write_notes("Rappeler", at: AT + 60, by: @member.id).value)
+
+        found = repo.find(user_id: @student.id)
+        assert_equal [ AT, "Rappeler", AT + 60 ], [ found.contacted_at, found.notes, found.updated_at ]
+      end
+
+      test "saving without notes keeps the notes, saving an empty text erases them" do
+        repo.save(interview: Entities::Analytics::UserInterview.new(user_id: @student.id).write_notes("avant", at: AT, by: @member.id).value)
+        repo.save(interview: Entities::Analytics::UserInterview.new(user_id: @student.id).contact(at: AT + 60, by: @member.id))
+
+        assert_equal "avant", repo.find(user_id: @student.id).notes
+
+        repo.save(interview: Entities::Analytics::UserInterview.new(user_id: @student.id).write_notes("", at: AT + 120, by: @member.id).value)
+
+        assert_equal "", repo.find(user_id: @student.id).notes
+      end
     end
   end
 end

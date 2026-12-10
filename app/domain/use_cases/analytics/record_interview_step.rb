@@ -15,12 +15,13 @@ module UseCases
         @clock = clock
       end
 
-      # → Result(UserInterview) | :forbidden | :invalid (étape inconnue, ou errors[:notes] == :too_long) | :not_found
+      # → Result(UserInterview) | :forbidden | :invalid (étape inconnue, étape notes sans texte, ou errors[:notes] == :too_long ; "" efface les notes) | :not_found
       # Rien n'est écrit tant que tout n'est pas valide : « entretien fait » avec des notes trop longues n'écrit pas non plus la date.
       def call(actor:, public_id:, step:, notes:)
         denied = @policy.call(actor:)
         return denied if denied.failure?
         return Shared::Result.failure(:invalid, errors: { step: :unknown }) unless STEPS.include?(step)
+        return Shared::Result.failure(:invalid, errors: { step: :notes_required }) if step == "notes" && !notes.is_a?(String)
 
         now = @clock.now
         usage = @users.find(public_id:, today: now.to_date)

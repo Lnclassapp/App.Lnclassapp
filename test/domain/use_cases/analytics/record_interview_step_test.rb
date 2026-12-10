@@ -80,6 +80,16 @@ module UseCases
         assert_empty interviews.saved
       end
 
+      test "the notes step without a text is invalid and nothing is saved; an empty text is a wanted erasure" do
+        interviews = FakeInterviews.new(Entities::Analytics::UserInterview.new(user_id: 41, notes: "avant"))
+
+        [ nil, [ "x" ], { a: 1 }, 12 ].each { |value| assert_equal :invalid, run_step("notes", notes: value, interviews:).code }
+        assert_empty interviews.saved
+
+        assert_predicate run_step("notes", notes: "", interviews:), :success?
+        assert_equal "", interviews.saved.sole.notes
+      end
+
       test "2 000 characters are accepted" do
         assert_predicate run_step("notes", notes: "a" * 2000), :success?
       end

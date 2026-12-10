@@ -44,6 +44,28 @@ class Teams::Cockpit::UsersControllerTest < ActionDispatch::IntegrationTest
     assert_select "main", text: /Décision permise/
   end
 
+  def awa_with_figures
+    one = student(first_name: "Awa", last_name: "Koné", contact: "0701020304", origin_source: "whatsapp", created: Date.new(2026, 12, 1))
+    3.times { create_exercise_session(student: one, status: "completed") }
+    create_exercise_session(student: one, status: "started")
+    [ Date.current - 3, Date.current - 20 ].each { log_active_day(one.id, on: it) }
+    Orm::AnalyticsDailyPresence.create!(user_id: one.id, day: Date.current - 1, seconds: 1800, last_beat_at: Time.current)
+    Orm::AnalyticsDailyPresence.create!(user_id: one.id, day: Date.current - 10, seconds: 3600, last_beat_at: Time.current)
+  end
+
+  test "a list row shows the exercises, active days, times, origin and sign-up date of that person, not of the next one" do
+    student(first_name: "Zoé", last_name: "Diaby", created: Date.new(2026, 6, 15))
+    awa_with_figures
+
+    open_users
+
+    cells = ->(name) { css_select("table tbody tr").find { it.text.include?(name) }.css("th, td").map { squash(it.text) } }
+    awa = cells.call("Koné")
+    assert_equal [ "1 déc.", "4", "3", "30 min", "1 h 30", "whatsapp" ], [ awa[3], awa[5], awa[6], awa[7], awa[8], awa[10] ]
+    zoe = cells.call("Diaby")
+    assert_equal [ "15 juin", "0", "0", "0 min", "0 min", "—" ], [ zoe[3], zoe[5], zoe[6], zoe[7], zoe[8], zoe[10] ]
+  end
+
   test "a teacher, a direction, a student get a 404, a visitor is sent to log in" do
     [ create_teacher, create_school_admin, student ].each do |user|
       sign_in_as user
@@ -107,6 +129,15 @@ class Teams::Cockpit::UsersControllerTest < ActionDispatch::IntegrationTest
     get team_dashboard_users_path(app: "not_installed")
     assert_select "table tbody tr", 1
     assert_select "table tbody tr", text: /Theirs/
+
+    class_b = create_classroom(school: @school, name: "4ème B")
+    student(classroom: class_b, first_name: "Other")
+    get team_dashboard_users_path(school: @school.public_id, classroom: class_b.public_id)
+    assert_select "table tbody tr", 1
+    assert_select "table tbody tr", text: /Other/
+    get team_dashboard_users_path(school: @school.public_id, classroom: @class_a.public_id)
+    assert_select "table tbody tr", 1
+    assert_select "table tbody tr", text: /Mine/
 
     get team_dashboard_users_path(segment: "heavy")
     assert_select "table", 0
@@ -234,6 +265,22 @@ class Teams::Cockpit::UsersControllerTest < ActionDispatch::IntegrationTest
     assert_select "section#interview button[name=step][value=contacted]"
     assert_select "section#interview button[name=step][value=interviewed]"
     assert_select "section#interview button[name=step][value=notes]"
+  end
+
+  test "the sheet shows each figure under its own label" do
+    one = student(first_name: "Awa", last_name: "Koné", contact: "0701020304", origin_source: "whatsapp")
+    3.times { create_exercise_session(student: one, status: "completed") }
+    [ Date.current - 3, Date.current - 20 ].each { log_active_day(one.id, on: it) }
+    Orm::AnalyticsDailyPresence.create!(user_id: one.id, day: Date.current - 1, seconds: 1800, last_beat_at: Time.current)
+    Orm::AnalyticsDailyPresence.create!(user_id: one.id, day: Date.current - 10, seconds: 3600, last_beat_at: Time.current)
+    open_sheet(one)
+
+    figure = ->(label) { css_select("section#figures dl div, dl div").find { squash(it.css("dt").text) == label }&.css("dd")&.text&.then { squash(it) } }
+    assert_equal "4", figure.call("Jours actifs (30 j)")
+    assert_equal "3", figure.call("Exercices terminés")
+    assert_equal "30 min", figure.call("Temps 7 j")
+    assert_equal "1 h 30", figure.call("Temps 30 j")
+    assert_equal "whatsapp", figure.call("Origine")
   end
 
   test "the contact buttons carry the number and the invitation in the student's tutoiement, signed with the team member's first name" do

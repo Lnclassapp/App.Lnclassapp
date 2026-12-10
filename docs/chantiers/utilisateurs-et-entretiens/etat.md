@@ -12,6 +12,7 @@
 | A · temps passé | executant-lot (Sonnet) | feature/utilisateurs-et-entretiens-lot-a | à venir (PR unique) | voir commit du lot | commité, en attente de vérification |
 | B · lister, filtrer, 10 à appeler | executant-lot (Sonnet) | feature/utilisateurs-et-entretiens-lot-b | à venir (PR unique) | voir commit du lot | commité (tests du lot et `bin/system-changed` verts ; à intégrer dans la branche de chantier) |
 | C · fiche, contacter, suivi | executant-lot (Sonnet) | feature/utilisateurs-et-entretiens | à venir (PR unique) | voir commit du lot | commité (tests du lot et `bin/system-changed` verts) |
+| R · corrections de revue | executant-lot (Sonnet) | feature/utilisateurs-et-entretiens | à venir (PR unique) | voir commit du lot | commité (journal des paramètres, purge direction, suivi sans écrasement, 500 sur relecture, tests du PRD ; tests du lot et `bin/system-changed` verts) |
 
 ## Livraison
 

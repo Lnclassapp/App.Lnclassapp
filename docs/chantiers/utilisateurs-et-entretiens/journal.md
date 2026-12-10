@@ -10,6 +10,8 @@
 | 2026-12-10 | « Jour actif » de l'onglet = au moins une trace (fait du journal ou temps passé) | Le fait `active_day` du Cockpit ignore l'enseignant qui consulte et la direction | Non (UDR) |
 | 2026-12-10 | Une notification envoyée (`push_sent`) ne fait pas un jour actif | Le fait est écrit au nom du destinataire sans qu'il ait rien fait : les décrocheurs passaient pour actifs | Non |
 | 2026-12-10 | `UserInterviewPort#save(interview:)` en argument nommé | Le test de forme des ports l'impose ; port regelé avant le Lot C | Non |
+| 2026-12-10 | Lot R : `UserInterviewRepository#save` écrit colonne par colonne (dates et notes non nil seulement, plus auteur et instant) ; port inchangé | Deux équipiers simultanés : une entité lue avant l'écriture de l'autre n'efface plus son étape ; `""` reste l'effacement voulu des notes | Non |
+| 2026-12-10 | Lot R : étape `notes` sans texte → `:invalid` avec `errors[:step] == :notes_required` (aucun message sous le champ) | Le message du champ dit « 2 000 caractères au plus » : trompeur pour une saisie absente ; la fiche revient en 422 | Non |
 
 ## À trancher
 

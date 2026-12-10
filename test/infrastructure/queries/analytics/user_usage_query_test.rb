@@ -118,6 +118,16 @@ module Queries
         assert_equal [ mine.id, theirs.id ].sort, ids(page).sort
       end
 
+      test "filtering by class keeps only that class when the school has two populated classes" do
+        class_b = create_classroom(school: @school, name: "4ème B")
+        in_a = student
+        in_b = student(classroom: class_b)
+
+        assert_equal [ in_a.id, in_b.id ].sort, ids(page(school: @school.public_id)).sort
+        assert_equal [ in_a.id ], ids(page(school: @school.public_id, classroom: @class_a.public_id))
+        assert_equal [ in_b.id ], ids(page(school: @school.public_id, classroom: class_b.public_id))
+      end
+
       test "an active day is a fact of the journal or a presence with seconds, the last one is shown" do
         a = student
         b = student
@@ -241,6 +251,19 @@ module Queries
         assert_equal [ heavy.id ], ids(page(segment: :heavy))
         refute_includes ids(page(segment: :inactive_14d)), middle.id
         refute_includes ids(page(segment: :never_active)), ancient.id
+      end
+
+      test "segment bounds: heavy from 10 active days, new within the last 7 days" do
+        nine = student
+        ten = student
+        (0..8).each { active_day(nine, TODAY - it) }
+        (0..9).each { active_day(ten, TODAY - it) }
+        seven_days = student(created: TODAY - 7)
+        eight_days = student(created: TODAY - 8)
+
+        assert_equal [ ten.id ], ids(page(segment: :heavy))
+        assert_equal [ seven_days.id ], ids(page(segment: :new_7d))
+        refute_includes ids(page(segment: :new_7d)), eight_days.id
       end
 
       test "pagination: 51 students make two pages of 50 and 1, one total" do

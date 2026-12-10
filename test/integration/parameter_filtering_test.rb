@@ -33,4 +33,12 @@ class ParameterFilteringTest < ActiveSupport::TestCase
 
     assert_equal({ "endpoint" => "[FILTERED]", "keys" => { "p256dh" => "[FILTERED]", "auth" => "[FILTERED]" }, "author" => "Awa" }, filtered)
   end
+
+  test "the interview notes of the team are filtered" do
+    filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
+
+    filtered = filter.filter("step" => "notes", "notes" => "Parent inquiet, rappeler")
+
+    assert_equal({ "step" => "notes", "notes" => "[FILTERED]" }, filtered)
+  end
 end

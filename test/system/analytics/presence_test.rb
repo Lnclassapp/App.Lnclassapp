@@ -42,6 +42,20 @@ class PresenceTest < ApplicationSystemTestCase
     assert_equal 60, seconds
   end
 
+  test "no beat once the interaction is older than the window" do
+    page.execute_script("document.body.setAttribute('data-presence-interaction-window-value', '600')")
+    page.execute_script("window.__beats = 0; const f = window.fetch; window.fetch = (...args) => { window.__beats += 1; return f(...args) }")
+    page.find("body").click
+    wait_for_seconds
+    sleep 1.2
+    beats = page.evaluate_script("window.__beats")
+
+    assert_operator beats, :>=, 1
+    sleep 1.2
+
+    assert_equal beats, page.evaluate_script("window.__beats")
+  end
+
   private
 
   def wait_for_seconds
