@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_100100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_120200) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -72,6 +72,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_100100) do
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
   end
 
+  create_table "analytics_daily_actives", force: :cascade do |t|
+    t.date "day", null: false
+    t.string "role", limit: 16, null: false
+    t.bigint "school_id"
+    t.boolean "all_schools", default: false, null: false
+    t.integer "dau", default: 0, null: false
+    t.integer "wau", default: 0, null: false
+    t.integer "mau", default: 0, null: false
+    t.integer "actives_by_hour", default: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], null: false, array: true
+    t.integer "signups_by_hour", default: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], null: false, array: true
+    t.integer "exercises_by_hour", default: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], null: false, array: true
+    t.index ["all_schools", "role", "day"], name: "index_analytics_daily_actives_on_all_schools_and_role_and_day"
+    t.index ["day", "role", "school_id", "all_schools"], name: "index_analytics_daily_actives_on_key", unique: true, nulls_not_distinct: true
+    t.index ["school_id", "role", "day"], name: "index_analytics_daily_actives_on_school_id_and_role_and_day"
+    t.check_constraint "role::text = ANY (ARRAY['student'::character varying, 'teacher'::character varying, 'school_admin'::character varying]::text[])", name: "analytics_daily_actives_role_values"
+  end
+
   create_table "analytics_daily_counts", force: :cascade do |t|
     t.date "day", null: false
     t.string "name", limit: 32, null: false
@@ -100,6 +117,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_100100) do
     t.index ["name", "dedup_key"], name: "index_analytics_events_on_name_and_dedup_key", unique: true, where: "(dedup_key IS NOT NULL)"
     t.index ["name", "occurred_on"], name: "index_analytics_events_on_name_and_occurred_on"
     t.index ["occurred_at"], name: "index_analytics_events_on_occurred_at", using: :brin
+    t.index ["occurred_on", "user_id"], name: "index_analytics_events_school_admin_on_day", where: "((role)::text = 'school_admin'::text)"
     t.index ["user_id", "name", "occurred_on"], name: "index_analytics_events_on_user_id_and_name_and_occurred_on", where: "(user_id IS NOT NULL)"
     t.index ["visitor_id", "occurred_at", "id"], name: "index_analytics_events_revision_visitor", where: "((name)::text = 'revision_sheet_opened'::text)"
     t.check_constraint "name::text = ANY (ARRAY['visit_landed'::character varying::text, 'signup_started'::character varying::text, 'signup_completed'::character varying::text, 'classroom_joined'::character varying::text, 'login_succeeded'::character varying::text, 'lesson_read'::character varying::text, 'exercise_started'::character varying::text, 'exercise_completed'::character varying::text, 'class_created'::character varying::text, 'assignment_created'::character varying::text, 'active_day'::character varying::text, 'app_opened'::character varying::text, 'pwa_installed'::character varying::text, 'push_sent'::character varying::text, 'push_opened'::character varying::text, 'share_clicked'::character varying::text, 'invite_opened'::character varying::text, 'referral_signup'::character varying::text, 'card_activated'::character varying::text, 'card_cancelled'::character varying::text, 'remittance_recorded'::character varying::text, 'revision_sheet_opened'::character varying::text, 'notion_practice_started'::character varying::text, 'notion_practice_completed'::character varying::text, 'revision_contact_submitted'::character varying::text, 'revision_pdf_requested'::character varying::text, 'whatsapp_group_clicked'::character varying::text, 'followup_viewed'::character varying::text, 'reminder_sent'::character varying::text, 'class_link_shared'::character varying::text, 'school_joined'::character varying::text, 'exercise_abandoned'::character varying::text, 'correction_opened'::character varying::text, 'remediation_assigned'::character varying::text, 'study_room_created'::character varying::text, 'study_room_joined'::character varying::text, 'study_room_session_completed'::character varying::text, 'study_room_reported'::character varying::text, 'announcement_published'::character varying::text, 'announcement_viewed'::character varying::text, 'offline_copy_downloaded'::character varying::text, 'offline_copy_synced'::character varying::text, 'push_opted_out'::character varying::text, 'pin_reset_requested'::character varying::text, 'pin_reset_completed'::character varying::text, 'help_requested'::character varying::text, 'feature_interest'::character varying::text, 'empty_state_seen'::character varying::text])", name: "analytics_events_name_values"
@@ -124,6 +142,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_100100) do
     t.index ["school_id", "signed_up_on"], name: "index_analytics_student_facts_on_school_id_and_signed_up_on"
     t.index ["signed_up_on"], name: "index_analytics_student_facts_on_signed_up_on"
     t.index ["user_id"], name: "index_analytics_student_facts_on_user_id", unique: true
+  end
+
+  create_table "analytics_teacher_facts", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "school_id"
+    t.date "signed_up_on", null: false
+    t.integer "active_offsets", default: [], null: false, array: true
+    t.index ["school_id", "signed_up_on"], name: "index_analytics_teacher_facts_on_school_id_and_signed_up_on"
+    t.index ["signed_up_on"], name: "index_analytics_teacher_facts_on_signed_up_on"
+    t.index ["user_id"], name: "index_analytics_teacher_facts_on_user_id", unique: true
   end
 
   create_table "analytics_weekly_actives", force: :cascade do |t|

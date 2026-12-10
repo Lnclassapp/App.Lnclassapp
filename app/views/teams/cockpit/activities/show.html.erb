@@ -1,0 +1,10 @@
+<%# 🌐 UI · teams/cockpit/activities/show — onglet « Activité » du Cockpit : squelette du Lot 0 (titre, onglets, état vide) %>
+<%# Rôle : les lots B et C y posent « Aujourd'hui », « Actifs sur la période » et « Rétention à J+n » %>
+<%# UDR  : XXXX (cockpit, onglet Activité) §2 %>
+<% page_title t(".page_title") %>
+<% content_for :nav_key, "dashboard" %>
+<header class="mb-5">
+  <h1 class="font-display text-2xl font-medium text-ink"><%= t(".title") %></h1>
+</header>
+<%= render "teams/cockpit/tabs", current: :activity %>
+<%= render "teams/cockpit/empty" %>

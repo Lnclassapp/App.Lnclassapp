@@ -1,10 +1,10 @@
 <%# 🌐 UI · teams/cockpit/_tabs — barre d'onglets du Cockpit de l'équipe : des liens, jamais de JavaScript %>
-<%# Rôle : Cockpit · Rétention · Entonnoirs · Établissements · Fonctionnalités · Contenus · Support et santé ; l'onglet ouvert porte aria-current="page" ; défile à l'horizontale à 390 px %>
-<%# UDR  : XXXX (cockpit de l'équipe) §3 · locals: (current:) — :cockpit, :retention, :funnel, :school_health, :features, :contents ou :health ; la semaine choisie suit d'un onglet à l'autre, les filtres (population, découpe) restent propres à leur onglet %>
+<%# Rôle : Cockpit · Activité · Rétention · Entonnoirs · Établissements · Fonctionnalités · Contenus · Support et santé ; l'onglet ouvert porte aria-current="page" ; défile à l'horizontale à 390 px %>
+<%# UDR  : XXXX (cockpit de l'équipe) §3 · locals: (current:) — :cockpit, :activity, :retention, :funnel, :school_health, :features, :contents ou :health ; la semaine choisie suit d'un onglet à l'autre (sauf pour :activity et :health, qui raisonnent en jours), les filtres (population, découpe) restent propres à leur onglet %>
 <% carried = params[:week].is_a?(String) ? { week: params[:week] } : {} %>
 <nav aria-label="<%= t(".label") %>" class="mb-5">
   <ul class="scrollbar-none flex gap-2 overflow-x-auto border-b border-line">
-    <% { cockpit: team_dashboard_path(carried), retention: team_dashboard_retention_path(carried), funnel: team_dashboard_funnel_path(carried),
+    <% { cockpit: team_dashboard_path(carried), activity: team_dashboard_activity_path, retention: team_dashboard_retention_path(carried), funnel: team_dashboard_funnel_path(carried),
          school_health: team_dashboard_school_health_path(carried), features: team_dashboard_features_path(carried),
          contents: team_dashboard_contents_path(carried), health: team_dashboard_health_path }.each do |key, href| %>
       <% active = key == current %>
