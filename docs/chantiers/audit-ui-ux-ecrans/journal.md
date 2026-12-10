@@ -9,6 +9,7 @@
 - La skill `anthropic-skills:lnclass-design-system` n'est pas disponible dans la session : grille appliquée = skill `test-ecrans`, `ecrans-wave`, UDR, composants `ui_*`.
 - Demande du porteur en cours de session : un standard UI/UX pour tous les écrans → [`standard-ui-ux.md`](standard-ui-ux.md), en proposition.
 - Demande du porteur : « prenons d'abord les élèves » → [`eleve.md`](eleve.md) : 18 écrans, 2 surcouches, 114 captures, élève avec et sans activité.
+- « Continuons sur les élèves » : parcours actifs (connexion, séance d'exercice, envoi, devoir à remplir, changement de classe, copie hors ligne) → `eleve.md` §4, 6 constats de plus (E18–E23), E10 corrigé (artefact de capture pleine page). Copies envoyées sur la base locale, remise à zéro ensuite.
 
 ## À trancher
 
