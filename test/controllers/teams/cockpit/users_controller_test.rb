@@ -191,7 +191,7 @@ class Teams::Cockpit::UsersControllerTest < ActionDispatch::IntegrationTest
 
     open_users
 
-    assert_includes squash(css_select("section[aria-labelledby]").text), "3 personnes seulement cette semaine"
+    assert_includes squash(css_select("section[aria-labelledby]").text), "3 personnes à appeler cette semaine"
   end
 
   test "time spent: not measured says so, measured shows the start date" do
