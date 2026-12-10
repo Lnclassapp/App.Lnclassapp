@@ -10,7 +10,7 @@
       <%= link_to t(".call"), "tel:#{user_tel(usage.contact)}", "aria-label": t(".call_label", name:),
             class: "inline-flex min-h-tap items-center justify-center rounded-ln bg-mist px-5 text-sm font-medium text-ink hover:bg-line focus-visible:outline-2 focus-visible:outline-brand" %>
       <%= link_to t(".whatsapp"), user_whatsapp_url(usage, sender), target: "_blank", rel: "noopener noreferrer", "aria-label": t(".whatsapp_label", name:),
-            class: "inline-flex min-h-tap items-center justify-center rounded-ln bg-brand px-5 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-brand" %>
+            class: "inline-flex min-h-tap items-center justify-center rounded-ln bg-brand px-5 text-sm font-medium text-on-brand focus-visible:outline-2 focus-visible:outline-brand" %>
     </div>
   <% else %>
     <p class="mt-2 text-sm text-mute"><%= t(".none") %></p>

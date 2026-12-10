@@ -67,6 +67,11 @@ module Teams
         assert_nil activity_live_point(days, nil, 10)
       end
 
+      test "a single day sits at the left edge of the curve and the axis names it once" do
+        assert_equal({ x: 40, y: 110 }, activity_live_point([ TODAY ], 5, 10))
+        assert_equal [ [ 40, "10 déc." ] ], activity_axis_labels([ TODAY ])
+      end
+
       test "the axis names the first, the middle and the last day" do
         days = (TODAY - 4..TODAY).to_a
 
