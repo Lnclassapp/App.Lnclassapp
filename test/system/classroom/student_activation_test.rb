@@ -33,11 +33,11 @@ class Classroom::StudentActivationTest < ApplicationSystemTestCase
       assert_text "Mesurer un angle"
       find("#student_first_exercise_later").click
     end
-    assert_selector "#student_to_do", text: "Angles opposés"
-    within("#student_to_do") { click_on "Angles opposés" }
+    # Le devoir est la carte « Ton premier exercice » (un seul bouton), donc plus dans « À faire ».
+    assert_selector "#student_next_step", text: "Angles opposés"
+    assert_no_selector "#student_to_do"
+    within("#student_next_step") { click_on I18n.t("classroom.student_homes.next_step.start") }
 
-    assert_current_path %r{\A/exercises/}
-    click_on I18n.t("assessment.exercises.show.start")
     assert_current_path %r{\A/sessions/}
     student = Orm::User.find_by!(contact: "0701020399", role: "student")
     assert_current_path exercise_session_path(Orm::ExerciseSession.find_by!(student:, exercise: @homework).public_id)

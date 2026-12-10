@@ -17,12 +17,13 @@ class Classroom::GapsLinkTest < ActionDispatch::IntegrationTest
 
   def anchor = "notion-#{@notion.slug}"
 
-  test "the student home no longer lists the notion to review (UDR-0173 écrans minimalistes style Wave §3)" do
+  test "the student home shows the notion to review only as the card of the next step (UDR-0173 §3, UDR accueil-eleve §3.2), never as a list" do
     sign_in_as @student
 
     get student_home_path
 
-    assert_select "#student_home a[href=?]", course_path(@course.slug, anchor:), 0
+    assert_select "#student_home a[href=?]", course_path(@course.slug, anchor:), 1
+    assert_select "#student_next_step[data-state=review] a[href=?]", course_path(@course.slug, anchor:), 1
   end
 
   test "the « Notions à revoir » of the student classroom lead to the lesson, on the notion" do

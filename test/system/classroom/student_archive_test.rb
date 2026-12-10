@@ -77,7 +77,7 @@ class Classroom::StudentArchiveTest < ApplicationSystemTestCase
   test "at 1 280 px, one column: the blue card, the finished exercises, then the classrooms" do
     with_mobile_viewport(DESKTOP_VIEWPORT) do
       sign_in_as @student
-      assert_selector "#student_class_card, #student_choose_class", wait: SIGN_IN_WAIT
+      assert_selector "#student_head_class, #student_choose_class", wait: SIGN_IN_WAIT
       visit student_archive_path
 
       summary, results, classrooms = %w[summary results classrooms].map do |part|

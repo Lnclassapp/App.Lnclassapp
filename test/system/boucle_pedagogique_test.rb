@@ -364,10 +364,11 @@ class BouclePedagogiqueTest < ApplicationSystemTestCase
     assert_toast t("classroom.student_registrations.create.welcome")
     assert_current_path student_home_path
 
-    assert_selector "#student_class_card", text: /Tle D 1/i
+    # Lot J : la classe est le libellé du bandeau (téléphone) ou la tête de colonne (ordinateur).
+    assert_selector "#student_band_class, #student_head_class", text: /Tle D 1/i
     # Activation-eleve (UDR-0174) puis accueil-eleve-qr-fenetre-inviter §3.2 : amené par le lien de sa classe, son devoir est
-    # dans la fenêtre « Ton premier exercice », qu'un tap ouvre ; « À faire » reçoit aussi tous les devoirs.
-    assert_selector "#student_to_do", text: EXERCISE
+    # dans la fenêtre « Ton premier exercice », qu'un tap ouvre ; c'est aussi la carte « Ton premier exercice » de l'accueil (Lot J).
+    assert_selector "#student_next_step h2", text: EXERCISE
     within("#student_first_exercise_modal") do
       assert_text EXERCISE
       click_on t("catalog.courses.next_exercise.start")

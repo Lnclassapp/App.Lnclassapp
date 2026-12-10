@@ -26,8 +26,8 @@ class Classroom::StudentClassroomTest < ApplicationSystemTestCase
 
   def rect(id) = page.evaluate_script("document.getElementById(#{id.to_json}).getBoundingClientRect().toJSON()")
 
-  # CA-1, CA-5 : à 390 px, depuis la carte de l'accueil (Lot D : le bandeau remplace l'en-tête) ; « Ma classe » en surbrillance, ni retour « Accueil » ni barre du bas.
-  test "at 390 px, from the home's card: no « Accueil » link, the classroom, one sheet per assigned exercise, the score" do
+  # CA-1, CA-5 : à 390 px, depuis le libellé de classe du bandeau de l'accueil (Lot J : plus de carte de classe) ; « Ma classe » en surbrillance, ni retour « Accueil » ni barre du bas.
+  test "at 390 px, from the band's class label: no « Accueil » link, the classroom, one sheet per assigned exercise, the score" do
     # Challenger : avec trois cours, la bande élargissait toute la page (485 px pour 390) ; seule la bande doit défiler.
     # Audit ux-pages-eleve (2026-10-06) : un titre d'exercice réel, tronqué sur une ligne, l'élargissait aussi (611 px).
     create_assignment(classroom: @classroom, assigned_at: 1.minute.ago, assignable: create_exercise(
@@ -42,7 +42,7 @@ class Classroom::StudentClassroomTest < ApplicationSystemTestCase
     with_mobile_viewport do
       visit student_home_path
       assert_no_page_reload do
-        find("#student_class_enter").click
+        find("#student_band_class").click
         assert_current_path student_classroom_path
       end
 
@@ -87,5 +87,50 @@ class Classroom::StudentClassroomTest < ApplicationSystemTestCase
       assert_in_delta assigned["width"], treated["width"], 1
       assert_operator rect("student_classroom")["width"], :<=, 720
     end
+  end
+
+  # UDR accueil-eleve-qr-agrandi CA-1, CA-2, déplacé de l'accueil (Lot J, UDR accueil-eleve-ton-prochain-exercice §3.5) : la ligne
+  # « Inviter des camarades » ouvre le QR ; plein écran au téléphone, Échap ferme et rend le focus à la ligne.
+  test "at 390 px, « Inviter des camarades » opens the QR full screen, Escape closes it and gives the focus back" do
+    sign_in_as @student
+
+    with_mobile_viewport do
+      visit student_classroom_path
+
+      assert_selector "#student_classroom_invite", text: I18n.t("classroom.student_classrooms.invite.title")
+      find("#student_school_qr_button").click
+      dialog = find("dialog#student_school_qr_dialog[open]")
+      settle(dialog)
+      assert_equal [ 0, 0, 390 ], [ dialog.rect.x.round, dialog.rect.y.round, dialog.rect.width.round ]
+      assert_equal page.evaluate_script("window.innerHeight"), dialog.rect.height.round
+      assert_selector "#student_school_qr_large svg"
+      assert_link I18n.t("classroom.student_classrooms.invite.qr_dialog.whatsapp"), href: /\Ahttps:\/\/wa\.me\/\?text=/
+      send_keys :escape
+      assert_no_selector "dialog#student_school_qr_dialog[open]"
+      assert_equal "student_school_qr_button", page.evaluate_script("document.activeElement.id")
+    end
+  end
+
+  test "at 1 440 px, the QR opens as a centred window, a click on the backdrop closes it" do
+    sign_in_as @student
+
+    with_mobile_viewport(DESKTOP_VIEWPORT) do
+      visit student_classroom_path
+
+      find("#student_school_qr_button").click
+      dialog = find("dialog#student_school_qr_dialog[open]")
+      settle(dialog)
+      assert_operator dialog.rect.width, :<=, 384
+      assert_in_delta 720, dialog.rect.x + dialog.rect.width / 2, 2
+      page.driver.browser.action.move_to_location(20, 20).click.perform
+      assert_no_selector "dialog#student_school_qr_dialog[open]"
+    end
+  end
+
+  private
+
+  # La fenêtre glisse à l'ouverture (mouvement autorisé) : on la mesure une fois ses animations finies.
+  def settle(element)
+    page.evaluate_async_script("Promise.all(arguments[0].getAnimations().map(a => a.finished)).then(() => arguments[1]())", element)
   end
 end
