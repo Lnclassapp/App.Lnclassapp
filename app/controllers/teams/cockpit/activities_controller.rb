@@ -1,5 +1,5 @@
 # 🌐 DELIVERY · Teams::Cockpit::ActivitiesController
-# Rôle : onglet « Activité » du Cockpit (Aujourd'hui, Actifs sur la période ; la rétention arrive au lot C) ; lit le use case, ne calcule rien
+# Rôle : onglet « Activité » du Cockpit (Aujourd'hui, Actifs sur la période, Rétention à J+n) ; lit le use case, ne calcule rien
 # ADR  : XXXX (agrégat d'activité quotidienne) §4.4 · UDR : XXXX (cockpit, onglet Activité)
 module Teams
   module Cockpit
@@ -7,6 +7,7 @@ module Teams
       # Les seuls paramètres de l'écran ; tout ce qui n'est pas un texte (tableau, hash) est ignoré.
       QUERY_KEYS = %w[period from to role school population cohort_from cohort_to].freeze
       CARRIED_KEYS = %w[population cohort_from cohort_to].freeze
+      POPULATIONS = UseCases::Analytics::BuildActivity::POPULATIONS.map(&:to_s).freeze
       ROLE_ALL = UseCases::Analytics::BuildActivity::ALL
 
       # Chaque bloc se lit seul : une lecture en échec rend son erreur sous son titre, les autres s'affichent, statut 500.
@@ -24,6 +25,12 @@ module Teams
                                                                   first_day: @frame&.first_day)
         @today = read { activity.today(actor: current_actor, now: @now, role: @role, school_id:) }
         @activity_period = read { activity.period(actor: current_actor, period: @period, today:, role: @role, school_id:) }
+        @population = POPULATIONS.include?(@query["population"]) ? @query["population"] : POPULATIONS.first
+        @cohort = Entities::Analytics::ActivityCohort.from_params(from: params[:cohort_from], to: params[:cohort_to], today:,
+                                                                  rolled_through: @frame&.rolled_through)
+        @retention = read do
+          activity.retention(actor: current_actor, population: @population, cohort: @cohort, school_id:, rolled_through: @frame&.rolled_through)
+        end
         return render_not_found if @forbidden
 
         render status: @failed ? :internal_server_error : :ok
@@ -32,8 +39,8 @@ module Teams
       private
 
       def activity
-        UseCases::Analytics::BuildActivity.new(activity: Repositories::Analytics::ActivityReadRepository.new,
-                                               policy: Policies::Analytics::ReadCockpitPolicy.new)
+        @activity ||= UseCases::Analytics::BuildActivity.new(activity: Repositories::Analytics::ActivityReadRepository.new,
+                                                          policy: Policies::Analytics::ReadCockpitPolicy.new)
       end
 
       def role_param

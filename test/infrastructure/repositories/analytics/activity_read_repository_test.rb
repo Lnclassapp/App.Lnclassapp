@@ -17,9 +17,70 @@ module Repositories
                                           exercises_by_hour: exercises || Array.new(24, 0))
       end
 
-      test "it implements the frozen port, cohort_returns waits for lot C" do
+      test "it implements the frozen port" do
         assert_includes ActivityReadRepository.ancestors, Ports::Analytics::ActivityReadPort
-        assert_raises(NotImplementedError) { @repository.cohort_returns(population: :students, from: DAY, to: DAY, school_id: nil) }
+      end
+
+      def student_fact(user_id, signed_up_on, offsets, school_id: nil)
+        Orm::AnalyticsStudentFact.create!(user_id:, school_id:, signed_up_on:, signed_up_at: signed_up_on.to_time(:utc), active_offsets: offsets)
+      end
+
+      def teacher_fact(user_id, signed_up_on, offsets, school_id: nil)
+        Orm::AnalyticsTeacherFact.create!(user_id:, school_id:, signed_up_on:, active_offsets: offsets)
+      end
+
+      test "cohort_returns counts the cohort and the members active at each offset, in one query" do
+        day = DAY - 40
+        student_fact(1, day, [ 1, 7 ])
+        student_fact(2, day, [ 1 ])
+        student_fact(3, day, [])
+        student_fact(4, day, [ 30 ])
+        student_fact(5, day - 10, [ 1 ]) # hors cohorte
+        student_fact(6, day + 1, [ 1 ]) # hors cohorte
+
+        queries = []
+        recorder = ->(*, payload) { queries << payload[:sql] unless payload[:name] == "SCHEMA" }
+        result = ActiveSupport::Notifications.subscribed(recorder, "sql.active_record") do
+          @repository.cohort_returns(population: :students, from: day, to: day, school_id: nil)
+        end
+
+        assert_equal 1, queries.size
+        assert_equal 4, result.size
+        assert_equal (1..30).to_a, result.returns.keys
+        assert_equal [ 2, 0, 1, 0, 1 ], [ 1, 2, 7, 14, 30 ].map { result.returns.fetch(it) }
+        assert_in_delta 50.0, result.returns.fetch(1) * 100.0 / result.size
+        assert_in_delta 25.0, result.returns.fetch(7) * 100.0 / result.size
+      end
+
+      test "cohort_returns reads the teacher facts for the teachers population" do
+        teacher_fact(1, DAY - 40, [ 2 ])
+        teacher_fact(2, DAY - 40, [])
+        student_fact(3, DAY - 40, [ 2 ])
+
+        result = @repository.cohort_returns(population: :teachers, from: DAY - 41, to: DAY - 39, school_id: nil)
+
+        assert_equal [ 2, 1 ], [ result.size, result.returns.fetch(2) ]
+      end
+
+      test "cohort_returns keeps the members of the school only" do
+        student_fact(1, DAY - 40, [ 1 ], school_id: 7)
+        student_fact(2, DAY - 40, [ 1 ], school_id: 8)
+        student_fact(3, DAY - 40, [], school_id: 8)
+
+        result = @repository.cohort_returns(population: :students, from: DAY - 40, to: DAY - 40, school_id: 8)
+
+        assert_equal [ 2, 1 ], [ result.size, result.returns.fetch(1) ]
+      end
+
+      test "cohort_returns of an empty cohort has size zero and zero returns" do
+        result = @repository.cohort_returns(population: :students, from: DAY - 40, to: DAY - 40, school_id: nil)
+
+        assert_equal 0, result.size
+        assert_equal [ 0 ], result.returns.values.uniq
+      end
+
+      test "cohort_returns refuses an unknown population" do
+        assert_raises(ArgumentError) { @repository.cohort_returns(population: :admins, from: DAY, to: DAY, school_id: nil) }
       end
 
       test "today_counts counts the distinct active accounts of each role, signups and exercises, of that day only" do

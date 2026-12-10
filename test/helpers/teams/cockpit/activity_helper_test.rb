@@ -5,6 +5,7 @@ module Teams
   module Cockpit
     class ActivityHelperTest < ActionView::TestCase
       include Teams::CockpitHelper
+      include Teams::Cockpit::RetentionsHelper
 
       NBSP = Teams::CockpitHelper::NBSP
       TODAY = Date.new(2026, 12, 10)
@@ -80,6 +81,38 @@ module Teams
         assert_includes label, "DAU sur 30 jours, de 1#{NBSP}210 à 1#{NBSP}480"
         assert_includes label, "WAU de 3#{NBSP}000 à 3#{NBSP}100"
         assert_includes label, "MAU de 5#{NBSP}000 à 5#{NBSP}200"
+      end
+      def retention(population: :students, size: 214, rates: {}, from: Date.new(2026, 11, 3), to: Date.new(2026, 11, 9))
+        cohort = Entities::Analytics::ActivityCohort.new(from:, to:, defaulted: false)
+        UseCases::Analytics::BuildActivity::Retention.new(population:, cohort:, size:, rates: (1..30).index_with { rates[it] })
+      end
+
+      test "a retention rate rounds to the unit, a dash when the day is not reached" do
+        assert_equal "42#{NBSP}%", activity_retention_rate(41.6)
+        assert_equal "0#{NBSP}%", activity_retention_rate(0.0)
+        assert_equal "—", activity_retention_rate(nil)
+      end
+
+      test "the retention curve starts at J0 = 100 % and stops at the last reached day" do
+        rates = (1..30).index_with { it <= 2 ? 50.0 : nil }
+
+        points = activity_retention_points(rates)
+
+        assert_equal "40,20 60,110 79,110", points
+      end
+
+      test "the retention curve of a cohort that reached nothing is the single J0 point" do
+        assert_equal "40,20", activity_retention_points((1..30).index_with { nil })
+      end
+
+      test "the retention aria-label names the population, the cohort and each reached key day in plain text" do
+        label = activity_retention_label(retention(rates: { 1 => 42.0, 7 => 18.4, 30 => 9.0 }))
+
+        assert_equal "Rétention des élèves inscrits du 3 nov. au 9 nov. : J1 42#{NBSP}%, J7 18#{NBSP}%, J30 9#{NBSP}%", label
+      end
+
+      test "the retention aria-label of teachers with no reached day says so" do
+        assert_equal "Rétention des enseignants inscrits du 3 nov. au 9 nov. : aucun jour atteint pour l'instant", activity_retention_label(retention(population: :teachers))
       end
     end
   end

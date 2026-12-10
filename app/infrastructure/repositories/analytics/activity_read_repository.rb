@@ -9,6 +9,9 @@ module Repositories
       Rules = Entities::Analytics::ActivityRules
       SCHOOL_PUBLIC_ID = /\A[\w-]{1,14}\z/
       HOURS = 24
+      COHORT_TABLES = { students: "analytics_student_facts", teachers: "analytics_teacher_facts" }.freeze
+      OFFSETS = (1..30).to_a.freeze
+      OFFSET_COLUMNS = OFFSETS.map { "COUNT(*) FILTER (WHERE #{it} = ANY(active_offsets)) AS n#{it}" }.join(", ").freeze
 
       # Un seul passage sur le journal du jour : comptes distincts par rôle (règle ActivityRules), inscriptions et exercices terminés.
       TODAY_SQL = <<~SQL.squish.freeze
@@ -69,9 +72,15 @@ module Repositories
         Orm::School.where(public_id:).pick(:id)
       end
 
-      # Lot C.
+      # Une seule requête : la taille de la cohorte et, pour chaque décalage 1…30, les membres actifs ce jour-là (liste blanche de tables).
       def cohort_returns(population:, from:, to:, school_id:)
-        raise NotImplementedError, "#{self.class} : la rétention arrive avec le lot C"
+        table = COHORT_TABLES.fetch(population) { raise ArgumentError, "population inconnue : #{population.inspect}" }
+        row = select_rows(<<~SQL.squish, from:, to:, school: school_id).first
+          SELECT COUNT(*) AS size, #{OFFSET_COLUMNS}
+          FROM #{table}
+          WHERE signed_up_on BETWEEN :from AND :to AND (CAST(:school AS bigint) IS NULL OR school_id = :school)
+        SQL
+        CohortReturns.new(size: row["size"], returns: OFFSETS.index_with { row["n#{it}"] })
       end
 
       private

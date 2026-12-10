@@ -1,4 +1,4 @@
-# Cockpit « Activité » (chantier cockpit-activite, Lots 0 et B) — UDR « cockpit, onglet Activité » : textes de l'écran ; le lot C ajoute la rétention.
+# Cockpit « Activité » (chantier cockpit-activite, Lots 0, B et C) — UDR « cockpit, onglet Activité » : textes de l'écran.
 fr:
   teams:
     cockpit:
@@ -16,6 +16,12 @@ fr:
             dau: "DAU sur %{count} jours, de %{first} à %{last}"
             wau: "WAU de %{first} à %{last}"
             mau: "MAU de %{first} à %{last}"
+          retention_populations:
+            students: "élèves"
+            teachers: "enseignants"
+          retention_label:
+            reached: "Rétention des %{population} inscrits du %{from} au %{to} : %{values}"
+            none: "Rétention des %{population} inscrits du %{from} au %{to} : aucun jour atteint pour l'instant"
         show:
           page_title: "Activité · Cockpit"
           title: "Activité"
@@ -55,6 +61,7 @@ fr:
         period:
           title: "Actifs · %{period}"
           since: "Mesuré depuis le %{date}"
+          empty: "Pas encore de données sur cette période"
           tiles:
             dau: "DAU moyen"
             wau: "WAU au %{date}"
@@ -75,3 +82,20 @@ fr:
           caption: "Actifs par jour : DAU, WAU et MAU"
           day: "Jour"
           more: "Voir plus (%{count})"
+        retention:
+          title: "Rétention à J+n"
+          population:
+            label: "Population"
+            students: "Élèves"
+            teachers: "Enseignants"
+          cohort_from: "Inscrits du"
+          cohort_to: "au"
+          apply: "Afficher"
+          size:
+            one: "%{size} inscrit du %{from} au %{to}"
+            other: "%{size} inscrits du %{from} au %{to}"
+          empty: "Aucun inscrit sur cette période"
+          step: "J%{step}"
+          definition:
+            students: "Actif : au moins une lecture ou une réponse ce jour-là."
+            teachers: "Actif : devoir donné, suivi consulté ou relance envoyée ce jour-là."

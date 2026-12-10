@@ -14,7 +14,7 @@ module UseCases
 
         attr_reader :calls
 
-        def initialize(today: nil, hours: {}, series: [], schools: [], first: nil, rolled: nil, ids: {})
+        def initialize(today: nil, hours: {}, series: [], schools: [], first: nil, rolled: nil, ids: {}, cohort: nil)
           @today = today || Port::DayCounts.new(students: 0, teachers: 0, school_admins: 0, signups: 0, exercises: 0)
           @hours = hours
           @series = series
@@ -22,6 +22,7 @@ module UseCases
           @first = first
           @rolled = rolled
           @ids = ids
+          @cohort = cohort
           @calls = []
         end
 
@@ -38,6 +39,8 @@ module UseCases
         def active_schools(since:) = (@calls << [ :active_schools, since ]) && @schools
 
         def school_id_for(public_id:) = @ids[public_id]
+
+        def cohort_returns(population:, from:, to:, school_id:) = (@calls << [ :cohort_returns, population, from, to, school_id ]) && @cohort
       end
 
       def team = Entities::Identity::Actor.new(user_id: 1, role: :team, team_role: "admin")
@@ -48,6 +51,10 @@ module UseCases
 
       def use_case(port) = BuildActivity.new(activity: port, policy: Policies::Analytics::ReadCockpitPolicy.new)
 
+      def cohort(from: TODAY - 40, to: TODAY - 34) = Entities::Analytics::ActivityCohort.from_params(from: from.iso8601, to: to.iso8601, today: TODAY, rolled_through: TODAY - 1)
+
+      def returns(size, **by_step) = Port::CohortReturns.new(size:, returns: (1..30).index_with { by_step.fetch(:"n#{it}", 0) })
+
       def period(preset = "30d") = Entities::Analytics::ActivityPeriod.from_params(period: preset, from: nil, to: nil, today: TODAY)
 
       test "every call is refused to an actor outside the team, before any read" do
@@ -57,6 +64,7 @@ module UseCases
         assert_equal :forbidden, case_.frame(actor: teacher, today: TODAY, school_public_id: nil).code
         assert_equal :forbidden, case_.today(actor: teacher, now: NOW, role: "all", school_id: nil).code
         assert_equal :forbidden, case_.period(actor: teacher, period: period, today: TODAY, role: "all", school_id: nil).code
+        assert_equal :forbidden, case_.retention(actor: teacher, population: "students", cohort: cohort, school_id: nil, rolled_through: TODAY - 1).code
         assert_empty port.calls
       end
 
@@ -148,6 +156,64 @@ module UseCases
         result = use_case(FakeActivity.new(series:)).period(actor: team, period: period, today: TODAY, role: "all", school_id: nil).value
 
         assert_equal [ TODAY - 1 ], result.series.map(&:day)
+      end
+
+      test "a one-day period of today shows the live DAU, with WAU and MAU of the last closed day and the ratio" do
+        series = [ Port::DayActives.new(day: TODAY - 1, dau: 15, wau: 40, mau: 120) ]
+        port = FakeActivity.new(series:, today: counts(students: 6))
+
+        result = use_case(port).period(actor: team, period: period("today"), today: TODAY, role: "student", school_id: nil).value
+
+        assert_equal [ 6.0, 6, 40, 120, TODAY - 1 ], [ result.dau_average, result.live_dau, result.wau, result.mau, result.last_day ]
+        assert_in_delta 5.0, result.ratio, 0.01
+        assert_empty result.series
+        assert_includes port.calls, [ :daily_actives, TODAY - 1, TODAY - 1, %w[student], nil ]
+      end
+
+      test "a one-day period of today without any closed day keeps the live DAU and has no WAU, MAU or ratio" do
+        result = use_case(FakeActivity.new(today: counts(students: 6))).period(actor: team, period: period("today"), today: TODAY, role: "student", school_id: nil).value
+
+        assert_equal 6.0, result.dau_average
+        assert_nil result.wau
+        assert_nil result.ratio
+      end
+
+      test "retention gives the size and the rate of each reached day, nil for a day the cohort has not reached" do
+        port = FakeActivity.new(cohort: returns(4, n1: 2, n7: 1, n30: 4))
+        cohort = cohort(from: TODAY - 36, to: TODAY - 34) # J30 : to + 30 = TODAY - 4
+
+        result = use_case(port).retention(actor: team, population: "students", cohort:, school_id: 3, rolled_through: TODAY - 1).value
+
+        assert_equal [ :students, cohort, 4 ], [ result.population, result.cohort, result.size ]
+        assert_equal [ 50.0, 0.0, 25.0, 100.0 ], [ 1, 2, 7, 30 ].map { result.rates.fetch(it) }
+        assert_includes port.calls, [ :cohort_returns, :students, cohort.from, cohort.to, 3 ]
+      end
+
+      test "retention leaves the days beyond the last aggregated day nil, never zero" do
+        port = FakeActivity.new(cohort: returns(4, n1: 2))
+        young = cohort(from: TODAY - 12, to: TODAY - 10) # atteint jusqu'à J9
+
+        rates = use_case(port).retention(actor: team, population: "teachers", cohort: young, school_id: nil, rolled_through: TODAY - 1).value.rates
+
+        assert_equal 50.0, rates.fetch(1)
+        assert_nil rates.fetch(14)
+        assert_nil rates.fetch(30)
+        assert_equal [ :cohort_returns, :teachers ], port.calls.last.first(2)
+      end
+
+      test "retention of an empty cohort has no rate and an unknown population is the students" do
+        port = FakeActivity.new(cohort: returns(0))
+
+        result = use_case(port).retention(actor: team, population: "nimporte", cohort:, school_id: nil, rolled_through: TODAY - 1).value
+
+        assert_equal [ :students, 0 ], [ result.population, result.size ]
+        assert(result.rates.values.all?(&:nil?))
+      end
+
+      test "retention without any aggregated day has no rate" do
+        result = use_case(FakeActivity.new(cohort: returns(3, n1: 1))).retention(actor: team, population: "students", cohort:, school_id: nil, rolled_through: nil).value
+
+        assert(result.rates.values.all?(&:nil?))
       end
     end
   end

@@ -84,6 +84,26 @@ module Teams
           t("#{SCOPE}.curve_label.mau", **ends.(:mau)) ].join(" ; ")
       end
 
+      # « 42 % » (arrondi à l'unité), « — » si le jour n'est pas atteint par toute la cohorte (jamais 0 % sans mesure).
+      def activity_retention_rate(rate) = rate.nil? ? DASH : "#{rate.round}#{NBSP}%"
+
+      # Points de J0 (100 %) aux jours atteints ; l'échelle est celle de l'onglet Rétention (curve_x, curve_y de RetentionsHelper). → "40,20 60,110"
+      def activity_retention_points(rates)
+        reached = rates.select { |_step, rate| rate }
+        count = rates.size + 1
+        ([ [ 0, 100.0 ] ] + reached.to_a).map { |step, rate| "#{curve_x(step, count)},#{curve_y(rate)}" }.join(" ")
+      end
+
+      # « Rétention des élèves inscrits du 3 nov. au 9 nov. : J1 42 %, J7 18 %, J30 9 % » : les jours clés atteints, dits en clair.
+      def activity_retention_label(retention)
+        reached = Entities::Analytics::ActivityRules::RETENTION_STEPS.filter_map do |step|
+          "J#{step} #{activity_retention_rate(retention.rates[step])}" if retention.rates[step]
+        end
+        t("#{SCOPE}.retention_label.#{reached.any? ? "reached" : "none"}", population: t("#{SCOPE}.retention_populations.#{retention.population}"),
+                                                                           from: activity_day_label(retention.cohort.from), to: activity_day_label(retention.cohort.to),
+                                                                           values: reached.join(", "))
+      end
+
       private
 
       # Une plage sur deux années dit l'année de chaque bout : « du 1 déc. 2025 au 1 déc. 2026 ».

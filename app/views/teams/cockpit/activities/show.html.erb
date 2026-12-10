@@ -1,5 +1,5 @@
-<%# 🌐 UI · teams/cockpit/activities/show — onglet « Activité » du Cockpit : filtres, Aujourd'hui, Actifs sur la période (la rétention arrive au lot C) %>
-<%# Rôle : un en-tête daté, la barre d'onglets, le formulaire de filtres, deux blocs indépendants (un échec n'éteint que le sien) et la décision permise %>
+<%# 🌐 UI · teams/cockpit/activities/show — onglet « Activité » du Cockpit : filtres, Aujourd'hui, Actifs sur la période, Rétention à J+n %>
+<%# Rôle : un en-tête daté, la barre d'onglets, le formulaire de filtres, trois blocs indépendants (un échec n'éteint que le sien) et la décision permise %>
 <%# UDR  : XXXX (cockpit, onglet Activité) §3 %>
 <% page_title t(".page_title") %>
 <% content_for :nav_key, "dashboard" %>
@@ -16,4 +16,5 @@
                                                 first_day: @frame&.first_day, today: @now.to_date, carried: @carried %>
 <%= render "teams/cockpit/activities/today", today: @today %>
 <%= render "teams/cockpit/activities/period", period: @period, result: @activity_period, all_days: @all_days, today: @now.to_date, query: @query %>
+<%= render "teams/cockpit/activities/retention", result: @retention, population: @population, cohort: @cohort, query: @query, all_days: @all_days %>
 <p class="mt-6 text-sm text-mute"><%= t(".decision") %></p>

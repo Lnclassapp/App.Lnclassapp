@@ -1,5 +1,5 @@
 <%# 🌐 UI · teams/cockpit/activities/_period — bloc « Actifs sur la période » : DAU moyen, WAU et MAU au dernier jour clos, ratio DAU/MAU, courbe %>
-<%# Rôle : lit les agrégats nocturnes ; sans jour agrégé : état vide ; une lecture en échec rend l'erreur sous le titre ; période d'un jour : tuiles seules %>
+<%# Rôle : lit les agrégats nocturnes ; sans donnée : état vide (phrase propre à l'onglet) ; une lecture en échec rend l'erreur sous le titre ; période d'un jour : tuiles seules %>
 <%# UDR  : XXXX (cockpit, onglet Activité) §3.5 · locals: (period:, result:, all_days:, today:, query:) %>
 <section class="mb-6" aria-labelledby="activity-period">
   <h2 id="activity-period" class="mb-1 text-base font-medium text-ink"><%= t(".title", period: activity_period_label(period)) %></h2>
@@ -8,8 +8,11 @@
   <% end %>
   <% if result.nil? %>
     <%= render "teams/dashboards/frame_error" %>
-  <% elsif result.series.empty? %>
-    <%= render "teams/cockpit/empty" %>
+  <% elsif result.dau_average.nil? %>
+    <div class="rounded-card border border-line bg-white p-5 text-center">
+      <p class="font-display text-4xl text-mute" aria-hidden="true">—</p>
+      <p class="mt-2 text-sm text-mute"><%= t(".empty") %></p>
+    </div>
   <% else %>
     <% date = activity_day_label(result.last_day) %>
     <% tiles = [ [ :dau, t(".tiles.dau"), activity_average(result.dau_average) ],
