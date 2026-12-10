@@ -60,5 +60,5 @@
   <% end %>
 </div>
 <%# UDR-0078, amendement du 2026-10-07 : l'invitation à installer l'app, en pop-up, sur l'accueil seulement ; en dernier. %>
-<%# Accueil-eleve-qr-fenetre-inviter §3.2 : seulement si la fenêtre « Ton premier exercice » ne peut pas s'ouvrir (copie déjà rendue) : jamais deux fenêtres. %>
-<%= render "shared/navigation/install_banner", role: "student" unless first_exercise_prompt? %>
+<%# UDR-XXXX-installation-proposee-a-tous : rendue dès la première visite ; jamais deux fenêtres : le contrôleur install attend la fermeture de « Ton premier exercice ». %>
+<%= render "shared/navigation/install_banner", role: "student" %>

@@ -158,10 +158,10 @@ class Classroom::StudentFirstExercisesControllerTest < ActionDispatch::Integrati
     assert_select "turbo-frame##{FRAME}", 0
   end
 
-  test "the install invitation waits while the window can open, and comes back once a copy is handed in" do
+  test "the install invitation is served from the first visit, whatever the first-exercise flag (the browser avoids two windows)" do
     sign_in_as @student
     get student_home_path
-    assert_select "#install_banner", 0
+    assert_select "#install_banner", 1
 
     create_exercise_session(student: @student, exercise: create_exercise(essential: @essential), status: "completed", score_percent: 80)
     get student_first_exercise_path, headers: HEADERS

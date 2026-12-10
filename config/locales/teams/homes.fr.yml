@@ -1,27 +1,12 @@
 # Accueil équipe (plan boucle-pedagogique, Lot B6, TR-09, CA-25) — UDR-0007, UDR-0018
-# UDR-0068 §3.4 : le Référentiel a sa page ; ses clés sont passées sous teams.referentials.summary.
+# Pilotage produit, vague 2, Lot H : la vue est réécrite ; ses textes sont dans teams/cockpit/home.fr.yml. Restent ici le titre, le bonjour
+# et la carte « Directions retirées » (UDR-0070 §3.5).
 fr:
   teams:
     homes:
       show:
         page_title: "Accueil"
         greeting: "Bonjour, %{name}"
-        subtitle: "Les établissements, l'activité et le contenu de la plateforme."
-        regions_title: "Régions éducatives"
-        regions_subtitle: "Les DRENA, leurs établissements et les classes de cette année scolaire"
-        regions_action: "Voir les établissements"
-        drenas:
-          one: "DRENA"
-          other: "DRENA"
-        schools:
-          one: "établissement"
-          other: "établissements"
-        classrooms:
-          one: "classe"
-          other: "classes"
-        activity_title: "Activité récente"
-        activity_subtitle: "Les dernières fiches de cours, les derniers exercices et imports, tous statuts confondus"
-      # ADR-0036, amendement 2 : le rappel des demandes de suppression, pour l'admin seul.
       # UDR-0070 §3.5 : directions retirées, à vérifier avant leur suppression (admin, field).
       archived_staff:
         title: "Directions retirées"
@@ -33,27 +18,3 @@ fr:
         more:
           one: "Et 1 autre, sur la fiche de son établissement."
           other: "Et %{count} autres, sur les fiches de leurs établissements."
-      deletion_requests:
-        title: "Demandes de suppression"
-        pending:
-          one: "%{count} demande en attente"
-          other: "%{count} demandes en attente"
-      shortcuts:
-        label: "Raccourcis"
-        new_course: "Nouvelle fiche de cours"
-        schools: "Établissements"
-        imports: "Importer"
-        growth: "Croissance"
-        revision_campaigns: "Fiches invitées"
-        # UDR-0067 §3.1 : réservé à l'équipe Administration et Contenu, entre « Croissance » et « Inviter un membre ».
-        blog: "Blog"
-        invite: "Inviter un membre"
-        unlock_account: "Débloquer un compte"
-      recent_content:
-        courses_title: "Dernières fiches de cours"
-        exercises_title: "Derniers exercices"
-        imports_title: "Derniers imports"
-        updated: "Modifié il y a %{time}"
-        courses_empty: "Aucune fiche de cours pour l'instant."
-        exercises_empty: "Aucun exercice pour l'instant."
-        imports_empty: "Aucun import pour l'instant."

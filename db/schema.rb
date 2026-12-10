@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_090100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_100100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -666,6 +666,31 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_090100) do
     t.datetime "created_at", null: false
     t.index ["created_at"], name: "index_growth_visits_on_created_at"
     t.index ["student_id"], name: "index_growth_visits_on_student_id", unique: true
+  end
+
+  create_table "health_samples", force: :cascade do |t|
+    t.datetime "hour", null: false
+    t.string "kind", limit: 8, null: false
+    t.string "key", limit: 120, null: false
+    t.integer "count", null: false
+    t.integer "failures", default: 0, null: false
+    t.bigint "duration_ms_sum", default: 0, null: false
+    t.integer "duration_ms_max", default: 0, null: false
+    t.integer "le_100", default: 0, null: false
+    t.integer "le_200", default: 0, null: false
+    t.integer "le_300", default: 0, null: false
+    t.integer "le_500", default: 0, null: false
+    t.integer "le_750", default: 0, null: false
+    t.integer "le_1000", default: 0, null: false
+    t.integer "le_1500", default: 0, null: false
+    t.integer "le_2000", default: 0, null: false
+    t.integer "le_3000", default: 0, null: false
+    t.integer "le_10000", default: 0, null: false
+    t.integer "gt_10000", default: 0, null: false
+    t.index ["hour", "kind", "key"], name: "index_health_samples_on_hour_and_kind_and_key", unique: true
+    t.index ["kind", "hour"], name: "index_health_samples_on_kind_and_hour"
+    t.check_constraint "key::text !~ '[?=]'::text", name: "health_samples_key_is_not_a_url"
+    t.check_constraint "kind::text = ANY (ARRAY['request'::character varying, 'job'::character varying, 'error'::character varying]::text[])", name: "health_samples_kind_values"
   end
 
   create_table "import_reports", force: :cascade do |t|

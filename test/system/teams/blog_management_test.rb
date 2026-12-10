@@ -72,7 +72,7 @@ class Teams::BlogManagementTest < ApplicationSystemTestCase
       # 2. The shortcut leads to the list. On a phone, at 360 then 390 px, the titles of one wide word never make it scroll
       # sideways and the ⋮ menu is visible at once; neither does the modal, whose « Insérer une image » shows once Trix is
       # ready (C1). Back on a computer, the draft with its cover and two images of the text.
-      within("#team_home_shortcuts") { click_on t("teams.homes.shortcuts.blog") }
+      within("#team_home_more") { click_on t("teams.homes.show.more.blog") }
       with_mobile_viewport(PHONES.first) do
         assert_selector "tr#article_#{long_article.public_id}", text: LONG_TITLE
         assert find("button[aria-controls=article-actions-#{long_article.public_id}]").visible?

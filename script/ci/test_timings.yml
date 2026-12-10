@@ -224,6 +224,7 @@ test/controllers/teams/drena_imports_controller_test.rb: 0.6
 test/controllers/teams/drenas_controller_test.rb: 2.3
 test/controllers/teams/essentials_controller_test.rb: 2.5
 test/controllers/teams/exercises_controller_test.rb: 5.0
+test/controllers/teams/health/overviews_controller_test.rb: 4.8
 test/controllers/teams/homes_controller_test.rb: 4.4
 test/controllers/teams/imports_controller_test.rb: 6.5
 test/controllers/teams/invitations_controller_test.rb: 1.4
@@ -282,6 +283,7 @@ test/db/seeds/staging_stage_test.rb: 55.6
 test/db/seeds/standard_activity_test.rb: 61.0
 test/db/seeds/standard_manifest_test.rb: 0.4
 test/db/seeds/standard_pilotage_test.rb: 178.5
+test/db/seeds/standard_sante_test.rb: 32.6
 test/db/seeds/standard_seed_test.rb: 33.2
 test/db/seeds_test.rb: 3.0
 test/design/announcement_themes_test.rb: 0.0
@@ -441,6 +443,7 @@ test/domain/entities/crm/pedagogy_report_prompt_test.rb: 0.0
 test/domain/entities/crm/redaction_test.rb: 0.0
 test/domain/entities/crm/stage_test.rb: 0.0
 test/domain/entities/crm/whatsapp_draft_prompt_test.rb: 0.0
+test/domain/entities/health/overview_test.rb: 0.0
 test/domain/entities/identity/actor_test.rb: 0.0
 test/domain/entities/identity/ambassador_test.rb: 0.0
 test/domain/entities/identity/arrival_channel_test.rb: 0.0
@@ -682,6 +685,7 @@ test/domain/use_cases/crm/request_whatsapp_draft_test.rb: 0.0
 test/domain/use_cases/crm/schedule_follow_up_test.rb: 0.0
 test/domain/use_cases/crm/set_stage_test.rb: 0.0
 test/domain/use_cases/crm/submit_dictation_test.rb: 0.0
+test/domain/use_cases/health/read_overview_test.rb: 0.0
 test/domain/use_cases/identity/accept_invitation_test.rb: 0.0
 test/domain/use_cases/identity/anonymize_user_test.rb: 0.0
 test/domain/use_cases/identity/authenticate_events_test.rb: 0.0
@@ -778,6 +782,7 @@ test/helpers/teams/billing_helper_test.rb: 0.0
 test/helpers/teams/cockpit_helper_test.rb: 0.1
 test/helpers/teams/code_regenerations_helper_test.rb: 0.0
 test/helpers/teams/dashboards_helper_test.rb: 0.0
+test/helpers/teams/health/overviews_helper_test.rb: 0.0
 test/helpers/teams/imports_helper_test.rb: 0.0
 test/helpers/theme_helper_test.rb: 0.0
 test/helpers/tone_helper_test.rb: 0.0
@@ -894,6 +899,7 @@ test/infrastructure/queries/crm/follow_ups_query_test.rb: 0.5
 test/infrastructure/queries/crm/pedagogy_report_query_test.rb: 1.5
 test/infrastructure/queries/crm/school_usage_query_test.rb: 1.2
 test/infrastructure/queries/crm/whatsapp_draft_inputs_query_test.rb: 0.1
+test/infrastructure/queries/health/overview_test.rb: 1.9
 test/infrastructure/queries/identity/account_lookup_query_test.rb: 0.2
 test/infrastructure/queries/identity/account_search_query_test.rb: 0.7
 test/infrastructure/queries/identity/growth_activity_query_test.rb: 0.1
@@ -996,6 +1002,7 @@ test/infrastructure/repositories/crm/contact_repository_test.rb: 0.1
 test/infrastructure/repositories/crm/follow_up_repository_test.rb: 0.3
 test/infrastructure/repositories/crm/generation_repository_test.rb: 0.6
 test/infrastructure/repositories/crm/interaction_repository_test.rb: 0.1
+test/infrastructure/repositories/health/overview_read_repository_test.rb: 0.7
 test/infrastructure/repositories/identity/audit_log_repository_test.rb: 0.1
 test/infrastructure/repositories/identity/deletion_request_repository_test.rb: 0.1
 test/infrastructure/repositories/identity/invitation_repository_test.rb: 0.3
@@ -1140,6 +1147,7 @@ test/mailers/application_mailer_test.rb: 0.0
 test/models/application_record_test.rb: 0.0
 test/performance/catalog/import_course_tree_performance_test.rb: 38.0
 test/performance/classroom/generate_missing_classrooms_performance_test.rb: 31.0
+test/performance/health/overview_budget_test.rb: 0.2
 test/performance/school/heavy_screens_budget_test.rb: 0.2
 test/performance/school/import_schools_performance_test.rb: 38.0
 test/performance/school/regenerate_codes_in_bulk_performance_test.rb: 39.0
@@ -1307,6 +1315,7 @@ test/system/teams/account_unlock_test.rb: 3.7
 test/system/teams/blog_management_test.rb: 19.2
 test/system/teams/classroom_archival_test.rb: 3.1
 test/system/teams/classroom_plan_test.rb: 8.3
+test/system/teams/cockpit_features_test.rb: 8.1
 test/system/teams/code_regeneration_test.rb: 3.0
 test/system/teams/configuration_navigation_test.rb: 1.3
 test/system/teams/course_deletion_test.rb: 14.3
@@ -1317,6 +1326,7 @@ test/system/teams/crm_journal_test.rb: 5.0
 test/system/teams/deletion_requests_test.rb: 9.8
 test/system/teams/drena_import_test.rb: 4.2
 test/system/teams/drenas_test.rb: 4.1
+test/system/teams/health_overview_test.rb: 5.2
 test/system/teams/import_flow_test.rb: 8.2
 test/system/teams/levels_test.rb: 7.8
 test/system/teams/materials_test.rb: 4.7

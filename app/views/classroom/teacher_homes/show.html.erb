@@ -62,6 +62,5 @@
     <% end %>
   </div>
 </div>
-<%# UDR-0078, amendement du 2026-10-07 : l'invitation à installer l'app, en pop-up, sur l'accueil seulement ; UDR accueil-enseignant-a-faire-aujourd-hui §3.3 :
-    seulement après la première classe active, jamais pendant le démarrage. %>
-<%= render "shared/navigation/install_banner", role: "teacher" if @getting_started.present? && getting_started.install_invite?(@getting_started) %>
+<%# UDR-0078, amendement du 2026-10-07 : l'invitation à installer l'app, en pop-up, sur l'accueil seulement ; UDR-XXXX-installation-proposee-a-tous : dès la première visite. %>
+<%= render "shared/navigation/install_banner", role: "teacher" %>
