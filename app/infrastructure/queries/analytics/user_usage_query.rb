@@ -94,7 +94,7 @@ module Queries
       # → { rows: [UserUsage], total: Integer } ; `total` est le nombre de personnes qui passent les conditions, même au-delà de la page.
       def fetch(roles:, base:, scored:, binds:, today:, limit:, offset:)
         sql = PAGE_SQL.sub("__BASE__", base.join(" ")).sub("__SCORED__", scored.empty? ? "" : "WHERE #{scored.join(' AND ')}")
-        rows = Sql.rows(sql, binds.merge(roles: roles.map { ROLE_OF.fetch(it) }, today:, window_from: today - (WINDOW - 1),
+        rows = Sql.rows(sql, binds.merge(roles: roles.map { ROLE_OF.fetch(it) }, today:, window_from: today - (WINDOW - 1), passive_events: Entities::Analytics::UserSegments::PASSIVE_EVENTS,
                                          from_30: today - (THIRTY - 1), from_7: today - (SEVEN - 1), limit:, offset:))
         { rows: rows.reject { it["id"].nil? }.map { usage_from(it, today) }, total: rows.first.fetch("total") }
       end
@@ -136,7 +136,7 @@ module Queries
         ),
         days AS (
           SELECT e.user_id, e.occurred_on AS day FROM analytics_events e
-          WHERE e.occurred_on >= :window_from AND e.user_id IN (SELECT id FROM base)
+          WHERE e.occurred_on >= :window_from AND e.user_id IN (SELECT id FROM base) AND e.name NOT IN (:passive_events)
           UNION
           SELECT p.user_id, p.day FROM analytics_daily_presences p
           WHERE p.seconds > 0 AND p.day >= :window_from AND p.user_id IN (SELECT id FROM base)

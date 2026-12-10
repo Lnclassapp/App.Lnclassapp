@@ -133,6 +133,14 @@ module Queries
         assert_equal 0, row(c).active_days_30
       end
 
+      test "a notification sent to someone is not an active day" do
+        a = student
+        log_event("push_sent", at: TODAY - 1, user_id: a.id)
+
+        assert_nil row(a).last_active_on
+        assert_equal 0, row(a).active_days_30
+      end
+
       test "active days over 30 days count distinct days, journal and presence together" do
         a = student
         3.times { |i| log_event("lesson_read", at: TODAY - i, user_id: a.id) }

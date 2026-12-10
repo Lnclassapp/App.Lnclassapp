@@ -15,6 +15,8 @@ module Entities
       NEW_WINDOW = 7
       # Jamais activé : inscrit il y a 90 jours au plus et jamais vu actif.
       NEVER_ACTIVE_MAX_AGE = 90
+      # Faits écrits au nom d'une personne sans qu'elle ait rien fait (notification envoyée) : ils ne font pas un jour actif.
+      PASSIVE_EVENTS = %w[push_sent].freeze
 
       module_function
 

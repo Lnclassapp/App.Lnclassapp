@@ -10,7 +10,7 @@ module Ports
       end
 
       # → Entities::Analytics::UserInterview (créé ou mis à jour)
-      def save(interview)
+      def save(interview:)
         raise NotImplementedError, "#{self.class} doit implémenter #save"
       end
     end
