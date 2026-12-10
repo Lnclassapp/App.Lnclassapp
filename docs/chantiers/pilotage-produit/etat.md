@@ -2,7 +2,7 @@
 
 > Tenu par l'orchestrateur ([`docs/workflows/orchestrateur.md`](../../workflows/orchestrateur.md)). Ni secret, ni identifiant.
 
-**Mis à jour le** : 2026-12-10 · **Vague** : les 4 vagues sont fusionnées sur Develop · **Où on en est** : tout le code des vagues 1 à 4 est sur Develop. **Un premier train est parti sans cette session** : Kamkara007 a fusionné #854 (Develop → Staging) puis #855 (Staging → main) le 2026-12-09 ; ils emportent K, I, E5, E6, F, G, H et L1 (#838, #839, #847 à #852). **Pas encore sur Staging ni en production** : L2 (#857), J (#858) et les PR #859 (cockpit-activite) et #860 (utilisateurs-et-entretiens) fusionnées ensuite. Staging et main ont du retard sur Develop ; un nouveau train n'est lancé que sur accord explicite du porteur. Aucune PR ouverte du chantier.
+**Mis à jour le** : 2026-12-10 · **Vague** : les 4 vagues sont en production · **Où on en est** : tout le code des vagues 1 à 4 est en production. Train du 2026-12-10 : #862 (Develop → Staging, suite complète verte sur `658a29eb`, Staging `7a0aaadb`) puis #866 (Staging → main, main `d0b8551a`, lnclass.com/up → 200) ; retour arrière : main `caa49349`. Les corrections du train (CI en quatre parts, durées, 83 modèles, UDR-0203, « code secret », `text-on-brand`, tests de couverture) reviennent sur Develop par la PR #865, ouverte : sa CI locale est rouge sur `test/system/identity/install_banner_test.rb:101`, rouge aussi en local sur Develop et Staging mais vert sur GitHub (à corriger avant sa fusion).
 
 ## Lots
 
@@ -21,7 +21,7 @@
 | Vague 4 · L2 écran Support et santé | feature/sante-ecran | #857 | b334b54c | fusionné (2 notes basses) |
 | Vague 3 · J accueil élève | feature/accueil-eleve | #858 | 72c507f4 | fusionné (2 notes basses) |
 
-Preuve : `bin/ci-quiet` niveau pr vert sur chaque SHA ci-dessus (ligne dans chaque PR). Recette Staging : non faite pour les lots partis dans #854/#855. Production : E5, E6, F, G, H et L1 (via #855) ; le reste attend le prochain train. Captures 390 et 1440 px envoyées au porteur pour tous les écrans modifiés.
+Preuve : `bin/ci-quiet` niveau pr vert sur chaque SHA ci-dessus (ligne dans chaque PR). Recette Staging : non faite pour les lots partis dans #854/#855. Production : tout le chantier (#855, puis #866 le 2026-12-10). Recette Staging du 2026-12-10 : accueils élève et enseignant à 390 et 1440 px ; Cockpit couvert par les tests système (le compte équipe demande le code à deux facteurs sur Staging). Captures 390 et 1440 px envoyées au porteur pour tous les écrans modifiés.
 
 **Reste à faire (aucun n'est bloquant pour le train, tous écrits dans `journal.md` § À trancher)** :
 - **Câblage des vues sur `POST /analytics/help-requests` et `/analytics/feature-interests`** (E5) : tant que la carte d'aide (`shared/_help_sheet`) et les entrées « Bientôt disponible » ne l'appellent pas, `help_requested` et `feature_interest` ne s'écrivent pas en production. Petit lot à cadrer.
@@ -39,7 +39,7 @@ Ouvertes (réversibles, option prudente appliquée) : North Star (élèves appre
 
 ## Relais
 
-- **Prochain train vers Staging** (L2, J et les PR #859, #860 s'y ajoutent) : à lancer seulement sur accord explicite du porteur (Develop → Staging : PR, suite complète sur GitHub, statut `ci`, revue `security-reviewer` du diff des 4 vagues, recette Staging de tous les écrans à 390 et 1440 px après `bin/jeu-standard`). Écart à l'ouverture : une vingtaine de commits au 2026-12-10 ; la recette Staging de E5, E6, F, G, H et L1 est à faire d'abord, car ils sont déjà en production sans recette.
+- **Prochain train** : à lancer seulement sur accord explicite du porteur, après la fusion de #865.
 - Prochaine action possible : lot « câblage » des routes d'aide et d'intérêt (E5), jeu standard des séances abandonnées, puis recette Cockpit sur Develop (après vérification du compte équipe).
 - Une seule session d'orchestration à la fois sur ce chantier (V1-suites avait été exécutée en double).
 - Environnement cloud : Ruby 3.4.13 via rbenv (`PATH=/opt/rbenv/shims:$PATH`), `LANG=C.UTF-8 LC_ALL=C.UTF-8` pour `bin/ci-quiet` ; une base de test par worktree ; machine à 4 cœurs, un seul `bin/ci-quiet` et un seul processus de tests système à la fois, sinon faux échecs de charge.
