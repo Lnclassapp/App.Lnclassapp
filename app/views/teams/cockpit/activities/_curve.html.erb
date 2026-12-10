@@ -26,8 +26,10 @@
     <% if live %>
       <circle cx="<%= live[:x] %>" cy="<%= live[:y] %>" r="4" stroke-width="2" class="fill-white stroke-brand" />
     <% end %>
-    <% activity_axis_labels(days).each do |x, label| %>
-      <text x="<%= x %>" y="216" text-anchor="middle" class="fill-mute text-2xs"><%= label %></text>
+    <% labels = activity_axis_labels(days) %>
+    <% labels.each_with_index do |(x, label), index| %>
+      <% anchor = index.zero? ? "start" : (index == labels.size - 1 ? "end" : "middle") %>
+      <text x="<%= x %>" y="216" text-anchor="<%= anchor %>" class="fill-mute text-2xs"><%= label %></text>
     <% end %>
   </svg>
   <ul class="mt-2 flex gap-4 text-xs text-mute">

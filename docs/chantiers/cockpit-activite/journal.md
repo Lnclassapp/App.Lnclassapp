@@ -32,6 +32,8 @@
 
 ## Ce qui a dérapé
 
+- 2026-12-10 · captures : la dernière date de l'axe de la courbe était coupée à droite (« 10 dé ») ; ancrage `start` / `end` aux deux bouts. Le CSS local doit être recompilé (`yarn build:css`) pour voir les classes nouvelles (`stroke-ink`) : sans lui, la courbe MAU semblait absente.
+
 Les impasses, les hypothèses fausses, le temps perdu et sa cause. **Cette section est la plus utile du fichier** : c'est la seule trace de ce qu'il ne faut pas refaire.
 
 - …
