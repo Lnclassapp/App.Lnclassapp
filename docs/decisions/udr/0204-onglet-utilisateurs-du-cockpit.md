@@ -1,8 +1,8 @@
-# UDR-XXXX : Onglet « Utilisateurs » du Cockpit — liste, fiche, suivi d'entretien, 10 personnes à appeler
+# UDR-0204 : Onglet « Utilisateurs » du Cockpit — liste, fiche, suivi d'entretien, 10 personnes à appeler
 <!-- index
 titre: Onglet Utilisateurs du Cockpit
 statut: Accepté
-adr-lie: [XXXX](../adr/XXXX-temps-passe-et-suivi-des-entretiens.md)
+adr-lie: [0157](../adr/0157-temps-passe-et-suivi-des-entretiens.md)
 problematique: l'équipe ne sait pas qui appeler pour ses entretiens ni comment chacun utilise l'application
 -->
 
@@ -11,7 +11,7 @@ problematique: l'équipe ne sait pas qui appeler pour ses entretiens ni comment 
 | **Statut** | Accepté |
 | **Date** | 2026-12-10 |
 | **Chantier** | `docs/chantiers/utilisateurs-et-entretiens` |
-| **ADR lié** | ADR-XXXX-temps-passe-et-suivi-des-entretiens, ADR-0049, ADR-0154 |
+| **ADR lié** | ADR-0157, ADR-0049, ADR-0154 |
 | **Remplacé par** | — |
 
 ---

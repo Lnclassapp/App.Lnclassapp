@@ -1,6 +1,6 @@
 require "test_helper"
 
-# CA-9 (chantier installation-pwa, UDR-0078 §3.1, amended 2026-10-07; chantier installation-nouveaux-inscrits, UDR-XXXX-installation-proposee-a-tous):
+# CA-9 (chantier installation-pwa, UDR-0078 §3.1, amended 2026-10-07; chantier installation-nouveaux-inscrits, UDR-0203):
 # the install invitation is a pop-up on the home page of the student, the teacher and the direction, from their very first visit,
 # served closed — the browser alone decides to open it. Their other pages, the team and the public home never carry it.
 class Identity::InstallBannerMarkupTest < ActionDispatch::IntegrationTest

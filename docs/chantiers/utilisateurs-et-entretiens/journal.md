@@ -6,7 +6,7 @@
 
 | Date | Décision | Pourquoi | Promue en ADR ? |
 |---|---|---|---|
-| 2026-12-10 | Suivi d'entretien dans le contexte `analytics`, pas `crm` | Il porte sur un utilisateur ; son effacement suit celui des données d'usage, sans nouveau port dans l'anonymisation | Oui, ADR-XXXX-temps-passe-et-suivi-des-entretiens |
+| 2026-12-10 | Suivi d'entretien dans le contexte `analytics`, pas `crm` | Il porte sur un utilisateur ; son effacement suit celui des données d'usage, sans nouveau port dans l'anonymisation | Oui, ADR-0157 |
 | 2026-12-10 | « Jour actif » de l'onglet = au moins une trace (fait du journal ou temps passé) | Le fait `active_day` du Cockpit ignore l'enseignant qui consulte et la direction | Non (UDR) |
 | 2026-12-10 | Une notification envoyée (`push_sent`) ne fait pas un jour actif | Le fait est écrit au nom du destinataire sans qu'il ait rien fait : les décrocheurs passaient pour actifs | Non |
 | 2026-12-10 | `UserInterviewPort#save(interview:)` en argument nommé | Le test de forme des ports l'impose ; port regelé avant le Lot C | Non |
