@@ -1,8 +1,8 @@
 require "test_helper"
 
-# CA-9 (chantier installation-pwa, UDR-0078 §3.1, amended 2026-10-07): the install invitation is a pop-up on the home page
-# of the student and of the teacher only, served closed — the browser alone decides to open it. Their other pages, the
-# direction, the team and the public home never carry it.
+# CA-9 (chantier installation-pwa, UDR-0078 §3.1, amended 2026-10-07; chantier installation-nouveaux-inscrits, UDR-XXXX-installation-proposee-a-tous):
+# the install invitation is a pop-up on the home page of the student, the teacher and the direction, from their very first visit,
+# served closed — the browser alone decides to open it. Their other pages, the team and the public home never carry it.
 class Identity::InstallBannerMarkupTest < ActionDispatch::IntegrationTest
   def tb(key) = I18n.t("shared.navigation.install_banner.#{key}")
 
@@ -18,28 +18,31 @@ class Identity::InstallBannerMarkupTest < ActionDispatch::IntegrationTest
     assert_hidden_banner(role: "student")
   end
 
-  # Pilotage produit, Lot I (UDR accueil enseignant §3.3) : l'invite attend la première classe active (5 élèves ont terminé un exercice
-  # dans une même classe) et la fin de la liste de démarrage (un premier devoir donné) ; jamais pendant le démarrage.
-  test "CA-9 — the teacher's page carries the banner, hidden, in their words, once the first class is active and the first assignment given" do
-    classroom = create_classroom
-    teacher = create_teacher(classrooms: [ classroom ])
-    create_assignment(classroom:, assignable: create_exercise, by: teacher)
-    5.times do
-      log_event("exercise_completed", at: Time.current, user_id: create_student(classroom:).id, role: "student", classroom_id: classroom.id)
-    end
-    sign_in_as teacher
+  test "CA-9 — a brand-new student, with no copy handed in, gets the banner on the home page" do
+    sign_in_as create_student(classroom: create_classroom)
+    get student_home_path
+
+    assert_response :ok
+    assert_hidden_banner(role: "student")
+  end
+
+  test "CA-9 — the teacher's page carries the banner, hidden, in their words, from the first visit" do
+    sign_in_as create_teacher
     get teacher_home_path
 
     assert_response :ok
     assert_hidden_banner(role: "teacher")
   end
 
-  test "CA-9 — a teacher who is only getting started does not get the banner yet" do
-    sign_in_as create_teacher
+  test "CA-9 — the teacher who has a class and a first assignment still gets it" do
+    classroom = create_classroom
+    teacher = create_teacher(classrooms: [ classroom ])
+    create_assignment(classroom:, assignable: create_exercise, by: teacher)
+    sign_in_as teacher
     get teacher_home_path
 
     assert_response :ok
-    assert_no_banner
+    assert_hidden_banner(role: "teacher")
   end
 
   test "CA-9 — the student's other pages never carry the banner" do
@@ -53,12 +56,12 @@ class Identity::InstallBannerMarkupTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "CA-9 — the direction's page never carries the banner" do
+  test "CA-9 — the direction's home carries the banner, hidden, in their words" do
     sign_in_as create_school_admin
     get school_admin_classrooms_path
 
     assert_response :ok
-    assert_no_banner
+    assert_hidden_banner(role: "school_admin")
   end
 
   test "CA-9 — the team member's page never carries the banner" do
@@ -83,7 +86,7 @@ class Identity::InstallBannerMarkupTest < ActionDispatch::IntegrationTest
     assert_select "[data-controller~=install]", count: 0
   end
 
-  # Same HTML for every student (or teacher): a closed bottom sheet, the Android button hidden, the iPhone steps hidden.
+  # Same HTML for every student (teacher, direction): a closed bottom sheet, the Android button hidden, the iPhone steps hidden.
   def assert_hidden_banner(role:)
     assert_select "main#main div[data-controller=install][data-action='close->install#dismissed:capture']" do
       assert_select "dialog#install_banner.dialog-sheet[aria-labelledby=install_banner-title]:not([open])" do
