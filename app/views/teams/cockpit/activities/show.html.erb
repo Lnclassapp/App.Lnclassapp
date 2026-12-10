@@ -1,10 +1,19 @@
-<%# 🌐 UI · teams/cockpit/activities/show — onglet « Activité » du Cockpit : squelette du Lot 0 (titre, onglets, état vide) %>
-<%# Rôle : les lots B et C y posent « Aujourd'hui », « Actifs sur la période » et « Rétention à J+n » %>
-<%# UDR  : XXXX (cockpit, onglet Activité) §2 %>
+<%# 🌐 UI · teams/cockpit/activities/show — onglet « Activité » du Cockpit : filtres, Aujourd'hui, Actifs sur la période (la rétention arrive au lot C) %>
+<%# Rôle : un en-tête daté, la barre d'onglets, le formulaire de filtres, deux blocs indépendants (un échec n'éteint que le sien) et la décision permise %>
+<%# UDR  : XXXX (cockpit, onglet Activité) §3 %>
 <% page_title t(".page_title") %>
 <% content_for :nav_key, "dashboard" %>
 <header class="mb-5">
   <h1 class="font-display text-2xl font-medium text-ink"><%= t(".title") %></h1>
+  <% day = activity_day_label(@now.to_date) %>
+  <% time = @now.strftime("%H:%M") %>
+  <p class="mt-1 text-sm text-mute">
+    <%= @frame&.rolled_through ? t(".subtitle", day:, time:, rolled: activity_day_label(@frame.rolled_through)) : t(".subtitle_no_rollup", day:, time:) %>
+  </p>
 </header>
 <%= render "teams/cockpit/tabs", current: :activity %>
-<%= render "teams/cockpit/empty" %>
+<%= render "teams/cockpit/activities/filters", period: @period, role: @role, school: @school_public_id, schools: @frame&.schools || [],
+                                                first_day: @frame&.first_day, today: @now.to_date, carried: @carried %>
+<%= render "teams/cockpit/activities/today", today: @today %>
+<%= render "teams/cockpit/activities/period", period: @period, result: @activity_period, all_days: @all_days, today: @now.to_date, query: @query %>
+<p class="mt-6 text-sm text-mute"><%= t(".decision") %></p>

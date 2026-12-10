@@ -1,8 +1,77 @@
-# Cockpit « Activité » (chantier cockpit-activite, Lot 0) — UDR « cockpit, onglet Activité » : textes de l'écran ; les lots B et C les complètent.
+# Cockpit « Activité » (chantier cockpit-activite, Lots 0 et B) — UDR « cockpit, onglet Activité » : textes de l'écran ; le lot C ajoute la rétention.
 fr:
   teams:
     cockpit:
       activities:
+        shared:
+          hour: "%{hour} h"
+          custom_range: "du %{from} au %{to}"
+          periods:
+            today: "Aujourd'hui"
+            yesterday: "Hier"
+            "7d": "7 derniers jours"
+            "30d": "30 derniers jours"
+            "90d": "90 derniers jours"
+          curve_label:
+            dau: "DAU sur %{count} jours, de %{first} à %{last}"
+            wau: "WAU de %{first} à %{last}"
+            mau: "MAU de %{first} à %{last}"
         show:
           page_title: "Activité · Cockpit"
           title: "Activité"
+          subtitle: "Aujourd'hui, %{day} à %{time} · Chiffres arrêtés au %{rolled}"
+          subtitle_no_rollup: "Aujourd'hui, %{day} à %{time} · Pas encore de cumul"
+          decision: "Décision permise : juger le jour même l'effet d'une action (annonce, tournée, campagne) et comparer deux périodes ; la décision de la semaine reste dans l'onglet Cockpit."
+        filters:
+          period: "Période"
+          periods:
+            today: "Aujourd'hui"
+            yesterday: "Hier"
+            "7d": "7 jours"
+            "30d": "30 jours"
+            "90d": "90 jours"
+            custom: "Plage libre"
+          from: "Du"
+          to: "Au"
+          role: "Rôle"
+          roles:
+            all: "Tous"
+            student: "Élèves"
+            teacher: "Enseignants"
+            school_admin: "Directions"
+          school: "Établissement"
+          all_schools: "Tous les établissements"
+          apply: "Appliquer"
+        today:
+          title: "Aujourd'hui"
+          tiles:
+            students: "Élèves actifs"
+            teachers: "Enseignants actifs"
+            school_admins: "Directions actives"
+            signups: "Inscriptions"
+            exercises: "Exercices terminés"
+          yesterday: "Hier à %{hour} : %{value}"
+          last_week: "J-7 à %{hour} : %{value}"
+        period:
+          title: "Actifs · %{period}"
+          since: "Mesuré depuis le %{date}"
+          tiles:
+            dau: "DAU moyen"
+            wau: "WAU au %{date}"
+            mau: "MAU au %{date}"
+            ratio: "DAU / MAU"
+          definitions:
+            dau: "actifs par jour, en moyenne"
+            wau: "actifs sur 7 jours glissants"
+            mau: "actifs sur 30 jours glissants"
+            ratio: "part des actifs du mois qui viennent chaque jour"
+        curve:
+          legend:
+            dau: "— DAU"
+            wau: "- - WAU"
+            mau: "··· MAU"
+          live: "en cours"
+          details: "Voir les chiffres"
+          caption: "Actifs par jour : DAU, WAU et MAU"
+          day: "Jour"
+          more: "Voir plus (%{count})"
