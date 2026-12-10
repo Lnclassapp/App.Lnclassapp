@@ -31,6 +31,14 @@ module Entities
         assert_equal AT, done.contacted_at
       end
 
+      test "contact and interview never rewrite a date already set" do
+        first = Time.utc(2026, 12, 1)
+        done = blank.contact(at: first, by: 3).interview(at: first + 86_400, by: 4)
+        again = done.contact(at: AT, by: 5).interview(at: AT, by: 5)
+
+        assert_equal [ first, first + 86_400, 5 ], [ again.contacted_at, again.interviewed_at, again.updated_by_id ]
+      end
+
       test "interview keeps an earlier contacted_at" do
         earlier = Time.utc(2026, 12, 1)
         done = blank.contact(at: earlier, by: 3).interview(at: AT, by: 3)

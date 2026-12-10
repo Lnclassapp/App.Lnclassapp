@@ -24,7 +24,9 @@ module UseCases
 
         def initialize(existing = nil) = (@existing = existing; @saved = [])
         def find(user_id:) = @existing
-        def save(interview:) = (@saved << interview; interview)
+        def save(interview:, expected_updated_at: Ports::Analytics::UserInterviewPort::ANY_VERSION) = (@saved << interview; @expected = expected_updated_at; @stale ? nil : interview)
+        attr_reader :expected
+        def stale! = (@stale = true; self)
       end
 
       NOW = Time.utc(2026, 12, 10, 14, 5)
@@ -32,9 +34,9 @@ module UseCases
 
       def actor(role = :team) = Entities::Identity::Actor.new(user_id: 9, role:, **(role == :team ? { team_role: "admin" } : {}))
 
-      def run_step(step, notes: nil, interviews: FakeInterviews.new, users: FakeUsers.new, as: actor, public_id: "pub-1")
+      def run_step(step, notes: nil, interviews: FakeInterviews.new, users: FakeUsers.new, as: actor, public_id: "pub-1", **extra)
         use_case = RecordInterviewStep.new(users:, interviews:, policy: Policies::Analytics::ReadCockpitPolicy.new, clock: Clock.new(NOW))
-        use_case.call(actor: as, public_id:, step:, notes:)
+        use_case.call(actor: as, public_id:, step:, notes:, **extra)
       end
 
       test "contacted writes the contact date and the actor" do
@@ -61,6 +63,27 @@ module UseCases
         run_step("interviewed", notes: "", interviews:)
 
         assert_equal "avant", interviews.saved.sole.notes
+      end
+
+      test "contacted also writes the notes typed in the same form when they differ, and leaves them alone otherwise" do
+        interviews = FakeInterviews.new(Entities::Analytics::UserInterview.new(user_id: 41, notes: "avant"))
+        run_step("contacted", notes: "Appel prévu mardi", interviews:)
+        run_step("contacted", notes: "avant", interviews:)
+        run_step("contacted", notes: "", interviews:)
+
+        assert_equal [ "Appel prévu mardi", "avant", "avant" ], interviews.saved.map(&:notes)
+      end
+
+      test "the version read at opening is handed to the port; a stale one is a conflict with nothing returned" do
+        version = Time.utc(2026, 12, 10, 9)
+        interviews = FakeInterviews.new
+        run_step("notes", notes: "x", interviews:, expected_updated_at: version)
+
+        assert_equal version, interviews.expected
+
+        result = run_step("notes", notes: "y", interviews: FakeInterviews.new.stale!, expected_updated_at: version)
+        assert_equal :conflict, result.code
+        assert_equal :conflict, result.errors[:base]
       end
 
       test "notes writes only the notes" do

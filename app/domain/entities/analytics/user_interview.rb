@@ -15,10 +15,11 @@ module Entities
         :none
       end
 
-      def contact(at:, by:) = with(contacted_at: at, updated_by_id: by, updated_at: at)
+      # Une date déjà posée n'est jamais réécrite : le premier contact et le premier entretien font foi.
+      def contact(at:, by:) = with(contacted_at: contacted_at || at, updated_by_id: by, updated_at: at)
 
       # Un entretien fait suppose un contact : contacted_at est posé s'il est vide.
-      def interview(at:, by:) = with(contacted_at: contacted_at || at, interviewed_at: at, updated_by_id: by, updated_at: at)
+      def interview(at:, by:) = with(contacted_at: contacted_at || at, interviewed_at: interviewed_at || at, updated_by_id: by, updated_at: at)
 
       # → Result (success : le suivi mis à jour ; failure :invalid, errors[:notes] == :too_long, au-delà de MAX_NOTES)
       def write_notes(text, at:, by:)

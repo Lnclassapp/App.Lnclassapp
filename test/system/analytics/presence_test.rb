@@ -28,6 +28,19 @@ class PresenceTest < ApplicationSystemTestCase
     assert_equal 0, seconds
   end
 
+  # Turbo Drive remplace <body> : le contrôleur se reconnecte à chaque visite. Des visites plus rapprochées que l'intervalle ne doivent pas
+  # empêcher le battement (le nouveau <body> reçoit l'intervalle court par turbo:before-render).
+  test "the beat still goes out when the student changes page faster than the interval" do
+    page.execute_script("document.addEventListener('turbo:before-render', (e) => e.detail.newBody.setAttribute('data-presence-interval-value', '300'))")
+    page.find("body").click
+    6.times do
+      page.execute_script("Turbo.visit(window.location.pathname + '?v=' + Date.now())")
+      sleep 0.12
+    end
+
+    assert_equal 60, wait_for_seconds
+  end
+
   private
 
   def wait_for_seconds

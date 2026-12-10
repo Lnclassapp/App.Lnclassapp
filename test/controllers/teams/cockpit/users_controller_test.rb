@@ -219,6 +219,15 @@ class Teams::Cockpit::UsersControllerTest < ActionDispatch::IntegrationTest
     assert_select "table", 0
   end
 
+  test "a call list that fails is treated as a refusal: 404, no crash" do
+    sign_in_as @member
+    stub_any_instance(UseCases::Analytics::BuildCallList, :call, ->(**) { Shared::Result.failure(:forbidden) }) do
+      get team_dashboard_users_path
+    end
+
+    assert_response :not_found
+  end
+
   test "a page costs a handful of queries" do
     5.times { student(created: Date.current - 2) }
     sign_in_as @member

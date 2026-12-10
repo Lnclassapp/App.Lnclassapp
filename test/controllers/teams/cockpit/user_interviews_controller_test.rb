@@ -9,7 +9,9 @@ class Teams::Cockpit::UserInterviewsControllerTest < ActionDispatch::Integration
   end
 
   def row = Orm::AnalyticsUserInterview.find_by(user_id: @student.id)
-  def patch_step(step, notes: nil, id: @student.public_id) = patch(team_dashboard_user_interview_path(id), params: { step:, notes: }.compact)
+  # La fiche envoie la version lue à l'ouverture ; par défaut, celle de la ligne actuelle.
+  def version = row&.updated_at&.utc&.iso8601(6).to_s
+  def patch_step(step, notes: nil, id: @student.public_id, version: self.version) = patch(team_dashboard_user_interview_path(id), params: { step:, notes:, version: }.compact)
 
   test "contacted: 303 to the sheet anchor with the toast, the row is written with the actor" do
     sign_in_as @member
@@ -31,6 +33,29 @@ class Teams::Cockpit::UserInterviewsControllerTest < ActionDispatch::Integration
     assert_equal "Veut plus de quiz", row.notes
     assert_not_nil row.interviewed_at
     assert_not_nil row.contacted_at
+  end
+
+  test "contacted with text in the notes area writes the notes too" do
+    sign_in_as @member
+    patch_step("contacted", notes: "Rappeler jeudi")
+
+    assert_equal [ "Rappeler jeudi", true ], [ row.notes, row.contacted_at.present? ]
+  end
+
+  test "two members saving from the same reading: the second gets a 409, the sheet reloaded, the first notes kept" do
+    sign_in_as @member
+    patch_step("notes", notes: "Base")
+    opened = version
+    travel 1.minute
+    patch_step("notes", notes: "Version de Fatou", version: opened)
+    travel 1.minute
+    patch_step("notes", notes: "Version de l'autre", version: opened)
+
+    assert_response :conflict
+    assert_equal "Version de Fatou", row.notes
+    assert_select "#interview-conflict[role=alert]", text: /Un autre équipier a modifié cette fiche/
+    assert_select "textarea[name=notes]", text: /Version de Fatou/
+    assert_select "input[type=hidden][name=version][value='#{version}']"
   end
 
   test "notes alone keep the state" do

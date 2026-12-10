@@ -7,7 +7,8 @@ module Teams
       include LoadsUserSheet
 
       def update
-        result = record.call(actor: current_actor, public_id: text(:public_id), step: text(:step), notes: text(:notes))
+        result = record.call(actor: current_actor, public_id: text(:public_id), step: text(:step), notes: text(:notes),
+                             expected_updated_at: read_version)
         return redirect_to(team_dashboard_user_path(params[:public_id], anchor: "interview"), notice: t(".saved"), status: :see_other) if result.success?
         return render_not_found if result.code.in?(%i[forbidden not_found])
 
@@ -25,9 +26,22 @@ module Teams
       def render_refused(result)
         return render_not_found if load_sheet(text(:public_id))&.failure?
 
-        @notes = text(:notes)
+        # Refus de saisie : le texte et la version lue à l'ouverture sont gardés. Conflit : la fiche est celle de l'autre équipier, rien n'est écrasé.
+        conflict = result.code == :conflict
+        @notes = text(:notes) unless conflict
+        @version = text(:version) unless conflict
         @errors = result.errors
-        render "teams/cockpit/users/show", status: (@failed ? :internal_server_error : :unprocessable_entity)
+        render "teams/cockpit/users/show", status: (@failed ? :internal_server_error : (conflict ? :conflict : :unprocessable_entity))
+      end
+
+      # La version (updated_at lu à l'ouverture, microsecondes) revient du champ caché ; absente ou illisible, elle ne correspond à aucune ligne.
+      def read_version
+        raw = text(:version)
+        return nil if raw.blank?
+
+        Time.iso8601(raw)
+      rescue ArgumentError
+        Time.at(0).utc
       end
 
       # Un paramètre qui n'est pas un texte (tableau, hash) vaut absent.

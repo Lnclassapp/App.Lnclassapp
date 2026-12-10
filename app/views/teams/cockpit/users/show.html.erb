@@ -34,7 +34,7 @@
     </dl>
   </section>
 
-  <%= render "teams/cockpit/users/interview", usage:, interview: @sheet.interview, editor_name: @sheet.editor_name, notes: @notes, errors: @errors || {} %>
+  <%= render "teams/cockpit/users/interview", usage:, interview: @sheet.interview, editor_name: @sheet.editor_name, notes: @notes, errors: @errors || {}, version: @version || @sheet.interview&.updated_at&.utc&.iso8601(6) %>
   <%= render "teams/cockpit/users/activity", events: @sheet.events %>
 <% else %>
   <%= render "teams/dashboards/frame_error" %>

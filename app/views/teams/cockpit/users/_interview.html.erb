@@ -1,6 +1,6 @@
 <%# 🌐 UI · teams/cockpit/users/_interview — suivi d'entretien : état, dernier modificateur, notes, trois gestes (contacté, entretien fait, notes) %>
 <%# Rôle : noter ce que l'équipe a appris ; succès : 303 vers #interview + toast ; notes de plus de 2 000 caractères : 422, texte conservé, message relié au champ %>
-<%# UDR  : XXXX (onglet « Utilisateurs » du Cockpit) §3 fiche, point 4 · locals: (usage:, interview:, editor_name:, notes:, errors:) %>
+<%# UDR  : XXXX (onglet « Utilisateurs » du Cockpit) §3 fiche, point 4 · locals: (usage:, interview:, editor_name:, notes:, errors:, version:) %>
 <% state = interview&.state || :none %>
 <% invalid = errors[:notes].present? %>
 <% submit = "inline-flex min-h-tap items-center justify-center rounded-ln px-5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-brand" %>
@@ -11,6 +11,10 @@
     <p class="text-xs text-mute"><%= t(".modified", name: editor_name || t(".someone"), date: user_day(interview.updated_at.in_time_zone.to_date), time: user_clock(interview.updated_at)) %></p>
   <% end %>
   <%= form_with url: team_dashboard_user_interview_path(usage.public_id), method: :patch, class: "mt-4" do %>
+    <%= hidden_field_tag :version, version, id: nil %>
+    <% if errors[:base] == :conflict %>
+      <p id="interview-conflict" role="alert" class="mb-3 rounded-ln bg-mist p-3 text-sm text-danger"><%= t(".conflict") %></p>
+    <% end %>
     <label for="interview-notes" class="block text-xs font-medium text-mute"><%= t(".notes") %></label>
     <%= text_area_tag :notes, (notes.nil? ? interview&.notes : notes), id: "interview-notes", rows: 5, maxlength: Entities::Analytics::UserInterview::MAX_NOTES,
           "aria-invalid": (invalid ? "true" : nil), "aria-describedby": (invalid ? "interview-notes-error" : nil),

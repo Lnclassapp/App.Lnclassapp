@@ -38,7 +38,10 @@ module Teams
 
         @list = listed.value
         @filters = @list.filters
-        @call_list = build_call_list.call(actor: current_actor, role: @role, today: @today).value
+        call_list = build_call_list.call(actor: current_actor, role: @role, today: @today)
+        return @denied = true if call_list.failure?
+
+        @call_list = call_list.value
       end
 
       def repository = Repositories::Analytics::UserUsageReadRepository.new
