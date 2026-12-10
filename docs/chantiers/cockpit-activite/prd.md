@@ -118,7 +118,8 @@ Fonctionnalité: Onglet Activité du Cockpit
   Scénario: période et courbe
     Étant donné des agrégats sur les 30 derniers jours
     Quand l'équipe choisit « 7 jours »
-    Alors la courbe a 7 points de DAU, WAU et MAU
+    Alors la courbe a 6 points de DAU, WAU et MAU (les 6 jours clos agrégés)
+    Et aujourd'hui, jour en cours, est un cercle sur la seule courbe DAU
     Et les tuiles disent DAU moyen, WAU et MAU au dernier jour clos, et le ratio DAU/MAU
 
   Scénario: plage libre hostile
@@ -189,6 +190,6 @@ Fonctionnalité: Onglet Activité du Cockpit
 
 | Métrique | Avant | Cible | Après |
 |---|---|---|---|
-| Temps par bloc, 90 jours, tous établissements, 1 M d'événements, à froid | — (n'existe pas) | ≤ 400 ms | à mesurer au lot B |
+| Temps par bloc, 90 jours, tous établissements, 1 M d'événements, à froid | — (n'existe pas) | ≤ 400 ms | mesuré le 2026-12-10 (`script/perf/cockpit_activite.rb`, base de test, cache chaud, 3 passes, médiane / max) : Aujourd'hui tous 83 / 83 ms (1 établissement 19 / 22) ; hier et J-7 à l'heure < 1 / 1,3 ; DAU-WAU-MAU 90 j 1,7 / 5,8, 366 j 3,1 / 3,9 ; liste des établissements actifs 47 / 60 ; rétention 47 / 48. Tous sous 400 ms. Volume chargé : 2 197 098 lignes d'agrégats (2 000 établissements x 3 rôles x 366 jours + « tous »), 150 000 événements du jour (et non 1 M : le journal du jour est le seul lu), 20 000 faits élèves ; pas de mesure à froid (disque) |
 | Requêtes SQL de la page | — | ≤ 15 | à mesurer |
 | Durée du cumul nocturne d'un jour (nouvel agrégat) | — | < 30 s au volume haut | à mesurer |

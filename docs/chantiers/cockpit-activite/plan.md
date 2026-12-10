@@ -80,7 +80,7 @@ def cohort_returns(population:, from:, to:, school_id:) = raise NotImplementedEr
                      `app/jobs/analytics/rollup_daily_counts_job.rb`
                      `app/infrastructure/repositories/analytics/usage_data_eraser.rb`
                      `test/infrastructure/queries/analytics/rollup_daily_actives_test.rb`
-                     `test/jobs/analytics/rollup_daily_counts_job_test.rb`
+                     `test/infrastructure/jobs/analytics/rollup_daily_counts_job_test.rb`
                      `test/infrastructure/repositories/analytics/usage_data_eraser_test.rb`
 - **Dépend de**    : Lot 0
 - **Test associé** : `test/infrastructure/queries/analytics/rollup_daily_actives_test.rb`

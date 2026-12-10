@@ -54,6 +54,16 @@ class Teams::Cockpit::TabsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "each of the five tabs links to Activité" do
+    sign_in_as @member
+
+    TABS.each_key do |key|
+      get tab_path(key)
+
+      assert_select "nav[aria-label='Onglets du Cockpit'] a[href='#{team_dashboard_activity_path}']", { text: "Activité", count: 1 }, key.to_s
+    end
+  end
+
   test "the eight tabs are in order, Activité right after Cockpit, the two tabs of the second wave after Établissements and Support et santé last, in a strip that scrolls sideways at 390 px" do
     sign_in_as @member
 

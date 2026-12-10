@@ -7,13 +7,19 @@
   <h1 class="font-display text-2xl font-medium text-ink"><%= t(".title") %></h1>
   <% day = activity_day_label(@now.to_date) %>
   <% time = @now.strftime("%H:%M") %>
-  <p class="mt-1 text-sm text-mute">
-    <%= @frame&.rolled_through ? t(".subtitle", day:, time:, rolled: activity_day_label(@frame.rolled_through)) : t(".subtitle_no_rollup", day:, time:) %>
-  </p>
+  <% unless @frame_failed %>
+    <p class="mt-1 text-sm text-mute">
+      <%= @frame.rolled_through ? t(".subtitle", day:, time:, rolled: activity_day_label(@frame.rolled_through)) : t(".subtitle_no_rollup", day:, time:) %>
+    </p>
+  <% end %>
 </header>
 <%= render "teams/cockpit/tabs", current: :activity %>
-<%= render "teams/cockpit/activities/filters", period: @period, role: @role, school: @school_public_id, schools: @frame&.schools || [],
-                                                first_day: @frame&.first_day, today: @now.to_date, carried: @carried %>
+<% if @frame_failed %>
+  <div class="mb-6"><%= render "teams/dashboards/frame_error" %></div>
+<% else %>
+  <%= render "teams/cockpit/activities/filters", period: @period, role: @role, school: @school_public_id, schools: @frame.schools,
+                                                  first_day: @frame.first_day, today: @now.to_date, carried: @carried %>
+<% end %>
 <%= render "teams/cockpit/activities/today", today: @today %>
 <%= render "teams/cockpit/activities/period", period: @period, result: @activity_period, all_days: @all_days, today: @now.to_date, query: @query %>
 <%= render "teams/cockpit/activities/retention", result: @retention, population: @population, cohort: @cohort, query: @query, all_days: @all_days %>

@@ -245,6 +245,9 @@ class Teams::Cockpit::ActivitiesControllerTest < ActionDispatch::IntegrationTest
     assert_select "select#activity_role option[selected][value='teacher']"
     assert_includes tile_text("MAU au 9 déc."), "MAU au 9 déc. 5"
     assert_includes tile_text("WAU au 9 déc."), "WAU au 9 déc. 4"
+    assert_includes tile_text("DAU moyen"), "DAU moyen 3"
+    assert_select "svg[role=img][aria-label*='DAU sur 30 jours']"
+    assert_equal 29, css_select("svg polyline.stroke-brand").first["points"].split.size
     assert_not_includes response.body, "school=#{alpha.id}"
   end
 
@@ -252,8 +255,11 @@ class Teams::Cockpit::ActivitiesControllerTest < ActionDispatch::IntegrationTest
     with_member
     thirty_days
     expected = tile_text_for(team_dashboard_activity_path, "MAU au 9 déc.")
+    gone = create_school(name: "Disparue")
+    gone_id = gone.public_id
+    gone.destroy!
 
-    [ { school: "inconnu" }, { school: "x' OR 1=1 --" }, { role: "nimporte" } ].each do |params|
+    [ { school: "inconnu" }, { school: "x' OR 1=1 --" }, { school: gone_id }, { role: "nimporte" } ].each do |params|
       get team_dashboard_activity_path(**params)
       assert_response :success
       assert_equal expected, tile_text("MAU au 9 déc."), params.to_s
@@ -320,6 +326,87 @@ class Teams::Cockpit::ActivitiesControllerTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-labelledby=activity-today] [role=alert]"
     assert_select "section[aria-labelledby=activity-period] [role=alert]", 0
     assert_select "section[aria-labelledby=activity-period] li", 4
+  end
+
+  test "a failing frame read shows the error in every block and in the filters, status 500, and not a single figure" do
+    with_member
+    thirty_days
+    school = create_school
+    log_event("active_day", at: TODAY, user_id: 1)
+    calls = []
+    spy = ->(**options) { calls << options; raise ActiveRecord::StatementInvalid, "boom" }
+
+    stub_any_instance(Repositories::Analytics::ActivityReadRepository, :rolled_through, spy) do
+      get team_dashboard_activity_path(school: school.public_id)
+    end
+
+    assert_response :internal_server_error
+    assert_select "section[aria-labelledby=activity-today] [role=alert]", 1
+    assert_select "section[aria-labelledby=activity-period] [role=alert]", 1
+    assert_select "section[aria-labelledby=activity-retention] [role=alert]", 1
+    assert_select "main [role=alert]", 4 # + la zone filtres et sous-titre
+    assert_select "section li", 0
+    assert_select "svg[role=img]", 0
+    assert_select "form select", 0
+    assert_nil tile("Élèves actifs")
+  end
+
+  test "a failing school lookup shows the same error and no figure of all schools" do
+    with_member
+    thirty_days
+    school = create_school
+    log_event("active_day", at: TODAY, user_id: 1)
+
+    stub_any_instance(Repositories::Analytics::ActivityReadRepository, :school_id_for, ->(**) { raise ActiveRecord::StatementInvalid, "boom" }) do
+      get team_dashboard_activity_path(school: school.public_id)
+    end
+
+    assert_response :internal_server_error
+    assert_select "section li", 0
+    assert_nil tile("Élèves actifs")
+  end
+
+  test "only a forbidden result is a 404, any other failure code is reported and answers 500" do
+    with_member
+    thirty_days
+    reported = []
+    subscriber = Object.new
+    subscriber.define_singleton_method(:report) { |error, **kwargs| reported << [ error, kwargs ] }
+    Rails.error.subscribe(subscriber)
+    failure = ->(**) { Shared::Result.failure(:unavailable) }
+
+    stub_any_instance(UseCases::Analytics::BuildActivity, :today, failure) do
+      get team_dashboard_activity_path
+    end
+
+    assert_response :internal_server_error
+    assert_select "section[aria-labelledby=activity-today] [role=alert]"
+    assert_select "section[aria-labelledby=activity-period] [role=alert]", 0
+    assert_equal 1, reported.size
+
+    stub_any_instance(UseCases::Analytics::BuildActivity, :today, ->(**) { Shared::Result.failure(:forbidden) }) do
+      get team_dashboard_activity_path
+    end
+
+    assert_response :not_found
+  ensure
+    Rails.error.unsubscribe(subscriber)
+  end
+
+  test "a failing read reports the screen and the block, and no personal identifier" do
+    with_member
+    reported = []
+    subscriber = Object.new
+    subscriber.define_singleton_method(:report) { |error, **kwargs| reported << kwargs[:context].slice(:screen, :block) }
+    Rails.error.subscribe(subscriber)
+
+    stub_any_instance(Repositories::Analytics::ActivityReadRepository, :cohort_returns, ->(**) { raise ActiveRecord::StatementInvalid, "boom" }) do
+      get team_dashboard_activity_path
+    end
+
+    assert_equal [ { screen: "cockpit_activity", block: "retention" } ], reported
+  ensure
+    Rails.error.unsubscribe(subscriber)
   end
 
   test "the page runs at most 15 queries and reads the journal for the current day only" do
