@@ -1,0 +1,56 @@
+# Journal — Utilisateurs et entretiens
+
+> Rempli **pendant** le chantier, pas reconstitué à la fin. C'est ici que se capitalise ce qui ne rentre ni dans un ADR ni dans un commit.
+
+## Décisions prises en cours de route
+
+| Date | Décision | Pourquoi | Promue en ADR ? |
+|---|---|---|---|
+| 2026-12-10 | Suivi d'entretien dans le contexte `analytics`, pas `crm` | Il porte sur un utilisateur ; son effacement suit celui des données d'usage, sans nouveau port dans l'anonymisation | Oui, ADR-XXXX-temps-passe-et-suivi-des-entretiens |
+| 2026-12-10 | « Jour actif » de l'onglet = au moins une trace (fait du journal ou temps passé) | Le fait `active_day` du Cockpit ignore l'enseignant qui consulte et la direction | Non (UDR) |
+
+## À trancher
+
+> Décisions laissées ouvertes ou tranchées par défaut par un agent, en attente du porteur. Relevées chaque jour à 12 h par la boîte de décisions (`docs/workflows/contrat-de-session.md`). Le porteur coche `[x]` et écrit sa réponse à la suite.
+> Format d'une entrée : `- [ ] AAAA-MM-JJ · <slug ou PR> · <question> — appliqué : <option> ; autres : <options> ; recommandé : <option>`.
+
+- [ ] 2026-12-10 · utilisateurs-et-entretiens · Seuils des segments — appliqué : gros utilisateur = 10 jours actifs ou plus sur 30 j ; actif = au moins un jour actif sur les 7 derniers ; inactif = dernier jour actif il y a 14 j ou plus ; jamais activé = aucune trace et inscrit depuis moins de 90 j ; autres : gros = 15 jours ou top 10 % ; recommandé : appliqué
+- [ ] 2026-12-10 · utilisateurs-et-entretiens · Texte de l'invitation WhatsApp — appliqué : « Bonjour <prénom>, c'est <équipier> de l'équipe Lnclass… accepterais-tu un appel de 15 minutes cette semaine ? » (vouvoiement pour enseignants et directions) ; autres : texte fourni par le porteur ; recommandé : appliqué, à relire
+- [ ] 2026-12-10 · utilisateurs-et-entretiens · Conservation du temps passé — appliqué : 90 jours, comme le journal d'usage ; autres : 400 jours (comparer d'une année sur l'autre) ; recommandé : 90 jours
+- [ ] 2026-12-10 · utilisateurs-et-entretiens · Composition des « 10 à appeler » — appliqué : 4 gros utilisateurs, 3 nouveaux, 3 décrocheurs, par rôle choisi, stable sur la semaine, sans les personnes interviewées ni sans numéro ; autres : tous rôles mélangés ; recommandé : appliqué
+- [ ] 2026-12-10 · utilisateurs-et-entretiens · Place de l'onglet — appliqué : après « Contenus », avant « Support et santé » ; autres : en dernier ; recommandé : appliqué
+
+## Retouches
+
+> Les retouches de ce chantier après sa livraison ([`retouche.md`](../../workflows/retouche.md)) : `- AAAA-MM-JJ · #<PR> · <ce qui change>`
+
+- …
+
+## Ce qui a dérapé
+
+Les impasses, les hypothèses fausses, le temps perdu et sa cause. **Cette section est la plus utile du fichier** : c'est la seule trace de ce qu'il ne faut pas refaire.
+
+- …
+
+## Ce qu'on a appris sur la codebase
+
+Découvertes sur du code existant, pièges, dépendances non documentées.
+
+- …
+
+## Dette laissée derrière
+
+Ce qu'on a consciemment choisi de ne pas faire, et ce qu'il faudra reprendre.
+
+| Quoi | Pourquoi reporté | Chantier de suivi |
+|---|---|---|
+| | | |
+
+## Clôture
+
+| | |
+|---|---|
+| **Livré le** | AAAA-MM-JJ |
+| **PR** | |
+| **ADR produits** | |
+| **UDR produits** | |
