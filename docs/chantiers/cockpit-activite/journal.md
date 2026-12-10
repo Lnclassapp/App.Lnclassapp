@@ -19,6 +19,10 @@
 - [ ] 2026-12-10 · cockpit-activite · Place de l'onglet « Activité » dans la barre — appliqué : juste après « Cockpit » ; autres : après « Contenus » ; en dernier ; recommandé : après « Cockpit »
 - [ ] 2026-12-10 · cockpit-activite · « Hier à la même heure » : cumul à la fin de l'heure en cours ou de l'heure précédente ? — appliqué : fin de l'heure en cours (jusqu'à 59 min d'avance pour hier) ; autres : fin de l'heure précédente ; recommandé : fin de l'heure en cours
 - [ ] 2026-12-10 · cockpit-activite · Période par défaut — appliqué : 30 jours ; autres : 7 jours ; aujourd'hui ; recommandé : 30 jours
+- [ ] 2026-12-10 · cockpit-activite (lot B) · Période « Aujourd'hui » : aucun jour clos, donc les tuiles de période n'ont rien à moyenner — appliqué : état vide du bloc Actifs (le bloc Aujourd'hui donne déjà le jour) ; autres : DAU du jour dans la tuile DAU ; recommandé : état vide
+- [ ] 2026-12-10 · cockpit-activite (lot B) · L'état vide du bloc Actifs réutilise `teams/cockpit/_empty` (UDR §3), dont la phrase dit « sur cette semaine » — appliqué : partial partagé tel quel (fichier hors lot) ; autres : phrase propre à l'onglet ; recommandé : phrase propre (« Pas encore de cumul sur cette période »)
+- [ ] 2026-12-10 · cockpit-activite (lot B) · « Chiffres arrêtés au … » : l'agrégat ne porte que des jours, pas l'heure du cumul — appliqué : le dernier jour agrégé (« au 9 déc. ») ; autres : heure du job ; recommandé : le dernier jour agrégé
+- [ ] 2026-12-10 · cockpit-activite (lot B) · Un jour agrégé isolé entre deux jours manquants (ligne d'un seul point) ne se dessine pas, mais reste dans « Voir les chiffres » — appliqué : rien de plus ; autres : un cercle par point isolé ; recommandé : cercle (à voir à la recette)
 
 ## Retouches
 
