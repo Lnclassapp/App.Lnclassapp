@@ -38,7 +38,7 @@
 > Les retouches de ce chantier après sa livraison ([`retouche.md`](../../workflows/retouche.md)) : `- AAAA-MM-JJ · #<PR> · <ce qui change>`
 
 - …
-- 2026-12-10 · #PR · carte « à appeler » : le titre annonce le nombre réel de personnes (plus de « 10 » au-dessus de « 3 seulement »)
+- 2026-12-10 · #863 · carte « à appeler » : le titre annonce le nombre réel de personnes (plus de « 10 » au-dessus de « 3 seulement »)
 ## Ce qui a dérapé
 
 Les impasses, les hypothèses fausses, le temps perdu et sa cause. **Cette section est la plus utile du fichier** : c'est la seule trace de ce qu'il ne faut pas refaire.
