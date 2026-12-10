@@ -35,7 +35,7 @@ class Classroom::ArchivedClassroomReadsTest < ActionDispatch::IntegrationTest
   test "the student whose only classroom is archived sees « Choisis ta classe », no assigned work and no classroom name" do
     sign_in_as @student
     get student_home_path
-    assert_select "#student_class_card", text: /Tle D 1/
+    assert_select "#student_band_class", text: /Tle D 1/
     # Lot D : « Ton premier exercice » est une fenêtre du shell, plus une carte de l'accueil.
     assert_select "#student_first_exercise", 0
 
@@ -61,7 +61,7 @@ class Classroom::ArchivedClassroomReadsTest < ActionDispatch::IntegrationTest
     get student_home_path
 
     assert_response :success
-    assert_select "#student_class_card", text: /Tle D 2/
+    assert_select "#student_band_class", text: /Tle D 2/
     assert_no_match "Tle D 1", response.body
     assert_equal "Tle D 2 · Lycée Classique d'Abidjan", Queries::Identity::ShellUserQuery.new.call(user_id: @student.id).detail
   end

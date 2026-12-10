@@ -33,7 +33,9 @@ module Queries
 
         assert_equal [ @classroom.public_id, "Tle D 1", "Tle", "D", "Lycée Classique", "2026-2027" ],
                      row.to_h.values_at(:public_id, :classroom_name, :level_name, :series_name, :school_name, :school_year)
-        assert_equal %i[public_id classroom_name level_name series_name school_name school_year has_teacher courses
+        # Lot J : l'adresse publique de l'établissement, que le QR de « Ma classe » encode (ni élève, ni classe, ni jeton).
+        assert_equal @classroom.school.public_id, row.school_public_id
+        assert_equal %i[public_id classroom_name level_name series_name school_name school_public_id school_year has_teacher courses
                         pending_gaps treated_exercises], row.to_h.keys
         assert_no_match "Yapo", row.inspect
       end

@@ -25,7 +25,7 @@ class Identity::StudentHeaderTest < ActionDispatch::IntegrationTest
     get student_home_path
 
     assert_response :success
-    assert_select "header > div.flex > *", count: 2 do |(left, right)|
+    assert_select "header.sticky > div.flex > *", count: 2 do |(left, right)|
       assert_equal [ "a", student_home_path, "Lnclass" ], [ left.name, left["href"], left.text.squish ]
       assert_select left, "img[src*='logo/lnclass'][alt='']"
       assert_select right, "a[href='#{help_path}'][aria-controls=help-sheet].text-brand-strong\\!.font-medium\\!:not(.hidden\\!)",
@@ -137,13 +137,13 @@ class Identity::StudentHeaderTest < ActionDispatch::IntegrationTest
     classroom = create_classroom(name: "6ème 3", school: create_school(name: "Lycée moderne 2"))
     sign_in_as create_student(classroom:)
     get student_home_path
-    assert_select "#student_class_card h2", text: "6ème 3"
+    assert_select "#student_band_class", text: /6ème 3/
 
     classroom.update!(name: "6ème A")
     get student_home_path
 
     assert_response :success
-    assert_select "#student_class_card h2", text: "6ème A"
-    assert_select "#student_class_card", text: /6ème 3/, count: 0
+    assert_select "#student_band_class", text: /6ème A/
+    assert_select "#student_band_class", text: /6ème 3/, count: 0
   end
 end
