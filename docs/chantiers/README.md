@@ -117,6 +117,7 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`classes-par-niveau`](classes-par-niveau/memo.md) | livré | feature | 2026-09-28 | Ajuster le nombre de classes par niveau d'un établissement |
 | [`classroom-assignment-belongs-to-casses`](classroom-assignment-belongs-to-casses/memo.md) | livré | bugfix | 2026-09-18 | Les trois `belongs_to` scopés de `ClassroomAssignment` sont inutilisables |
 | [`classroom-code-adhesion-trop-long`](classroom-code-adhesion-trop-long/memo.md) | abandonné | bugfix | 2026-09-18 | Code d'adhésion généré trop long pour sa colonne |
+| [`cockpit-activite`](cockpit-activite/memo.md) | planifié | feature | 2026-12-10 | Cockpit : onglet « Activité » |
 | [`code-etablissement`](code-etablissement/memo.md) | livré | feature | 2026-09-28 | Code d'établissement pour l'inscription des enseignants |
 | [`comptes-de-test-staging`](comptes-de-test-staging/memo.md) | en cours | feature | 2026-11-05 | Comptes de test sur Staging |
 | [`connexion-inscription-eleve`](connexion-inscription-eleve/memo.md) | livré | feature | 2026-10-15 | Connexion et inscription de l'élève aux couleurs Wave et Djamo |

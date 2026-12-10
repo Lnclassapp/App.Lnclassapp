@@ -17,6 +17,14 @@ module Repositories
         end
       end
 
+      test "erases the teacher fact of a deleted account, and only theirs" do
+        [ 1, 2 ].each { |id| Orm::AnalyticsTeacherFact.create!(user_id: id, signed_up_on: Date.new(2026, 12, 1), active_offsets: [ 2 ]) }
+
+        UsageDataEraser.new.erase_for(user_id: 1)
+
+        assert_equal [ 2 ], Orm::AnalyticsTeacherFact.pluck(:user_id)
+      end
+
       test "erases the time spent and the interview follow-up of one user, and only theirs" do
         one, two = create_student, create_student
         [ one.id, two.id ].each do |id|
