@@ -1,6 +1,6 @@
 # 🌐 DELIVERY · routes de l'espace équipe ; tout contrôleur hérite de Teams::BaseController
 # Rôle : référentiel, DRENA, établissements, contenu, blog, illustrations d'annonce, imports, invitations, comptes, jobs
-# ADR  : XXXX (notifications de l'équipe), 0152, 0126, 0031, 0034, 0113, 0036 (amendement 2), 0038, 0039, 0052, 0056, 0057, 0058, 0059, 0062, 0063, 0065, 0074, 0077, 0081, 0092, 0096, XXXX (contexte crm), XXXX (modèles de langage), XXXX (événements d'usage v2) · UDR : 0067, 0068, 0070, 0075, 0092, 0104, XXXX (bloc « Suivi »), XXXX (pipeline et relances), XXXX (cockpit de l'équipe)
+# ADR  : XXXX (notifications de l'équipe), 0152, 0126, 0031, 0034, 0113, 0036 (amendement 2), 0038, 0039, 0052, 0056, 0057, 0058, 0059, 0062, 0063, 0065, 0074, 0077, 0081, 0092, 0096, XXXX (contexte crm), XXXX (modèles de langage), XXXX (événements d'usage v2), 0155 · UDR : 0067, 0068, 0070, 0075, 0092, 0104, XXXX (bloc « Suivi »), XXXX (pipeline et relances), XXXX (cockpit de l'équipe)
 get "teams", to: "teams/homes#show", as: :team_home # gelé
 # ADR-0062, UDR-0049 : le pilotage (« Cockpit » depuis le lot 0 du pilotage produit), nom de route gelé par l'UDR-0006 (entrée « Pilotage » de la navigation équipe).
 get "teams/dashboard", to: "teams/dashboards#show", as: :team_dashboard
@@ -13,6 +13,8 @@ get "teams/dashboard/school_health", to: "teams/cockpit/school_healths#show", as
 # Pilotage produit, vague 2, Lot 0 : « Fonctionnalités » et « Contenus » ; mêmes règles (équipe seule, 404 sinon). Contrôleurs : lots F et G.
 get "teams/dashboard/features", to: "teams/cockpit/features#show", as: :team_dashboard_features
 get "teams/dashboard/contents", to: "teams/cockpit/contents#show", as: :team_dashboard_contents
+# Pilotage produit, vague 4, Lot L2 (ADR-0155, UDR « cockpit de l'équipe ») : « Support et santé », septième onglet ; équipe seule, 404 sinon.
+get "teams/dashboard/health", to: "teams/health/overviews#show", as: :team_dashboard_health
 # UDR-0068 §3.4 : le Référentiel quitte l'accueil pour sa page, atteinte par la carte « Configuration » et le menu « Plus ».
 get "teams/referential", to: "teams/referentials#show", as: :teams_referential
 get "teams/study-room-pilot", to: "teams/study_room_pilots#show", as: :teams_study_room_pilot
