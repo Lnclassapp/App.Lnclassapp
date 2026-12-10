@@ -36,7 +36,9 @@ Les impasses, les hypothèses fausses, le temps perdu et sa cause. **Cette secti
 
 Découvertes sur du code existant, pièges, dépendances non documentées.
 
-- …
+- Lot A : un rollup d'un jour (`RollupDailyActives#call`) prend ~90 ms pour 30 000 événements `active_day` sur 30 jours (1 000 comptes/jour, 50 établissements, base de test locale, 52 lignes écrites). Le volume haut (450 000 lignes sur 30 jours) reste à mesurer.
+- Lot A : le test du job est dans `test/jobs/analytics/` (chemin du plan) ; l'ancien `test/infrastructure/jobs/analytics/rollup_daily_counts_job_test.rb` reste en place, non touché (à fusionner plus tard).
+- Lot A : une ligne par établissement existe aussi quand le jour n'a que des inscriptions ou exercices (compte actif nul le jour, mais présent sur la fenêtre de 30 jours) ; un rôle sans aucun fait sur 30 jours n'a pas de ligne (le lecteur somme : absent = 0).
 
 ## Dette laissée derrière
 
