@@ -611,6 +611,7 @@ class SchemaConstraintsTest < ActiveSupport::TestCase
     application_tables.each do |table|
       connection.columns(table).map(&:name).grep(/\A(author|student|teacher|actor|user|\w+_by|accepted_user)_id\z/).each do |column|
         next if table == "analytics_student_facts" && column == "user_id" # agrégat du journal : survit comme lui à la suppression du compte (ADR journal d'événements §4.6)
+        next if table == "analytics_teacher_facts" && column == "user_id" # agrégat du journal, sans clé étrangère comme analytics_student_facts ; effacé avec le compte par UsageDataEraser (ADR agrégat d'activité quotidienne §4.2)
         next if table == "analytics_weekly_actives" && column == "user_id" # agrégat du journal, sans clé étrangère comme lui ; effacé avec le compte par UsageDataEraser (ADR événements d'usage v2 §5)
         next if table == "analytics_events" && column == "user_id" # journal volontairement sans clé étrangère : il survit à la suppression du compte (ADR journal d'événements)
 

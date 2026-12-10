@@ -10,6 +10,7 @@ module Repositories
         Orm::AnalyticsEvent.where(user_id:).delete_all
         Orm::AnalyticsWeeklyActive.where(user_id:).delete_all
         Orm::AnalyticsStudentFact.where(user_id:).delete_all
+        Orm::AnalyticsTeacherFact.where(user_id:).delete_all
         true
       end
     end

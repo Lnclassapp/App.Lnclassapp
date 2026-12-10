@@ -15,6 +15,8 @@ get "teams/dashboard/features", to: "teams/cockpit/features#show", as: :team_das
 get "teams/dashboard/contents", to: "teams/cockpit/contents#show", as: :team_dashboard_contents
 # Pilotage produit, vague 4, Lot L2 (ADR-0155, UDR « cockpit de l'équipe ») : « Support et santé », septième onglet ; équipe seule, 404 sinon.
 get "teams/dashboard/health", to: "teams/health/overviews#show", as: :team_dashboard_health
+# Cockpit « Activité » (UDR « cockpit, onglet Activité ») : huitième onglet, le jour avant la semaine ; équipe seule, 404 sinon.
+get "teams/dashboard/activity", to: "teams/cockpit/activities#show", as: :team_dashboard_activity
 # UDR-0068 §3.4 : le Référentiel quitte l'accueil pour sa page, atteinte par la carte « Configuration » et le menu « Plus ».
 get "teams/referential", to: "teams/referentials#show", as: :teams_referential
 get "teams/study-room-pilot", to: "teams/study_room_pilots#show", as: :teams_study_room_pilot

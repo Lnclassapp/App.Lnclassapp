@@ -210,6 +210,7 @@ Le format de référence est [`TEMPLATE.md`](./TEMPLATE.md). Les décisions d'**
 | [0199](./0199-accueil-eleve-ton-prochain-exercice.md) | Accueil élève : « Ton prochain exercice » en tête | Accepté | 2026-12-09 | [0154](../adr/0154-evenements-d-usage-v2.md) | l'élève ouvre l'accueil pour faire un exercice et lit d'abord une carte de classe, un QR et quatre raccourcis ; « Ma classe » peut ne rien proposer |
 | [0200](./0200-accueil-enseignant-a-faire-aujourd-hui.md) | Accueil enseignant : « À faire aujourd'hui » et liste de démarrage | Accepté | 2026-12-09 | [0154](../adr/0154-evenements-d-usage-v2.md) | l'accueil enseignant dit « 40/40 élèves en retard » sans geste, ne guide pas le premier usage et porte un bandeau orange qui se lit comme l'urgence |
 | [0201](./0201-cockpit-de-l-equipe.md) | Cockpit de l'équipe | Accepté | 2026-12-09 | [0154](../adr/0154-evenements-d-usage-v2.md) | le tableau AARRR dit combien, pas si l'on grandit cette semaine ni par quel levier |
+| [0202](./0202-cockpit-onglet-activite.md) | Cockpit, onglet Activité | Accepté | 2026-12-10 | 0156 | l'équipe ne voit ni le jour en cours, ni DAU/WAU/MAU, ni une période choisie, ni la rétention à J+n |
 <!-- index:end -->
 
 ---
