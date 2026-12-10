@@ -20,6 +20,9 @@
 - [ ] 2026-12-10 · utilisateurs-et-entretiens · Composition des « 10 à appeler » — appliqué : 4 gros utilisateurs, 3 nouveaux, 3 décrocheurs, par rôle choisi, stable sur la semaine, sans les personnes interviewées ni sans numéro ; autres : tous rôles mélangés ; recommandé : appliqué
 - [ ] 2026-12-10 · utilisateurs-et-entretiens · Code d'échec de `write_notes` au-delà de 2 000 caractères — appliqué : `Shared::Result.failure(:invalid, errors: { notes: :too_long })` (`:notes_too_long` n'est pas dans `Shared::Result::ERROR_CODES`, fichier partagé hors lot) ; autres : ajouter `:notes_too_long` à `ERROR_CODES` ; recommandé : appliqué (les lots C testent `code == :invalid` et `errors[:notes] == :too_long`)
 - [ ] 2026-12-10 · utilisateurs-et-entretiens · Place de l'onglet — appliqué : après « Contenus », avant « Support et santé » ; autres : en dernier ; recommandé : appliqué
+- [ ] 2026-12-10 · utilisateurs-et-entretiens (Lot B) · Envoi des filtres au changement — appliqué : contrôleur Stimulus existant `search` (`change->search#submit`, bouton « Filtrer » masqué par JavaScript, visible sans) ; l'UDR cite `autosubmit#submit`, qui n'existe pas (`autosubmit` sert au code à 6 chiffres) ; autres : ajouter un contrôleur `submit-on-change` ; recommandé : appliqué
+- [ ] 2026-12-10 · utilisateurs-et-entretiens (Lot B) · Jour actif et faits émis par le système — appliqué : tout fait du journal portant le compte compte comme trace (y compris `push_sent`, `reminder_sent`), comme écrit dans le plan ; autres : exclure les faits que le compte n'a pas provoqués ; recommandé : à mesurer sur des données réelles avant de changer
+- [ ] 2026-12-10 · utilisateurs-et-entretiens (Lot B) · Pagination — appliqué : la barre « Page n sur m » ne s'affiche qu'à partir de deux pages ; autres : toujours l'afficher ; recommandé : appliqué
 
 ## Retouches
 

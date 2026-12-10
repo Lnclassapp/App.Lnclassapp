@@ -1,0 +1,86 @@
+<%# 🌐 UI · teams/cockpit/users/_table — liste des personnes du rôle : 50 par page, chiffres d'usage, pagination qui garde les filtres %>
+<%# Rôle : une ligne par personne, la plus récemment active d'abord ; vide : phrase et « Effacer les filtres » %>
+<%# UDR  : XXXX (onglet « Utilisateurs » du Cockpit) §3.7 et §3.8 · locals: (role:, filters:, list:, today:) %>
+<% query = filters.compact.merge(role: role) %>
+<div class="rounded-card border border-line bg-white p-5">
+  <p class="mb-3 text-sm text-mute"><%= t("teams.cockpit.users.index.count.#{role}", count: list.total, formatted: number_with_delimiter(list.total, delimiter: " ")) %></p>
+  <% if list.rows.empty? %>
+    <p class="text-sm text-mute"><%= filters.values.any? ? t(".empty_filtered") : t(".empty.#{role}") %></p>
+    <% if filters.values.any? %>
+      <%= link_to t("teams.cockpit.users.filters.clear"), team_dashboard_users_path(role: role), class: "inline-flex min-h-tap items-center text-sm text-brand underline focus-visible:outline-2 focus-visible:outline-brand" %>
+    <% end %>
+  <% else %>
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-240 text-sm tabular-nums">
+        <caption class="sr-only"><%= t(".caption.#{role}") %></caption>
+        <thead>
+          <tr class="text-left text-xs text-mute">
+            <th scope="col" class="py-2 pr-3 font-medium"><%= t(".name") %></th>
+            <th scope="col" class="px-3 py-2 font-medium"><%= t(".phone") %></th>
+            <th scope="col" class="px-3 py-2 font-medium"><%= t(".place") %></th>
+            <th scope="col" class="px-3 py-2 font-medium"><%= t(".signed_up") %></th>
+            <th scope="col" class="px-3 py-2 font-medium"><%= t(".last_active") %></th>
+            <th scope="col" class="px-3 py-2 text-right font-medium"><%= t(".active_days") %></th>
+            <th scope="col" class="px-3 py-2 text-right font-medium"><%= t(".exercises") %></th>
+            <th scope="col" class="px-3 py-2 text-right font-medium"><%= t(".seconds_7") %></th>
+            <th scope="col" class="px-3 py-2 text-right font-medium"><%= t(".seconds_30") %></th>
+            <th scope="col" class="px-3 py-2 font-medium"><%= t(".app") %></th>
+            <th scope="col" class="py-2 pl-3 font-medium"><%= t(".origin") %></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-line">
+          <% list.rows.each do |usage| %>
+            <tr>
+              <th scope="row" class="py-3 pr-3 text-left font-medium text-ink">
+                <%= link_to user_full_name(usage), team_dashboard_user_path(usage.public_id), class: "focus-visible:outline-2 focus-visible:outline-brand" %>
+                <% unless usage.interview_state == :none %>
+                  <span class="block text-xs font-normal text-mute"><%= t(".states.#{usage.interview_state}") %></span>
+                <% end %>
+              </th>
+              <td class="px-3 py-3 whitespace-nowrap">
+                <% if usage.contact %>
+                  <%= link_to user_phone(usage.contact), "tel:#{user_tel(usage.contact)}", "aria-label": t(".call", name: user_full_name(usage)),
+                        class: "text-ink focus-visible:outline-2 focus-visible:outline-brand" %>
+                <% else %>
+                  <span class="text-mute"><%= user_phone(nil) %></span>
+                <% end %>
+              </td>
+              <td class="px-3 py-3"><%= user_place(usage) %></td>
+              <td class="px-3 py-3 whitespace-nowrap"><%= user_signed_up(usage.signed_up_on, today) %></td>
+              <td class="px-3 py-3 whitespace-nowrap"><%= user_last_active(usage, today) %></td>
+              <td class="px-3 py-3 text-right"><%= usage.active_days_30 %></td>
+              <td class="px-3 py-3 text-right"><%= usage.exercises_completed || Teams::CockpitHelper::DASH %></td>
+              <td class="px-3 py-3 text-right whitespace-nowrap"><%= user_duration(usage.seconds_7) %></td>
+              <td class="px-3 py-3 text-right whitespace-nowrap"><%= user_duration(usage.seconds_30) %></td>
+              <td class="px-3 py-3"><%= user_app(usage) %></td>
+              <td class="py-3 pl-3">
+                <% if usage.origin_source %>
+                  <%= usage.origin_source %>
+                  <% if usage.origin_campaign %><span class="block text-xs text-mute"><%= usage.origin_campaign %></span><% end %>
+                <% else %>
+                  <span class="text-mute"><%= Teams::CockpitHelper::DASH %></span>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <% if list.pages > 1 %>
+      <nav aria-label="<%= t(".pagination.label") %>" class="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <% link_class = "inline-flex min-h-tap items-center rounded-ln bg-mist px-4 text-sm font-medium text-ink hover:bg-line focus-visible:outline-2 focus-visible:outline-brand" %>
+        <span class="min-w-40">
+          <% if list.page > 1 %>
+            <%= link_to t(".pagination.previous"), team_dashboard_users_path(query.merge(page: list.page - 1)), rel: "prev", class: link_class %>
+          <% end %>
+        </span>
+        <span class="text-sm text-mute"><%= t(".pagination.current", page: list.page, pages: list.pages) %></span>
+        <span class="min-w-40 text-right">
+          <% if list.page < list.pages %>
+            <%= link_to t(".pagination.next"), team_dashboard_users_path(query.merge(page: list.page + 1)), rel: "next", class: link_class %>
+          <% end %>
+        </span>
+      </nav>
+    <% end %>
+  <% end %>
+</div>

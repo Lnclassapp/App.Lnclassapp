@@ -10,6 +10,7 @@
 |---|---|---|---|---|---|
 | 0 · socle | executant-lot (Sonnet) | feature/utilisateurs-et-entretiens | à venir (PR unique) | voir commit du lot | intégré (commité, ports gelés ; Lots A et B à lancer) |
 | A · temps passé | executant-lot (Sonnet) | feature/utilisateurs-et-entretiens-lot-a | à venir (PR unique) | voir commit du lot | commité, en attente de vérification |
+| B · lister, filtrer, 10 à appeler | executant-lot (Sonnet) | feature/utilisateurs-et-entretiens-lot-b | à venir (PR unique) | voir commit du lot | commité (tests du lot et `bin/system-changed` verts ; à intégrer dans la branche de chantier) |
 
 ## Livraison
 

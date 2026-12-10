@@ -1,0 +1,100 @@
+# Onglet « Utilisateurs » du Cockpit (chantier utilisateurs-et-entretiens, Lot B) — UDR « onglet Utilisateurs » §3.
+# La fiche, le suivi d'entretien et les actions récentes viennent avec le Lot C (même fichier, après ce lot).
+fr:
+  teams:
+    cockpit:
+      users:
+        helper:
+          minutes: "%{count} min"
+          hours: "%{hours} h"
+          hours_minutes: "%{hours} h %{minutes}"
+          today: "aujourd'hui"
+          yesterday: "hier"
+          beyond_window: "plus de 90 j"
+          app:
+            android: "Android"
+            pwa: "Installée"
+        role:
+          student: "Élève"
+          teacher: "Enseignant"
+          school_admin: "Direction"
+        index:
+          page_title: "Utilisateurs · Cockpit"
+          title: "Utilisateurs"
+          subtitle: "Jour actif : au moins une trace dans l'application ce jour-là"
+          measured_since: "Temps passé mesuré depuis le %{date}"
+          not_measured: "Temps passé : pas encore mesuré"
+          roles:
+            label: "Rôle"
+            students: "Élèves"
+            teachers: "Enseignants"
+            school_admins: "Directions"
+          count:
+            students:
+              one: "%{formatted} élève"
+              other: "%{formatted} élèves"
+            teachers:
+              one: "%{formatted} enseignant"
+              other: "%{formatted} enseignants"
+            school_admins:
+              one: "%{formatted} direction"
+              other: "%{formatted} directions"
+          footer: "Décision permise : qui appeler cette semaine, et ce qu'on lui demande."
+        filters:
+          school: "Établissement"
+          classroom: "Classe"
+          segment: "Segment"
+          app: "Application"
+          all_m: "Tous"
+          all_f: "Toutes"
+          apply: "Filtrer"
+          clear: "Effacer les filtres"
+          segments:
+            new_7d: "Nouveaux (7 j)"
+            active: "Actifs (7 j)"
+            inactive_14d: "Inactifs depuis 14 j"
+            never_active: "Jamais activés"
+            heavy: "Gros utilisateurs"
+          apps:
+            installed: "Installée"
+            not_installed: "Non installée"
+        call_list:
+          title: "10 personnes à appeler cette semaine"
+          subtitle: "Tirage de la semaine du %{monday} : gros utilisateurs, nouveaux, décrocheurs. Les personnes déjà interviewées sont exclues."
+          fewer:
+            one: "%{count} personne seulement cette semaine"
+            other: "%{count} personnes seulement cette semaine"
+          reasons:
+            heavy: "Gros utilisateur"
+            new: "Nouveau"
+            dropped: "Décrocheur"
+        table:
+          caption:
+            students: "Élèves, 50 par page, du plus récemment actif au moins récent"
+            teachers: "Enseignants, 50 par page, du plus récemment actif au moins récent"
+            school_admins: "Directions, 50 par page, du plus récemment actif au moins récent"
+          name: "Nom"
+          phone: "Numéro"
+          place: "Établissement · classe"
+          signed_up: "Inscrit le"
+          last_active: "Dernier jour actif"
+          active_days: "Jours actifs (30 j)"
+          exercises: "Exercices terminés"
+          seconds_7: "Temps 7 j"
+          seconds_30: "Temps 30 j"
+          app: "Application"
+          origin: "Origine"
+          call: "Appeler %{name}"
+          states:
+            contacted: "Contacté"
+            interviewed: "Entretien fait"
+          empty_filtered: "Personne ne correspond à ces filtres."
+          empty:
+            students: "Aucun élève pour l'instant."
+            teachers: "Aucun enseignant pour l'instant."
+            school_admins: "Aucune direction pour l'instant."
+          pagination:
+            label: "Pagination"
+            previous: "Page précédente"
+            next: "Page suivante"
+            current: "Page %{page} sur %{pages}"
