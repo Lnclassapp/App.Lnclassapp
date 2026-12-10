@@ -1,4 +1,4 @@
-# ADR-XXXX : Un agrégat quotidien d'activité (DAU, WAU, MAU, séries horaires) et un fait par enseignant
+# ADR-0156 : Un agrégat quotidien d'activité (DAU, WAU, MAU, séries horaires) et un fait par enseignant
 <!-- index
 titre: Agrégat d'activité quotidienne
 statut: Accepté

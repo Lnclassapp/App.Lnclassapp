@@ -1,8 +1,8 @@
-# UDR-XXXX : Cockpit — onglet « Activité » (aujourd'hui, actifs sur une période, rétention à J+n)
+# UDR-0202 : Cockpit — onglet « Activité » (aujourd'hui, actifs sur une période, rétention à J+n)
 <!-- index
 titre: Cockpit, onglet Activité
 statut: Accepté
-adr-lie: XXXX (agrégat d'activité quotidienne)
+adr-lie: 0156
 problematique: l'équipe ne voit ni le jour en cours, ni DAU/WAU/MAU, ni une période choisie, ni la rétention à J+n
 -->
 
@@ -11,7 +11,7 @@ problematique: l'équipe ne voit ni le jour en cours, ni DAU/WAU/MAU, ni une pé
 | **Statut** | Accepté |
 | **Date** | 2026-12-10 |
 | **Chantier** | `docs/chantiers/cockpit-activite` |
-| **ADR lié** | ADR-XXXX-agregat-d-activite-quotidienne, ADR-0151, ADR-0051 |
+| **ADR lié** | ADR-0156, ADR-0151, ADR-0051 |
 | **Remplace** | — (amende UDR-0201 : un onglet de plus, une exception à « la semaine est l'unité ») |
 | **Remplacé par** | — |
 

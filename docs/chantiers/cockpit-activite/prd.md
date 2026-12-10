@@ -182,8 +182,8 @@ Fonctionnalité: Onglet Activité du Cockpit
 
 ## 6. Décisions rattachées
 
-- ADR-XXXX-agregat-d-activite-quotidienne — nouvel agrégat quotidien (DAU, WAU, MAU et séries horaires) et fait par enseignant ; amende ADR-0151 §4.2 et §4.6.
-- UDR-XXXX-cockpit-onglet-activite — l'écran ; amende UDR-0201 (huitième onglet).
+- ADR-0156 — nouvel agrégat quotidien (DAU, WAU, MAU et séries horaires) et fait par enseignant ; amende ADR-0151 §4.2 et §4.6.
+- UDR-0202 — l'écran ; amende UDR-0201 (huitième onglet).
 - ADR-0151 (journal d'usage), ADR-0154 (événements d'usage v2, enseignant actif), ADR-0051 (SVG serveur), UDR-0201 (Cockpit).
 
 ## 7. Mesures

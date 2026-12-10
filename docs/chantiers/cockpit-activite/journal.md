@@ -6,8 +6,8 @@
 
 | Date | Décision | Pourquoi | Promue en ADR ? |
 |---|---|---|---|
-| 2026-12-10 | Nouvel agrégat `analytics_daily_actives` (DAU, WAU, MAU, séries horaires) et fait par enseignant | « Hier à la même heure » et MAU sans lire le journal au-delà du jour ; 400 ms p95 | ADR-XXXX-agregat-d-activite-quotidienne |
-| 2026-12-10 | Pas d'approximation du MAU par les semaines | Le journal n'est pas purgé (ADR-0151 §4.5) et l'agrégat garde le MAU exact | ADR-XXXX-agregat-d-activite-quotidienne |
+| 2026-12-10 | Nouvel agrégat `analytics_daily_actives` (DAU, WAU, MAU, séries horaires) et fait par enseignant | « Hier à la même heure » et MAU sans lire le journal au-delà du jour ; 400 ms p95 | ADR-0156 |
+| 2026-12-10 | Pas d'approximation du MAU par les semaines | Le journal n'est pas purgé (ADR-0151 §4.5) et l'agrégat garde le MAU exact | ADR-0156 |
 
 ## À trancher
 
@@ -67,5 +67,5 @@ Ce qu'on a consciemment choisi de ne pas faire, et ce qu'il faudra reprendre.
 |---|---|
 | **Livré le** | 2026-12-10 (PR prête, fusion après preuve) |
 | **PR** | #859 |
-| **ADR produits** | ADR-XXXX-agregat-d-activite-quotidienne (amende ADR-0151) |
-| **UDR produits** | UDR-XXXX-cockpit-onglet-activite (amende UDR-0201) |
+| **ADR produits** | ADR-0156 (amende ADR-0151) |
+| **UDR produits** | UDR-0202 (amende UDR-0201) |
