@@ -58,6 +58,15 @@ class Teams::Cockpit::UserInterviewsControllerTest < ActionDispatch::Integration
     assert_select "input[type=hidden][name=version][value='#{version}']"
   end
 
+  test "an unreadable version matches no row: 409, nothing is overwritten" do
+    sign_in_as @member
+    patch_step("notes", notes: "Base")
+    patch_step("notes", notes: "Écrasement", version: "pas-une-date")
+
+    assert_response :conflict
+    assert_equal "Base", row.notes
+  end
+
   test "notes alone keep the state" do
     sign_in_as @member
     patch_step("notes", notes: "À rappeler")
@@ -92,6 +101,22 @@ class Teams::Cockpit::UserInterviewsControllerTest < ActionDispatch::Integration
     end
 
     assert_response :internal_server_error
+    assert_nil row
+  end
+
+  test "a refused note whose person is gone when the sheet is read again answers 404" do
+    sign_in_as @member
+    repository = Repositories::Analytics::UserUsageReadRepository
+    original = repository.instance_method(:find)
+    calls = 0
+    repository.define_method(:find) { |**args| (calls += 1) > 1 ? nil : original.bind_call(self, **args) }
+    begin
+      patch_step("notes", notes: "a" * 2001)
+    ensure
+      repository.define_method(:find, original)
+    end
+
+    assert_response :not_found
     assert_nil row
   end
 
