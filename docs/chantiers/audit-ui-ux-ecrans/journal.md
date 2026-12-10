@@ -8,6 +8,7 @@
 - 31 écrans × 6 = 186 captures, envoyées au porteur, non commitées.
 - La skill `anthropic-skills:lnclass-design-system` n'est pas disponible dans la session : grille appliquée = skill `test-ecrans`, `ecrans-wave`, UDR, composants `ui_*`.
 - Demande du porteur en cours de session : un standard UI/UX pour tous les écrans → [`standard-ui-ux.md`](standard-ui-ux.md), en proposition.
+- Demande du porteur : « prenons d'abord les élèves » → [`eleve.md`](eleve.md) : 18 écrans, 2 surcouches, 114 captures, élève avec et sans activité.
 
 ## À trancher
 
@@ -18,3 +19,7 @@
 - [ ] 2026-12-10 · audit-ui-ux-ecrans · Écran « Cours » de l'élève : un seul modèle à toutes les largeurs ? — appliqué : rien ; autres : puces sur toutes les largeurs ; liste sur toutes les largeurs ; recommandé : liste par matière partout, puces comme raccourcis.
 - [ ] 2026-12-10 · audit-ui-ux-ecrans · Réglage du thème : à une seule place pour tous les rôles ? — appliqué : rien ; autres : en-tête pour tous ; menu du compte pour tous ; recommandé : menu du compte pour tous.
 - [ ] 2026-12-10 · audit-ui-ux-ecrans · Refaire la mesure de navigation sur Staging (latence réelle d'Abidjan) avant le lot 2 ? — appliqué : mesure locale seulement ; recommandé : oui, dans le lot 2 (`/optimize`).
+- [ ] 2026-12-10 · audit-ui-ux-ecrans · Élève sans activité : garder la carte « Ton premier exercice » ou la fenêtre (aujourd'hui les deux, avec deux exercices différents) ? — appliqué : rien (aucun code) ; autres : fenêtre seule ; les deux avec le même exercice ; recommandé : la carte seule (UDR-0199), lot É1.
+- [ ] 2026-12-10 · audit-ui-ux-ecrans · Élève : un seul cadre (flèche + titre sur téléphone, barre latérale toujours là sur ordinateur, fond gris partout) ? — appliqué : rien ; autres : statu quo (3 cadres) ; recommandé : cadre unique, amendement d'UDR-0173 §3 et UDR-0132 §3.1.
+- [ ] 2026-12-10 · audit-ui-ux-ecrans · « Feuille de papier » (devoir, exercice, résultat, fiche) en thème sombre : feuille sombre ou feuille claire assumée ? — appliqué : rien ; autres : feuille claire assumée et écrite dans une UDR ; recommandé : feuille sombre.
+- [ ] 2026-12-10 · audit-ui-ux-ecrans · Menu « Plus » de l'élève : masquer les 4 entrées « Bientôt disponible » ? — appliqué : rien ; autres : un bloc « Bientôt » non cliquable ; statu quo ; recommandé : ne montrer que les entrées qui ouvrent un écran.

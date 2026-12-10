@@ -18,6 +18,7 @@ Les quatre publics connectés : élève, enseignant, direction, équipe (Cockpit
 ## Ce que livre le chantier
 
 - [`rapport.md`](rapport.md) : mesures de la navigation et de la barre latérale, recommandation barre persistante / fenêtres superposées, constats par écran et par gravité, incohérences, accessibilité et mobile, « À trancher ».
+- [`eleve.md`](eleve.md) : l'élève écran par écran (18 écrans), lots proposés.
 - [`standard-ui-ux.md`](standard-ui-ux.md) : proposition de **standard UI/UX** que tout écran doit respecter (demande du porteur du 2026-12-10), à promouvoir en UDR.
 - [`journal.md`](journal.md) : déroulé et `## À trancher`.
 
