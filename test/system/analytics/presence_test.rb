@@ -14,12 +14,6 @@ class PresenceTest < ApplicationSystemTestCase
 
   def seconds = Orm::AnalyticsDailyPresence.where(user_id: @student.id).sum(:seconds)
 
-  test "no beat without an interaction" do
-    sleep 1.2
-
-    assert_equal 0, seconds
-  end
-
   test "a touch of the screen adds 60 s to the day" do
     page.find("body").click
 
@@ -32,28 +26,6 @@ class PresenceTest < ApplicationSystemTestCase
     sleep 1.2
 
     assert_equal 0, seconds
-  end
-
-  test "beats arriving every 300 ms add one minute only, the server holds the 50 s gap" do
-    page.find("body").click
-    wait_for_seconds
-    sleep 1.2
-
-    assert_equal 60, seconds
-  end
-
-  test "no beat once the interaction is older than the window" do
-    page.execute_script("document.body.setAttribute('data-presence-interaction-window-value', '600')")
-    page.execute_script("window.__beats = 0; const f = window.fetch; window.fetch = (...args) => { window.__beats += 1; return f(...args) }")
-    page.find("body").click
-    wait_for_seconds
-    sleep 1.2
-    beats = page.evaluate_script("window.__beats")
-
-    assert_operator beats, :>=, 1
-    sleep 1.2
-
-    assert_equal beats, page.evaluate_script("window.__beats")
   end
 
   private

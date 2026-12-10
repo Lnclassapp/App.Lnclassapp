@@ -1,6 +1,6 @@
 require "test_helper"
 
-# PRD « suivi d'entretien » : PATCH /teams/dashboard/users/:id/interview : équipe seule (404 sinon, rien d'écrit), 303 + toast, 422 au-delà de 2 000.
+# PRD « suivi d'entretien » : PATCH /teams/dashboard/users/:public_id/interview : équipe seule (404 sinon, rien d'écrit), 303 + toast, 422 au-delà de 2 000.
 class Teams::Cockpit::UserInterviewsControllerTest < ActionDispatch::IntegrationTest
   setup do
     travel_to Time.zone.local(2026, 12, 10, 14, 5)

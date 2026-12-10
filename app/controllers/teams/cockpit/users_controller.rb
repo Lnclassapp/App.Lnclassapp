@@ -24,7 +24,7 @@ module Teams
 
       # Inconnue, anonymisée ou de l'équipe : 404, comme un compte hors équipe.
       def show
-        result = load_sheet(params[:id].is_a?(String) ? params[:id] : nil)
+        result = load_sheet(params[:public_id])
         return render_not_found if result&.failure?
 
         render status: @failed ? :internal_server_error : :ok

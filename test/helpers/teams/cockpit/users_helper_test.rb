@@ -18,6 +18,11 @@ class Teams::Cockpit::UsersHelperTest < ActionView::TestCase
     assert_equal "+2250701020304", user_tel("0701020304")
   end
 
+  test "the subtitle without a school keeps the role and the sign-up date only" do
+    assert_not_includes user_subtitle(usage, TODAY), "Lycée"
+    assert_equal 2, user_subtitle(usage, TODAY).split(" · ").size
+  end
+
   test "durations" do
     assert_equal "0 min", user_duration(0)
     assert_equal "45 min", user_duration(2700)

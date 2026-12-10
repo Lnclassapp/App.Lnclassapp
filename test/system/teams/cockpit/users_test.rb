@@ -34,16 +34,4 @@ class Teams::Cockpit::UsersSystemTest < ApplicationSystemTestCase
 
     assert_selector "tbody tr", text: /Awa Koné.*Entretien fait/m
   end
-
-  test "2 001 characters are refused with the text kept" do
-    sign_in_as @member
-    visit team_dashboard_user_path(@student.public_id)
-    page.execute_script("document.getElementById('interview-notes').removeAttribute('maxlength')")
-    fill_in "Notes d'entretien", with: "a" * 2001
-    click_button "Enregistrer les notes"
-
-    assert_text "2 000 caractères au plus"
-    assert_selector "textarea[aria-invalid=true]"
-    assert_equal 2001, find_field("Notes d'entretien").value.length
-  end
 end

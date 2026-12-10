@@ -7,8 +7,8 @@ module Teams
       include LoadsUserSheet
 
       def update
-        result = record.call(actor: current_actor, public_id: text(:id), step: text(:step), notes: text(:notes))
-        return redirect_to(team_dashboard_user_path(params[:id], anchor: "interview"), notice: t(".saved"), status: :see_other) if result.success?
+        result = record.call(actor: current_actor, public_id: text(:public_id), step: text(:step), notes: text(:notes))
+        return redirect_to(team_dashboard_user_path(params[:public_id], anchor: "interview"), notice: t(".saved"), status: :see_other) if result.success?
         return render_not_found if result.code.in?(%i[forbidden not_found])
 
         render_refused(result)
@@ -23,7 +23,7 @@ module Teams
 
       # La fiche est rendue avec la saisie intacte et l'erreur sous le champ.
       def render_refused(result)
-        return render_not_found if load_sheet(text(:id))&.failure?
+        return render_not_found if load_sheet(text(:public_id))&.failure?
 
         @notes = text(:notes)
         @errors = result.errors
