@@ -1,0 +1,28 @@
+<%# 🌐 UI · teams/cockpit/users/_call_list — carte « 10 personnes à appeler cette semaine » : tirage stable du lundi, une raison par personne %>
+<%# Rôle : qui appeler ; suit le rôle choisi, jamais les autres filtres ; moins de 10 : le dit ; aucune : la carte n'est pas rendue %>
+<%# UDR  : XXXX (onglet « Utilisateurs » du Cockpit) §3.6 · locals: (call_list:, today:) %>
+<% entries = call_list&.entries || [] %>
+<% unless entries.empty? %>
+  <section aria-labelledby="call-list-title" class="mb-5 rounded-card border border-line bg-white p-5">
+    <h2 id="call-list-title" class="text-base font-medium text-ink"><%= t(".title") %></h2>
+    <p class="mt-1 mb-3 text-xs text-mute"><%= t(".subtitle", monday: user_day(call_list.week_monday)) %></p>
+    <ul class="divide-y divide-line">
+      <% entries.each do |entry| %>
+        <% usage = entry.usage %>
+        <li>
+          <%= link_to team_dashboard_user_path(usage.public_id),
+                class: "flex min-h-tap items-center justify-between gap-3 py-2 focus-visible:outline-2 focus-visible:outline-brand" do %>
+            <span>
+              <span class="block text-sm font-medium text-ink"><%= user_full_name(usage) %></span>
+              <span class="block text-xs text-mute"><%= [ t("teams.cockpit.users.role.#{usage.role}"), usage.school_name ].compact.join(" · ") %></span>
+            </span>
+            <span class="rounded-full bg-mist px-2 py-0.5 text-xs text-ink"><%= t(".reasons.#{entry.reason}") %></span>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+    <% if entries.size < Entities::Analytics::CallList::SIZE %>
+      <p class="mt-3 text-xs text-mute"><%= t(".fewer", count: entries.size) %></p>
+    <% end %>
+  </section>
+<% end %>

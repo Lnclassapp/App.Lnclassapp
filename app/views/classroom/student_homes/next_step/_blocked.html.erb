@@ -1,0 +1,7 @@
+<%# 🌐 UI · classroom/student_homes/next_step/_blocked — le corps de la carte quand la période gratuite est terminée (jamais pendant la bêta) %>
+<%# Rôle : le blocage porté par la carte, « Voir l'abonnement » ; l'avis de l'accueil n'est alors pas rendu : un seul avis %>
+<%# UDR  : accueil-eleve-ton-prochain-exercice (§3.2 état 2) · ADR : 0126 (contexte billing, §4.5) · locals: (home:, step:, state:, activated:) -%>
+<p class="text-xs font-medium tracking-wide text-brand-strong uppercase"><%= t("classroom.student_homes.next_step.blocked.overline") %></p>
+<h2 id="student_next_step_title" class="mt-1 line-clamp-2 text-xl font-medium text-ink"><%= t("classroom.student_homes.next_step.blocked.title") %></h2>
+<%= ui_button t("classroom.student_homes.next_step.blocked.action"), href: billing_subscription_path, variant: :primary, icon_end: "arrow-right",
+              class: "mt-4 w-full sm:w-auto" %>

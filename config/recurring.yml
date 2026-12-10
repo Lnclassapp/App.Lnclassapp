@@ -33,6 +33,11 @@ production:
     class: Analytics::RollupDailyCountsJob
     queue: default
     schedule: every day at 1:10am
+  # ADR-XXXX (temps passé et suivi des entretiens) §4: time-spent rows older than 90 days are erased.
+  purge_presences:
+    class: Analytics::PurgePresencesJob
+    queue: default
+    schedule: every day at 1:40am
   # ADR-0077 §4.5 : school staff accounts archived for 30 days are anonymized, their attachment deleted.
   purge_archived_staff:
     class: School::PurgeArchivedStaffJob

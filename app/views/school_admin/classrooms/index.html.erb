@@ -1,6 +1,6 @@
 <%# 🌐 UI · school_admin/classrooms/index — accueil de la direction : l'adoption des enseignants d'abord, plus de rouge %>
 <%# Rôle : « Bonjour », bandeau d'arrivée, puis adoption, trois chiffres, niveaux, « À surveiller », annonces (sans croix) et « Chercher un élève » ; en cas d'échec de lecture, l'erreur et la recherche %>
-<%# ADR  : 0065, 0077, 0078 · UDR : 0202, accueil-direction-adoption-des-enseignants (§3.1 à §3.7), 0070 (§3.3), 0074 (§3.10) · lecture seule : les sections ne portent que des liens ; locals de page : @home (nil si la lecture a échoué) %>
+<%# ADR  : 0065, 0077, 0078 · UDR : installation-proposee-a-tous, accueil-direction-adoption-des-enseignants (§3.1 à §3.7), 0070 (§3.3), 0074 (§3.10) · lecture seule : les sections ne portent que des liens ; locals de page : @home (nil si la lecture a échoué) %>
 <% page_title t(".page_title") %>
 <% content_for :nav_key, "home" %>
 <% subtitle = if @home
@@ -35,5 +35,5 @@
   <%# UDR-0094 §3.1 : rendu aussi pour un établissement inactif, et quand la lecture a échoué. %>
   <%= render "student_search" %>
 </div>
-<%# UDR-0202 : l'invitation à installer l'app, en pop-up, sur l'accueil de la direction ; en dernier. %>
+<%# UDR-0203 : l'invitation à installer l'app, en pop-up, sur l'accueil de la direction ; en dernier. %>
 <%= render "shared/navigation/install_banner", role: "school_admin" %>

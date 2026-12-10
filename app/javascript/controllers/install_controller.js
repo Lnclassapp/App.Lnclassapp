@@ -2,7 +2,7 @@
 // Rôle : ouvre la feuille (contrôleur modal) sur l'accueil, téléphone seulement ; fermée sans installer, elle se tait 3 jours sur ce téléphone (localStorage, jamais le serveur) ;
 //        ailleurs, l'annonce du navigateur est retenue sans rien montrer
 //        jamais deux fenêtres ouvertes : si une autre l'est (ou peut l'être, « Ton premier exercice »), la pop-up s'ouvre juste après sa fermeture
-// UDR  : 0078 (amendement du 2026-10-07), 0202 · ADR : 0082, 0049, XXXX journal d'événements (§4.3 : pwa_installed)
+// UDR  : 0078 (amendement du 2026-10-07), 0203 · ADR : 0082, 0049, XXXX journal d'événements (§4.3 : pwa_installed)
 import { Controller } from "@hotwired/stimulus"
 
 const STORAGE_KEY = "lnclass.install.later_until"

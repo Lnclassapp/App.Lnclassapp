@@ -7,7 +7,8 @@ module Queries
       # Jamais de liste nominative ni le travail d'un autre élève (UDR-0011). treated_exercises : ce qu'il a terminé, de son niveau.
       # pending_gaps : les GapRow de StudentHomeQuery, les fiches à revoir de l'élève (CA-E3), de son niveau.
       # has_teacher : la classe a au moins un enseignant sur Lnclass ; sinon « Inviter mon enseignant » (UDR-0086 §3.3).
-      Row = Data.define(:public_id, :classroom_name, :level_name, :series_name, :school_name, :school_year, :has_teacher,
+      # school_public_id : l'identifiant public de l'établissement, que le QR de « Ma classe » encode (/ecole/<id>).
+      Row = Data.define(:public_id, :classroom_name, :level_name, :series_name, :school_name, :school_public_id, :school_year, :has_teacher,
                         :courses, :pending_gaps, :treated_exercises)
       # assigned_count : les exercices du cours assignés à la classe (ADR-0072 : un cours ne s'assigne plus).
       CourseRow = Data.define(:slug, :name, :material_name, :material_slug, :material_category, :assigned_count)
@@ -23,7 +24,7 @@ module Queries
                     "INNER JOIN users ON users.id = teacher_classrooms.teacher_id AND users.anonymized_at IS NULL " \
                     "WHERE teacher_classrooms.classroom_id = classrooms.id)"
       COLUMNS = [ "classrooms.id", "classrooms.public_id", "classrooms.name", "levels.name", "series.name", "schools.name",
-                  "classrooms.school_year", Arel.sql(HAS_TEACHER) ].freeze
+                  "schools.public_id", "classrooms.school_year", Arel.sql(HAS_TEACHER) ].freeze
       COURSE_COLUMNS = [ "courses.slug", "courses.name", "materials.name", "materials.slug", "materials.category",
                          Arel.sql("COUNT(DISTINCT exercises.id)") ].freeze
       # DISTINCT ON garde, par exercice, la dernière session terminée ; la fenêtre lit le meilleur score avant ce tri.
@@ -37,11 +38,11 @@ module Queries
       # → Row | nil (aucune classe principale active : l'élève n'a pas de classe à ouvrir)
       def call(student_id:)
         primary = Orm::ClassroomStudent.where(student_id:, primary: true, left_at: nil).select(:classroom_id)
-        id, public_id, classroom_name, level_name, series_name, school_name, school_year, has_teacher =
+        id, public_id, classroom_name, level_name, series_name, school_name, school_public_id, school_year, has_teacher =
           Orm::Classroom.joins(:level, :school).left_joins(:series).where(id: primary, status: "active").pick(*COLUMNS)
         return if id.nil?
 
-        Row.new(public_id:, classroom_name:, level_name:, series_name:, school_name:, school_year:, has_teacher:,
+        Row.new(public_id:, classroom_name:, level_name:, series_name:, school_name:, school_public_id:, school_year:, has_teacher:,
                 courses: courses(id, student_id),
                 pending_gaps: home.pending_gaps(student_id:), treated_exercises: treated_exercises(student_id))
       end

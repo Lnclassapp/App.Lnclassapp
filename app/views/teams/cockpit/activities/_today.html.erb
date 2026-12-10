@@ -1,0 +1,21 @@
+<%# 🌐 UI · teams/cockpit/activities/_today — bloc « Aujourd'hui » : cinq tuiles lues dans le journal du jour, avec hier et J-7 à la même heure %>
+<%# Rôle : un zéro mesuré reste « 0 » ; un jour de comparaison non agrégé dit « — » sans variation ; une lecture en échec rend l'erreur sous le titre %>
+<%# UDR  : XXXX (cockpit, onglet Activité) §3.4 · locals: (today:) %>
+<section class="mb-6" aria-labelledby="activity-today">
+  <h2 id="activity-today" class="mb-3 text-base font-medium text-ink"><%= t(".title") %></h2>
+  <% if today.nil? %>
+    <%= render "teams/dashboards/frame_error" %>
+  <% else %>
+    <% hour = activity_hour_label(today.hour) %>
+    <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <% today.tiles.each do |tile| %>
+        <li class="rounded-card border border-line bg-white p-4">
+          <p class="text-xs text-mute"><%= t(".tiles.#{tile.key}") %></p>
+          <p class="mt-1 font-display text-3xl tabular-nums text-ink"><%= cockpit_number(tile.value) %></p>
+          <p class="mt-2 text-xs tabular-nums text-mute"><%= t(".yesterday", hour:, value: cockpit_number(tile.yesterday)) %><% if tile.yesterday && tile.yesterday.positive? %> · <%= activity_delta(tile.value, tile.yesterday) %><% end %></p>
+          <p class="text-xs tabular-nums text-mute"><%= t(".last_week", hour:, value: cockpit_number(tile.last_week)) %><% if tile.last_week && tile.last_week.positive? %> · <%= activity_delta(tile.value, tile.last_week) %><% end %></p>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+</section>
