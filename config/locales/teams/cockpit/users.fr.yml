@@ -59,11 +59,10 @@ fr:
             installed: "Installée"
             not_installed: "Non installée"
         call_list:
-          title: "10 personnes à appeler cette semaine"
+          title:
+            one: "%{count} personne à appeler cette semaine"
+            other: "%{count} personnes à appeler cette semaine"
           subtitle: "Tirage de la semaine du %{monday} : gros utilisateurs, nouveaux, décrocheurs. Les personnes déjà interviewées sont exclues."
-          fewer:
-            one: "%{count} personne seulement cette semaine"
-            other: "%{count} personnes seulement cette semaine"
           reasons:
             heavy: "Gros utilisateur"
             new: "Nouveau"
