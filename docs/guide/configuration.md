@@ -58,17 +58,16 @@ Ces secrets ne vont **pas** dans *Repository secrets*. Créer trois Environments
 
 | Variable | Rôle | Si absente |
 |---|---|---|
-| `RAILS_MASTER_KEY` | Déchiffre `config/credentials.yml.enc` | **L'application ne démarre pas.** Contenu de `config/master.key`, qui est gitignoré — à copier à la main dans Railway |
-| `DATABASE_URL` | Connexion PostgreSQL | L'application ne démarre pas. Fournie automatiquement par Railway si la base est liée au service |
+| `RAILS_MASTER_KEY` | Déchiffre `config/credentials.yml.enc` | **L'application ne démarre pas.** Contenu de `config/master.key`, qui est gitignoré — envoyée par `script/hostinger/deployer.py` depuis le secret `LNCLASS_RAILS_MASTER_KEY` |
+| `DATABASE_URL` | Connexion PostgreSQL | L'application ne démarre pas. Construite au démarrage du conteneur depuis `/secrets/db_password` (`deploy/hostinger/*.yaml`) |
 | `RAILS_ENV` | `production` | Valeurs par défaut de développement en production |
-| `BUCKET_NAME`, `BUCKET_ENDPOINT`, `BUCKET_ACCESS_KEY_ID`, `BUCKET_SECRET_ACCESS_KEY` | Service `railway` de `config/storage.yml` (ADR-0047) ; références aux variables du bucket Railway de l'environnement (`${{Bucket.BUCKET}}`, `${{Bucket.ENDPOINT}}`…) | **L'application ne démarre pas** (`missing required option :name`) : Railway garde l'ancienne version, `/up` ne répond pas |
-| `RAILWAY_PUBLIC_DOMAIN` | Hôte autorisé par `config.hosts` | Fournie par Railway. Sans elle ni `APP_HOSTS`, seul `localhost` est servi : toute page répond 403, sauf `/up` |
+| `BUCKET_NAME`, `BUCKET_ENDPOINT`, `BUCKET_ACCESS_KEY_ID`, `BUCKET_SECRET_ACCESS_KEY` | Service `railway` de `config/storage.yml` (ADR-0047 ; nom historique gardé : il est écrit dans `active_storage_blobs.service_name`), bucket R2 de Cloudflare posé par `script/hostinger/deployer.py` | **L'application ne démarre pas** (`missing required option :name`) : `/up` ne répond pas, le déploiement échoue |
+| `APP_HOSTS` | Domaines servis, séparés par des virgules (`config.hosts`) ; posée par `script/hostinger/deployer.py` | Seul `localhost` est servi : toute page répond 403, sauf `/up` |
 
 ### Facultatives — hôtes et stockage
 
 | Variable | Rôle |
 |---|---|
-| `APP_HOSTS` | Domaines personnalisés autorisés, séparés par des virgules |
 | `CANONICAL_HOST` | Hôte des adresses partagées et indexées du blog : lien `canonical`, `og:url`, `og:image`, `/sitemap.xml` et ligne `Sitemap:` de `/robots.txt` (`config.x.canonical_host`, ADR-0074 §4.6). `lnclass.com` par défaut ; `www.lnclass.com` pour l'autre choix. **Doit aussi figurer dans `APP_HOSTS`**, sinon les adresses partagées répondent 403 ; le démarrage de production le signale alors dans le journal (`[config] WARNING: CANONICAL_HOST … is not in config.hosts`). En changer après indexation demande une nouvelle indexation. **Staging** : `app-staging.lnclass.com` ; **Develop** : `app-develop.lnclass.com` (ADR-0074, amendement du 2026-10-07). L'indexation ne dépend pas de cette variable : hors des hôtes `lnclass.com` et `www.lnclass.com`, `/robots.txt` interdit tout robot et chaque réponse porte `X-Robots-Tag: noindex, nofollow` |
 | `SCHOOL_SPACE_ENABLED` | Drapeau du pilote : le lien et la fenêtre « Espace établissement » de la page d'accueil publique (`Rails.configuration.x.pilot_flags[:school_space_enabled]`, `config/initializers/pilot_flags.rb`, chantier mvp-teacher-student, CA-A2). **Éteint par défaut**, jusqu'au 2 novembre ; `true`, `1`, `on` ou `yes` l'allume, toute autre valeur ou l'absence de la variable le laisse éteint |
 | `TEACHER_ANNOUNCEMENTS_ENABLED` | Drapeau du pilote : l'enseignant rédige des annonces (« Mes annonces », le formulaire ; `Rails.configuration.x.pilot_flags[:teacher_announcements_enabled]`, chantier mvp-teacher-student, décision du 2026-10-24). **Éteint par défaut** : l'enseignant lit « Reçues » sans onglets, « Mes annonces » et le formulaire le renvoient à « Reçues » ; mêmes valeurs que `SCHOOL_SPACE_ENABLED` pour l'allumer |
@@ -77,7 +76,7 @@ Ces secrets ne vont **pas** dans *Repository secrets*. Créer trois Environments
 | `ANDROID_STUDENT_STORE_URL`, `ANDROID_TEACHER_STORE_URL` | Fiches Play Store des deux apps (ADR-0086 §4.5) : le refus de l'autre app y envoie. Vides tant que les apps ne sont pas publiées : le refus mène au site |
 | `ANDROID_CERT_FINGERPRINTS` | Empreintes SHA-256 des certificats qui signent l'app Android, séparées par des virgules (`AA:BB:…`). Production : celle de la clé de signature d'app de la Play Console (Intégrité de l'application) ; Staging et Develop : celle de la clé des APK de test, commune aux deux apps (alias `lnclass-test`, gardée par le porteur hors dépôt), `55:E0:B1:98:E5:42:A5:88:D2:17:F1:EB:8E:26:E7:CE:E7:A2:19:42:38:D2:D4:44:74:07:9E:B4:AA:A4:37:B3`, posée le 2026-10-08. Vide : aucun lien ne s'ouvre dans l'app, le navigateur les ouvre |
 | `BUCKET_REGION` | Région du bucket, `auto` par défaut |
-| `BUCKET_FORCE_PATH_STYLE` | `true` si le bucket Railway annonce des URL en *path-style* |
+| `BUCKET_FORCE_PATH_STYLE` | `true` si le bucket annonce des URL en *path-style* |
 
 ### Pré-déploiement et invitation d'amorçage
 
@@ -85,7 +84,7 @@ Ces secrets ne vont **pas** dans *Repository secrets*. Créer trois Environments
 |---|---|
 | `TEAM_BOOTSTRAP_CONTACT` | Numéro du premier membre de l'équipe (ADR-0034, ADR-0038). Tant qu'aucun compte équipe n'existe, chaque déploiement révoque l'invitation ouverte et imprime **un** nouveau lien dans les logs du pré-déploiement. Absente : aucune invitation |
 
-La commande de pré-déploiement est `bin/rails db:prepare db:seed` (`.railway/railway.ts` et réglage « Pre-deploy Command » du service, ADR-0052). En production, `db:prepare` ne sème jamais (`seeds: false` dans `config/database.yml`) : sans cela, sur une base neuve, il semait avant que `db:seed` ne sème à nouveau, et deux liens s'imprimaient par déploiement (amendement du 2026-09-29).
+La commande de préparation est `bin/rails db:prepare db:seed` : `bin/docker-entrypoint` la joue avant Puma quand `PREPARE_DATABASE=1` (production, `deploy/hostinger/compose.yaml`) ; Staging et Develop jouent `db:seed` en tâche de fond (`deploy/hostinger/test.yaml`). En production, `db:prepare` ne sème jamais (`seeds: false` dans `config/database.yml`) : sans cela, sur une base neuve, il semait avant que `db:seed` ne sème à nouveau, et deux liens s'imprimaient par déploiement (amendement du 2026-09-29).
 
 ### Déploiement automatique
 
@@ -95,9 +94,9 @@ Railway n'existe plus : un push sur `Develop`, `Staging` ou `main` déploie l'en
 - **Où regarder** : onglet *Actions*, workflow *Déploiement*, un run par push. Le dernier pas, `/up`, doit être vert.
 - **Relancer** : *Actions › Déploiement › Run workflow*, depuis la branche de l'environnement, avec le SHA complet à déployer ([`retour-arriere.md`](retour-arriere.md) §2).
 
-### Environnements de PR (Railway)
+### Environnements de PR (Railway, historique)
 
-> **Désactivés depuis le 2026-10-28** (décision du porteur) : aucune PR n'est plus déployée. Cette section décrit la configuration à remettre si on les réactive.
+> **Désactivés depuis le 2026-10-28** (décision du porteur), et Railway n'héberge plus Lnclass depuis le 2026-11-17 : cette section n'est qu'un historique. Le code qui reconnaît un environnement de PR (`config/pr_environment.rb`) reste, inactif sans `PR_BASE_ENVIRONMENT`.
 
 Variables posées **sur Develop**, non scellées, que Railway copie dans l'environnement de chaque PR. Staging et production ne les portent pas : rien n'y change (ADR-0108).
 
@@ -140,7 +139,7 @@ Chantier standard-de-test, Lot H. L'environnement Railway nommé `Demo` (casse e
 | `DEMO_TEAM_PIN` | PIN des comptes équipe, **scellée** ; absente : pas de compte équipe |
 | `SCHOOL_SPACE_ENABLED`, `TEACHER_ANNOUNCEMENTS_ENABLED` | Drapeaux du pilote, au choix |
 | `WEB_CONCURRENCY`, `RAILS_MAX_THREADS`, `JOB_CONCURRENCY`, `RAILS_LOG_LEVEL` | Facultatives, valeurs par défaut sinon |
-| `RAILWAY_ENVIRONMENT_NAME`, `RAILWAY_PUBLIC_DOMAIN`, `PORT` | Fournies par Railway |
+| `RAILWAY_ENVIRONMENT_NAME`, `PORT` | Nom de l'environnement (nom historique, lu par les semis) et port d'écoute |
 
 **À ne pas copier depuis Develop :**
 
@@ -175,7 +174,7 @@ Toutes ont une valeur par défaut raisonnable. À ne toucher qu'avec une mesure 
 | `WEB_CONCURRENCY` | Nombre de processus Puma |
 | `RAILS_MAX_THREADS` | Threads web par processus (3 par défaut) ; le pool de connexions vaut le plus grand de ce nombre et de 3 (threads des jobs), plus 2 |
 | `JOB_CONCURRENCY` | Concurrence des jobs Solid Queue |
-| `PORT` | Port d'écoute — Railway le fournit |
+| `PORT` | Port d'écoute de Thruster (8080 sur le VPS) |
 | `RAILS_LOG_LEVEL` | `info` par défaut |
 | `PIDFILE` | Chemin du fichier PID |
 
@@ -217,9 +216,9 @@ Le cookie de session porte à lui seul toute l'authentification. Sans HTTPS forc
 config.active_storage.service = :local
 ```
 
-Sur Railway, le disque du conteneur est **éphémère** : chaque déploiement efface les fichiers téléversés. Les images de couverture et les messages vocaux disparaîtraient à la première mise à jour, sans erreur ni avertissement.
+En production, le disque du conteneur est **éphémère** : chaque déploiement efface les fichiers téléversés. Les images de couverture et les messages vocaux disparaîtraient à la première mise à jour, sans erreur ni avertissement.
 
-**Réglé dans le nouveau projet par l'[ADR-0047](../decisions/adr/)** : service `railway` (bucket Railway, S3-compatible) en production, fichiers servis par l'application (`rails_storage_proxy`), variables `BUCKET_*` du §2.
+**Réglé dans le nouveau projet par l'[ADR-0047](../decisions/adr/)** : service `railway` (bucket S3-compatible, R2 de Cloudflare depuis l'ADR-0140 ; nom gardé) en production, fichiers servis par l'application (`rails_storage_proxy`), variables `BUCKET_*` du §2.
 
 Aucune variante d'image n'est générée (ADR-0060 : la photo est recadrée par le navigateur et servie telle quelle) : `config.active_storage.variant_processor = :disabled` dans `config/application.rb`, pour tous les environnements. Ni `image_processing` ni libvips ne sont dans l'image ; sans ce réglage, chaque démarrage réclamait la gem `image_processing` dans les logs. Une fonctionnalité qui voudrait des variantes rouvre la question par un ADR (gem, libvips dans le `Dockerfile`, processeur `:vips`). Preuve : `test/config/storage_test.rb`.
 
@@ -327,7 +326,7 @@ Une sortie vide sur l'un d'eux signifie qu'il **sera** committé.
 
 ## 6. Checklist avant la première mise en ligne
 
-- [ ] `RAILS_MASTER_KEY` posée dans Railway, et `config/master.key` conservée ailleurs qu'en local — la perdre rend `credentials.yml.enc` définitivement illisible
+- [ ] `RAILS_MASTER_KEY` posée dans les secrets des GitHub Environments (`LNCLASS_RAILS_MASTER_KEY`), et `config/master.key` conservée ailleurs qu'en local — la perdre rend `credentials.yml.enc` définitivement illisible
 - [ ] `DATABASE_URL` fournie par le service PostgreSQL lié
 - [ ] `force_ssl` **décommenté et vérifié actif** en production
 - [ ] Stockage des fichiers sur un service persistant, pas `:local`

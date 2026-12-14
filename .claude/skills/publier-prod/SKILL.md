@@ -23,8 +23,8 @@ Tu ne fais pas l'import dans cette skill : tu prépares. L'import et la publicat
 
 Il faut la liste des titres de leçons (cours) présents en production, publiés et brouillons :
 
-- `RAILWAY_API_TOKEN` présent : lis-la en lecture seule (`railway run` sur l'environnement `production`, `bin/rails runner` qui lit `Orm::Catalog::Course` (nom, statut, niveau, série, matière) sans rien écrire). **Aucune écriture.**
-- Variable absente : essaie `/prod-agent lire prod` (liste des cours dans l'écran équipe, lecture seule) ; si `LNCLASS_TEAM_CONTACT`, `LNCLASS_TEAM_PIN` ou le code de vérification du porteur manquent aussi, nomme les variables absentes en une ligne, ne les demande pas, et rends la liste à vérifier au porteur (étape 4) en marquant chaque leçon « présence en production non vérifiée ». Rien n'est classé « à créer » sans vérification.
+- Lis-la avec `/prod-agent lire prod` (liste des cours dans l'écran équipe, lecture seule). **Aucune écriture.**
+- Si ce n'est pas possible (liste des cours dans l'écran équipe, lecture seule) ; si `LNCLASS_TEAM_CONTACT`, `LNCLASS_TEAM_PIN` ou le code de vérification du porteur manquent aussi, nomme les variables absentes en une ligne, ne les demande pas, et rends la liste à vérifier au porteur (étape 4) en marquant chaque leçon « présence en production non vérifiée ». Rien n'est classé « à créer » sans vérification.
 
 Compare par titre exact **et** par niveau-série + matière (un même titre peut exister dans deux niveaux).
 
