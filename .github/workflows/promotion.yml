@@ -11,8 +11,14 @@ on:
     workflows: [ Déploiement ]
     types: [ completed ]
     branches: [ Develop ]
-  # Replays the promotion of the head of Develop (after a fix, or when PROMOTION_SUSPENDUE is lifted).
+  # Replays the promotion of the head of Develop (after a fix, or when PROMOTION_SUSPENDUE is lifted). « essai » plays
+  # everything but the move of main: a rehearsal that leaves the production untouched.
   workflow_dispatch:
+    inputs:
+      essai:
+        description: Répétition (suite complète et fumée, main ne bouge pas)
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -95,6 +101,7 @@ jobs:
   production:
     name: production
     needs: [ candidat, ci, fumee ]
+    if: ${{ !inputs.essai }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     environment: promotion

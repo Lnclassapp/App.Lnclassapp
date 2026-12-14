@@ -54,6 +54,8 @@ class CircuitWorkflowsTest < Minitest::Test
     assert_equal %w[candidat ci fumee], jobs.dig("production", "needs")
     assert_includes runs(jobs["production"]), "-F force=false", "main avance sans jamais réécrire"
     assert_equal "${{ failure() }}", jobs.dig("arret", "if")
+    assert_equal "${{ !inputs.essai }}", jobs.dig("production", "if"), "une répétition ne touche pas main"
+    assert_equal false, promotion.fetch(true).dig("workflow_dispatch", "inputs", "essai", "default")
   end
 
   # The key of the GitHub App reaches one step of one job, in the Environment « promotion »; no job writes anything else.
