@@ -169,3 +169,45 @@ end
 
 written = Repositories::Analytics::EventLogRepository.new.record_many(events:)
 log.call("#{events.size} événements fictifs préparés, #{written} nouveaux")
+
+# Santé technique (chantier pilotage-produit, vague 4, Lot L2, ADR-0155) : des mesures fictives de huit jours, heure par heure, pour que l'écran « Support et
+# santé » ait des chiffres sur le jeu standard (jamais en production : le script refuse d'y jouer). Déterministe, sans tirage : un profil de durées par route
+# (part des requêtes dans chacune des onze classes de Entities::Health::LatencyHistogram), un volume par heure, les nuits au vingtième. Rejouable :
+# une heure déjà mesurée (par la vraie collecte sur Develop, ou par un jeu précédent) n'est ni remplacée ni additionnée.
+HEALTH_HOURS = 8 * 24
+HEALTH_COLUMNS = Health::SampleStore::HISTOGRAM_COLUMNS
+# [part des requêtes par classe en %, requêtes par heure de jour, réponses 5xx par heure de jour (aucune la nuit)] ; routes nommées, aucune URL ni identifiant.
+HEALTH_ROUTES = {
+  "classroom/student_homes#show" => [ [ 5, 10, 10, 15, 15, 15, 10, 10, 6, 4, 0 ], 300, 1 ],
+  "catalog/courses#show" => [ [ 60, 25, 10, 4, 1, 0, 0, 0, 0, 0, 0 ], 200, 0 ],
+  "catalog/courses#fiche" => [ [ 0, 5, 5, 10, 10, 10, 10, 15, 20, 10, 5 ], 120, 1 ],
+  "assessment/exercise_sessions#show" => [ [ 20, 30, 20, 15, 8, 4, 2, 1, 0, 0, 0 ], 150, 0 ],
+  "classroom/teacher_homes#show" => [ [ 20, 30, 20, 15, 8, 4, 2, 1, 0, 0, 0 ], 60, 0 ],
+  "classroom/assignment_follow_ups#show" => [ [ 0, 5, 10, 20, 20, 15, 10, 10, 8, 2, 0 ], 25, 0 ],
+  "teams/dashboards#show" => [ [ 0, 5, 10, 20, 20, 15, 10, 10, 8, 2, 0 ], 3, 0 ],
+  "identity/sessions#new" => [ [ 70, 20, 8, 2, 0, 0, 0, 0, 0, 0, 0 ], 80, 0 ],
+  "identity/sessions#create" => [ [ 10, 30, 30, 20, 7, 3, 0, 0, 0, 0, 0 ], 80, 1 ]
+}.freeze
+
+health_now = Time.current.utc.beginning_of_hour
+health_rows = (1..HEALTH_HOURS).flat_map do |back|
+  hour = health_now - back.hours
+  day = (6..20).cover?(hour.hour)
+  routes = HEALTH_ROUTES.filter_map do |key, (profile, volume, errors)|
+    total = day ? volume : volume / 20
+    next if total.zero?
+
+    counts = profile.map { (total * it / 100.0).round }
+    { hour:, kind: "request", key:, count: counts.sum, failures: day ? errors : 0, duration_ms_sum: counts.sum * 400, duration_ms_max: 4000 }
+      .merge(HEALTH_COLUMNS.zip(counts).to_h)
+  end
+  jobs = [ { key: "Communication::SendPushJob", count: 4, duration: 300, histogram: 2 } ]
+  jobs << { key: "Analytics::RollupDailyCountsJob", count: 1, duration: 4000, histogram: 9 } if hour.hour == 1
+  routes + jobs.map do |job|
+    counts = Array.new(HEALTH_COLUMNS.size, 0).tap { it[job[:histogram]] += job[:count] }
+    { hour:, kind: "job", key: job[:key], count: job[:count], failures: 0, duration_ms_sum: job[:count] * job[:duration], duration_ms_max: job[:duration] }
+      .merge(HEALTH_COLUMNS.zip(counts).to_h)
+  end
+end
+health_rows.each_slice(500) { Orm::HealthSample.insert_all(it) }
+log.call("#{health_rows.size} mesures de santé fictives (#{HEALTH_HOURS} heures), rien remplacé")

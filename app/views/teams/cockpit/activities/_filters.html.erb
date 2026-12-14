@@ -1,0 +1,44 @@
+<%# 🌐 UI · teams/cockpit/activities/_filters — formulaire GET unique de l'onglet « Activité » : période, plage libre, rôle, établissement %>
+<%# Rôle : les sélecteurs se valident seuls (search#submit), les dates au bouton ; la cohorte de rétention est recopiée en champs cachés %>
+<%# UDR  : XXXX (cockpit, onglet Activité) §3.3 · locals: (period:, role:, school:, schools:, first_day:, today:, carried:) %>
+<% select_classes = class_names(ComponentsHelper::FIELD_INPUT, ComponentsHelper::FIELD_SHAPES[:select], ComponentsHelper::FIELD_STATES[:valid]) %>
+<% date_classes = class_names(ComponentsHelper::FIELD_INPUT, "min-h-tap", ComponentsHelper::FIELD_STATES[:valid]) %>
+<% custom = period.preset == "custom" %>
+<%= form_with url: team_dashboard_activity_path, method: :get, data: { controller: "search" }, class: "mb-5" do %>
+  <% carried.each do |name, value| %><%= hidden_field_tag name, value, id: nil %><% end %>
+  <div class="flex flex-col flex-wrap gap-2 sm:flex-row sm:items-end">
+    <div class="w-full space-y-1 sm:w-auto">
+      <%= label_tag "activity_period", t(".period"), class: "block text-xs text-mute" %>
+      <div class="relative">
+        <%= select_tag :period, options_for_select(Entities::Analytics::ActivityPeriod::PRESETS.map { [ t(".periods.#{it}"), it ] }, period.preset),
+                       id: "activity_period", class: select_classes, data: { action: "change->search#submit" } %>
+        <%= ui_icon "chevron-down", variant: :mini, class: "pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-mute" %>
+      </div>
+    </div>
+    <div class="w-full space-y-1 sm:w-auto">
+      <%= label_tag "activity_from", t(".from"), class: "block text-xs text-mute" %>
+      <%= date_field_tag :from, (period.from.iso8601 if custom), id: "activity_from", min: first_day&.iso8601, max: today.iso8601, class: date_classes %>
+    </div>
+    <div class="w-full space-y-1 sm:w-auto">
+      <%= label_tag "activity_to", t(".to"), class: "block text-xs text-mute" %>
+      <%= date_field_tag :to, (period.to.iso8601 if custom), id: "activity_to", min: first_day&.iso8601, max: today.iso8601, class: date_classes %>
+    </div>
+    <div class="w-full space-y-1 sm:w-auto">
+      <%= label_tag "activity_role", t(".role"), class: "block text-xs text-mute" %>
+      <div class="relative">
+        <%= select_tag :role, options_for_select([ "all" ].concat(Entities::Analytics::ActivityRules::ROLES).map { [ t(".roles.#{it}"), it ] }, role),
+                       id: "activity_role", class: select_classes, data: { action: "change->search#submit" } %>
+        <%= ui_icon "chevron-down", variant: :mini, class: "pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-mute" %>
+      </div>
+    </div>
+    <div class="w-full space-y-1 sm:w-auto">
+      <%= label_tag "activity_school", t(".school"), class: "block text-xs text-mute" %>
+      <div class="relative">
+        <%= select_tag :school, options_for_select([ [ t(".all_schools"), "" ] ] + schools.map { [ it.name, it.public_id ] }, school.to_s),
+                       id: "activity_school", class: select_classes, data: { action: "change->search#submit" } %>
+        <%= ui_icon "chevron-down", variant: :mini, class: "pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-mute" %>
+      </div>
+    </div>
+    <button type="submit" data-search-target="button" class="min-h-tap w-full shrink-0 rounded-ln bg-ink px-5 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-brand sm:w-auto"><%= t(".apply") %></button>
+  </div>
+<% end %>

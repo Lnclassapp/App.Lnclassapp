@@ -22,6 +22,9 @@ Rails.application.routes.draw do
   post "analytics/help-requests", to: "analytics/help_requests#create", as: :analytics_help_requests
   post "analytics/feature-interests", to: "analytics/feature_interests#create", as: :analytics_feature_interests
 
+  # Chantier utilisateurs-et-entretiens (ADR XXXX temps passé et suivi des entretiens), Lot 0 : le battement du temps passé, un POST sans corps libre. Contrôleur : Analytics::PresencesController (Lot A).
+  post "analytics/presence", to: "analytics/presences#create", as: :analytics_presence
+
   draw :identity
   draw :school
   draw :classroom

@@ -1,0 +1,12 @@
+<%# 🌐 UI · teams/health/overviews/_tile — une tuile de « Support et santé » : titre, valeur, note, lien facultatif %>
+<%# Rôle : une carte blanche du design system ; « — » quand la mesure manque (jamais 0 %) %>
+<%# UDR  : 0201 (cockpit de l'équipe) §3 · locals: (name:, title:, value:, note:, value_class:, link_text: nil, link_href: nil) %>
+<% link_text = local_assigns[:link_text] %>
+<div data-tile="<%= name %>" class="rounded-card border border-line bg-white p-4">
+  <p class="text-sm text-mute"><%= title %></p>
+  <p data-value class="<%= value_class %> font-display tabular-nums text-ink"><%= value %></p>
+  <p class="text-xs text-mute"><%= note %></p>
+  <% if link_text %>
+    <p class="mt-1"><%= link_to link_text, local_assigns[:link_href], class: "inline-flex min-h-tap items-center text-sm font-medium text-brand-strong underline focus-visible:outline-2 focus-visible:outline-brand" %></p>
+  <% end %>
+</div>

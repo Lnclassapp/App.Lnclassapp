@@ -16,6 +16,18 @@ module Queries
         @essential = create_essential(course: @course, name: "La méiose")
       end
 
+      # L'erreur d'une lecture de la carte (panne de base) : une seule méthode privée de la query la lève.
+      module StubHelper
+        def self.stub_oldest_review(&)
+          stub = ->(*, **) { raise ActiveRecord::StatementInvalid, "boom" }
+          original = StudentHomeQuery.instance_method(:oldest_review)
+          StudentHomeQuery.define_method(:oldest_review) { |*args, **options| stub.call(*args, **options) }
+          yield
+        ensure
+          StudentHomeQuery.define_method(:oldest_review, original)
+        end
+      end
+
       def home(student = @student) = StudentHomeQuery.new.call(student_id: student.id)
       def titles(row = home) = row.assigned_exercises.map(&:title)
 
@@ -279,7 +291,8 @@ module Queries
         ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { home }
 
         assert_not_includes StudentHomeQuery::Row.members, :recent_sessions
-        assert_empty queries.grep(/completed_at/)
+        # La série de la semaine lit des dates de fin ; seule l'activité récente trie sur la dernière activité (COALESCE).
+        assert_empty queries.grep(/COALESCE\(exercise_sessions\.completed_at/)
       end
 
       test "the pending gaps of the student, with their published sheet" do
@@ -451,6 +464,131 @@ module Queries
 
         assign_exercise("Retiré", due_on: Date.current + 1, status: "archived")
         assert_equal :unassigned, step.state
+      end
+
+      # Lot J (UDR accueil élève §3.2) : le choix de la carte. Une copie en cours l'emporte entre deux exercices à égalité.
+      test "J: two exercises due the same day: the one already started comes first, and its session is the card's" do
+        assign_exercise("Pas commencé", due_on: Date.current + 2, assigned_at: 1.day.ago)
+        started = assign_exercise("Commencé", due_on: Date.current + 2, assigned_at: 4.days.ago)
+        copy = create_exercise_session(student: @student, exercise: started)
+
+        step.then do |next_step|
+          assert_equal [ :due, "Commencé", copy.public_id ], [ next_step.state, next_step.exercise.title, next_step.session_public_id ]
+        end
+      end
+
+      test "J: two late exercises the same day: the one started comes first; a started exercise due later does not pass the earlier one" do
+        assign_exercise("Retard pas commencé", due_on: Date.current - 3, assigned_at: 5.days.ago)
+        started = assign_exercise("Retard commencé", due_on: Date.current - 3, assigned_at: 6.days.ago)
+        create_exercise_session(student: @student, exercise: started)
+        later = assign_exercise("Retard moins ancien", due_on: Date.current - 1, assigned_at: 5.days.ago)
+        create_exercise_session(student: @student, exercise: later)
+
+        step.then { |next_step| assert_equal [ :late, "Retard commencé", 2 ], [ next_step.state, next_step.exercise.title, next_step.other_late_count ] }
+      end
+
+      test "J: the session of the card is nil when the exercise is not started" do
+        assign_exercise("Neuf", due_on: Date.current + 2)
+
+        assert_nil step.session_public_id
+      end
+
+      test "J: nothing assigned: the exercise advised for the level, with its subject, its size and nothing started" do
+        advised = create_exercise(essential: @essential, title: "Conseillé", questions: 4)
+
+        step.then do |next_step|
+          assert_equal :unassigned, next_step.state
+          assert_nil next_step.exercise
+          assert_equal [ advised.public_id, "Conseillé", "SVT", @svt.slug, 4, nil, 0 ],
+                       next_step.recommended.to_h.values_at(:public_id, :title, :material_name, :material_slug, :question_count,
+                                                            :started_session_public_id, :answered_count)
+          assert_nil next_step.session_public_id
+        end
+      end
+
+      test "J: the advised exercise is resumed when a copy of it is in progress: the card says which question" do
+        advised = create_exercise(essential: @essential, title: "Conseillé", questions: 3)
+        copy = create_exercise_session(student: @student, exercise: advised, answered_count: 1)
+
+        step.then do |next_step|
+          assert_equal [ copy.public_id, 1 ], next_step.recommended.to_h.values_at(:started_session_public_id, :answered_count)
+          assert_equal copy.public_id, next_step.session_public_id
+        end
+      end
+
+      test "J: everything assigned is done: all done, and the exercise advised is the next one of the level" do
+        done = assign_exercise("Fait", due_on: Date.current + 1)
+        create_exercise_session(student: @student, exercise: done, status: "completed", score_percent: 80)
+        advised = create_exercise(essential: @essential, title: "Pour continuer")
+
+        step.then do |next_step|
+          assert_equal [ :all_done, 1, 1, "Pour continuer" ], [ next_step.state, next_step.done_count, next_step.total_count, next_step.recommended.title ]
+          assert_equal advised.public_id, next_step.recommended.public_id
+        end
+      end
+
+      test "J: no exercise left to advise at the level: no advised exercise, the card offers the catalogue" do
+        assert_nil step.recommended
+        done = assign_exercise("Seul", due_on: Date.current + 1)
+        create_exercise_session(student: @student, exercise: done, status: "completed", score_percent: 80)
+        assert_nil step.recommended
+      end
+
+      test "J: an advised exercise is not computed while an assigned one waits, nor when a sheet is to review" do
+        assign_exercise("À faire", due_on: Date.current + 1)
+        create_exercise(essential: @essential, title: "Conseillé")
+        assert_nil step.recommended
+
+        Orm::ClassroomAssignment.delete_all
+        create_gap(student: @student, essential: @essential)
+        assert_equal [ :review, nil ], step.then { [ it.state, it.recommended ] }
+      end
+
+      test "J: the card read fails: the error is reported, the card is « failed », the rest of the home is still read" do
+        create_exercise_session(student: @student, exercise: assign_exercise("Fait", due_on: Date.current + 1), status: "completed", score_percent: 80)
+        reported = []
+        subscriber = Class.new { define_method(:report) { |error, **context| reported << [ error.class, context[:context] ] } }.new
+        Rails.error.subscribe(subscriber)
+
+        row = StubHelper.stub_oldest_review { home }
+
+        assert_equal [ :failed, nil, nil ], [ row.next_step.state, row.next_step.exercise, row.next_step.session_public_id ]
+        assert_equal [ "Tle D 1", 1 ], [ row.classroom_name, row.assigned_exercises.size ]
+        assert_equal [ [ ActiveRecord::StatementInvalid, { screen: "student_home", part: "next_step" } ] ], reported
+      ensure
+        Rails.error.unsubscribe(subscriber) if subscriber
+      end
+
+      test "J: « Ton premier exercice » lasts until an exercise is passed at 10/20; a failed copy does not count" do
+        exercise = create_exercise(essential: @essential)
+        assert_not home.activated
+
+        create_exercise_session(student: @student, exercise:, status: "completed", score_percent: 40)
+        assert_not home.activated
+
+        create_exercise_session(student: @student, exercise:, status: "completed", score_percent: 50)
+        assert home.activated
+      end
+
+      # Lot J (UDR §3.3) : la série de la semaine, lue dans les copies terminées ; aucun événement.
+      test "J: the streak counts the days of the current week with a copy completed, the Sunday before out, the Monday in" do
+        exercise = create_exercise(essential: @essential)
+        today = Date.new(2026, 12, 9)
+        [ "2026-12-06 23:59", "2026-12-07 00:00", "2026-12-07 18:00", "2026-12-09 08:00" ].each do |time|
+          create_exercise_session(student: @student, exercise:, status: "completed", score_percent: 80).update_columns(completed_at: Time.zone.parse(time))
+        end
+
+        streak = StudentHomeQuery.new.call(student_id: @student.id, today:).streak
+
+        assert_equal [ 2, true ], [ streak.days, streak.visible? ]
+      end
+
+      test "J: a started copy does not count, nor does a copy of another student; a week without copy shows nothing" do
+        exercise = create_exercise(essential: @essential)
+        create_exercise_session(student: @student, exercise:)
+        create_exercise_session(student: create_student(classroom: @classroom), exercise:, status: "completed", score_percent: 80)
+
+        assert_not_predicate home.streak, :visible?
       end
 
       test "the school sigle, or nothing when the school has none" do

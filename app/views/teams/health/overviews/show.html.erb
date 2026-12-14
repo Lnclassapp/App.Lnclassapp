@@ -1,0 +1,86 @@
+<%# 🌐 UI · teams/health/overviews/show — onglet « Support et santé » de l'équipe : cinq tuiles, écrans les plus lents, à traiter %>
+<%# Rôle : dit quel écran optimiser, quoi réparer et si la production va bien ; temps serveur, hors réseau ; sans mesure, « — » et « Pas encore de mesure », jamais un chiffre inventé %>
+<%# UDR  : 0201 (cockpit de l'équipe) §3 · ADR 0155 · maquette equipe-support-sante.html %>
+<% page_title t(".page_title") %>
+<% content_for :nav_key, "dashboard" %>
+<header class="mb-5">
+  <h1 class="font-display text-2xl font-medium text-ink"><%= t(".title") %></h1>
+  <p class="mt-1 text-sm text-mute">
+    <%= t(".subtitle") %><% if @overview&.first_sample_at %> · <%= t(".since", day: health_day(@overview.first_sample_at)) %><% end %>
+  </p>
+</header>
+<%= render "teams/cockpit/tabs", current: :health %>
+
+<% if @failed %>
+  <%= render "teams/dashboards/frame_error" %>
+<% else %>
+  <% overview = @overview %>
+  <% unless overview.measured? %>
+    <div data-empty class="mb-5 rounded-card border border-line bg-white p-5 text-center">
+      <p class="font-display text-4xl text-mute" aria-hidden="true">—</p>
+      <p class="mt-2 text-sm text-ink"><%= t(".empty.title") %></p>
+      <p class="mt-1 text-sm text-mute"><%= overview.first_sample_at ? t(".empty.since", day: health_day(overview.first_sample_at)) : t(".empty.never") %></p>
+    </div>
+  <% end %>
+
+  <section aria-label="<%= t(".tiles_label") %>" class="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <% screens = overview.within_budget_percent %>
+    <%= render "teams/health/overviews/tile", name: "screens", title: t(".tiles.screens.title"), value_class: "text-4xl", value: health_percent(screens),
+          note: screens ? t(".tiles.screens.note", within: overview.within_budget_count, total: overview.counted_screens.size) : t(".tiles.screens.none") %>
+    <%= render "teams/health/overviews/tile", name: "errors", title: t(".tiles.errors.title"), value_class: "text-4xl",
+          value: health_error_percent(overview.server_error_percent, errors: overview.server_errors),
+          note: overview.measured? ? t(".tiles.errors.note") : t(".tiles.errors.none") %>
+    <%= render "teams/health/overviews/tile", name: "jobs", title: t(".tiles.jobs.title"), value_class: "text-4xl", value: overview.failed_jobs_total,
+          note: overview.failed_jobs_total.zero? ? t(".tiles.jobs.note_none") : t(".tiles.jobs.note_one"),
+          link_text: t(".tiles.jobs.open"), link_href: teams_mission_control_jobs_path %>
+    <%= render "teams/health/overviews/tile", name: "push", title: t(".tiles.push.title"), value_class: "text-4xl", value: health_percent(overview.push_delivered_percent),
+          note: overview.push_delivered_percent ? t(".tiles.push.note", failed: overview.push_failed, attempted: overview.push_attempted) : t(".tiles.push.none") %>
+    <%= render "teams/health/overviews/tile", name: "nightly", title: t(".tiles.nightly.title"), value_class: "text-2xl", value: health_nightly_value(overview),
+          note: overview.nightly_status == :unknown ? t(".tiles.nightly.none") : t(".tiles.nightly.note") %>
+  </section>
+
+  <section aria-labelledby="health-slowest" class="mb-5 rounded-card border border-line bg-white p-5">
+    <h2 id="health-slowest" class="text-base font-medium text-ink"><%= t(".slowest.title") %></h2>
+    <p class="mt-1 text-sm text-mute"><%= t(".slowest.note") %></p>
+    <% if overview.slowest.empty? %>
+      <p data-slowest-empty class="mt-3 text-sm text-mute"><%= t(".slowest.empty") %></p>
+    <% else %>
+      <ul data-slowest class="mt-3 divide-y divide-line">
+        <% overview.slowest.each do |screen| %>
+          <li class="flex items-baseline justify-between gap-3 py-3">
+            <div>
+              <span class="text-sm font-medium text-ink"><%= health_screen_label(screen.key) %></span>
+              <% unless screen.within_budget? %><%= ui_badge t(".slowest.over"), tone: :warning, size: :sm %><% end %>
+              <span class="block text-xs text-mute"><%= t(".slowest.share", share: health_percent(screen.share_under_budget * 100)) %> · <%= t(".slowest.requests", count: screen.requests, number: cockpit_number(screen.requests)) %></span>
+            </div>
+            <span class="shrink-0 text-sm tabular-nums text-ink"><%= health_duration(screen.p95) %></span>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </section>
+
+  <section data-to-treat aria-labelledby="health-to-treat" class="mb-5 rounded-card border border-line bg-white p-5">
+    <h2 id="health-to-treat" class="text-base font-medium text-ink"><%= t(".to_treat.title") %></h2>
+    <% if overview.to_treat.empty? %>
+      <p class="mt-2 text-sm text-mute"><%= t(".to_treat.empty") %></p>
+    <% else %>
+      <ul class="mt-3 divide-y divide-line">
+        <% overview.to_treat.each do |item| %>
+          <li class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3 text-sm text-ink">
+            <% case item.fetch(:kind) %>
+            <% when :failed_jobs %>
+              <span><%= t(".to_treat.failed_jobs", count: item.fetch(:count), class_name: item.fetch(:class_name)) %></span>
+              <%= link_to t(".to_treat.open"), teams_mission_control_jobs_path, class: "inline-flex min-h-tap shrink-0 items-center text-sm font-medium text-brand-strong underline focus-visible:outline-2 focus-visible:outline-brand" %>
+            <% when :nightly_late %>
+              <span><%= t(".to_treat.nightly_late", count: item.fetch(:days)) %></span>
+            <% else %>
+              <span><%= t(".to_treat.nightly_failed") %></span>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </section>
+<% end %>
+<p class="mt-4 text-sm text-mute"><%= t(".decision") %></p>

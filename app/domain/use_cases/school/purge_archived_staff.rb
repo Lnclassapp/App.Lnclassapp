@@ -1,7 +1,7 @@
 # 🧠 DOMAINE · UseCases::School::PurgeArchivedStaff
 # Rôle : la tâche du jour supprime chaque compte direction archivé avant l'échéance : tout ce qu'efface AnonymizeUser pour
 #        un compte sans classe, puis le rattachement ; journal daté ; une transaction par compte
-# ADR  : 0028, 0036 (§4), 0077 (§4.3, §4.5)
+# ADR  : 0028, 0036 (§4), 0077 (§4.3, §4.5), 0151 (journal d'usage, suivi d'entretien)
 module UseCases
   module School
     class PurgeArchivedStaff
@@ -11,7 +11,7 @@ module UseCases
       Purged = Data.define(:deleted, :failed)
       Failure = Data.define(:user_id, :error)
 
-      def initialize(staffs:, users:, sessions:, photos:, login_attempts:, invitations:, second_factors:, pin_recoveries:, audit_log:,
+      def initialize(staffs:, users:, sessions:, photos:, login_attempts:, invitations:, second_factors:, pin_recoveries:, usage_data:, audit_log:,
                      transaction:, policy:, clock:)
         @staffs = staffs
         @users = users
@@ -21,6 +21,7 @@ module UseCases
         @invitations = invitations
         @second_factors = second_factors
         @pin_recoveries = pin_recoveries
+        @usage_data = usage_data
         @audit_log = audit_log
         @transaction = transaction
         @policy = policy
@@ -66,6 +67,7 @@ module UseCases
         @sessions.destroy_all_for(user_id:)
         @second_factors.reset(user_id:)
         @pin_recoveries.destroy_all_for(user_id:)
+        @usage_data.erase_for(user_id:)
         @staffs.delete(user_id:)
         @audit_log.record(action: "school_staff.deleted", actor_id: nil, at: now, subject_type: "User", subject_id: user_id,
                           metadata: { school_id: staff.school_id })

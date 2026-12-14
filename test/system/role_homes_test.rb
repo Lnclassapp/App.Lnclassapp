@@ -40,7 +40,7 @@ class RoleHomesTest < ApplicationSystemTestCase
     # UDR-0084 §3.5: no greeting any more; the page is named by a hidden « Accueil » title.
     assert_home student_home_path
     assert_selector "h1.sr-only", text: I18n.t("classroom.student_homes.show.page_title"), visible: :all
-    assert_selector "#student_class_card", text: /Tle D 1/i
+    assert_selector "#student_band_class, #student_head_class", text: /Tle D 1/i
     within(MAIN_SIDEBAR_NAV) { assert_no_link tn(:announcements) }
     # UDR-0173 §3 : « Ma classe » est un écran intérieur, sans menu ; sa flèche retour ramène à l'accueil.
     assert_navigation active: { home: student_home_path, courses: courses_path }, inner: { classroom: student_classroom_path }
@@ -122,7 +122,7 @@ class RoleHomesTest < ApplicationSystemTestCase
   end
 
   # CA-5 (accueil-eleve, UDR-0084 §3.3), CA-D1 (mvp-teacher-student, Lot D): on a phone, the student has no bottom bar and reaches
-  # every destination from the home itself — Ma classe by the header of the card, Cours by the grid, « Mon compte » by the avatar
+  # every destination from the home itself — Ma classe by the class label of the band, Cours by the grid, « Mon compte » by the avatar
   # of the band; the teacher has none either (UDR enseignant §3.3).
   test "CA-5 — on a phone, the student reaches Ma classe, Cours and « Mon compte » from the home, without bottom bar; the teacher has none either" do
     sign_in_as @student
@@ -132,7 +132,7 @@ class RoleHomesTest < ApplicationSystemTestCase
       visit student_home_path
       assert_no_selector "nav.bottom-0"
       assert_no_selector "header.sticky", visible: :visible
-      find("#student_class_enter").click
+      find("#student_band_class").click
       assert_current_path student_classroom_path
       assert_no_selector "nav.bottom-0"
 

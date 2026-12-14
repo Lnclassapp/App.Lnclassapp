@@ -1,0 +1,14 @@
+<%# 🌐 UI · classroom/student_homes/_week — la série de la semaine : cinq segments et une phrase, jamais de classement %>
+<%# Rôle : les jours (lundi à dimanche) où l'élève a terminé un exercice, sur un objectif de 5 ; au-delà, cinq segments pleins et le vrai nombre dans le texte ; dite en texte et par aria-label, pas par la couleur seule ; le bloc n'est pas rendu à zéro jour %>
+<%# UDR  : accueil-eleve-ton-prochain-exercice (§3.3, §3.8) · locals: (streak:, id:, tone:) — tone vaut :band (blanc sur le bleu) ou :column (bleu sur blanc, dès lg) %>
+<% band = tone == :band %>
+<% beyond = streak.days > Entities::Classroom::WeeklyStreak::GOAL %>
+<div id="<%= id %>" role="img" class="flex items-center gap-2"
+     aria-label="<%= beyond ? t("classroom.student_homes.week.label_beyond", count: streak.days) : t("classroom.student_homes.week.label", count: streak.days) %>">
+  <div class="flex w-20 shrink-0 gap-1.5" aria-hidden="true">
+    <% Entities::Classroom::WeeklyStreak::GOAL.times do |index| %>
+      <%= tag.i class: class_names("h-2 flex-1 rounded-full", (index < streak.filled ? (band ? "bg-on-brand" : "bg-brand") : (band ? "bg-on-brand/30" : "bg-brand/20"))) %>
+    <% end %>
+  </div>
+  <p class="<%= class_names("truncate text-sm", (band ? role_ink_classes(:student)[:text] : "text-mute")) %>"><%= t("classroom.student_homes.week.text", count: streak.days) %></p>
+</div>

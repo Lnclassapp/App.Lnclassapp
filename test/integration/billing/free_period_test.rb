@@ -169,7 +169,9 @@ class BillingFreePeriodTest < ActionDispatch::IntegrationTest
       assert_select "h1", text: /Méiose/
       get student_home_path
       assert_response :success
-      assert_select "section[aria-label='#{I18n.t('billing.subscriptions.home_notice.label')}']", text: /#{Regexp.escape(I18n.t('billing.subscriptions.home_notice.blocked'))}/
+      # Lot J : le titre de la carte dit la fin de la période ; le bandeau d'avis, qui le répéterait, n'est pas rendu.
+      assert_select "#student_next_step[data-state=blocked]", text: /#{Regexp.escape(I18n.t('classroom.student_homes.next_step.blocked.title'))}/
+      assert_select "section[aria-label='#{I18n.t('billing.subscriptions.home_notice.label')}']", 0
 
       get student_home_path, headers: { "Turbo-Frame" => Classroom::StudentHomesController::RECENT_ACTIVITY_FRAME }
       assert_response :success

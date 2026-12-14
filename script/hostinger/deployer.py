@@ -1,6 +1,6 @@
 # Deploys the Lnclass environments on the Hostinger VPS (ADR-0140). Prints names and statuses only, never a value.
 # Usage: python3 -I script/hostinger/deployer.py deploy/hostinger/compose.yaml <sha>          production ("lnclass")
-#        python3 -I script/hostinger/deployer.py test deploy/hostinger/test.yaml staging|develop <sha>
+#        python3 -I script/hostinger/deployer.py test deploy/hostinger/test.yaml develop <sha>
 #        python3 -I script/hostinger/deployer.py construction deploy/hostinger/construction.yaml <sha>
 #        python3 -I script/hostinger/deployer.py bascule deploy/hostinger/bascule.yaml fichiers|base [--remplacer-la-base-du-vps]
 #        --dry-run on any of them: prints the variable names, sends nothing.
@@ -11,7 +11,7 @@
 #      plus HOSTINGER_API_TOKEN (the Hostinger API token, sent as a Bearer header when set);
 #   2. the .env the project already has on the VPS (read back through the Hostinger API): a redeploy keeps it;
 #   3. Railway, only to create a project that is not on the VPS yet (and for "bascule"), while Railway exists.
-# <sha>: a full commit of origin/main (production), origin/Staging or origin/Develop. One-off projects (construction,
+# <sha>: a full commit of origin/main (production) or origin/Develop. One-off projects (construction,
 # bascule) are deleted from the VPS once their container has finished.
 import json, os, re, subprocess, sys, time, urllib.parse, urllib.request, urllib.error
 
@@ -25,8 +25,6 @@ R2_ENDPOINT = "https://52eb657a0814d7799bf3eb3e735109ad.r2.cloudflarestorage.com
 
 ENVIRONMENTS = {
     "production": {"project": "lnclass", "branch": "main", "railway": "2169ce6a-54a4-4150-9d12-bdb6cb98f54c"},
-    "staging": {"project": "lnclass-staging", "branch": "Staging", "railway": "5b9f0f3c-63d5-4633-b911-df9478759a05",
-                "alias": "staging-app", "sites": ["staging.lnclass.com", "app-staging.lnclass.com"]},
     "develop": {"project": "lnclass-develop", "branch": "Develop", "railway": "cda56ffe-3773-4614-a1ea-01b021734b9b",
                 "alias": "develop-app", "sites": ["develop.lnclass.com", "app-develop.lnclass.com"]},
 }
@@ -186,8 +184,8 @@ def deploy_production(compose_path, sha):
 
 
 def deploy_test(compose_path, name, sha):
-    if name not in ("staging", "develop"):
-        sys.exit(f"environnement inconnu : {name} (staging ou develop)")
+    if name != "develop":
+        sys.exit(f"environnement inconnu : {name} (develop seulement : Staging n'existe plus)")
     spec = ENVIRONMENTS[name]
     revision = checked_revision(sha, spec["branch"])
     env = vps_env(spec["project"])

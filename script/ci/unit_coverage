@@ -1,19 +1,44 @@
 #!/usr/bin/env ruby
 # Plays the unit tests of the change, then says which lines and branches of the touched files they leave unplayed
-# (ADR-0107 §10, script/ci/coverage_touched). Everything reaches it as positional arguments, no shell involved:
+# (ADR-0107 §10, ADR-0137, script/ci/coverage_touched). Everything reaches it as positional arguments, no shell involved:
 #
-#   script/ci/unit_coverage <out> <touched file>… -- <test file>…
+#   script/ci/unit_coverage <out> <touched file>… -- [<test file>…]
 #
-# A path with a space or a glob character stays one file (#643). The exit status is that of the tests: the coverage
-# warning never fails the step.
+# A path with a space or a glob character stays one file (#643).
+#
+# ADR-0137, amendment of 2026-12-14 (decision of the owner): a gap blocks, once confirmed. The tests of the change are a
+# part of the suite and can only under-estimate the coverage, so a gap they leave is checked again on the whole unit
+# suite (the files bin/ci plays, guards left out) before it fails the step: a branch a test outside the change plays
+# blocks nothing. Without a test of the change, the whole suite measures the touched files at once. The exit status is
+# red when the tests are red, or when a touched line or branch stays unplayed by the whole suite.
+require "json"
+require_relative "coverage_touched"
+
 out, *rest = ARGV
 marker = rest.index("--")
-abort "Usage : script/ci/unit_coverage <out> <touched file>… -- <test file>…" unless out && marker && marker.positive? && rest.size > marker + 1
+abort "Usage : script/ci/unit_coverage <out> <touched file>… -- [<test file>…]" unless out && marker && marker.positive?
 
 touched = rest[0...marker]
 tests = rest[(marker + 1)..]
-resultset = "coverage/.resultset.json"
-File.delete(resultset) if File.exist?(resultset)
-green = system("bin/rails", "test", *tests)
-system("script/ci/coverage_touched", resultset, out, "--", *touched)
-exit(green ? 0 : 1)
+RESULTSET = "coverage/.resultset.json"
+# The files of the unit suite, as config/ci.rb plays them in one run (Rails' default exclusion plus the guards).
+WHOLE_SUITE_EXCLUDE = "test/{system/**/*,dummy/**/*,fixtures/**/*,guards/**/*,domain/domain_purity}_test.rb"
+
+def measure(tests, touched, out, env = {})
+  File.delete(RESULTSET) if File.exist?(RESULTSET)
+  green = system(env, "bin/rails", "test", *tests)
+  system("script/ci/coverage_touched", RESULTSET, out, "--", *touched)
+  result = JSON.parse(File.read(RESULTSET)) if File.exist?(RESULTSET)
+  # No measure (the tests crashed before writing it): unknown, never clean.
+  clean = !result.nil? && !result.empty? && CoverageTouched.gaps(result, touched).all?(&:clean?)
+  [ green, clean ]
+end
+
+green, clean = tests.any? ? measure(tests, touched, out) : [ true, false ]
+if green && !clean
+  puts tests.any? ? "Couverture PR : écart avec les tests de la PR, vérification sur toute la suite unitaire (ADR-0137)." :
+                    "Couverture PR : aucun test de la PR, mesure sur toute la suite unitaire (ADR-0137)."
+  green, clean = measure([], touched, out, "DEFAULT_TEST_EXCLUDE" => WHOLE_SUITE_EXCLUDE)
+  puts "Couverture PR : #{clean ? 'la suite entière joue chaque ligne et chaque branche touchée.' : 'écart confirmé par la suite entière, la PR ne passe pas (ADR-0024).'}"
+end
+exit(green && clean ? 0 : 1)

@@ -110,7 +110,7 @@ class DesignTokensTest < ActiveSupport::TestCase
   # des écrans de l'élève et de l'accueil enseignant (ux-compte-enseignant, Lot A) sont en 600 ou 700. Seuls ces fichiers y échappent ; tout autre écran reste à 500.
   WAVE_WEIGHT_SCREENS = %w[
     app/views/shared/screens/_group.html.erb app/views/shared/screens/_row.html.erb app/views/shared/screens/_inner_header.html.erb
-    app/views/classroom/student_homes/_class_card.html.erb app/views/classroom/student_homes/_history.html.erb
+    app/views/classroom/student_homes/_history.html.erb
     app/views/classroom/student_homes/_subjects.html.erb app/views/classroom/student_homes/_invite_banner.html.erb
     app/views/classroom/student_homes/_more_sheet.html.erb
     app/views/catalog/courses/material.html.erb app/views/communication/messages/_card.html.erb

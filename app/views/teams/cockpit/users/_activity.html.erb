@@ -1,0 +1,19 @@
+<%# 🌐 UI · teams/cockpit/users/_activity — les 30 dernières actions d'une personne : libellé français et date, jamais une propriété du journal %>
+<%# Rôle : voir comment la personne se sert de l'application avant de l'appeler %>
+<%# UDR  : XXXX (onglet « Utilisateurs » du Cockpit) §3 fiche, point 5 · locals: (events:) %>
+<section aria-labelledby="activity-title" class="mb-5 rounded-card border border-line bg-white p-5">
+  <h2 id="activity-title" class="text-base font-medium text-ink"><%= t(".title") %></h2>
+  <% events = events.reject { Entities::Analytics::UserActivityLabel.key(it[:name]).nil? } %>
+  <% if events.empty? %>
+    <p class="mt-2 text-sm text-mute"><%= t(".empty") %></p>
+  <% else %>
+    <ol class="mt-2 divide-y divide-line">
+      <% events.each do |event| %>
+        <li class="flex justify-between gap-3 py-2 text-sm">
+          <span class="text-ink"><%= t(".labels.#{Entities::Analytics::UserActivityLabel.key(event[:name])}") %></span>
+          <%= tag.time user_moment(event[:occurred_at]), datetime: event[:occurred_at].utc.iso8601, class: "shrink-0 whitespace-nowrap text-mute" %>
+        </li>
+      <% end %>
+    </ol>
+  <% end %>
+</section>

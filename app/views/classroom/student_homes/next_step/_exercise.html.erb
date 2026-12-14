@@ -1,29 +1,35 @@
-<%# 🌐 UI · classroom/student_homes/next_step/_exercise — le corps des états « en retard » et « à faire » : titre, matière et enseignant, échéance, progression, bouton %>
-<%# Rôle : l'exercice de la carte ; l'état ne change que la pastille, la ligne « Et N autres » et le texte du bouton %>
-<%# UDR  : 0132 accueil élève §3.2, §3.3 (états 1 et 2) %>
-<%# locals: (step:, scope:) -%>
-<% exercise = step.exercise %>
-<% teacher = step.assigner && "#{t("communication.signature.#{step.assigner.gender}")} #{step.assigner.last_name}" %>
-<h2 id="student_next_step_title" class="font-display text-lg leading-snug font-medium break-words text-ink"><%= exercise.title %></h2>
-<p class="text-meta text-mute">
-  <%= teacher ? t("classroom.student_homes.next_step.meta", material: exercise.material_name, teacher:) : exercise.material_name %>
+<%# 🌐 UI · classroom/student_homes/next_step/_exercise — le corps de la carte quand elle porte un exercice (en retard, à rendre, conseillé, tout fait) %>
+<%# Rôle : surtitre, titre (2 lignes), détail « matière · origine · taille », pastille d'échéance en mots, un seul bouton ; « Et N autres en retard » mène à Ma classe ; sans exercice à conseiller, « Choisir un exercice » vers les cours %>
+<%# UDR  : accueil-eleve-ton-prochain-exercice (§3.2) · locals: (home:, step:, state:, activated:) -%>
+<% scope = "classroom.student_homes.next_step" %>
+<% exercise = step.exercise || step.recommended %>
+<p class="text-xs font-medium tracking-wide text-brand-strong uppercase">
+  <%= state == :all_done ? t("#{scope}.done_overline") : t("#{scope}.#{activated ? 'overline' : 'first_overline'}") %>
 </p>
-<%= due_badge exercise.due_on, size: :sm %>
-<% if step.other_late_count.positive? %>
-  <%# CA-D2 : les autres retards sont dans Ma classe. %>
-  <p>
-    <%= link_to student_classroom_path, class: "inline-flex min-h-tap items-center gap-1 rounded-sm text-sm font-medium text-brand-strong focus-visible:outline-2 focus-visible:outline-brand" do %>
-      <%= t("classroom.student_homes.next_step.late.others", count: step.other_late_count) %>
-      <%= ui_icon "chevron-right", variant: :mini, size: :sm %>
-    <% end %>
+<% if exercise %>
+  <%# « Maths · devoir de M. Touré · 6 questions » ; l'échéance est dite par la pastille. Un exercice conseillé le dit à la place du devoir. %>
+  <% teacher = step.assigner && "#{t("communication.signature.#{step.assigner.gender}")} #{step.assigner.last_name}" %>
+  <% origin = if step.exercise.nil? then t("#{scope}.advised_level") elsif teacher then t("#{scope}.assigned_by", teacher:) else t("#{scope}.assigned_class") end %>
+  <h2 id="student_next_step_title" class="mt-1 line-clamp-2 text-xl font-medium break-words text-ink"><%= exercise.title %></h2>
+  <p class="mt-1 text-sm text-mute">
+    <%= [ exercise.material_name, origin, (t("#{scope}.questions", count: exercise.question_count) if exercise.question_count.positive?) ].compact.join(" · ") %>
   </p>
-<% end %>
-<%= render "classroom/student_homes/next_step/progress", step: %>
-<% if exercise.started_session_public_id %>
-  <%= render "classroom/student_homes/next_step/start", public_id: exercise.public_id, session_id: exercise.started_session_public_id,
-                                                         label: t("classroom.student_homes.next_step.due.resume"),
-                                                         aria: t("classroom.student_homes.next_step.due.resume_label", title: exercise.title) %>
+  <% if (badge = due_badge(exercise.due_on)) %><p class="mt-2"><%= badge %></p><% end %>
+  <%= render "classroom/student_homes/next_step/action", exercise:, advised: step.exercise.nil? %>
+  <% if step.other_late_count.positive? %>
+    <%# Les autres retards sont dans Ma classe. %>
+    <p class="mt-1">
+      <%= link_to student_classroom_path, class: "inline-flex min-h-tap items-center gap-1 rounded-sm text-sm font-medium text-brand-strong focus-visible:outline-2 focus-visible:outline-brand" do %>
+        <%= t("#{scope}.others", count: step.other_late_count) %>
+        <%= ui_icon "chevron-right", variant: :mini, size: :sm %>
+      <% end %>
+    </p>
+  <% end %>
 <% else %>
-  <%= render "classroom/student_homes/next_step/start", public_id: exercise.public_id, label: t("classroom.student_homes.next_step.#{scope}.start"),
-                                                         aria: t("classroom.student_homes.next_step.#{scope}.start_label", title: exercise.title) %>
+  <%# Aucun exercice à son niveau : jamais une carte sans bouton. %>
+  <h2 id="student_next_step_title" class="mt-1 line-clamp-2 text-xl font-medium text-ink"><%= t("#{scope}.choose.title") %></h2>
+  <%= ui_button t("#{scope}.choose.action"), href: courses_path, variant: :primary, icon_end: "arrow-right", class: "mt-4 w-full sm:w-auto" %>
+<% end %>
+<% if state == :all_done %>
+  <p class="mt-3 text-sm text-mute"><%= t("#{scope}.done_count", count: step.done_count, total: step.total_count) %></p>
 <% end %>

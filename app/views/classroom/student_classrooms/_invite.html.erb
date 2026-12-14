@@ -1,0 +1,39 @@
+<%# 🌐 UI · classroom/student_classrooms/_invite — « Inviter des camarades » : la première ligne de « Ma classe », qui ouvre le QR de l'établissement %>
+<%# Rôle : une ligne plate dans une carte blanche (icône, titre, nom de la classe, chevron) qui est le bouton de la fenêtre du QR en grand (plein écran au téléphone) et du partage WhatsApp de l'adresse de l'établissement ; ni jeton de classe ni identifiant d'élève %>
+<%# ADR  : adresse-publique-etablissement (§7) · UDR : accueil-eleve-ton-prochain-exercice (§3.5, déplacé de l'accueil), accueil-eleve-qr-agrandi, accueil-eleve-qr-fenetre-inviter · locals: (classroom:) -%>
+<% scope = "classroom.student_classrooms.invite" %>
+<% school_url = school_signup_link_url(classroom.school_public_id) %>
+<ul id="student_classroom_invite" class="overflow-hidden rounded-card bg-white py-1">
+  <li>
+    <%= ui_modal title: t("#{scope}.qr_dialog.title"), id: "student_school_qr_dialog", size: :sm, placement: :phone_full,
+                 described_by: "student_school_qr_dialog_hint",
+                 opener: tag.button(type: "button", id: "student_school_qr_button", data: { action: "modal#open" },
+                                    "aria-haspopup": "dialog", "aria-controls": "student_school_qr_dialog",
+                                    "aria-label": t("#{scope}.open_label", school: classroom.school_name),
+                                    class: "flex min-h-tap w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition hover:bg-mist focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand") {
+                                      safe_join([ tag.span(ui_icon("user-plus"), class: "grid size-10 shrink-0 place-items-center rounded-ln bg-brand-soft text-brand-strong", "aria-hidden": "true"),
+                                                  tag.span(safe_join([ tag.span(t("#{scope}.title"), class: "block text-base leading-snug font-medium text-ink"),
+                                                                       tag.span(classroom.classroom_name, class: "block text-sm text-mute") ]), class: "min-w-0 flex-1"),
+                                                  tag.span(ui_icon("chevron-right", variant: :mini, size: :sm), class: "shrink-0 text-mute", "aria-hidden": "true") ])
+                                    } do %>
+      <div class="qr-card-pattern mx-auto flex max-w-80 flex-col gap-4 rounded-sheet bg-brand p-5">
+        <div class="rounded-card bg-white p-4">
+          <div id="student_school_qr_large" class="mx-auto aspect-square w-full max-w-60" role="img"
+               aria-label="<%= t("#{scope}.qr_label", school: classroom.school_name) %>">
+            <%= school_signup_qr_svg(classroom.school_public_id) %>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-white"><%= image_tag brand_logo, alt: "", class: "size-6" %></span>
+          <p class="min-w-0 truncate text-sm font-medium text-on-brand"><%= classroom.school_name %></p>
+        </div>
+      </div>
+      <p id="student_school_qr_dialog_hint" class="mx-auto mt-4 max-w-80 text-center text-sm text-mute"><%= t("#{scope}.qr_dialog.hint") %></p>
+      <div class="mx-auto mt-4 max-w-80">
+        <%= ui_button t("#{scope}.qr_dialog.whatsapp"), href: whatsapp_share_url(t("#{scope}.qr_dialog.whatsapp_message", school: classroom.school_name, url: school_url)),
+                      id: "student_school_qr_whatsapp", variant: :primary, icon: "chat-bubble-left-right", full: true,
+                      target: "_blank", rel: "noopener" %>
+      </div>
+    <% end %>
+  </li>
+</ul>

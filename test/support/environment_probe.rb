@@ -28,6 +28,18 @@ module EnvironmentProbe
     )
     raise "bin/rails runner (#{rails_env}) failed:\n#{output}" unless status.success?
 
-    [ JSON.parse(output.lines.last), output ]
+    # Le collecteur de santé (ADR-0155) vide ses mesures à la sortie du processus : base injoignable (la sonde n'en a pas),
+    # il journalise l'échec sur plusieurs lignes APRÈS notre JSON. On lit donc la dernière ligne qui est du JSON.
+    json_line = output.lines.reverse.find { |line| valid_json?(line) }
+    raise "no JSON line in the output of bin/rails runner (#{rails_env}):\n#{output}" unless json_line
+
+    [ JSON.parse(json_line), output ]
+  end
+
+  def self.valid_json?(line)
+    JSON.parse(line)
+    true
+  rescue JSON::ParserError
+    false
   end
 end

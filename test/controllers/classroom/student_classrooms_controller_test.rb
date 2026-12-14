@@ -8,6 +8,9 @@ class Classroom::StudentClassroomsControllerTest < ActionDispatch::IntegrationTe
   # SobrietyAssertions::PRIMARY_ACTION, read here by assert_select: the browser assertions are for system tests.
   PRIMARY_ACTION = SobrietyAssertions::PRIMARY_ACTION.split(", ").map { "#main #{it}" }.join(", ").freeze
 
+  # Lot J : la fenêtre du QR (fermée) porte son bouton WhatsApp ; l'action principale de la page est ce qui se voit.
+  def primary_actions = css_select(PRIMARY_ACTION).reject { it.ancestors("dialog").any? }
+
   setup do
     @classroom = create_classroom(name: "Tle D 1", school: create_school(name: "Lycée Classique"),
                                   level: create_level(name: "Tle"), series: create_series(name: "D"), school_year: "2026-2027")
@@ -34,7 +37,10 @@ class Classroom::StudentClassroomsControllerTest < ActionDispatch::IntegrationTe
     # IL-02, UDR-0081 §3.8 : plus de code de classe, sans rien à la place.
     assert_select "[id*=join_code]", 0
     assert_no_match(/Code de la classe/, response.body)
-    assert_select "#student_classroom", text: /élève/, count: 0
+    # Hors de la fenêtre du QR (« élèves et enseignants » y invite à s'inscrire), aucune liste d'élèves.
+    page = css_select("#student_classroom").first.dup
+    page.css("dialog").each(&:remove)
+    assert_no_match(/élève/, page.text)
     # Ni effectif nu : deux élèves dans la classe, aucun « 2 » isolé (l'année « 2026-2027 » n'en est pas un).
     assert_no_match(/(?<![\d-])2(?![\d-])/, css_select("#inner_subtitle").text)
     assert_no_match "Yapo", response.body
@@ -84,6 +90,7 @@ class Classroom::StudentClassroomsControllerTest < ActionDispatch::IntegrationTe
   end
 
   def sections = css_select("#student_classroom [id^=student_classroom_]:not([id$=_title]):not([id$=_action])").map { it["id"] }
+  def without_invite = sections - %w[student_classroom_invite]
 
   # UDR-0173 §3 (règle 1) : d'abord ce qui est à faire, « Exercices assignés », puis « Fiches de cours », puis « Exercices
   # traités », en une colonne, chacune en carte blanche.
@@ -95,7 +102,7 @@ class Classroom::StudentClassroomsControllerTest < ActionDispatch::IntegrationTe
 
     get student_classroom_path
 
-    assert_equal %w[student_classroom_assigned student_classroom_courses student_classroom_treated], sections
+    assert_equal %w[student_classroom_assigned student_classroom_courses student_classroom_treated], without_invite
     assert_select "#student_classroom section > div.rounded-card.bg-white", 3
     assert_select "#student_classroom [class*='lg:grid-cols']", 0
   end
@@ -110,7 +117,7 @@ class Classroom::StudentClassroomsControllerTest < ActionDispatch::IntegrationTe
 
     get student_classroom_path
 
-    assert_equal %w[student_classroom_gaps student_classroom_treated], sections
+    assert_equal %w[student_classroom_gaps student_classroom_treated], without_invite
     assert_select "#student_classroom_gaps" do
       assert_select "h2, h3", text: tl("pending_gaps.title")
       # suivi-classe-lecon CA-9 : le seul exercice publié de la fiche est celui de la copie ratée ; c'est lui qui est proposé.
@@ -137,7 +144,7 @@ class Classroom::StudentClassroomsControllerTest < ActionDispatch::IntegrationTe
 
     get student_classroom_path
 
-    assert_equal %w[student_classroom_no_teacher student_classroom_practice], sections
+    assert_equal %w[student_classroom_invite student_classroom_no_teacher student_classroom_practice], sections
     message = I18n.t("classroom.student_homes.invite_teacher.message", classroom: "Tle D 1", school: "Lycée Classique",
                                                                       link: new_teacher_registration_url)
     assert_select "section#student_classroom_no_teacher[aria-labelledby=student_classroom_no_teacher_title]" do
@@ -148,7 +155,7 @@ class Classroom::StudentClassroomsControllerTest < ActionDispatch::IntegrationTe
                     I18n.t("classroom.student_homes.invite_teacher.action_label"),
                     text: I18n.t("classroom.student_homes.invite_teacher.action")
     end
-    assert_select PRIMARY_ACTION, 1
+    assert_equal 1, primary_actions.size
   end
 
   # CA-4 (UDR-0086 §3.3, UDR-0057 R1) : avec un enseignant, ni carte ni action, même avec des exercices à faire, et jamais
@@ -164,8 +171,9 @@ class Classroom::StudentClassroomsControllerTest < ActionDispatch::IntegrationTe
     assert_no_match I18n.t("classroom.student_homes.invite_teacher.action"), response.body
     assert_no_match "Diabaté", response.body
     # Le lien WhatsApp du support (« Besoin d'aide ? », support_helper) reste dans la coque ; la page n'en a aucun.
-    assert_select "#student_classroom a[href*='wa.me']", 0
-    assert_select PRIMARY_ACTION, 0
+    # Seul le partage du QR de l'établissement (dans sa fenêtre fermée) en a un.
+    assert_equal [ "student_school_qr_whatsapp" ], css_select("#student_classroom a[href*='wa.me']").map { it["id"] }
+    assert_equal 0, primary_actions.size
   end
 
   # CA-4 : les cours des exercices assignés, une ligne chacun vers sa page ; un cours sans exercice assigné n'y est pas.
@@ -347,6 +355,63 @@ class Classroom::StudentClassroomsControllerTest < ActionDispatch::IntegrationTe
     # Cul-de-sac évité : un seul bouton vers les cours de son niveau (la liste est déjà filtrée sur son niveau).
     assert_select "#student_classroom_practice h2", text: tl("practice.title")
     assert_select "#student_classroom_practice a[href=?]", courses_path, text: including(tl("practice.action")), count: 1
+  end
+
+  # Lot J (UDR accueil-eleve-ton-prochain-exercice §3.5) : « Ma classe » n'est jamais un cul-de-sac : la ligne « Inviter des camarades » reste
+  # dans tous les états, et sans rien d'autre, « Entraîne-toi seul » prend la place du reste.
+  test "J: the invite line leads the screen in every state, before the other sections" do
+    sign_in_as @student
+    get student_classroom_path
+    assert_equal %w[student_classroom_invite student_classroom_no_teacher student_classroom_practice], sections
+
+    assign("Méiose", course: course_named("Génétique"))
+    get student_classroom_path
+    assert_equal "student_classroom_invite", sections.first
+    assert_select "#student_classroom_practice", 0
+  end
+
+  # E5 écrit empty_state_seen quand « Entraîne-toi seul » est seule à l'écran ; le contrôleur et la vue lisent la même condition
+  # (@practice), jamais deux copies : l'événement et la carte vont ensemble, dans les quatre cas qui remplissent l'écran.
+  def seen_events = Orm::AnalyticsEvent.where(name: "empty_state_seen", user_id: @student.id).count
+
+  test "J: nothing at all: « Entraîne-toi seul » is shown and empty_state_seen is written, once a day" do
+    sign_in_as @student
+
+    2.times { get student_classroom_path }
+
+    assert_select "#student_classroom_practice", 1
+    assert_equal 1, seen_events
+  end
+
+  test "J: an assigned exercise fills the screen: no « Entraîne-toi seul », no event" do
+    assign("Devoir", course: course_named("Cours A"))
+    sign_in_as @student
+
+    get student_classroom_path
+
+    assert_select "#student_classroom_practice", 0
+    assert_equal 0, seen_events
+  end
+
+  test "J: a sheet to review fills the screen: no « Entraîne-toi seul », no event" do
+    create_gap(student: @student, essential: create_essential(course: course_named("Cours B")))
+    sign_in_as @student
+
+    get student_classroom_path
+
+    assert_select "#student_classroom_practice", 0
+    assert_equal 0, seen_events
+  end
+
+  test "J: a treated exercise fills the screen: no « Entraîne-toi seul », no event" do
+    exercise = create_exercise(essential: create_essential(course: course_named("Cours C")))
+    create_exercise_session(student: @student, exercise:, status: "completed", score_percent: 80)
+    sign_in_as @student
+
+    get student_classroom_path
+
+    assert_select "#student_classroom_practice", 0
+    assert_equal 0, seen_events
   end
 
   # ADR-0076 §4.1 (CA-8) : la page est personnelle, jamais dans un cache partagé ; ADR-0067 : un nombre fixe de requêtes.

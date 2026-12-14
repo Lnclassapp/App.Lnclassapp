@@ -1,6 +1,6 @@
 # 🔌 INFRA · Queries::Classroom::StudentHomeQuery
-# Rôle : accueil élève (CL-23, TR-04, AS-36) : classe, matières, exercices assignés triés par échéance, lacunes, l'état de la carte du prochain exercice ; l'historique, à part (cadre différé) ; sans classe, la dernière, un retrait récent et les matières du dernier niveau
-# ADR  : attribution-des-inscriptions-eleves (has_teacher, active_classroom), 0026, 0033, 0035, 0043, 0048, 0072, 0085, 0089, 0090, médailles lues à la clôture · UDR : 0010, 0062 (§3.2 ordre, §3.3 `late_material_slugs`), 0076 (§3.1, §3.2), 0081 (§3.5), 0084 (§3.8), XXXX accueil élève (§3.3 : les états de la carte)
+# Rôle : accueil élève (CL-23, TR-04, AS-36) : classe, matières, exercices assignés triés par échéance, lacunes, l'état de la carte du prochain exercice, la série de la semaine ; l'historique, à part (cadre différé) ; sans classe, la dernière, un retrait récent et les matières du dernier niveau
+# ADR  : attribution-des-inscriptions-eleves (has_teacher, active_classroom), 0026, 0033, 0035, 0043, 0048, 0072, 0085, 0089, 0090, médailles lues à la clôture · UDR : 0010, 0062 (§3.2 ordre, §3.3 `late_material_slugs`), 0076 (§3.1, §3.2), 0081 (§3.5), 0084 (§3.8), accueil-eleve-ton-prochain-exercice (§3.2 la carte, §3.3 la série, §3.6 l'erreur)
 module Queries
   module Classroom
     class StudentHomeQuery
@@ -9,15 +9,23 @@ module Queries
       # seul le cadre différé la lit, par recent_sessions (chantier accueil-eleve, PRD §7).
       # school_sigle : le sigle de l'établissement pour l'en-tête de la carte, nil s'il n'en a pas ; next_step : NextStep.
       # school_public_id : l'identifiant public de l'établissement, que le QR de la carte de classe encode (/ecole/<id>).
+      # activated : l'élève a réussi un exercice (10/20) : la carte dit « Ton premier exercice » tant qu'il ne l'a pas fait ;
+      # streak : Entities::Classroom::WeeklyStreak, les jours de la semaine où il a terminé un exercice.
       Row = Data.define(:school_name, :school_sigle, :school_public_id, :level_name, :classroom_name, :classmates_count,
-                        :assigned_exercises, :pending_gaps, :late_material_slugs, :subjects, :next_step, :has_teacher)
+                        :assigned_exercises, :pending_gaps, :late_material_slugs, :subjects, :next_step, :has_teacher,
+                        :activated, :streak)
       # has_teacher : la classe a au moins un enseignant (teacher_classrooms) ; sinon l'accueil garde « Invite ton enseignant ».
       # ActiveClassroom : la classe principale active de l'élève, pour « Invite tes camarades » (partage-classe-k-factor, Lot B).
       ActiveClassroom = Data.define(:name, :school_name, :link_token)
-      # UDR accueil élève §3.3, la carte de l'accueil. state : :late, :due, :review, :all_done ou :unassigned (« sans classe » est
-      # l'absence de Row) ; exercise : l'ExerciseRow à faire (:late, :due) ; other_late_count : les autres en retard ; review : la fiche
-      # à revoir (:review) ; done_count et total_count : l'assigné fait, sur l'assigné ; assigner : qui l'a donné (:late, :due).
-      NextStep = Data.define(:state, :exercise, :other_late_count, :review, :done_count, :total_count, :assigner)
+      # UDR accueil-eleve-ton-prochain-exercice §3.2, la carte de l'accueil. state : :late, :due, :review, :all_done ou :unassigned
+      # (« sans classe » est l'absence de Row ; :failed, la lecture de la carte a échoué) ; exercise : l'ExerciseRow à faire (:late,
+      # :due) ; other_late_count : les autres en retard ; review : la fiche à revoir (:review) ; done_count et total_count : l'assigné
+      # fait, sur l'assigné ; assigner : qui l'a donné (:late, :due) ; recommended : l'ExerciseRow conseillé pour son niveau
+      # (:all_done, :unassigned), nil s'il n'en reste aucun à son niveau.
+      NextStep = Data.define(:state, :exercise, :other_late_count, :review, :done_count, :total_count, :assigner, :recommended) do
+        # La copie que la carte reprend : l'historique ne la montre pas une seconde fois (une porte par action).
+        def session_public_id = (exercise || recommended)&.started_session_public_id
+      end
       # La civilité vient du genre (communication.signature) ; un enseignant anonymisé ne signe plus (ADR-0036).
       Assigner = Data.define(:gender, :last_name)
       ReviewRow = Data.define(:essential_name, :essential_slug, :course_slug, :material_name, :material_slug, :score_percent)
@@ -72,7 +80,8 @@ module Queries
                 assigned_exercises: exercises.map(&:last), pending_gaps: pending_gaps(student_id:),
                 late_material_slugs: late_material_slugs(exercises, today), subjects: subjects(student_id),
                 next_step: next_step(exercises.map(&:last), classroom_id, student_id, today),
-                has_teacher: Orm::TeacherClassroom.exists?(classroom_id:))
+                has_teacher: Orm::TeacherClassroom.exists?(classroom_id:),
+                activated: Queries::Classroom::ActivationQuery.new.activated?(student_id:), streak: streak(student_id, today))
       end
 
       # → ActiveClassroom | nil (aucune classe principale active)
@@ -127,8 +136,10 @@ module Queries
       # UDR-0013, amendement du 2026-10-01 : l'accueil ne liste que des contenus que l'élève peut ouvrir, de son niveau.
       # Une assignation, une session ou une lacune antérieure à la règle et hors niveau n'y apparaît plus.
       def own_level(student_id)
-        @own_level ||= Queries::Catalog::AudienceFilter.courses(Queries::Catalog::StudentAudienceQuery.new.call(student_id:))
+        @own_level ||= Queries::Catalog::AudienceFilter.courses(audience(student_id))
       end
+
+      def audience(student_id) = @audience ||= Queries::Catalog::StudentAudienceQuery.new.call(student_id:)
 
       # ADR-0072 §4.1 : seul un exercice s'assigne ; il ne se lit plus par sa fiche ni par son cours. L'index actif unique
       # garantit une seule ligne par exercice. → [[slug de la matière, ExerciseRow]], dans l'ordre de « À faire ».
@@ -146,23 +157,55 @@ module Queries
         [ row.completed_count.positive? ? 1 : 0, row.due_on ? 0 : 1, row.due_on&.jd.to_i, -assigned_at.to_f, *program_order ]
       end
 
-      # UDR accueil élève §3.3, premier état vrai : en retard, puis à faire, puis (rien d'ouvert) une fiche à revoir, puis les
-      # exercices assignés sont tous faits, sinon rien n'est assigné. `exercises` suit l'ordre de « À faire » : les non terminés
-      # d'abord, par échéance croissante, donc le premier en retard est le plus ancien et le premier ouvert le plus proche.
+      # UDR accueil-eleve-ton-prochain-exercice §3.2, premier état vrai : en retard, puis à faire, puis (rien d'ouvert) une fiche à
+      # revoir, puis les exercices assignés sont tous faits, sinon rien n'est assigné ; ces deux derniers proposent l'exercice conseillé.
+      # Une lecture en échec ne casse pas l'accueil : elle est rapportée, la carte devient « failed » (§3.6).
       def next_step(exercises, classroom_id, student_id, today)
         open = exercises.select { it.completed_count.zero? }
         late = open.select { it.due_on && it.due_on < today }
         counts = { done_count: exercises.size - open.size, total_count: exercises.size }
-        step = ->(state, exercise: nil, review: nil, other_late_count: 0) do
-          NextStep.new(state:, exercise:, other_late_count:, review:, assigner: (assigner(classroom_id, exercise) if exercise), **counts)
+        step = ->(state, exercise: nil, review: nil, other_late_count: 0, recommended: nil) do
+          NextStep.new(state:, exercise:, other_late_count:, review:, assigner: (assigner(classroom_id, exercise) if exercise), recommended:, **counts)
         end
-        return step.(:late, exercise: late.first, other_late_count: late.size - 1) if late.any?
-        return step.(:due, exercise: open.first) if open.any?
+        return step.(:late, exercise: soonest(late), other_late_count: late.size - 1) if late.any?
+        return step.(:due, exercise: soonest(open)) if open.any?
 
         review = oldest_review(student_id)
         return step.(:review, review:) if review
 
-        step.(exercises.empty? ? :unassigned : :all_done)
+        step.(exercises.empty? ? :unassigned : :all_done, recommended: recommended(student_id))
+      rescue ActiveRecord::ActiveRecordError => error
+        Rails.error.report(error, handled: true, context: { screen: "student_home", part: "next_step" })
+        NextStep.new(state: :failed, exercise: nil, other_late_count: 0, review: nil, done_count: 0, total_count: 0, assigner: nil, recommended: nil)
+      end
+
+      # L'échéance la plus proche (sans échéance en dernier) ; une copie en cours l'emporte entre deux exercices à égalité, puis
+      # l'ordre de « À faire » (les `rows` le suivent).
+      def soonest(rows)
+        rows.each_with_index.min_by { |row, index| [ row.due_on&.jd || Float::INFINITY, row.started_session_public_id ? 0 : 1, index ] }.first
+      end
+
+      # L'exercice conseillé du niveau (NextExerciseQuery : la copie en cours, sinon le suivant du dernier terminé), avec ce que la
+      # carte en dit : sa matière et sa taille. nil s'il n'en reste aucun à son niveau.
+      def recommended(student_id)
+        found = Queries::Catalog::NextExerciseQuery.new.call(student_id:, audience: audience(student_id))
+        return unless found
+
+        id, material_name, material_category, material_slug, exercise_type =
+          Orm::Exercise.joins(course: :material).where(public_id: found.exercise_public_id)
+                       .pick("exercises.id", "materials.name", "materials.category", "materials.slug", "exercises.exercise_type")
+        ExerciseRow.new(public_id: found.exercise_public_id, title: found.title, material_name:, material_category:, material_slug:,
+                        badge_level: nil, best_score_percent: nil, completed_count: 0, started_session_public_id: found.session_public_id,
+                        due_on: nil, exercise_type:, question_count: Orm::Question.where(exercise_id: id).count,
+                        answered_count: found.kind == :resume ? found.resume_number - 1 : 0)
+      end
+
+      # UDR §3.3 : les jours d'Abidjan de la semaine en cours où une copie a été terminée ; aucune écriture, aucun événement.
+      def streak(student_id, today)
+        monday = today.beginning_of_week(:monday)
+        times = Orm::ExerciseSession.where(student_id:, status: "completed", completed_at: monday.in_time_zone...(monday + 7).in_time_zone)
+                                    .pluck(:completed_at)
+        Entities::Classroom::WeeklyStreak.from_days(times.map { it.in_time_zone.to_date }, today:)
       end
 
       # Qui a donné l'exercice à la classe, pour « Maths · M. Kouassi » ; nil si l'enseignant est anonymisé.

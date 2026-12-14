@@ -1,6 +1,6 @@
 # 🌐 DELIVERY · Classroom::StudentHomesController
-# Rôle : accueil élève (CL-23, TR-04, AS-36) : la carte de la classe, la grille, les annonces, « À faire » et l'historique différé ; une section vide est absente ; sans classe principale active, « Choisis ta classe », les matières du dernier niveau et, une fois, le retrait
-# ADR  : 0026, 0030, 0040, 0078, 0085, 0089 (§4.1), hors-connexion (§4.1), 0126 (contexte billing, §4.5) · UDR : 0006, 0010, 0071, 0081 (§3.5), 0084 (§3.6), 0132 accueil élève (§3.3, amendement eleve-sans-prof), 0158 (§3 bandeau), 0173 §3, accueil-eleve-qr-fenetre-inviter (§3.2)
+# Rôle : accueil élève (CL-23, TR-04, AS-36) : la carte « Ton prochain exercice », la série, la grille, les annonces, « À faire » (sans l'exercice de la carte) et l'historique différé (sans la copie de la carte) ; une section vide est absente ; sans classe principale active, « Choisis ta classe », les matières du dernier niveau et, une fois, le retrait
+# ADR  : 0026, 0030, 0040, 0078, 0085, 0089 (§4.1), hors-connexion (§4.1), 0126 (contexte billing, §4.5) · UDR : 0006, 0010, 0071, 0081 (§3.5), 0084 (§3.6), 0132 accueil élève (§3.3, amendement eleve-sans-prof), 0158 (§3 bandeau), 0173 §3, accueil-eleve-qr-fenetre-inviter (§3.2), accueil-eleve-ton-prochain-exercice (§3.2, §3.6)
 module Classroom
   class StudentHomesController < AuthenticatedController
     RECENT_ACTIVITY_FRAME = "student_home_recent_activity".freeze
@@ -20,17 +20,19 @@ module Classroom
       @home = query.call(student_id: current_actor.user_id)
       return no_classroom if @home.nil?
 
-      # UDR-0173 §3 : plus d'« Exercice du jour » ; la carte de la classe, la grille, les annonces. « Ton premier exercice » est
-      # une fenêtre du shell (UDR accueil-eleve-qr-fenetre-inviter §3.2) : « À faire » garde tous les devoirs.
-      @to_do = @home.assigned_exercises
+      # UDR accueil-eleve-ton-prochain-exercice §3.2 : l'exercice de la carte sort de « À faire » (une porte par action). « Ton
+      # premier exercice » est aussi une fenêtre du shell (UDR accueil-eleve-qr-fenetre-inviter §3.2) : les autres devoirs restent.
+      card_exercise = @home.next_step.exercise
+      @to_do = @home.assigned_exercises.reject { it.public_id == card_exercise&.public_id }
       @announcements = announcements
     end
 
     private
 
-    # La fenêtre « Ton premier exercice » n'est plus sur l'accueil : l'historique montre toutes les copies.
+    # La copie que la carte reprend sort de l'historique (UDR accueil-eleve-ton-prochain-exercice §3.2) ; les autres y restent.
     def render_history
-      sessions = query.recent_sessions(student_id: current_actor.user_id)
+      card_session = query.call(student_id: current_actor.user_id)&.next_step&.session_public_id
+      sessions = query.recent_sessions(student_id: current_actor.user_id).reject { it.public_id == card_session }
       completed = sessions.first(3).select { it.status == "completed" }
       render partial: "history", locals: { sessions:, paused_exercise_ids: paused_exercise_ids(completed) }
     end

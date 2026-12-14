@@ -31,6 +31,20 @@ class School::PurgeArchivedStaffJobTest < ActiveJob::TestCase
     assert Orm::SchoolStaff.exists?(user_id: active.id)
   end
 
+  test "the usage rows of the purged account (interview follow-up, daily presence) are erased, those of a kept one stay" do
+    due = create_school_admin(archived_at: 31.days.ago)
+    kept = create_school_admin(archived_at: 29.days.ago)
+    [ due, kept ].each do |admin|
+      Orm::AnalyticsUserInterview.create!(user_id: admin.id, notes: "à rappeler", updated_at: Time.current)
+      Orm::AnalyticsDailyPresence.create!(user_id: admin.id, day: Date.current, seconds: 60, last_beat_at: Time.current)
+    end
+
+    School::PurgeArchivedStaffJob.perform_now
+
+    assert_equal [ 0, 0 ], [ Orm::AnalyticsUserInterview, Orm::AnalyticsDailyPresence ].map { it.where(user_id: due.id).count }
+    assert_equal [ 1, 1 ], [ Orm::AnalyticsUserInterview, Orm::AnalyticsDailyPresence ].map { it.where(user_id: kept.id).count }
+  end
+
   # Revue de sécurité, constat 4 : un compte en échec n'arrête pas la purge, et il est signalé sans donnée personnelle.
   class FailingPhotos
     def initialize(failing_id) = @failing_id = failing_id

@@ -1,0 +1,6 @@
+<%# 🌐 UI · classroom/student_homes/next_step/_failed — le corps de la carte quand sa lecture a échoué : « Ton exercice ne s'est pas chargé » %>
+<%# Rôle : l'erreur dite en mots avec « Réessayer » (un lien vers l'accueil) ; le reste de la page s'affiche, l'erreur a été rapportée par la query %>
+<%# UDR  : accueil-eleve-ton-prochain-exercice (§3.6 erreur) · locals: (home:, step:, state:, activated:) -%>
+<%# Le titre de la section (aria-labelledby) est celui de l'état d'erreur. %>
+<%= ui_error_state title: t("classroom.student_homes.next_step.failed.title"), message: t("classroom.student_homes.next_step.failed.message"),
+                   retry_href: student_home_path, retry_label: t("classroom.student_homes.next_step.failed.retry") %>

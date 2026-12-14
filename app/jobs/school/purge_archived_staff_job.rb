@@ -25,7 +25,8 @@ module School
         login_attempts: Repositories::Identity::LoginAttemptRepository.new,
         invitations: Repositories::Identity::InvitationRepository.new,
         second_factors: Repositories::Identity::SecondFactorRepository.new,
-        pin_recoveries: Repositories::Identity::PinRecoveryRepository.new, audit_log: Repositories::Identity::AuditLogRepository.new,
+        pin_recoveries: Repositories::Identity::PinRecoveryRepository.new,
+        usage_data: Repositories::Analytics::UsageDataEraser.new, audit_log: Repositories::Identity::AuditLogRepository.new,
         transaction: Repositories::Shared::Transaction.new, policy: Policies::School::PurgeArchivedStaffPolicy.new,
         clock: Time.zone
       )

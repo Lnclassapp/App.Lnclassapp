@@ -1,0 +1,145 @@
+# Continuous delivery (ADR-0158, decision of the owner, 2026-12-14): once develop.lnclass.com
+# serves a new commit of Develop, the whole suite runs on it, a smoke run checks develop.lnclass.com, and main moves to
+# that commit, which deploys the production (deploiement.yml, push on main, with the proof published here).
+# No train, no Staging, no pull request of promotion. One promotion at a time: the commits merged meanwhile leave
+# together with the next one (GitHub keeps one pending run, the newest). A red promotion opens or updates the issue
+# « Train rouge » and leaves the production as it is. test/guards/promotion_workflow_test.rb holds these rules.
+name: Promotion
+
+on:
+  workflow_run:
+    workflows: [ Déploiement ]
+    types: [ completed ]
+    branches: [ Develop ]
+  # Replays the promotion of the head of Develop (after a fix, or when PROMOTION_SUSPENDUE is lifted). « essai » plays
+  # everything but the move of main: a rehearsal that leaves the production untouched.
+  workflow_dispatch:
+    inputs:
+      essai:
+        description: Répétition (suite complète et fumée, main ne bouge pas)
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: promotion
+  cancel-in-progress: false
+
+jobs:
+  # The commit to promote: the one develop.lnclass.com now serves, if main lacks it and lacks nothing of main.
+  candidat:
+    name: candidat
+    if: >-
+      github.repository == 'Lnclassapp/App.Lnclassapp' &&
+      (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      sha: ${{ steps.candidat.outputs.sha }}
+    steps:
+      - id: candidat
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOYED_SHA: ${{ github.event.workflow_run.head_sha }}
+          SUSPENDUE: ${{ vars.PROMOTION_SUSPENDUE }}
+        run: |
+          if [ "$SUSPENDUE" = true ]; then
+            echo "Promotion suspendue (variable PROMOTION_SUSPENDUE) : rien ne part."
+            exit 0
+          fi
+          sha="${DEPLOYED_SHA:-$(gh api "repos/$GITHUB_REPOSITORY/commits/Develop" --jq .sha)}"
+          printf '%s' "$sha" | grep -Eq '^[0-9a-f]{40}$' || { echo "::error::SHA illisible : $sha"; exit 1; }
+          compare=$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$sha" --jq '"\(.ahead_by) \(.behind_by)"')
+          read -r ahead behind <<< "$compare"
+          if [ "$behind" != 0 ]; then
+            echo "::error::main a $behind commit(s) absents de $sha (un hotfix non reporté dans Develop ?) : rien ne part."
+            exit 1
+          fi
+          if [ "$ahead" = 0 ]; then
+            echo "main contient déjà $sha : rien à promouvoir."
+            exit 0
+          fi
+          echo "Candidat : $sha ($ahead commit(s) en avance sur main)"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+  ci:
+    needs: candidat
+    if: needs.candidat.outputs.sha != ''
+    uses: ./.github/workflows/ci.yml
+    with:
+      sha: ${{ needs.candidat.outputs.sha }}
+      complet: true
+      preuve: true
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+
+  # The site of Develop runs the candidate or a newer commit of Develop: the pages a visitor opens first answer.
+  fumee:
+    name: fumee
+    needs: [ candidat, ci ]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.candidat.outputs.sha }}
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: .ruby-version
+      - run: ruby script/fumee/verifier https://develop.lnclass.com
+
+  # main moves to the candidate, fast-forward only. The token of the GitHub App « Lnclass Livraison » (the default
+  # token can neither push a change of .github/workflows nor trigger the deployment), in the Environment « promotion »,
+  # read by this job only.
+  production:
+    name: production
+    needs: [ candidat, ci, fumee ]
+    if: ${{ !inputs.essai }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: promotion
+    permissions: {}
+    steps:
+      - id: jeton
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.LIVRAISON_APP_ID }}
+          private-key: ${{ secrets.LIVRAISON_APP_PRIVATE_KEY }}
+      - name: main avance sur le candidat
+        env:
+          GH_TOKEN: ${{ steps.jeton.outputs.token }}
+          SHA: ${{ needs.candidat.outputs.sha }}
+        run: |
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/main" -f sha="$SHA" -F force=false --jq .object.sha
+          echo "main → $SHA : le déploiement de la production part (deploiement.yml)."
+
+  # Red anywhere: the issue « Train rouge » says where, once; the next promotion starts from the next commit of Develop.
+  arret:
+    name: arret
+    needs: [ candidat, ci, fumee, production ]
+    if: ${{ failure() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.candidat.outputs.sha }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RESULTS: candidat=${{ needs.candidat.result }} ci=${{ needs.ci.result }} fumee=${{ needs.fumee.result }} production=${{ needs.production.result }}
+        run: |
+          body="Promotion arrêtée sur \`${SHA:-?}\` : $RESULTS. La production n'a pas bougé. Détail : $RUN"
+          issue=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&labels=train-rouge&per_page=1" --jq '.[0].number // empty')
+          if [ -n "$issue" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/issues/$issue/comments" -f body="$body" --jq .html_url
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues" -f title="Train rouge" -f body="$body" -f 'labels[]=train-rouge' --jq .html_url
+          fi

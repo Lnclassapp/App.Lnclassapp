@@ -816,7 +816,9 @@ end
     # Lot D : le premier exercice est dans la fenêtre du shell, que l'accueil demande en cadre différé.
     assert_select "section#student_first_exercise", 0
     assert_select "turbo-frame#student_first_exercise_prompt[src=?]", student_first_exercise_path
-    assert_select "#student_to_do", text: /Angles opposés/
+    # Lot J : le devoir de la classe est la carte « Ton premier exercice » (un seul bouton), plus une ligne de « À faire ».
+    assert_select "#student_next_step", text: /Angles opposés/
+    assert_select "#student_to_do", 0
     get student_first_exercise_path, headers: { "Turbo-Frame" => "student_first_exercise_prompt" }
     assert_select "dialog h3", text: "Mesurer un angle"
     assert_select "form[action=?] button", exercise_sessions_path(first.public_id)

@@ -33,6 +33,7 @@ CI_PLAN = CiPlan.define do
     step "Guard: HITL headers, no :nocov:, worker in Puma", "ruby -Itest test/guards/repository_rules_test.rb"
     step "Guard: CI groups add up to bin/ci", "ruby -Itest test/guards/ci_plan_test.rb"
     step "Guard: deployment workflow (no PR trigger, pinned, least privilege)", "ruby -Itest test/guards/deploiement_workflow_test.rb"
+    step "Guard: circuit PR → production (pr.yml, promotion.yml)", "ruby -Itest test/guards/circuit_workflows_test.rb"
     step "Guard: System suite budget (15 s per chantier)", "ruby -Itest test/guards/system_budget_test.rb"
     step "Guard: Android shell (minSdk 28, variants, no signing key)", "ruby -Itest test/guards/android_project_test.rb"
     # conventions.md §7: the delivery is what origin/main lacks. A GitHub checkout has no origin/main: it is fetched
@@ -112,7 +113,7 @@ CI_PLAN = CiPlan.define do
   # (GITHUB_ACTIONS: bin/ci sets CI=true on every machine, so CI never told a local run apart), and when git cannot
   # compare (fail-safe, as for the Yarn audit): `git diff --name-only` then fails.
   # When the difference is only in performance test files (a test changed, nothing it measures), only the changed
-  # files of this list play (chantier ci-rejeu-cible); a screen budget alone plays nothing, as before. The promotion into Staging replays it (ADR-0069 §9).
+  # files of this list play (chantier ci-rejeu-cible); a screen budget alone plays nothing, as before. On GitHub, it plays weekly on Develop (perf-import.yml, 2026-12-14), no longer in the train.
   perf_files = CiPlan.files("test/performance/**/*_test.rb") - CiPlan.files("test/performance/**/*_budget_test.rb")
   sharded "perf", files: perf_files do |files, part|
     play = ->(list) { "env PERF=1 COVERAGE=0 bin/rails test #{list} -v" }

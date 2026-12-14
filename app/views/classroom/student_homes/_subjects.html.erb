@@ -1,7 +1,7 @@
 <%# 🌐 UI · classroom/student_homes/_subjects — « Mes matières » de l'accueil élève : un rond teinté par matière, 4 colonnes %>
-<%# Rôle (titre « Mes matières » lu aux seuls lecteurs d'écran ; libellés noirs en 600) (home est nil sans classe : pas de case « Inviter ») : une matière de son niveau, vers le catalogue filtré, nom court (le nom entier lu aux lecteurs d'écran) ; un point ambre sur la matière d'un exercice en retard (dit en mots) ; puis la case « Inviter » (avec une classe, un POST vers la porte serveur du partage, nouvel onglet) et la case « Plus » (sous lg) qui ouvre la feuille %>
-<%# ADR  : attribution-des-inscriptions-eleves (§4.3) · UDR : accueil-eleve-grille-plus (§3, amende 0173 §3 et accueil-eleve-qr-fenetre-inviter §3.3), 0132 accueil élève §3.4, 0062 §3.3 : jamais de compteur ; le point est dit par un suffixe lu aux lecteurs d'écran %>
-<%# locals: (subjects:, late_slugs:, home:) -%>
+<%# Rôle (titre « Mes matières » lu aux seuls lecteurs d'écran ; libellés noirs en 600) une matière de son niveau, vers le catalogue filtré, nom court (le nom entier lu aux lecteurs d'écran) ; un point ambre sur la matière d'un exercice en retard (dit en mots) ; puis la case « Plus » (sous lg) qui ouvre la feuille ; plus de case « Inviter » (le QR et le partage sont dans « Ma classe ») %>
+<%# ADR  : attribution-des-inscriptions-eleves (§4.3) · UDR : accueil-eleve-grille-plus (§3, amende 0173 §3 et accueil-eleve-qr-fenetre-inviter §3.3), accueil-eleve-ton-prochain-exercice (§3.4), 0132 accueil élève §3.4, 0062 §3.3 : jamais de compteur ; le point est dit par un suffixe lu aux lecteurs d'écran %>
+<%# locals: (subjects:, late_slugs:) -%>
 <% tile = "group flex min-h-tap flex-col items-center gap-2.5 rounded-ln px-0.5 text-center text-sm leading-tight font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" %>
 <nav id="student_subjects" aria-labelledby="student_subjects_title">
   <%# Retouche accueil-eleve-matieres-annonces : comme chez Wave, la grille n'a pas de titre visible ; il reste lu aux lecteurs d'écran. %>
@@ -29,20 +29,12 @@
         <% end %>
       </li>
     <% end %>
-    <%# UDR accueil-eleve-grille-plus §3 : « Révisions » (pilote) ou « Inviter » (avec une classe seulement), puis « Plus » ; la feuille vit dans la case : son déclencheur doit être dans le contrôleur modal. %>
-    <%# Chantier ux-salle-de-revision, lot V : chez un élève pilote, « Révisions » prend la place d'« Inviter » ; hors pilote, rien ne change. %>
+    <%# UDR accueil-eleve-grille-plus §3 : « Révisions » (pilote seulement), puis « Plus » ; la feuille vit dans la case : son déclencheur doit être dans le contrôleur modal. %>
+    <%# Chantier ux-salle-de-revision, lot V : « Révisions » chez un élève pilote ; la case « Inviter » a quitté la grille (UDR accueil-eleve-ton-prochain-exercice §3.4). %>
     <% if study_room_enabled? %>
       <li id="student_study_room_cell">
         <%= ui_subject_bubble label: t("shared.navigation.study_room_bubble"), icon: "light-bulb", tint: "bg-tint-yellow", href: study_room_path,
                               id: "study_room_home_link" %>
-      </li>
-    <% elsif home %>
-      <li id="student_invite_cell">
-        <%= button_to class_invite_path, method: :post, id: "student_invite_tile", class: class_names(tile, "w-full cursor-pointer"), form_class: "contents",
-                      form: { target: "_blank", data: { turbo: false } }, "aria-label": t("classroom.student_homes.invite_tile.action_label", classroom: home.classroom_name) do %>
-          <span class="grid size-14 place-items-center rounded-full bg-brand-soft text-brand-strong transition group-active:scale-95" aria-hidden="true"><%= ui_icon "user-plus" %></span>
-          <span class="break-words" aria-hidden="true"><%= t("classroom.student_homes.invite_tile.action") %></span>
-        <% end %>
       </li>
     <% end %>
     <li id="student_more_cell" class="lg:hidden"><%= render "classroom/student_homes/more_sheet", tile: tile %></li>

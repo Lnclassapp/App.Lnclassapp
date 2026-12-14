@@ -8,6 +8,17 @@ fr:
         courses_title: "Fiches de cours"
         assigned_title: "Exercices assignés"
         treated_title: "Exercices traités"
+      # UDR accueil-eleve-ton-prochain-exercice §3.5 : la ligne « Inviter des camarades » de « Ma classe » ouvre le QR de l'établissement
+      # (UDR-0182) ; le QR et le partage WhatsApp ont quitté l'accueil.
+      invite:
+        title: "Inviter des camarades"
+        open_label: "Inviter des camarades : agrandir le QR de %{school}"
+        qr_label: "QR code de %{school} : à scanner pour s'inscrire"
+        qr_dialog:
+          title: "QR de ton établissement"
+          hint: "Fais-le scanner pour s'inscrire : élèves et enseignants."
+          whatsapp: "Partager sur WhatsApp"
+          whatsapp_message: "Inscris-toi sur Lnclass avec %{school} : %{url}"
       # UDR-0173 règle 2 : sans rien à montrer, un seul bouton vers les cours de son niveau, puis ce qui viendra.
       practice:
         title: "Entraîne-toi seul"

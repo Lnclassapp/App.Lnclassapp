@@ -1,0 +1,66 @@
+<%# 🌐 UI · teams/cockpit/activities/_retention — bloc « Rétention à J+n » : bascule Élèves / Enseignants, cohorte, J1 J2 J7 J14 J30, courbe J0 → jours atteints %>
+<%# Rôle : « — » pour un jour non atteint (jamais 0 %), cohorte vide sans courbe, une lecture en échec rend l'erreur sous le titre %>
+<%# UDR  : XXXX (cockpit, onglet Activité) §3.6 · locals: (result:, population:, cohort:, query:, all_days:) %>
+<% date_classes = class_names(ComponentsHelper::FIELD_INPUT, "min-h-tap", ComponentsHelper::FIELD_STATES[:valid]) %>
+<% kept = query.except("population", "cohort_from", "cohort_to") %>
+<section class="mb-6" aria-labelledby="activity-retention">
+  <h2 id="activity-retention" class="mb-2 text-base font-medium text-ink"><%= t(".title") %></h2>
+  <% if result.nil? %>
+    <%= render "teams/dashboards/frame_error" %>
+  <% else %>
+    <div role="group" aria-label="<%= t(".population.label") %>" class="mb-3 flex gap-2">
+      <% UseCases::Analytics::BuildActivity::POPULATIONS.each do |option| %>
+        <% current = option == result.population %>
+        <%= link_to t(".population.#{option}"),
+              team_dashboard_activity_path(query.merge("population" => option.to_s).merge(all_days ? { "all_days" => "1" } : {})),
+              "aria-current": (current ? "true" : nil),
+              class: class_names("inline-flex min-h-tap items-center rounded-ln px-5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-brand",
+                                 "bg-ink text-white" => current, "bg-mist text-ink hover:bg-line" => !current) %>
+      <% end %>
+    </div>
+    <%= form_with url: team_dashboard_activity_path, method: :get, class: "mb-3" do %>
+      <% kept.each do |name, value| %><%= hidden_field_tag name, value, id: nil %><% end %>
+      <%= hidden_field_tag :population, result.population, id: nil %>
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-end">
+        <div class="w-full space-y-1 sm:w-auto">
+          <%= label_tag "activity_cohort_from", t(".cohort_from"), class: "block text-xs text-mute" %>
+          <%= date_field_tag :cohort_from, cohort.from.iso8601, id: "activity_cohort_from", max: Date.current.iso8601, class: date_classes %>
+        </div>
+        <div class="w-full space-y-1 sm:w-auto">
+          <%= label_tag "activity_cohort_to", t(".cohort_to"), class: "block text-xs text-mute" %>
+          <%= date_field_tag :cohort_to, cohort.to.iso8601, id: "activity_cohort_to", max: Date.current.iso8601, class: date_classes %>
+        </div>
+        <button type="submit" class="min-h-tap w-full shrink-0 rounded-ln bg-ink px-5 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-brand sm:w-auto"><%= t(".apply") %></button>
+      </div>
+    <% end %>
+    <% if result.size.zero? %>
+      <p class="text-sm text-mute"><%= t(".empty") %></p>
+    <% else %>
+      <p class="mb-3 text-sm text-mute"><%= t(".size", count: result.size, size: cockpit_number(result.size), from: activity_day_label(cohort.from), to: activity_day_label(cohort.to)) %></p>
+      <ul class="grid grid-cols-5 gap-2 text-center">
+        <% Entities::Analytics::ActivityRules::RETENTION_STEPS.each do |step| %>
+          <% rate = result.rates.fetch(step) %>
+          <li class="rounded-card border border-line bg-white p-3">
+            <p class="text-xs text-mute"><%= t(".step", step:) %></p>
+            <p class="<%= class_names("mt-1 font-display text-xl tabular-nums sm:text-2xl", "text-ink" => rate, "text-mute" => !rate) %>"><%= activity_retention_rate(rate) %></p>
+          </li>
+        <% end %>
+      </ul>
+      <div class="mt-3 rounded-card border border-line bg-white p-4">
+        <svg viewBox="0 0 640 220" role="img" preserveAspectRatio="none" class="h-auto w-full" aria-label="<%= activity_retention_label(result) %>">
+          <g class="stroke-line">
+            <% retention_gridlines.each_value do |y| %><line x1="40" y1="<%= y %>" x2="630" y2="<%= y %>" /><% end %>
+          </g>
+          <% retention_gridlines.each do |value, y| %>
+            <text x="36" y="<%= y + 4 %>" text-anchor="end" class="fill-mute text-2xs"><%= value %> %</text>
+          <% end %>
+          <polyline fill="none" stroke-width="3" class="stroke-brand" points="<%= activity_retention_points(result.rates) %>" />
+          <% [ 0 ].concat(Entities::Analytics::ActivityRules::RETENTION_STEPS).each do |step| %>
+            <text x="<%= curve_x(step, result.rates.size + 1) %>" y="216" text-anchor="middle" class="fill-mute text-2xs"><%= t(".step", step:) %></text>
+          <% end %>
+        </svg>
+      </div>
+    <% end %>
+    <p class="mt-2 text-xs text-mute"><%= t(".definition.#{result.population}") %></p>
+  <% end %>
+</section>

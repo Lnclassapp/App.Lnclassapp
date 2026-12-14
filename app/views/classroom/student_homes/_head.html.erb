@@ -1,0 +1,7 @@
+<%# 🌐 UI · classroom/student_homes/_head — en tête de la colonne, dès lg : le libellé de la classe et la série, que le bandeau porte sous lg %>
+<%# Rôle : la même chose que le bandeau (qui n'existe pas sur ordinateur), au-dessus de la carte ; masqué sous lg ; rien sans classe %>
+<%# UDR  : accueil-eleve-ton-prochain-exercice (§3.1, Ordinateur) · locals: (home:) -%>
+<div id="student_head" class="mb-4 flex items-center justify-between gap-4 max-lg:hidden">
+  <%= render "classroom/student_homes/class_link", home:, id: "student_head_class", tone: :column %>
+  <% if home.streak.visible? %><%= render "classroom/student_homes/week", streak: home.streak, id: "student_head_week", tone: :column %><% end %>
+</div>

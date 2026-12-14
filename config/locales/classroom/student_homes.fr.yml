@@ -1,4 +1,4 @@
-# Accueil élève (plan boucle-pedagogique, Lot A2, CL-23, TR-04, AS-36) — UDR-0007 ; sans classe active, UDR-0081 §3.5 ; accueil refait, UDR accueil élève « carte du prochain exercice » (mvp-teacher-student, Lot D)
+# Accueil élève (plan boucle-pedagogique, Lot A2, CL-23, TR-04, AS-36) — UDR-0007 ; sans classe active, UDR-0081 §3.5 ; accueil refait, UDR accueil élève « carte du prochain exercice » (mvp-teacher-student, Lot D), puis UDR accueil-eleve-ton-prochain-exercice (pilotage-produit, Lot J)
 fr:
   classroom:
     student_homes:
@@ -6,79 +6,65 @@ fr:
         page_title: "Accueil"
         # IL-14 : le bandeau d'accueil, une fois après un retrait (UDR-0081 §3.5).
         removed: "Tu ne fais plus partie de cette classe. Choisis ta classe."
-      # Le bandeau bleu de l'accueil (shared/navigation/_home_band) porte ses propres clés : shared.navigation.home_band.
-      # UDR accueil élève §3.2, §3.3 : l'ancienne carte du prochain exercice, non affichée ; l'activation (UDR-0174) réutilise catalog.courses.next_exercise.
+      # Le bandeau de l'accueil porte son avatar et son aide (shared.navigation.home_band) et, ici, le libellé de la classe et la série.
+      # UDR accueil-eleve-ton-prochain-exercice §3.1 : « 6ème B · LMH › », la porte de « Ma classe » ; le sigle de l'établissement, ou son nom.
+      class_link:
+        label: "%{classroom} · %{school}"
+        aria: "Ma classe, %{classroom}"
+      # UDR accueil-eleve-ton-prochain-exercice §3.3 : la série de la semaine, personnelle ; absente à zéro jour.
+      week:
+        text:
+          one: "%{count} jour cette semaine"
+          other: "%{count} jours cette semaine"
+        label:
+          one: "%{count} jour de travail cette semaine sur 5"
+          other: "%{count} jours de travail cette semaine sur 5"
+        # Au-delà de l'objectif : le vrai nombre, sans « sur 5 ».
+        label_beyond: "%{count} jours de travail cette semaine"
+      # UDR accueil-eleve-ton-prochain-exercice §3.2 : la carte « Ton prochain exercice », un état à la fois, un seul bouton.
       next_step:
-        # « 3E B · CM1T › » : le sigle de l'établissement, ou son nom ; mis en majuscules par la mise en page.
-        class_link: "%{classroom} · %{school}"
-        class_link_label: "Ma classe, %{classroom}"
-        # Sous le titre : la matière et, s'il est connu, l'enseignant qui a donné l'exercice.
-        meta: "%{material} · %{teacher}"
-        progress:
+        overline: "Ton prochain exercice"
+        # UDR-0174 : tant que l'élève n'a réussi aucun exercice.
+        first_overline: "Ton premier exercice"
+        done_overline: "Tout est fait"
+        # « Maths · devoir de M. Touré · 6 questions » : la matière, l'origine, la taille (l'échéance est dans la pastille).
+        assigned_by: "devoir de %{teacher}"
+        assigned_class: "devoir de ta classe"
+        advised_level: "conseillé pour ton niveau"
+        questions:
+          one: "%{count} question"
+          other: "%{count} questions"
+        others:
+          one: "Et %{count} autre en retard"
+          other: "Et %{count} autres en retard"
+        done_count:
           one: "%{count} exercice fait sur %{total}"
           other: "%{count} exercices faits sur %{total}"
-        progress_label: "%{done} exercices faits sur %{total}"
-        late:
-          badge: "En retard"
-          start: "Le faire maintenant"
-          start_label: "Faire maintenant l'exercice « %{title} »"
-          others:
-            one: "Et 1 autre en retard"
-            other: "Et %{count} autres en retard"
-        due:
-          start: "Commencer l'exercice"
-          start_label: "Commencer l'exercice « %{title} »"
-          resume: "Reprendre"
-          resume_label: "Reprendre l'exercice « %{title} »"
+        start: "Commencer"
+        start_label: "Commencer : « %{title} »"
+        advised: "Faire cet exercice"
+        advised_label: "Faire cet exercice : « %{title} »"
+        resume: "Reprendre à la question %{number}"
+        resume_label: "Reprendre à la question %{number} : « %{title} »"
         review:
-          badge: "À revoir"
-          note: "Ta médaille est %{medal}. Relis la fiche, puis refais un exercice."
+          overline: "À revoir"
+          meta: "%{material} · Fiche de révision"
           open: "Revoir la fiche"
           open_label: "Revoir la fiche « %{title} »"
-          meta: "%{material} · Fiche de révision"
-        all_done:
-          overline: "Bravo"
-          title: "Tout est fait !"
-          daily: "Exercice du jour"
-          start: "Faire l'exercice du jour"
-          start_label: "Faire l'exercice du jour « %{title} »"
-          done_today: "Exercice du jour fait. Reviens demain !"
-          tomorrow: "Demain : %{subject}"
-          none: "Rien à te proposer aujourd'hui."
-        unassigned:
-          # Écrit « Exercice du jour · Lnclass » par la vue : le suffixe « · Lnclass » est celui du titre de page (UDR-0054 §3.1).
-          badge: "Exercice du jour"
-          title: "Exercice du jour"
-          start: "Commencer"
-          start_label: "Commencer l'exercice du jour « %{title} »"
-          done_today: "Exercice du jour fait. Reviens demain !"
-          tomorrow: "Demain : %{subject}"
-          none: "Rien à te proposer aujourd'hui."
-          invite: "Ton enseignant n'est pas sur Lnclass ? Invite-le"
-        # Chantier eleve-sans-prof : sans classe, l'exercice du jour de son dernier niveau, sous « Rejoindre ».
-        no_classroom:
-          daily: "Exercice du jour"
-          start: "Faire l'exercice du jour"
-          start_label: "Faire l'exercice du jour « %{title} »"
-          done_today: "Exercice du jour fait. Reviens demain !"
-          tomorrow: "Demain : %{subject}"
-          none: "Rien à te proposer aujourd'hui."
-      # UDR accueil élève §3.3 état 6 : l'élève sans classe active (archivée, ou retiré) ; le code, ou la cascade.
-      # UDR-0173 écrans minimalistes style Wave §3 : la carte de la classe (class_card), à cheval sur la jonction bleu → blanc.
-      class_card:
-        label: "Ta classe"
-        enter: "Entrer en classe"
-        enter_label: "Entrer en classe, %{classroom}"
-        # UDR accueil-eleve-qr-fenetre-inviter §3.1 : le QR de l'adresse publique de l'établissement, à la place du sigle.
-        qr_label: "QR code de %{school} : à scanner pour s'inscrire"
-        scan: "Scanner"
-        # UDR accueil-eleve-qr-agrandi : le QR s'ouvre en grand, avec le partage WhatsApp de l'adresse de l'établissement.
-        qr_open_label: "Agrandir le QR de %{school}"
-        qr_dialog:
-          title: "QR de ton établissement"
-          hint: "Fais-le scanner pour s'inscrire : élèves et enseignants."
-          whatsapp: "Partager sur WhatsApp"
-          whatsapp_message: "Inscris-toi sur Lnclass avec %{school} : %{url}"
+        # Un niveau sans exercice à proposer : jamais une carte sans bouton.
+        choose:
+          title: "Choisis un cours de ton niveau"
+          action: "Choisir un exercice"
+        # §3.2 état 2 : l'accès est bloqué (jamais pendant la bêta) ; l'avis de l'accueil n'est alors pas rendu.
+        blocked:
+          overline: "Abonnement"
+          title: "Ta période gratuite est terminée"
+          action: "Voir l'abonnement"
+        # §3.6 : la lecture de la carte a échoué ; le reste de la page s'affiche.
+        failed:
+          title: "Ton exercice ne s'est pas chargé"
+          message: "Réessaie dans un instant."
+          retry: "Réessayer"
       # UDR accueil élève §3.3 état 6 : l'élève sans classe active (archivée, ou retiré) ; le code, ou la cascade.
       no_classroom:
         title: "Choisis ta classe"
@@ -113,10 +99,6 @@ fr:
         # UDR-0174 §3 : une copie en cours, que la ligne reprend.
         in_progress: "En cours · %{answered}/%{total}"
         resume_label: "Reprendre l'exercice « %{title} »"
-      # Chantier entree-et-accueil-eleve-allegees, Lot D : la tuile « Inviter » remplace la bannière (UDR accueil-eleve-qr-fenetre-inviter §3.3).
-      invite_tile:
-        action: "Inviter"
-        action_label: "Inviter tes camarades de %{classroom} sur WhatsApp"
       # UDR-0084 §3.6, ADR-0089 §4.3 : « Ma classe » (état « sans enseignant »), la grille de l'accueil et la carte du jour ;
       # partage WhatsApp.
       invite_teacher:

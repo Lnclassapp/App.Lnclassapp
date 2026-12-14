@@ -1,0 +1,50 @@
+# The import performance (ADR-0039 : bulk imports under 2 minutes), once a week on the head of Develop, outside the train
+# (decision of the owner, 2026-12-14): it had not failed once in the 21 red trains of 3 to 10 December 2026, and cost
+# two jobs on every promotion. A red run here is fixed by a pull request into Develop, before the next train.
+# A schedule runs from the default branch: this file acts once it reaches main. test/guards/ci_plan_test.rb holds its rules.
+name: Performance des imports
+
+on:
+  schedule:
+    # Monday 06:00 UTC (06:00 in Abidjan), before the week's first train.
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: perf-import
+  cancel-in-progress: true
+
+jobs:
+  perf:
+    name: perf ${{ matrix.part }}/2
+    if: github.repository == 'Lnclassapp/App.Lnclassapp'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [ 1, 2 ]
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: Develop
+
+      # ADR-0069 §9 : the PostgreSQL of the runner image, as in ci.yml.
+      - name: PostgreSQL of the image
+        run: |
+          sudo systemctl start postgresql
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -c "CREATE ROLE \"dev-rails\" LOGIN SUPERUSER PASSWORD 'dev-rails'"
+          pg_isready -h 127.0.0.1
+
+      - uses: ./.github/actions/setup
+
+      - name: Run bin/ci
+        env:
+          CI_GROUP: perf:${{ matrix.part }}/2
+        run: bin/ci

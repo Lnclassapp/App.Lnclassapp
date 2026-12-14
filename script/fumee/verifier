@@ -1,0 +1,57 @@
+#!/usr/bin/env ruby
+# Parcours de fumée d'un site Lnclass déployé, avant la mise en production (ADR-0158) : les pages
+# publiques répondent 200 et rendent une page HTML, sans erreur serveur. Ruby seul, sans bundle ni navigateur.
+#
+#   script/fumee/verifier https://develop.lnclass.com
+#
+# Chaque page est réessayée (le site vient d'être déployé) ; la sortie nomme chaque page et son statut. Rouge dès
+# qu'une page échoue après ses essais.
+require "net/http"
+require "uri"
+
+PAGES = {
+  "/up" => nil,
+  "/" => /<html/i,
+  "/login" => /<form/i,
+  "/student" => /<form/i,
+  "/teacher" => /<form/i,
+  "/robots.txt" => /User-agent/i
+}.freeze
+ESSAIS = Integer(ENV.fetch("FUMEE_ESSAIS", "5"))
+PAUSE = Float(ENV.fetch("FUMEE_PAUSE", "6"))
+
+def lire(url)
+  uri = URI(url)
+  Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 10, read_timeout: 20) do |http|
+    http.get(uri.request_uri, "User-Agent" => "lnclass-fumee")
+  end
+rescue StandardError => error
+  error
+end
+
+def verifier(base, chemin, attendu)
+  reponse = nil
+  ESSAIS.times do |essai|
+    reponse = lire("#{base}#{chemin}")
+    return [ true, "200" ] if reponse.is_a?(Net::HTTPOK) && (attendu.nil? || reponse.body.to_s.match?(attendu))
+
+    sleep PAUSE if essai < ESSAIS - 1
+  end
+  raison = case reponse
+  when Net::HTTPOK then "200 sans le contenu attendu"
+  when Net::HTTPResponse then reponse.code
+  else "injoignable (#{reponse.class})"
+  end
+  [ false, raison ]
+end
+
+base = ARGV.first.to_s.chomp("/")
+abort "Usage : script/fumee/verifier https://<site>" unless base.match?(%r{\Ahttps?://[^/\s]+\z})
+
+rouges = PAGES.filter_map do |chemin, attendu|
+  vert, raison = verifier(base, chemin, attendu)
+  puts "#{vert ? '✅' : '❌'} #{chemin} : #{raison}"
+  chemin unless vert
+end
+abort "Fumée rouge sur #{base} : #{rouges.join(', ')}" if rouges.any?
+puts "Fumée verte sur #{base}."

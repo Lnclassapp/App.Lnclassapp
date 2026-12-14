@@ -4,7 +4,7 @@
 
 | Date | Décision | Pourquoi | Promue en ADR ? |
 |---|---|---|---|
-| 2026-12-09 | L'installation est proposée sur l'accueil de chaque rôle dès l'inscription | Décision du porteur : les nouveaux inscrits ne la voyaient jamais | UDR-XXXX-installation-proposee-a-tous |
+| 2026-12-09 | L'installation est proposée sur l'accueil de chaque rôle dès l'inscription | Décision du porteur : les nouveaux inscrits ne la voyaient jamais | UDR-0203 |
 | 2026-12-09 | Une fenêtre déjà ouverte (ou en chargement) sur l'accueil : la pop-up d'installation s'ouvre juste après sa fermeture, dans la même visite | Décision du porteur : « jamais deux fenêtres » (UDR-0179 §3.2) tenue en les enchaînant ; « Commencer » quitte la page, rien ne s'ouvre | idem |
 
 ## À trancher

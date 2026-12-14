@@ -29,11 +29,12 @@ class Classroom::StudyRoomTabsTest < ActionDispatch::IntegrationTest
     assert_select "#student_more_cell", 1
   end
 
-  test "outside the pilot, the student home keeps « Inviter » and has no « Révisions »" do
+  # Lot J (UDR accueil-eleve-ton-prochain-exercice §3.4) : la case « Inviter » a quitté la grille, pilote ou non.
+  test "outside the pilot, the student home has no « Inviter » cell and no « Révisions »" do
     sign_in_as create_student(classroom: create_classroom)
     get student_home_path
 
-    assert_select "#student_invite_cell", 1
+    assert_select "#student_invite_cell", 0
     assert_select "#study_room_home_link", 0
   end
 
