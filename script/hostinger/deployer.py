@@ -1,6 +1,6 @@
 # Deploys the Lnclass environments on the Hostinger VPS (ADR-0140). Prints names and statuses only, never a value.
 # Usage: python3 -I script/hostinger/deployer.py deploy/hostinger/compose.yaml <sha>          production ("lnclass")
-#        python3 -I script/hostinger/deployer.py test deploy/hostinger/test.yaml staging|develop <sha>
+#        python3 -I script/hostinger/deployer.py test deploy/hostinger/test.yaml develop <sha>
 #        python3 -I script/hostinger/deployer.py construction deploy/hostinger/construction.yaml <sha>
 #        --dry-run on any of them: prints the variable names, sends nothing.
 # Where the variables come from, first found wins:
@@ -10,7 +10,7 @@
 #      plus HOSTINGER_API_TOKEN (the Hostinger API token, sent as a Bearer header when set);
 #   2. the .env the project already has on the VPS (read back through the Hostinger API): a redeploy keeps it.
 #      A project that is not on the VPS yet is refused: its .env is created by hand, never guessed.
-# <sha>: a full commit of origin/main (production), origin/Staging or origin/Develop. The one-off construction project
+# <sha>: a full commit of origin/main (production) or origin/Develop. The one-off construction project
 # is deleted from the VPS once its container has finished.
 import json, os, re, subprocess, sys, time, urllib.request, urllib.error
 
@@ -21,8 +21,6 @@ R2_ENDPOINT = "https://52eb657a0814d7799bf3eb3e735109ad.r2.cloudflarestorage.com
 
 ENVIRONMENTS = {
     "production": {"project": "lnclass", "branch": "main"},
-    "staging": {"project": "lnclass-staging", "branch": "Staging",
-                "alias": "staging-app", "sites": ["staging.lnclass.com", "app-staging.lnclass.com"]},
     "develop": {"project": "lnclass-develop", "branch": "Develop",
                 "alias": "develop-app", "sites": ["develop.lnclass.com", "app-develop.lnclass.com"]},
 }
@@ -155,8 +153,8 @@ def deploy_production(compose_path, sha):
 
 
 def deploy_test(compose_path, name, sha):
-    if name not in ("staging", "develop"):
-        sys.exit(f"environnement inconnu : {name} (staging ou develop)")
+    if name != "develop":
+        sys.exit(f"environnement inconnu : {name} (develop seulement : Staging n'existe plus)")
     spec = ENVIRONMENTS[name]
     revision = checked_revision(sha, spec["branch"])
     env = existing_env(spec["project"])

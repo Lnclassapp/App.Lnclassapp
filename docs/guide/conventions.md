@@ -84,25 +84,26 @@ Un chantier = une branche. Ses lots parallèles vivent chacun dans un **worktree
 ### Le flux des branches longues
 
 ```
-feature/<slug> ──PR──► Develop ──► Staging ──► main
-   chantiers          intégration    recette   production
+feature/<slug> ──PR──► Develop ──promotion automatique──► main
+   chantiers          intégration   (suite complète, fumée)   production
 ```
+
+> Depuis le 2026-12-14 (ADR-0158), Staging n'existe plus : la promotion (`promotion.yml`) avance `main` seule après chaque déploiement vert de `Develop`.
 
 | Branche | Rôle | Règle |
 |---|---|---|
 | `feature/<slug>` | un chantier | créée depuis `Develop`, détruite après merge |
 | `Develop` | intégration de tous les chantiers | **cible de toutes les PR** |
-| `Staging` | recette avant production | reçoit `Develop` quand un lot de travail est prêt |
-| `main` | **production** | ne reçoit que `Staging`. Être en retard sur `Develop` est normal et attendu. |
+| `main` | **production** | n'avance que par la promotion automatique ou un hotfix. |
 
 ```
 Develop ◄── PR ── feature/messagerie-classe ◄── feature/messagerie-classe-lot-a
                                              ◄── feature/messagerie-classe-lot-b
 ```
 
-> ⚠️ Une PR ouverte vers `main` au lieu de `Develop` court-circuite la recette. C'est l'erreur à ne jamais commettre.
+> ⚠️ Une PR ouverte vers `main` au lieu de `Develop` court-circuite la promotion. C'est l'erreur à ne jamais commettre, hors hotfix.
 
-**Une seule exception : le hotfix.** Une branche `hotfix/<slug>` part de `main` et sa PR vise `main`, parce que la production est cassée maintenant ([`hotfix.md`](../workflows/hotfix.md)). Le correctif est **reporté dans `Develop` le jour même**, par une PR `main → Develop` — sinon le prochain passage `Staging → main` le défait. Un hotfix non reporté est un hotfix perdu.
+**Une seule exception : le hotfix.** Une branche `hotfix/<slug>` part de `main` et sa PR vise `main`, parce que la production est cassée maintenant ([`hotfix.md`](../workflows/hotfix.md)). Le correctif est **reporté dans `Develop` le jour même**, par une PR `main → Develop` — sinon la promotion s'arrête (main en avance sur Develop). Un hotfix non reporté est un hotfix perdu.
 
 > ⚠️ **Le tiret n'est pas cosmétique.** Une branche de lot ne peut pas s'écrire `feature/<slug>/lot-a` : git refuse de créer `refs/heads/feature/x/lot-a` quand `refs/heads/feature/x` existe déjà, une référence ne pouvant être à la fois un fichier et un répertoire.
 

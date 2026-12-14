@@ -4,7 +4,7 @@
 #   script/ci/coverage_touched <resultset.json> <out> -- <file>…
 #
 # Prints the warning and writes it to <out> under the fingerprint of the code (script/ci/scope.rb), including an explicit verdict when the files
-# are covered or measurement is unavailable: bin/ci-quiet says it again for the same code, even when the step is not played again. Never fails on a gap: it is a warning.
+# are covered or measurement is unavailable: bin/ci-quiet says it again for the same code, even when the step is not played again. Never fails on a gap: script/ci/unit_coverage decides (ADR-0137).
 require_relative "coverage_touched"
 require_relative "scope"
 

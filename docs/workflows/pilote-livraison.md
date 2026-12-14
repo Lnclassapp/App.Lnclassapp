@@ -23,9 +23,9 @@ Le [modèle d'état](../chantiers/_TEMPLATE/etat.md) fournit quatre lignes pour 
 
 ## 3. Accélérer le train
 
-Le créneau pilote est **16 h à Abidjan du lundi au vendredi**. Le pilote du train sélectionne les changements prêts, consulte le relevé et décide de l'ouverture ou de la promotion. Garder la [recette et les protections existantes](../guide/conventions.md#le-flux-des-branches-longues).
+Depuis le 2026-12-14, il n'y a plus de créneau ni de pilote du train : la promotion est automatique après chaque déploiement vert de `Develop` (ADR-0158). Le pilote suit l'issue « Train rouge » et peut suspendre les promotions (`PROMOTION_SUSPENDUE=true`).
 
-Sur une PR touchant du Ruby applicatif, `bin/ci-quiet` distingue le signal de couverture mesuré des données indisponibles. La couverture partielle est informative. La couverture du train garde son seuil.
+Sur une PR touchant du Ruby applicatif, `bin/ci-quiet` mesure la couverture des fichiers touchés. Un écart que la suite unitaire entière confirme bloque la PR (ADR-0137 §8). La couverture du train garde son seuil.
 
 ## 4. Automatiser la collecte
 
