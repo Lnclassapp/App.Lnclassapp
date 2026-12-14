@@ -26,13 +26,13 @@ Rails.application.configure do
   # on the VPS (ADR-0140) keep theirs on a Docker volume instead: ACTIVE_STORAGE_SERVICE=local.
   config.active_storage.service = StorageService.for
 
-  # ADR-0052 : HTTPS is enforced. Railway terminates SSL in front of the app.
+  # ADR-0052, ADR-0140 : HTTPS is enforced. Cloudflare and Caddy terminate SSL in front of the app.
   config.assume_ssl = true
 
   # Force all access to the app over SSL, use Strict-Transport-Security, and use secure cookies.
   config.force_ssl = true
 
-  # Skip http-to-https redirect for the health check: Railway probes /up over plain HTTP.
+  # Skip http-to-https redirect for the health check: the deploy and Docker probe /up over plain HTTP.
   config.ssl_options = { redirect: { exclude: ->(request) { request.path == "/up" } } }
 
   # Log to STDOUT with the current request id as a default log tag.
@@ -86,12 +86,12 @@ Rails.application.configure do
   config.active_record.attributes_for_inspect = [ :id ]
 
   # Enable DNS rebinding protection and other `Host` header attacks.
-  # RAILWAY_PUBLIC_DOMAIN is injected by Railway; APP_HOSTS lists custom domains, comma-separated.
-  # Fail closed: with neither variable, only localhost is served, never any host.
-  allowed_hosts = [ ENV["RAILWAY_PUBLIC_DOMAIN"], *ENV.fetch("APP_HOSTS", "").split(",") ].compact_blank.map(&:strip)
+  # APP_HOSTS lists the served domains, comma-separated (set by script/hostinger/deployer.py).
+  # Fail closed: without it, only localhost is served, never any host.
+  allowed_hosts = ENV.fetch("APP_HOSTS", "").split(",").map(&:strip).compact_blank
   config.hosts = allowed_hosts.presence || [ "localhost" ]
 
-  # Skip DNS rebinding protection for the health check: Railway probes it from its own host.
+  # Skip DNS rebinding protection for the health check: probed from localhost or the container's own name.
   config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
 
   # ADR-0074 §4.6: the blog's shared links, sitemap and robots.txt point to config.x.canonical_host. If production does

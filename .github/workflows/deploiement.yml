@@ -92,7 +92,7 @@ jobs:
           REVISION: ${{ steps.cible.outputs.revision }}
           ENVIRONNEMENT: ${{ steps.cible.outputs.environnement }}
         run: |
-          # Without them deployer.py would fall back to Railway, which no longer exists.
+          # Without them deployer.py stops: the VPS is its only source.
           for name in HOSTINGER_API_TOKEN GH_DEPLOY_TOKEN; do
             if [ -z "${!name}" ]; then
               echo "::error::Le secret $name manque dans l'Environment $ENVIRONNEMENT (Settings > Environments)."

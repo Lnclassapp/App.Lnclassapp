@@ -1,7 +1,7 @@
 require "test_helper"
 
 # Chantier hebergement-cloudflare: production runs on Cloudflare Containers behind cloudflare/worker.js. The container
-# prepares the database itself (PREPARE_DATABASE=1), with the command Railway runs before each deploy.
+# prepares the database itself (PREPARE_DATABASE=1), with db:prepare db:seed.
 class CloudflareDeploymentTest < ActiveSupport::TestCase
   WRANGLER = Rails.root.join("wrangler.jsonc")
   ENTRYPOINT = Rails.root.join("bin/docker-entrypoint")
@@ -17,11 +17,10 @@ class CloudflareDeploymentTest < ActiveSupport::TestCase
     assert_no_match(/"routes"|custom_domain|lnclass\.com"/, config)
   end
 
-  test "the entrypoint prepares the database like Railway's pre-deploy command, only when the Worker asks" do
-    railway_pre_deploy = Rails.root.join(".railway/railway.ts").read[/preDeploy: "([^"]+)"/, 1]
+  test "the entrypoint prepares the database, only when the Worker asks" do
     entrypoint = ENTRYPOINT.read
 
-    assert_includes entrypoint, %(if [ "${PREPARE_DATABASE}" == "1" ]; then\n  ./#{railway_pre_deploy}\nfi)
+    assert_includes entrypoint, %(if [ "${PREPARE_DATABASE}" == "1" ]; then\n  ./bin/rails db:prepare db:seed\nfi)
     assert_includes WORKER.read, 'env.PREPARE_DATABASE = "1"'
   end
 

@@ -43,8 +43,7 @@ S'il n'y a aucune entrée ouverte, la session s'arrête sans rien demander.
 
 | Variable | Sert à |
 |---|---|
-| `RAILWAY_API_TOKEN` | Lire l'état des services, les journaux et les environnements de PR (Railway) |
-| `LNCLASS_TEAM_CONTACT`, `LNCLASS_TEAM_PIN` | Recette connectée d'un compte équipe sur Develop et Staging. Le PIN est celui de `STANDARD_TEAM_PIN`, la variable scellée de l'environnement Railway. |
+| `LNCLASS_TEAM_CONTACT`, `LNCLASS_TEAM_PIN` | Recette connectée d'un compte équipe sur Develop et Staging. Le PIN est celui de `STANDARD_TEAM_PIN`, posée dans le `.env` du projet sur le VPS. |
 
 - Les comptes élève, enseignant et direction de recette sont ceux du jeu standard (PIN public `2468`). Ils existent sur Develop, Staging (chantier `comptes-de-test-staging`), Demo et chaque environnement de PR. `docs/recette/README.md` les liste : on ne les redemande pas au porteur.
 - Si une variable manque, la session donne son nom en une ligne et ne la demande pas dans le chat.

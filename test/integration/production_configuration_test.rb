@@ -10,15 +10,15 @@ class ProductionConfigurationTest < ActiveSupport::TestCase
     {
       "assume_ssl" => app.config.assume_ssl,
       "force_ssl" => app.config.force_ssl,
-      "http_page" => call.("http://lnclass.up.railway.app/mission").then { |r| [ r.status, r.headers["strict-transport-security"].to_s ] },
+      "http_page" => call.("http://lnclass.app/mission").then { |r| [ r.status, r.headers["strict-transport-security"].to_s ] },
       "redirect_excludes" => %w[/up /].map { |path| app.config.ssl_options.dig(:redirect, :exclude).call(ActionDispatch::Request.new(Rack::MockRequest.env_for(path))) },
-      "http_up" => call.("http://healthcheck.railway.app/up").status,
+      "http_up" => call.("http://web/up").status,
       "unknown_host" => call.("https://evil.example.org/").status,
       "custom_host" => call.("https://lnclass.app/up").status,
       "hosts" => app.config.hosts.map(&:to_s),
       "queue_adapter" => app.config.active_job.queue_adapter.to_s,
       "gate_installed" => app.config.middleware.map(&:name).include?("PrEnvironment::Gate"),
-      "csp" => call.("https://lnclass.up.railway.app/up").headers["content-security-policy"].to_s,
+      "csp" => call.("https://lnclass.app/up").headers["content-security-policy"].to_s,
       "default_locale" => I18n.default_locale.to_s,
       "raise_on_missing_translations" => app.config.i18n.raise_on_missing_translations
     }
@@ -29,36 +29,36 @@ class ProductionConfigurationTest < ActiveSupport::TestCase
   PR_PROBE = <<~RUBY
     app = Rails.application
     call = ->(url, auth = nil) { Rack::MockRequest.new(app).get(url, { "HTTP_HOST" => URI(url).host }.merge(auth ? { "HTTP_AUTHORIZATION" => ActionController::HttpAuthentication::Basic.encode_credentials("anyone", auth) } : {})) }
-    page = "https://lnclass.up.railway.app/mission"
+    page = "https://lnclass.app/mission"
     {
       "queue_adapter" => app.config.active_job.queue_adapter.to_s,
       "gate_first" => app.config.middleware.first.name,
       "without_password" => call.(page).then { |r| [ r.status, r.headers["www-authenticate"].to_s ] },
       "wrong_password" => call.(page, "wrong").status,
       "right_password" => call.(page, "secret").status,
-      "up" => call.("http://healthcheck.railway.app/up").status
+      "up" => call.("http://web/up").status
     }
   RUBY
 
-  RAILWAY = { "RAILWAY_PUBLIC_DOMAIN" => "lnclass.up.railway.app", "APP_HOSTS" => "lnclass.app, www.lnclass.app" }.freeze
+  PRODUCTION = { "APP_HOSTS" => "lnclass.app, www.lnclass.app" }.freeze
 
-  PR = RAILWAY.merge("PR_BASE_ENVIRONMENT" => "Develop", "RAILWAY_ENVIRONMENT_NAME" => "lnclass-pr-276").freeze
+  PR = PRODUCTION.merge("PR_BASE_ENVIRONMENT" => "Develop", "RAILWAY_ENVIRONMENT_NAME" => "lnclass-pr-276").freeze
 
   def pr_environment
     @@pr_environment ||= EnvironmentProbe.run("production", PR_PROBE, env: PR.merge("PR_ACCESS_PASSWORD" => "secret"))
   end
 
   def production
-    @@production ||= EnvironmentProbe.run("production", PROBE, env: RAILWAY)
+    @@production ||= EnvironmentProbe.run("production", PROBE, env: PRODUCTION)
   end
 
-  test "SSL is assumed behind Railway's proxy and enforced by HSTS on every page" do
+  test "SSL is assumed behind the proxy and enforced by HSTS on every page" do
     assert production["assume_ssl"]
     assert production["force_ssl"]
 
     # A static public page: the probe's database is never connected, and the homepage now reads it (« Blog » link, UDR-0066).
     status, hsts = production["http_page"]
-    assert_equal 200, status, "derrière le proxy Railway, une requête est traitée comme HTTPS"
+    assert_equal 200, status, "derrière le proxy, une requête est traitée comme HTTPS"
     assert_match(/max-age=\d+/, hsts)
   end
 
@@ -66,12 +66,12 @@ class ProductionConfigurationTest < ActiveSupport::TestCase
     assert_equal [ true, false ], production["redirect_excludes"]
   end
 
-  test "/up answers over plain HTTP, from Railway's own host" do
+  test "/up answers over plain HTTP, from the container's own host" do
     assert_equal 200, production["http_up"]
   end
 
-  test "hosts come from Railway and APP_HOSTS, any other host is refused" do
-    assert_equal %w[lnclass.up.railway.app lnclass.app www.lnclass.app], production["hosts"]
+  test "hosts come from APP_HOSTS, any other host is refused" do
+    assert_equal %w[lnclass.app www.lnclass.app], production["hosts"]
     assert_equal 403, production["unknown_host"]
     assert_equal 200, production["custom_host"]
   end
@@ -84,8 +84,8 @@ class ProductionConfigurationTest < ActiveSupport::TestCase
 
   test "a canonical host that production does not serve is warned about at boot, once; a served one is not" do
     warning = "CANONICAL_HOST lnclass.com is not in config.hosts"
-    _, unserved = EnvironmentProbe.run_with_output("production", "true", env: RAILWAY)
-    _, served = EnvironmentProbe.run_with_output("production", "true", env: RAILWAY.merge("CANONICAL_HOST" => "www.lnclass.app"))
+    _, unserved = EnvironmentProbe.run_with_output("production", "true", env: PRODUCTION)
+    _, served = EnvironmentProbe.run_with_output("production", "true", env: PRODUCTION.merge("CANONICAL_HOST" => "www.lnclass.app"))
 
     assert_equal 1, unserved.scan(warning).size, unserved
     assert_no_match(/is not in config\.hosts/, served)
@@ -93,7 +93,7 @@ class ProductionConfigurationTest < ActiveSupport::TestCase
 
   test "a PR environment without PR_ACCESS_PASSWORD warns at boot, once; production says nothing" do
     _, closed = EnvironmentProbe.run_with_output("production", "true", env: PR)
-    _, plain = EnvironmentProbe.run_with_output("production", "true", env: RAILWAY)
+    _, plain = EnvironmentProbe.run_with_output("production", "true", env: PRODUCTION)
 
     assert_equal 1, closed.scan("WARNING: PR_ACCESS_PASSWORD is missing").size, closed
     assert_no_match(/PR environment/, plain)
