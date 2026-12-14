@@ -1,20 +1,20 @@
 require "test_helper"
 require_relative "../support/environment_probe"
 
-# ADR-0052 : the deployment is versioned, in .railway/railway.ts since railway.json stopped being read (chantier
-# environnements-de-pr, lot A). Before each deploy, the database is prepared and the seeds
-# run: in production, only db/seeds/identity.rb, which prints the bootstrap invitation of the first team member while
-# none exists (ADR-0034, ADR-0038), and does nothing afterwards.
-class RailwayDeploymentTest < ActiveSupport::TestCase
+# ADR-0052, ADR-0140 : before serving, the production container prepares the database and runs the seeds
+# (bin/docker-entrypoint, PREPARE_DATABASE=1 in deploy/hostinger/compose.yaml): in production, only db/seeds/identity.rb,
+# which prints the bootstrap invitation of the first team member while none exists (ADR-0034, ADR-0038), and does nothing
+# afterwards.
+class DeploiementSemisTest < ActiveSupport::TestCase
   BOOTSTRAP_LINK = %r{Invitation d'amorçage pour 0700000042, valable 72 h : /invitations/(\w+)}
 
-  IAC = Rails.root.join(".railway/railway.ts")
+  ENTRYPOINT = Rails.root.join("bin/docker-entrypoint")
 
-  def pre_deploy_command = IAC.read[/preDeploy: "([^"]+)"/, 1].split
+  def pre_deploy_command = ENTRYPOINT.read[/if \[ "\$\{PREPARE_DATABASE\}" == "1" \]; then\n  \.\/(.+)\nfi/, 1].split
 
   def database_config = ActiveRecord::Base.connection_db_config.configuration_hash
 
-  # Runs the pre-deploy command in production against `database`, as Railway does before each deploy.
+  # Runs the entrypoint's preparation command in production against `database`, as the container does at boot.
   def deploy(database, environment_name: nil)
     config = database_config
     url = "postgres://#{config[:username]}:#{config[:password]}@#{config[:host]}:#{config[:port]}/#{database}"
@@ -35,17 +35,8 @@ class RailwayDeploymentTest < ActiveSupport::TestCase
     connection.close
   end
 
-  # `railway config plan` says this file is what Railway applies in production, Staging and Develop (2026-10-23).
-  test ".railway/railway.ts builds with the Dockerfile, prepares and seeds before deploying, checks /up, one branch per environment" do
-    iac = IAC.read
-
-    assert_includes iac, 'builder: "DOCKERFILE", dockerfilePath: "/Dockerfile"'
+  test "the entrypoint prepares and seeds the database: db:prepare db:seed" do
     assert_equal %w[bin/rails db:prepare db:seed], pre_deploy_command
-    assert_includes iac, 'healthcheck: "/up"'
-    { "production" => "main", "Staging" => "Staging", "Develop" => "Develop" }.each do |environment, branch|
-      assert_match(/^\s*#{environment}: \{ branch: "#{branch}"/, iac, environment)
-    end
-    assert_not Rails.root.join("railway.json").exist?, "railway.json is no longer read by Railway: one source only"
   end
 
   # Production, 2026-09-29: on a new database, db:prepare loaded the schema and seeded, then db:seed seeded again in the

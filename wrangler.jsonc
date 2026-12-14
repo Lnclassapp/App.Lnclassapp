@@ -1,6 +1,6 @@
 // Chantier hebergement-cloudflare: production on Cloudflare Containers (the Rails image of ./Dockerfile, unchanged),
 // behind this Worker. Workers Builds runs `npx wrangler deploy` at the repository root on each push to the
-// production branch. Staging and Develop stay on Railway (.railway/railway.ts).
+// production branch. Superseded by the Hostinger VPS (ADR-0140).
 //
 // No route and no custom domain here on purpose: the app is first checked on the workers.dev URL, and lnclass.com is
 // moved to this Worker only at the cutover (journal of the chantier), after the database and the files are copied.

@@ -3,8 +3,9 @@
 # The proof is the tree of the commit, not the commit: a merge commit or a new message changes the commit, never
 # the files. Two proofs count:
 #   - a green « ci » on GitHub publishes an empty artifact named ci-tree-<tree>, looked up by name; it counts only when
-#     its run is the « CI » workflow of a pull request of this repository into Staging or main (revue du 2026-11-24 :
-#     a pull request into Develop, or from a fork, must not prove a tree for a promotion);
+#     its run is the « Promotion » workflow of this repository (ADR-0158), or the « CI » workflow
+#     of a pull request of this repository into main, a hotfix (revue du 2026-11-24 : a pull request into Develop, or
+#     from a fork, must not prove a tree for the production);
 #   - a green bin/ci in a Claude cloud session, published by script/ci/prove as the file arbres/<tree> of the branch
 #     ci/preuves. It counts only when LOCAL_PROOF=true: the workflow allows it for a pull request into Develop only
 #     (ADR-0069 §8, decided by the owner on 2026-10-02).
@@ -21,7 +22,10 @@ class TestedTree
   PROOF_BRANCH = "ci/preuves"
   WORKFLOW = "CI"
   EVENT = "pull_request"
-  PROMOTED_BRANCHES = %w[Staging main].freeze
+  PROMOTED_BRANCHES = %w[main].freeze
+  # The promotion (promotion.yml) runs on the default branch, after the deployment of Develop or by hand.
+  PROMOTION = "Promotion"
+  PROMOTION_EVENTS = %w[workflow_run workflow_dispatch].freeze
 
   # api: a callable taking a GitHub API path and returning the parsed JSON, or nil when the call failed.
   def initialize(repository:, api:, local_proof: false)
@@ -55,12 +59,15 @@ class TestedTree
     artifacts.any? { |artifact| artifact["name"] == name && artifact["expired"] == false && promotion_run?(artifact) }
   end
 
-  # The run that published the artifact: workflow « CI », event pull_request, same repository, and a pull request whose
-  # head is the run's head_branch and whose base is Staging or main. Any missing piece answers false.
+  # The run that published the artifact: the workflow « Promotion » of this repository; or the workflow « CI », event
+  # pull_request, same repository, and a pull request whose head is the run's head_branch and whose base is main.
+  # Any missing piece answers false.
   def promotion_run?(artifact)
     run_id = artifact.dig("workflow_run", "id") or return false
     run = @api.call("repos/#{@repository}/actions/runs/#{run_id}")
-    return false unless run.is_a?(Hash) && run["name"] == WORKFLOW && run["event"] == EVENT
+    return false unless run.is_a?(Hash)
+    return run.dig("repository", "full_name") == @repository if run["name"] == PROMOTION && PROMOTION_EVENTS.include?(run["event"])
+    return false unless run["name"] == WORKFLOW && run["event"] == EVENT
     return false unless run.dig("head_repository", "full_name") == @repository && artifact.dig("workflow_run", "head_branch") == run["head_branch"]
 
     pull_requests(run).any? do |pull|

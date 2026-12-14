@@ -1,14 +1,14 @@
 # syntax=docker/dockerfile:1
 # check=error=true
 
-# This Dockerfile is designed for production, not development. Railway builds it (.railway/railway.ts, ADR-0052), or build'n'run by hand:
+# This Dockerfile is designed for production, not development. The VPS builds it (deploy/hostinger/construction.yaml, ADR-0140), or build'n'run by hand:
 # docker build -t app_lnclassapp .
 # docker run -d -p 80:80 -e RAILS_MASTER_KEY=<value from config/master.key> --name app_lnclassapp app_lnclassapp
 
 # For a containerized dev environment, see Dev Containers: https://guides.rubyonrails.org/getting_started_with_devcontainer.html
 
 # Make sure RUBY_VERSION matches the Ruby version in .ruby-version.
-# The base image comes from the AWS mirror of the official images: Docker Hub answers the builder of Railway with 429.
+# The base image comes from the AWS mirror of the official images: Docker Hub limits anonymous pulls (429).
 ARG RUBY_VERSION=3.4.13
 FROM public.ecr.aws/docker/library/ruby:$RUBY_VERSION-slim AS base
 
@@ -87,7 +87,7 @@ COPY --chown=rails:rails --from=build /rails /rails
 # Entrypoint prepares the database.
 ENTRYPOINT ["/rails/bin/docker-entrypoint"]
 
-# ADR-0052 : Thruster listens on the port Railway provides; Puma listens on TARGET_PORT (3000), passed by Thruster as PORT.
-# The database is prepared by the pre-deploy command of .railway/railway.ts (preDeploy), not by the entrypoint.
+# ADR-0052 : Thruster listens on PORT (8080 on the VPS); Puma listens on TARGET_PORT (3000), passed by Thruster as PORT.
+# The database is prepared by bin/docker-entrypoint when PREPARE_DATABASE=1 (deploy/hostinger/compose.yaml).
 EXPOSE 80
 CMD ["sh", "-c", "HTTP_PORT=${PORT:-80} exec ./bin/thrust ./bin/rails server"]

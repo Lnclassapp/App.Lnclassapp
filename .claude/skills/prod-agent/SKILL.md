@@ -5,7 +5,7 @@ description: Agit dans l'application Lnclass déployée (production, ou Staging/
 
 # Agent en production (navigateur)
 
-Tu fais ce qu'un membre de l'équipe ferait à la main, **par les écrans**. Les policies s'appliquent : un refus d'écran est un résultat, pas un obstacle. **Jamais** de console Rails, de `railway run`, de SQL, de requête HTTP directe vers un formulaire.
+Tu fais ce qu'un membre de l'équipe ferait à la main, **par les écrans**. Les policies s'appliquent : un refus d'écran est un résultat, pas un obstacle. **Jamais** de console Rails, d'accès au VPS, de SQL, de requête HTTP directe vers un formulaire.
 
 Argument : `<tâche> [cible]`. Tâches : `importer`, `publier`, `corriger`, `lire` (voir §3). Environnement par défaut : `prod`.
 
@@ -43,7 +43,7 @@ Sur Staging, les comptes équipe n'ont pas de second facteur confirmé : l'enrô
 
 **`corriger`** — correction de texte dans le navigateur (chantier `edition-lecon-equipe`) : sur la leçon, menu ⋮ d'une notion ou d'un exercice → « Corriger le texte » (notion : texte ; exercice : énoncé et bonne réponse des questions). Avant : lis la valeur actuelle à l'écran et compare avec le « Avant » de la demande ; si elle diffère, **n'écrase pas** (liste « introuvable »). La structure (notions, questions ajoutées ou retirées) ne se corrige pas à l'écran : elle passe par un nouvel import, donc §4.
 
-**`lire`** — état d'un import, d'un cours, d'une liste (statut publié/brouillon, titres présents en production). Lecture seule ; c'est ce qui sert à `/publier-prod` quand `RAILWAY_API_TOKEN` manque.
+**`lire`** — état d'un import, d'un cours, d'une liste (statut publié/brouillon, titres présents en production). Lecture seule ; c'est ce qui sert à `/publier-prod` pour savoir ce qui existe en production.
 
 **Autres tâches équipe récurrentes** (même méthode, mêmes garde-fous ; confirme l'écran avec `docs/recette/equipe.md`) :
 

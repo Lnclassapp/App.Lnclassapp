@@ -1,4 +1,4 @@
-# ADR chargement-automatique-des-lecons-hors-production: played by Railway's pre-deploy (`db:prepare db:seed`, .railway/railway.ts), in
+# ADR chargement-automatique-des-lecons-hors-production: played at each deploy (`db:seed`, bin/docker-entrypoint or deploy/hostinger/test.yaml), in
 # production Rails on Develop, Staging and production alike; a PR environment does not get it (it seeds its own lessons). The task
 # decides by RAILWAY_ENVIRONMENT_NAME (Develop and Staging load, production and anything silent do nothing, an unknown name leaves a
 # refused line in Imports) and never raises: the pre-deploy must not fail because of lessons.

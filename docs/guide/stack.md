@@ -19,7 +19,7 @@
 | Tests | Minitest (natif Rails) + Capybara/Selenium | [`test/`](../../test/), [`test/test_helper.rb`](../../test/test_helper.rb) |
 | Style Ruby | RuboCop, preset `rubocop-rails-omakase` | [`.rubocop.yml`](../../.rubocop.yml) |
 | Sécurité | Brakeman, bundler-audit, Strix | [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml), [`.github/workflows/security.yml`](../../.github/workflows/security.yml) |
-| Déploiement | **GitHub → Railway** (push = déploiement) | [ADR-0010](../decisions/adr/0010-stack-ops-solid-suite-postgresql-railway.md) |
+| Déploiement | **GitHub Actions → VPS Hostinger** (push = déploiement) | [ADR-0140](../decisions/adr/0140-hebergement-hostinger.md), [ADR-0144](../decisions/adr/0144-deploiement-continu-hostinger.md) |
 
 Le fil directeur : **un monolithe Rails, une base PostgreSQL, zéro service tiers en plus.** Chaque brique ajoutée doit justifier sa facture d'exploitation — voir [ADR-0001](../decisions/adr/0001-architecture-hexagonale-rails8-monolithe.md) et [ADR-0010](../decisions/adr/0010-stack-ops-solid-suite-postgresql-railway.md).
 
@@ -53,7 +53,7 @@ Rails est chargé en `rails/all` : Action Text, Active Storage et Action Cable s
 |---|---|---|
 | `development` | `lnclassapp_development` | user/password `dev-rails` sur `localhost:5432` |
 | `test` | `app_lnclassapp_test` | idem |
-| `production` | via `DATABASE_URL` et `DATABASE_*` | variables d'environnement Railway |
+| `production` | via `DATABASE_URL` et `DATABASE_*` | `.env` du projet sur le VPS (`script/hostinger/deployer.py`) |
 
 Une seule base logique : les tables métier, `solid_queue_*`, `solid_cache_entries`, `solid_cable_messages`, `friendly_id_slugs` et `active_storage_*` y cohabitent (`db/schema.rb`, 45 tables).
 
@@ -198,13 +198,13 @@ Ce ne sont pas des détails à corriger en passant : ouvre un chantier si tu veu
 
 ---
 
-## 6. Déploiement — GitHub + Railway
+## 6. Déploiement — GitHub + VPS Hostinger
 
-**Le déploiement est assuré par GitHub et Railway.** Push sur la branche principale → webhook Railway → build et mise en ligne automatiques. Il n'y a pas de commande de déploiement à lancer à la main.
+**Le déploiement est assuré par GitHub Actions et le VPS Hostinger** (ADR-0140, ADR-0144). Un push sur `Develop`, `Staging` ou `main` lance `.github/workflows/deploiement.yml`, qui construit l'image sur le VPS et y déploie l'environnement de la branche. Railway n'héberge plus Lnclass depuis le 2026-11-17. Détails : [`configuration.md`](configuration.md) §2.
 
 **Kamal n'est pas utilisé.** La gem `kamal` est encore au `Gemfile`, `bin/kamal`, `config/deploy.yml` et `.kamal/` existent encore : **aucun de ces fichiers n'a de rôle opérationnel.** Ne t'appuie pas dessus, ne les modifie pas en croyant agir sur la production. Le point est arbitré dans l'encadré ✅ en tête de l'[ADR-0010](../decisions/adr/0010-stack-ops-solid-suite-postgresql-railway.md), qui corrige un champ Statut contradictoire de la version d'origine.
 
-Le `Dockerfile` et `thruster` restent la base de l'image buildée par Railway. `bin/jobs` lance le worker Solid Queue.
+Le `Dockerfile` et `thruster` restent la base de l'image construite sur le VPS. `bin/jobs` lance le worker Solid Queue.
 
 ---
 

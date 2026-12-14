@@ -1,6 +1,6 @@
 # Chargement automatique des leçons du dépôt : sur Develop, chaque leçon v3 remplacée entière, 3ème et sujets compris (ADR-0123, standard-de-test,
 # amendements du 2026-11-04) ; sur Staging, exercices et sujets des leçons à sujets de devoir (ADR-0122) et leçons v3 absentes créées : lancé par
-# db/seeds/contenus.rb au pré-déploiement Railway (`bin/rails db:prepare db:seed`). Develop et Staging seulement
+# db/seeds/contenus.rb à chaque déploiement (`bin/rails db:seed`). Develop et Staging seulement
 # (RAILWAY_ENVIRONMENT_NAME), sous un verrou consultatif PostgreSQL ; ne sort jamais en erreur : le pré-déploiement n'échoue pas à cause d'elle.
 namespace :contenus do
   desc "Charge les leçons du dépôt : toutes les v3 entières (Develop), à sujets de devoir (Staging, exercices et sujets seulement) et v3 absentes (Staging, créées), puis publication"
