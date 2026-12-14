@@ -98,8 +98,10 @@ steps =
   when :pr
     rubocop = CiScope.rubocop_targets(changed.uniq)
     style = rubocop == :all ? [ "bin/rubocop" ] : ([ "bin/rubocop", "--force-exclusion", *rubocop ] if rubocop.any?)
-    # ADR-0107 §10: the unit tests of the change measure their coverage (under their own name, no threshold) and the
-    # touched app/lib files are checked for lines and branches no test of the change plays: a warning, never a block.
+    # ADR-0107 §10, ADR-0137 amended on 2026-12-14: the unit tests of the change measure their coverage (under their own
+    # name, no threshold) and the touched app/lib files are checked for lines and branches no test of the change plays.
+    # A gap is checked again on the whole unit suite and blocks when it stays (script/ci/unit_coverage). A touched file
+    # without a test of the change is measured by the whole suite.
     unit_env = touched.any? ? { "COVERAGE" => "1", "COVERAGE_PART" => "pr" } : { "COVERAGE" => "0" }
     unit_command = [ "bin/rails", "test", *tests ]
     if touched.any?
@@ -111,7 +113,7 @@ steps =
       (Step.new(title: "Style: Ruby (#{rubocop == :all ? 'every file' : "#{rubocop.size} changed files"})", env: {}, command: style, inputs: :ruby) if style),
       *CI_PLAN.steps_for("security").drop(1).map(&from_plan),
       (Step.new(title: "Tests: Rails (#{tests.size} files of the change)", env: unit_env, command: unit_command,
-                inputs: :unit, unit: tests) if tests.any?),
+                inputs: :unit, unit: tests) if tests.any? || touched.any?),
       Step.new(title: "Tests: System (bin/system-changed)", env: { "BASE" => base }, command: [ "bin/system-changed" ],
                inputs: :system, extra: system_tests) ].compact
   else

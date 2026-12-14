@@ -25,7 +25,7 @@ Le [modèle d'état](../chantiers/_TEMPLATE/etat.md) fournit quatre lignes pour 
 
 Le créneau pilote est **16 h à Abidjan du lundi au vendredi**. Le pilote du train sélectionne les changements prêts, consulte le relevé et décide de l'ouverture ou de la promotion. Garder la [recette et les protections existantes](../guide/conventions.md#le-flux-des-branches-longues).
 
-Sur une PR touchant du Ruby applicatif, `bin/ci-quiet` distingue le signal de couverture mesuré des données indisponibles. La couverture partielle est informative. La couverture du train garde son seuil.
+Sur une PR touchant du Ruby applicatif, `bin/ci-quiet` mesure la couverture des fichiers touchés. Un écart que la suite unitaire entière confirme bloque la PR (ADR-0137 §8). La couverture du train garde son seuil.
 
 ## 4. Automatiser la collecte
 

@@ -7,12 +7,13 @@
 #   - a tree that already got a green « ci » is not replayed (a promotion, a re-run): about two minutes;
 #   - a pull request that touches documentation alone is green without playing the checks;
 #   - otherwise the whole bin/ci, in jobs side by side, none longer than five minutes (ADR-0107, the owner's ceiling):
-#     « unit » plays every group but the system tests, in parts (the unit suite in three parts, the other checks, the
-#     import performance in two parts on a full run); « coverage » merges the coverage of the three unit parts and checks
+#     « unit » plays every group but the system tests and the import performance, in parts (the unit suite in four parts,
+#     the other checks); « coverage » merges the coverage of the four unit parts and checks
 #     the 100 % threshold on the whole suite (ADR-0024); « system » plays the system tests in six parts of similar
 #     duration (script/ci/test_timings.yml).
 #   - pull requests into Staging and main only (ADR-0107): a pull request into Develop proves its change locally,
 #     with bin/ci-quiet; the whole suite runs once per train, at the promotion.
+#   - the import performance (ADR-0039) runs weekly on Develop (perf-import.yml), not in the train (2026-12-14).
 # « plan » decides (a few seconds) and « ci » gives the verdict and publishes the proof of the tested tree.
 # test/guards/ci_plan_test.rb holds these rules.
 name: CI
@@ -33,7 +34,7 @@ env:
   RUBOCOP_CACHE_ROOT: tmp/rubocop
 
 jobs:
-  # What this run plays: the draw, the proof of the tree, the documentation-only rule. No toolchain, a few seconds.
+  # What this run plays: the parts, the proof of the tree, the documentation-only rule. No toolchain, a few seconds.
   # ADR-0069, amendment of 2026-10-04: the CI is switched off until the repository variable CI_ENABLED is « true »
   # (Settings → Secrets and variables → Actions → Variables). Off, « plan » is skipped and so is everything after,
   # as for a draft: no runner, no failure. The proof is then bin/ci run locally.
@@ -49,11 +50,12 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      full: ${{ steps.draw.outputs.full }}
-      unit: ${{ steps.draw.outputs.unit }}
+      full: ${{ steps.parts.outputs.full }}
+      unit: ${{ steps.parts.outputs.unit }}
       tested: ${{ steps.proof.outputs.tested }}
       code: ${{ steps.changes.outputs.code }}
       lessons: ${{ steps.changes.outputs.lessons }}
+      screens: ${{ steps.changes.outputs.screens }}
       lecons_files: ${{ steps.changes.outputs.lecons_files }}
       lecons_parts: ${{ steps.changes.outputs.lecons_parts }}
       lecons_n: ${{ steps.changes.outputs.lecons_n }}
@@ -75,39 +77,26 @@ jobs:
       - name: Frozen lessons match docs/contenus/VERSION
         run: ruby script/contenus/synchroniser.rb --verifier
 
-      # ADR-0069 §8 : a promotion into Staging always replays the whole suite, and GitHub draws one pull request into
-      # Develop in five that replays it whatever its proof says. The draw is fixed per pull request (a new push does not
-      # draw again) and nobody can foresee it: it hashes the repository secret CI_DRAW_SALT with the pull request number.
-      # Without the secret (not set yet, or a Dependabot pull request), every pull request into Develop replays it.
-      - id: draw
+      # ADR-0107 : a promotion into Staging always replays the whole suite; a pull request into main replays it only when
+      # its tree has no proof. Pull requests into Develop never reach this job (« plan » is skipped): no draw any more.
+      # The parts of « unit », side by side, under five minutes each; « system » plays the system tests. The unit suite
+      # plays in four parts (chantiers ci-unit-en-parts, ci-train-rapide): « coverage » merges their coverage and checks
+      # the threshold on the whole suite. The import performance tests (ADR-0039) left the train on 2026-12-14: the
+      # weekly workflow perf-import.yml plays them on Develop.
+      - id: parts
         env:
           BASE: ${{ github.base_ref }}
-          PR: ${{ github.event.pull_request.number }}
-          SALT: ${{ secrets.CI_DRAW_SALT }}
         run: |
-          echo "CI_DRAW_SALT : $([ -n "$SALT" ] && echo présent || echo absent)"
           full=false
-          if [ "$BASE" = "Staging" ] || { [ "$BASE" = "Develop" ] && [ -z "$SALT" ]; }; then
-            full=true
-          elif [ "$BASE" = "Develop" ]; then
-            hash=$(printf '%s:%s' "$SALT" "$PR" | sha256sum | cut -c1-8)
-            [ $(( 16#$hash % 5 )) -eq 0 ] && full=true
-          fi
+          [ "$BASE" = "Staging" ] && full=true
           echo "full=$full" | tee -a "$GITHUB_OUTPUT"
-          # ADR-0069 §9, ADR-0107 : the parts of the « unit » job, side by side, under five minutes each; « system »
-          # plays the system tests. The unit suite plays in three parts (chantiers ci-unit-en-parts, ci-train-rapide): « coverage » merges
-          # their coverage and checks the threshold on the whole suite. The import performance tests (ADR-0039) run on
-          # a full run only, in two parts: the promotion into Staging plays them.
-          [ "$full" = true ] && unit='["unit:1/4","unit:2/4","unit:3/4","unit:4/4","lint,security,seeds,assets","perf:1/2","perf:2/2"]' || unit='["unit:1/4","unit:2/4","unit:3/4","unit:4/4","lint,security,seeds,assets"]'
-          echo "unit=$unit" | tee -a "$GITHUB_OUTPUT"
+          echo 'unit=["unit:1/4","unit:2/4","unit:3/4","unit:4/4","lint,security,seeds,assets"]' | tee -a "$GITHUB_OUTPUT"
 
       # Has this exact tree already got a green « ci »? Any doubt (unreadable commit, API error) answers no.
       - id: proof
-        if: steps.draw.outputs.full != 'true'
+        if: steps.parts.outputs.full != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          # ADR-0069 §8 : the proof of a cloud session counts for a pull request into Develop only.
-          LOCAL_PROOF: ${{ github.base_ref == 'Develop' }}
         run: script/ci/tested_tree
 
       # Documentation alone: nothing to check. Any doubt (an unreadable diff) runs everything.
@@ -123,6 +112,8 @@ jobs:
           screens='^(app/(views|javascript|assets|helpers)/|app/controllers/catalog/|app/infrastructure/(queries|repositories)/catalog/|app/domain/(entities|use_cases|dtos)/catalog/|package\.json$|yarn\.lock$|test/system/catalog/lesson_rendering_test\.rb$)'
           code=true
           lessons=true
+          # 2026-12-14 : sans leçon ni écran changé, la tâche lecons ne tourne pas. Diff illisible : on la joue (fail-safe).
+          screens_changed=true
           changed=
           files=
           if files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[] | .filename, (.previous_filename // empty)') && [ -n "$files" ]; then
@@ -147,6 +138,8 @@ jobs:
           if [ -n "$files" ] && screen=$(echo "$files" | grep -m1 -E "$screens"); then
             echo "Toutes les leçons candidates : la PR touche aux écrans (premier fichier : $screen)."
             lecons_files=$(ls docs/contenus/lecons-traitees/*/*/*.json | paste -sd, -)
+          elif [ -n "$files" ]; then
+            screens_changed=false
           fi
           # Décision du porteur du 2026-11-12 : 5 leçons au plus, tirées au hasard parmi les choisies, en une seule part.
           lecons_files=$(echo "$lecons_files" | tr ',' '\n' | shuf -n 5 | sort | paste -sd, -)
@@ -169,6 +162,7 @@ jobs:
           echo "documents_proven=$documents_proven" | tee -a "$GITHUB_OUTPUT"
           echo "code=$code" | tee -a "$GITHUB_OUTPUT"
           echo "lessons=$lessons" | tee -a "$GITHUB_OUTPUT"
+          echo "screens=$screens_changed" | tee -a "$GITHUB_OUTPUT"
           echo "lecons_files=$lecons_files" | tee -a "$GITHUB_OUTPUT"
           echo "lecons_n=$parts" | tee -a "$GITHUB_OUTPUT"
           echo "lecons_parts=$(seq -s, 1 "$parts" | sed 's/.*/[&]/')" | tee -a "$GITHUB_OUTPUT"
@@ -177,8 +171,8 @@ jobs:
       - id: tree
         run: echo "sha=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
 
-  # Every group but the system tests, in parts: the unit suite in three parts, each keeping its coverage for « coverage »;
-  # lint, security, seeds and assets; the import performance tests on a full run, in two parts.
+  # Every group but the system tests and the import performance, in parts: the unit suite in four parts, each keeping its
+  # coverage for « coverage »; lint, security, seeds and assets.
   unit:
     name: unit ${{ matrix.groups }}
     needs: plan
@@ -241,7 +235,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # ADR-0024 : 100 % lines and branches, measured on the whole unit suite. The three parts of « unit » keep their raw
+  # ADR-0024 : 100 % lines and branches, measured on the whole unit suite. The four parts of « unit » keep their raw
   # coverage; this job merges them (script/ci/coverage_collate) and checks the threshold. A missing part fails here.
   coverage:
     name: coverage
@@ -322,6 +316,9 @@ jobs:
 
   # standard-de-test, Lot D (ADR standard-de-test §4 point 4) : une leçon v3 est importée dans la base de test, publiée et lue
   # par un élève à 390 px puis sur ordinateur, avec chacune de ses feuilles (test/system/catalog/lesson_rendering_test.rb).
+  # Décision du porteur du 2026-12-14 : la tâche ne tourne que si la PR change des leçons v3 ou touche aux écrans (sortie
+  # « screens » de « plan », vraie aussi quand le diff est illisible). Elle n'avait échoué dans aucun des 21 trains rouges
+  # du 3 au 10 décembre 2026, et valider.rb contrôle déjà chaque leçon dans le dépôt des contenus.
   # Règle (chantier ci-lecons-rendu) : le train ne rend que les leçons v3 nouvelles ou modifiées de la PR. Sans leçon changée
   # (ou diff illisible, avec un avertissement), les 2 leçons témoins de script/ci/lecons_temoins.txt. Quand la PR touche aux
   # écrans (expression « screens » de l'étape changes), toutes les leçons sont candidates. Dans tous les cas, « plan » en tire
@@ -331,7 +328,7 @@ jobs:
   lecons:
     name: lecons ${{ matrix.part }}/${{ needs.plan.outputs.lecons_n }}
     needs: plan
-    if: needs.plan.outputs.code == 'true' || needs.plan.outputs.lessons == 'true'
+    if: needs.plan.outputs.lessons == 'true' || needs.plan.outputs.screens == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     strategy:
@@ -392,14 +389,20 @@ jobs:
           COVERAGE: ${{ needs.coverage.result }}
           SYSTEM: ${{ needs.system.result }}
           LESSONS: ${{ needs.plan.outputs.lessons }}
+          SCREENS: ${{ needs.plan.outputs.screens }}
           LECONS: ${{ needs.lecons.result }}
           DOCUMENTS_PROVEN: ${{ needs.plan.outputs.documents_proven }}
         run: |
-          echo "plan=$PLAN code=$CODE unit=$UNIT coverage=$COVERAGE system=$SYSTEM lessons=$LESSONS lecons=$LECONS"
+          echo "plan=$PLAN code=$CODE unit=$UNIT coverage=$COVERAGE system=$SYSTEM lessons=$LESSONS screens=$SCREENS lecons=$LECONS"
           [ "$PLAN" = success ] || { echo "::error::« plan » n'a pas abouti"; exit 1; }
+          # La tâche lecons ne tourne que pour des leçons ou des écrans changés : sautée, elle ne compte pas.
+          lecons_ok=true
+          if [ "$LESSONS" = true ] || [ "$SCREENS" = true ]; then
+            [ "$LECONS" = success ] || lecons_ok=false
+          fi
           if [ "$CODE" != true ]; then
             # Des documents seulement : sauf des leçons v3, qui se rendent (standard-de-test, Lot D).
-            if [ "$LESSONS" = true ] && [ "$LECONS" != success ]; then
+            if [ "$lecons_ok" != true ]; then
               echo "::error::lecons : $LECONS"
               exit 1
             fi
@@ -413,7 +416,7 @@ jobs:
             echo "Rien à rejouer : arbre déjà prouvé."
             exit 0
           fi
-          if [ "$UNIT" = success ] && [ "$COVERAGE" = success ] && [ "$SYSTEM" = success ] && [ "$LECONS" = success ]; then
+          if [ "$UNIT" = success ] && [ "$COVERAGE" = success ] && [ "$SYSTEM" = success ] && [ "$lecons_ok" = true ]; then
             : > "$RUNNER_TEMP/ci-tree"
             echo "proof=true" >> "$GITHUB_OUTPUT"
           else
