@@ -91,3 +91,12 @@ Chantier [`ci-train-rapide`](../../chantiers/ci-train-rapide/memo.md), ouverture
 
 **Décision.** La suite unitaire tourne en **trois parts** sur GitHub (`UNIT_PARTS = 3`) ; `coverage` fusionne trois résultats, avec le même seuil sur la suite entière. Le plafond de 5 minutes ne change pas.
 
+
+## 10. Amendement du 2026-12-14 — un train allégé
+
+Décision du porteur, après l'audit des 21 passages rouges du train du 3 au 10 décembre 2026 (environ 45 minutes facturées par passage).
+
+- **La perf des imports quitte le train.** Elle n'avait jamais échoué (une seule coupure à 5 minutes). Elle tourne chaque lundi à 6 h sur la tête de `Develop` (`.github/workflows/perf-import.yml`, deux parts) et à la demande. Un rouge se corrige par une PR vers `Develop` avant le train suivant.
+- **La tâche `lecons` ne tourne que si la PR change des leçons v3 ou touche aux écrans** (sortie `screens` de `plan`, vraie aussi quand le diff est illisible). Elle n'avait échoué dans aucun des 21 passages rouges, et `valider.rb` contrôle chaque leçon dans le dépôt des contenus. Sautée, elle ne retient pas le verdict.
+- **Plus de tirage d'une PR sur cinq ni de preuve de session cloud** dans `ci.yml` : aucune PR vers `Develop` n'atteint `plan` depuis cet ADR. `CI_DRAW_SALT` et `LOCAL_PROOF` ne servent plus.
+- La couverture des fichiers touchés devient bloquante au niveau `pr` après confirmation sur la suite unitaire entière : [ADR-0137 §8](0137-couverture-des-fichiers-touches-au-niveau-pr.md#8-amendement-du-2026-12-14--un-écart-confirmé-bloque).

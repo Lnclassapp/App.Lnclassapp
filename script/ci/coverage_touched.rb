@@ -4,8 +4,8 @@
 # app/ and lib/ files only, which lines and which branches no test of the change plays.
 #
 # The tests of the change are a part of the suite: a branch covered only by a test outside the change shows here
-# although the train will accept it (a warning, never a block). The reverse never happens: a branch the part leaves
-# uncovered is uncovered by the whole suite as well, unless a test outside the part plays it.
+# although the train will accept it. So a gap blocks only once the whole unit suite confirms it (script/ci/unit_coverage,
+# ADR-0137 amended on 2026-12-14).
 require "json"
 
 module CoverageTouched
@@ -73,7 +73,7 @@ module CoverageTouched
       # top of a .rake file or of an initializer): the measure is wrong, not the test (chantier couverture-locale-et-train-divergent).
       out << "    0 % lines: if a test plays this file, it was loaded before SimpleCov started (a require ahead of test_helper)" if gap.lines.size == gap.line_total
     end
-    out << "  A test outside the change may play them: the warning blocks nothing, the train decides."
+    out << "  A test outside the change may play them: script/ci/unit_coverage checks again on the whole unit suite, and a gap it confirms blocks."
     out
   end
 end
