@@ -73,4 +73,4 @@
 
 	# Supprimer une branche en remote
 	brrd = !git push origin --delete 
-	gpull = !git pull && graphify update .
+	gpull = !git pull
