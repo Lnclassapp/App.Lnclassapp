@@ -75,7 +75,9 @@ jobs:
         env:
           BASE: origin/Develop
           CI_QUIET_SANS_SYSTEME: "1"
+        # The bundle of setup-ruby lives in vendor/bundle: untracked, it would read as an uncommitted change.
         run: |
+          echo "/vendor/bundle/" >> .git/info/exclude
           bin/setup --skip-server
           bin/rails test:prepare
           bin/ci-quiet || { echo "--- journal complet"; cat tmp/ci.log; exit 1; }
