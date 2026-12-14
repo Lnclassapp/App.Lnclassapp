@@ -16,9 +16,9 @@ class CiPlanTest < Minitest::Test
   # « plan », « system » a matrix of SYSTEM_PARTS parts. No job runs longer than JOB_MINUTES (the owner's ceiling).
   TEST_JOBS = %w[unit system].freeze
   SYSTEM_PARTS = 6
-  # Chantiers ci-unit-en-parts and ci-train-rapide: the unit suite in three parts (under 3 minutes each with their setup),
+  # Chantiers ci-unit-en-parts and ci-train-rapide: the unit suite in four parts (train du 2026-12-10 : trois parts dépassaient 5 minutes),
   # their coverage merged by « coverage ».
-  UNIT_PARTS = 3
+  UNIT_PARTS = 4
   PERF_PARTS = 2
   JOB_MINUTES = 5
 
@@ -33,10 +33,12 @@ class CiPlanTest < Minitest::Test
 
   def bin_ci(job) = steps(job).find { it["run"] == "bin/ci" }
 
-  def draw_script = steps("plan").find { it["id"] == "draw" }["run"]
+  PERF_WORKFLOW = File.join(GITHUB, "workflows/perf-import.yml")
 
-  # The parts of « unit » the draw writes for a full run (&&) and for a partial one (||).
-  def unit_parts(operator) = JSON.parse(draw_script[/#{Regexp.escape(operator)} unit='(\[[^']*\])'/, 1])
+  def parts_script = steps("plan").find { it["id"] == "parts" }["run"]
+
+  # The parts of « unit » that « plan » writes, the same for every run.
+  def unit_parts = JSON.parse(parts_script[/unit=(\[[^']*\])'/, 1])
 
   # The titles bin/ci plays for a selection, Setup left out.
   def titles(selection) = CI_PLAN.steps_for(selection).drop(1).map(&:title)
@@ -92,31 +94,42 @@ class CiPlanTest < Minitest::Test
     assert_operator changes.index("$screens"), :<, changes.index(draw), "le tirage vient après le choix des candidates"
   end
 
-  # ADR-0069 §9 : the two jobs add up to bin/ci: on a full run (promotion, drawn pull request) every group once,
-  # nothing twice; any other run that replays the suite leaves out the import performance tests only (ADR-0039),
-  # checked again at the promotion. The unit suite plays in UNIT_PARTS parts, every file in one part only.
-  def test_the_two_jobs_add_up_to_bin_ci_and_a_partial_run_leaves_out_the_performance_tests_only
+  # ADR-0069 §9 : the two jobs add up to bin/ci but the import performance tests (ADR-0039), every other group once,
+  # nothing twice. Since 2026-12-14 the import performance plays weekly on Develop (perf-import.yml), in PERF_PARTS
+  # parts. The unit suite plays in UNIT_PARTS parts, every file in one part only.
+  def test_the_two_jobs_add_up_to_bin_ci_but_the_performance_tests
     assert_equal "${{ fromJSON(needs.plan.outputs.unit) }}", jobs.dig("unit", "strategy", "matrix", "groups")
     assert_equal "${{ matrix.groups }}", bin_ci("unit").dig("env", "CI_GROUP")
     assert_equal (1..SYSTEM_PARTS).to_a, jobs.dig("system", "strategy", "matrix", "part")
     assert_equal "system:${{ matrix.part }}/#{SYSTEM_PARTS}", bin_ci("system").dig("env", "CI_GROUP")
     split = CI_PLAN.split("system", SYSTEM_PARTS)
     assert_equal CiPlan.files("test/system/**/*_test.rb").sort, split.flatten.sort, "chaque fichier système dans une part, une seule"
-    (1..UNIT_PARTS).each do |part|
-      assert_includes unit_parts("&&"), "unit:#{part}/#{UNIT_PARTS}", "la suite unitaire, seule dans sa part"
-      assert_includes unit_parts("||"), "unit:#{part}/#{UNIT_PARTS}"
-    end
-    (1..PERF_PARTS).each { assert_includes unit_parts("&&"), "perf:#{it}/#{PERF_PARTS}" }
+    (1..UNIT_PARTS).each { assert_includes unit_parts, "unit:#{it}/#{UNIT_PARTS}", "la suite unitaire, seule dans sa part" }
+    refute unit_parts.any? { it.start_with?("perf") }, "la perf des imports a quitté le train"
     assert_equal CI_PLAN.steps_for("perf").last.command.scan(%r{test/performance/\S+_test\.rb}).uniq.sort, CI_PLAN.split("perf", PERF_PARTS).flatten.sort
-    full = unit_parts("&&").join(",")
-    partial = unit_parts("||").join(",")
+    full = unit_parts.join(",")
     groups = ->(selection) { selection.split(",").map { it.sub(/:.*/, "") }.uniq }
     whole = ->(selection) { titles(selection).map { it.sub(%r{ \d+/\d+\z}, "") }.uniq }
 
-    assert_equal CI_PLAN.groups.keys.sort, (groups.(full) + [ "system" ]).sort, "un run complet joue chaque groupe une fois"
-    assert_equal CI_PLAN.groups.keys.sort - [ "perf" ], (groups.(partial) + [ "system" ]).sort, "le run partiel laisse « perf »"
-    assert_equal titles(nil).sort, (whole.(full) + titles("system")).sort
-    assert_equal (titles(nil) - titles("perf")).sort, (whole.(partial) + titles("system")).sort
+    assert_equal CI_PLAN.groups.keys.sort - [ "perf" ], (groups.(full) + [ "system" ]).sort, "chaque groupe une fois, sauf « perf »"
+    assert_equal (titles(nil) - titles("perf")).sort, (whole.(full) + titles("system")).sort
+  end
+
+  # Decision of the owner, 2026-12-14: the import performance plays once a week on the head of Develop, every part,
+  # under five minutes each, on PostgreSQL of the image, never on a pull request.
+  def test_the_import_performance_plays_weekly_on_develop
+    perf = YAML.safe_load_file(PERF_WORKFLOW, aliases: true)
+    job = perf.fetch("jobs").fetch("perf")
+
+    assert_equal %w[schedule workflow_dispatch], perf.fetch(true).keys
+    assert_equal (1..PERF_PARTS).to_a, job.dig("strategy", "matrix", "part")
+    assert_equal false, job.dig("strategy", "fail-fast")
+    assert job["timeout-minutes"].to_i.between?(1, JOB_MINUTES)
+    assert_equal "Develop", job["steps"].find { it["uses"].to_s.start_with?("actions/checkout") }.dig("with", "ref")
+    run = job["steps"].find { it["run"] == "bin/ci" }
+    assert_equal "perf:${{ matrix.part }}/#{PERF_PARTS}", run.dig("env", "CI_GROUP")
+    postgres = job["steps"].index { it["name"] == "PostgreSQL of the image" }
+    assert postgres && postgres < job["steps"].index(run)
   end
 
   # ADR-0024, chantier ci-unit-en-parts : the unit suite in parts leaves no test out, and the threshold still measures
@@ -154,7 +167,9 @@ class CiPlanTest < Minitest::Test
     assert_includes steps("coverage").map { it["run"].to_s }, "script/ci/coverage_collate #{UNIT_PARTS} \"$RUNNER_TEMP/coverage-parts\""
 
     verdict = steps("ci").find { it["id"] == "verdict" }["run"]
-    assert_match(/\[ "\$COVERAGE" = success \]/, verdict, "la preuve attend le seuil sur la suite entière")
+    # ADR-0158 : the global threshold is reported, no longer a gate (each PR covers its own files).
+    assert_includes verdict, '[ "$COVERAGE" = success ] || echo "::warning::coverage'
+    refute_match(/\[ "\$UNIT" = success \] && \[ "\$COVERAGE" = success \]/, verdict)
   end
 
   # ADR-0069 : 45 % of the runs were pushes that merged a tree their pull request had already tested.
@@ -167,15 +182,19 @@ class CiPlanTest < Minitest::Test
     assert_includes step["run"], 'git -C "$RUNNER_TEMP/contenus" checkout --quiet "$CONTENUS_SHA"'
   end
 
-  def test_the_workflow_runs_on_ready_pull_requests_only
-    assert_equal [ "pull_request" ], triggers.keys
+  # ADR-0158 : a hotfix (pull request into main) triggers it; the promotion and pr.yml call it.
+  def test_the_workflow_runs_on_a_hotfix_or_when_called
+    assert_equal %w[pull_request workflow_call], triggers.keys
     assert_includes triggers.dig("pull_request", "types"), "ready_for_review"
-    # Amendment of 2026-10-04: and only while the repository variable CI_ENABLED is « true » (the owner's switch).
-    # ADR-0107 : and only into Staging and main, once per train; a pull request into Develop proves its change locally.
-    assert_equal "${{ !github.event.pull_request.draft && vars.CI_ENABLED == 'true' && " \
-                 "(github.base_ref == 'Staging' || github.base_ref == 'main') }}", jobs.dig("plan", "if")
+    assert_equal %w[complet preuve sha], triggers.dig("workflow_call", "inputs").keys.sort
+    assert_equal "${{ inputs.complet || (!github.event.pull_request.draft && vars.CI_ENABLED == 'true' && " \
+                 "github.base_ref == 'main') }}", jobs.dig("plan", "if")
     TEST_JOBS.each { |name| assert_equal "needs.plan.outputs.code == 'true'", jobs.dig(name, "if"), name }
     assert_equal "${{ !cancelled() && needs.plan.result != 'skipped' }}", jobs.dig("ci", "if")
+    jobs.each_value do |job|
+      checkout = job.fetch("steps", []).find { it["uses"].to_s.start_with?("actions/checkout") }
+      assert_equal "${{ inputs.sha }}", checkout.dig("with", "ref"), job["name"] if checkout
+    end
   end
 
   # ADR-0107 : the owner's ceiling, five minutes, holds for every job: a part that grows past it turns the run red.
@@ -183,44 +202,40 @@ class CiPlanTest < Minitest::Test
     jobs.each { |name, job| assert job["timeout-minutes"].to_i.between?(1, JOB_MINUTES), "#{name} : timeout-minutes ≤ #{JOB_MINUTES}" }
   end
 
-  # ADR-0069 : a tree that already got a green « ci » is not replayed; only a run whose two jobs played the checks
-  # and are green proves it, from the verdict.
-  def test_a_tested_tree_is_not_replayed_and_only_two_green_jobs_publish_the_proof
+  # ADR-0158 : every run plays the suite (no proof to skip it); only green test jobs publish the
+  # proof the deployment of main reads, and only for the promotion or a hotfix.
+  def test_only_green_test_jobs_publish_the_proof_for_the_promotion_or_a_hotfix
     plan = steps("plan")
-    proof = plan.find { it["id"] == "proof" }
-    assert_equal "script/ci/tested_tree", proof["run"]
-    assert_equal "steps.proof.outputs.tested != 'true'", plan.find { it["id"] == "changes" }["if"]
+    assert_nil plan.find { it["id"] == "proof" }, "plus de preuve qui saute la suite"
+    assert_nil plan.find { it["id"] == "changes" }["if"]
     assert_equal "${{ steps.changes.outputs.code }}", jobs.dig("plan", "outputs", "code")
+    refute_includes File.read(WORKFLOW), "CI_DRAW_SALT", "plus de tirage"
+    refute_includes File.read(WORKFLOW), "LOCAL_PROOF"
 
     verdict = steps("ci").find { it["id"] == "verdict" }["run"]
-    assert_match(/\[ "\$UNIT" = success \] && \[ "\$COVERAGE" = success \] && \[ "\$SYSTEM" = success \]/, verdict, "la preuve attend les jobs de test verts")
+    assert_match(/\[ "\$UNIT" = success \] && \[ "\$SYSTEM" = success \]/, verdict, "la preuve attend les jobs de test verts")
     publish = steps("ci").find { it.dig("with", "name").to_s.start_with?("ci-tree-") }
-    assert_equal "steps.verdict.outputs.proof == 'true' && (github.base_ref == 'Staging' || github.base_ref == 'main')", publish["if"]
+    assert_equal "steps.verdict.outputs.proof == 'true' && (inputs.preuve || github.base_ref == 'main')", publish["if"]
     assert_equal "ci-tree-${{ needs.plan.outputs.tree }}", publish.dig("with", "name")
     TEST_JOBS.each do |name|
       refute steps(name).any? { it.dig("with", "name").to_s.start_with?("ci-tree-") }, "« #{name} » ne publie pas de preuve"
     end
   end
 
-  # ADR-0069 §8 : the draw runs before the proof and can skip it: a promotion into Staging always replays the suite,
-  # and one pull request into Develop in five, drawn with a secret nobody running the pull request can read.
-  def test_the_draw_comes_first_and_staging_always_replays_the_suite
-    plan = steps("plan")
-    draw = plan.index { it["id"] == "draw" }
-    proof = plan.index { it["id"] == "proof" }
-
-    assert draw && proof && draw < proof, "le tirage passe avant la preuve"
-    assert_equal "steps.draw.outputs.full != 'true'", plan[proof]["if"]
-    assert_match(/"\$BASE" = "Staging" \]/, draw_script, "une promotion vers Staging rejoue toujours la suite")
-    assert_match(/% 5 \)\) -eq 0/, draw_script, "une PR sur cinq")
-    assert_equal "${{ secrets.CI_DRAW_SALT }}", plan[draw].dig("env", "SALT")
-  end
-
-  # ADR-0069 §8 : a cloud session's proof counts for a pull request into Develop only; never for main.
-  def test_a_cloud_proof_counts_for_develop_only
-    proof = steps("plan").find { it["id"] == "proof" }
-
-    assert_equal "${{ github.base_ref == 'Develop' }}", proof.dig("env", "LOCAL_PROOF")
+  # Decision of the owner, 2026-12-14: the lessons render only when the change touches v3 lessons or the screens (or
+  # its diff is unreadable); skipped, they do not hold the verdict back.
+  def test_the_lessons_render_only_for_changed_lessons_or_screens
+    assert_equal "needs.plan.outputs.lessons == 'true' || needs.plan.outputs.screens == 'true'", jobs.dig("lecons", "if")
+    assert_equal "${{ steps.changes.outputs.screens }}", jobs.dig("plan", "outputs", "screens")
+    changes = steps("plan").find { it["id"] == "changes" }["run"]
+    assert_operator changes.index("screens_changed=true"), :<, changes.index("screens_changed=false"), "vrai par défaut, faux seulement sur un diff lu"
+    assert_includes changes, "elif [ -n \"$files\" ]; then\n  screens_changed=false"
+    assert_includes changes, 'echo "screens=$screens_changed"', "l'expression « screens » n'est pas écrasée"
+    assert_includes changes, "git diff --name-only FETCH_HEAD HEAD", "une promotion compare à main"
+    verdict = steps("ci").find { it["id"] == "verdict" }["run"]
+    assert_includes verdict, 'if [ "$LESSONS" = true ] || [ "$SCREENS" = true ]; then'
+    assert_includes verdict, '[ "$LECONS" = success ] || lecons_ok=false'
+    assert_includes verdict, '[ "$lecons_ok" = true ]'
   end
 
   # ADR-0067 : the screen budgets seed 312 000 sessions; they run before each recette, never in bin/ci.

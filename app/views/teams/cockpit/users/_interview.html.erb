@@ -29,7 +29,7 @@
       <% unless state == :interviewed %>
         <%= button_tag t(".interviewed"), type: "submit", name: "step", value: "interviewed", class: "#{submit} bg-mist text-ink hover:bg-line" %>
       <% end %>
-      <%= button_tag t(".save_notes"), type: "submit", name: "step", value: "notes", class: "#{submit} bg-brand text-white" %>
+      <%= button_tag t(".save_notes"), type: "submit", name: "step", value: "notes", class: "#{submit} bg-brand text-on-brand" %>
     </div>
   <% end %>
 </section>

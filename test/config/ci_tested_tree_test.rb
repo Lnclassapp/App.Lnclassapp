@@ -17,17 +17,18 @@ class CiTestedTreeTest < ActiveSupport::TestCase
   RUN_ID = 42
   HEAD_SHA = "beef"
 
-  def green_artifact(**over) = { "name" => "ci-tree-#{TREE}", "expired" => false, "workflow_run" => { "id" => RUN_ID, "head_branch" => "Develop" } }.merge(over)
+  def green_artifact(**over) = { "name" => "ci-tree-#{TREE}", "expired" => false, "workflow_run" => { "id" => RUN_ID, "head_branch" => "hotfix/x" } }.merge(over)
 
-  def ci_run(name: "CI", event: "pull_request", head: "Develop", base: "Staging", repository: REPOSITORY, pull_requests: nil)
+  def ci_run(name: "CI", event: "pull_request", head: "hotfix/x", base: "main", repository: REPOSITORY, pull_requests: nil)
     pulls = pull_requests || [ { "head" => { "ref" => head }, "base" => { "ref" => base } } ]
     { "repos/#{REPOSITORY}/actions/runs/#{RUN_ID}" => { "name" => name, "event" => event, "head_branch" => head, "head_sha" => HEAD_SHA,
-                                                         "head_repository" => { "full_name" => repository }, "pull_requests" => pulls } }
+                                                         "head_repository" => { "full_name" => repository }, "repository" => { "full_name" => repository },
+                                                         "pull_requests" => pulls } }
   end
 
-  def commit_pulls(list, head: "Develop") = { "repos/#{REPOSITORY}/pulls?state=all&head=Lnclassapp:#{head}&per_page=100" => list }
+  def commit_pulls(list, head: "hotfix/x") = { "repos/#{REPOSITORY}/pulls?state=all&head=Lnclassapp:#{head}&per_page=100" => list }
 
-  def merged_pull(base: "Staging", head: "Develop", sha: HEAD_SHA, repository: REPOSITORY)
+  def merged_pull(base: "main", head: "hotfix/x", sha: HEAD_SHA, repository: REPOSITORY)
     { "base" => { "ref" => base }, "head" => { "ref" => head, "sha" => sha, "repo" => { "full_name" => repository } } }
   end
 
@@ -47,10 +48,14 @@ class CiTestedTreeTest < ActiveSupport::TestCase
     refute proof(commit.merge(artifacts([ green_artifact("expired" => true) ])).merge(ci_run)).tested?(SHA)
   end
 
-  # Revue sécurité du 2026-11-24 : l'artefact ne prouve rien s'il ne vient pas du workflow « CI » d'une PR vers Staging ou main.
-  test "the artifact of a pull request into Develop, another workflow, another event or a fork proves nothing" do
+  # Revue sécurité du 2026-11-24 : l'artefact ne prouve rien s'il ne vient pas de la promotion ou du workflow « CI » d'une PR
+  # vers main (ADR-0158 : Staging n'existe plus).
+  test "the artifact of a pull request into Develop or Staging, another workflow, another event or a fork proves nothing" do
     {
       "base Develop" => ci_run(base: "Develop", head: "feature/x"),
+      "base Staging" => ci_run(base: "Staging"),
+      "a promotion pushed" => ci_run(name: "Promotion", event: "push"),
+      "a promotion of a fork" => ci_run(name: "Promotion", event: "workflow_run", repository: "intrus/App.Lnclassapp"),
       "another workflow" => ci_run(name: "Deploy"),
       "another event" => ci_run(event: "push"),
       "a fork" => ci_run(repository: "intrus/App.Lnclassapp"),
@@ -68,7 +73,15 @@ class CiTestedTreeTest < ActiveSupport::TestCase
   end
 
   test "a pull request into main counts" do
-    assert proof(commit.merge(artifacts([ green_artifact("workflow_run" => { "id" => RUN_ID, "head_branch" => "Staging" }) ])).merge(ci_run(head: "Staging", base: "main"))).tested?(SHA)
+    assert proof(commit.merge(artifacts([ green_artifact ])).merge(ci_run)).tested?(SHA)
+  end
+
+  # ADR-0158 : the promotion runs on the default branch, after the deployment of Develop or by hand.
+  test "the promotion proves its tree" do
+    %w[workflow_run workflow_dispatch].each do |event|
+      run = ci_run(name: "Promotion", event:, head: "main", pull_requests: [])
+      assert proof(commit.merge(artifacts([ green_artifact("workflow_run" => { "id" => RUN_ID, "head_branch" => "main" }) ])).merge(run)).tested?(SHA), event
+    end
   end
 
   # Train #682 : GitHub vide pull_requests du run dès la fusion ; la PR se retrouve par la branche de tête du run, au même commit.

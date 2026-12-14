@@ -1,6 +1,6 @@
-# ADR-0137 : La couverture des fichiers touchés se voit au niveau pr, en avertissement
+# ADR-0137 : La couverture des fichiers touchés se voit au niveau pr, et bloque quand la suite entière confirme l'écart
 <!-- index
-titre: Couverture des fichiers touchés au niveau pr
+titre: Couverture des fichiers touchés au niveau pr, bloquante après confirmation
 statut: Accepté
 problematique: Le seuil de couverture de branches (ADR-0024) n'est contrôlé qu'au train ; une PR vers Develop ne voit jamais ses branches non jouées, qui arrêtent ensuite la promotion.
 -->
@@ -59,3 +59,11 @@ Le train #631 a arrêté la PR #627 : 100 % des lignes mais 6917 / 6919 branches
 ## 7. Comment vérifier que la décision est respectée
 
 `bin/ci-quiet` sur une PR qui touche un fichier `app/` ou `lib/` dont une branche n'est pas jouée affiche `⚠️  Branch coverage: …` avec le fichier et la ligne.
+
+## 8. Amendement du 2026-12-14 — un écart confirmé bloque
+
+**Constat.** Du 3 au 10 décembre 2026, le seuil de couverture a fait échouer seul 8 des 21 passages rouges du train (tâche `coverage`, sortie 2), alors que l'avertissement du niveau `pr` existait.
+
+**Décision du porteur.** L'option D devient la règle, sans ses faux positifs : quand les tests de la PR laissent une ligne ou une branche d'un fichier touché non jouée, `script/ci/unit_coverage` rejoue toute la suite unitaire (les fichiers de `bin/ci`, gardes exclues) avec la mesure. Si la suite entière la joue, l'étape est verte ; sinon elle est rouge et `bin/ci-quiet` ne donne pas de ligne de preuve. Un fichier `app/` ou `lib/` touché sans test de la PR est mesuré directement par la suite entière.
+
+**Coût.** La suite unitaire entière en local, seulement quand un écart apparaît ou qu'aucun test ne couvre la PR. Tests : `test/config/unit_coverage_test.rb`.
