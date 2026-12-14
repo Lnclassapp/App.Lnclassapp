@@ -9,6 +9,7 @@
 #   bin/ci-quiet --plan       the level, the tests and the commands, without running anything
 #   rm -r tmp/ci-verdicts     forgets every verdict: the next run plays everything
 #   CI_GROUP=lint bin/ci-quiet   a subset of bin/ci, as before: no level, no verdict kept
+#   CI_QUIET_SANS_SYSTEME=1      the level without its system step (pr.yml plays bin/system-changed in its own job)
 require "open3"
 require_relative "../script/ci/scope"
 require_relative "../script/ci/record_missing"
@@ -57,7 +58,8 @@ end
 base = ENV.fetch("BASE", "origin/Develop")
 # A system file without a recorded duration is played once and recorded in the work tree before the guards read the
 # file (chantier ci-durees-enregistrees); the budget guard then checks the measured duration, as for any other file.
-unless ARGV.include?("--plan")
+without_system = ENV["CI_QUIET_SANS_SYSTEME"] == "1"
+unless ARGV.include?("--plan") || without_system
   recorded = RecordMissing.call(SystemBudget.from_git.missing, runner: RecordMissing.runner, recorder: RecordMissing.recorder)
   puts RecordMissing.message(recorded)
   # The recorded duration is a change to the work tree: no run proves HEAD until it is committed, so nothing else plays
@@ -114,8 +116,8 @@ steps =
       *CI_PLAN.steps_for("security").drop(1).map(&from_plan),
       (Step.new(title: "Tests: Rails (#{tests.size} files of the change)", env: unit_env, command: unit_command,
                 inputs: :unit, unit: tests) if tests.any? || touched.any?),
-      Step.new(title: "Tests: System (bin/system-changed)", env: { "BASE" => base }, command: [ "bin/system-changed" ],
-               inputs: :system, extra: system_tests) ].compact
+      (Step.new(title: "Tests: System (bin/system-changed)", env: { "BASE" => base }, command: [ "bin/system-changed" ],
+                inputs: :system, extra: system_tests) unless without_system) ].compact
   else
     setup, *rest = CI_PLAN.steps_for(nil)
     [ from_plan.(setup).tap { it.setup = true }, *rest.map(&from_plan) ]

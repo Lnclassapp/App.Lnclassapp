@@ -167,6 +167,7 @@ Le format de référence est [`TEMPLATE.md`](./TEMPLATE.md). Les décisions d'**
 | [0155](./0155-mesure-de-sante-technique.md) | Mesure de santé technique (latence par écran, erreurs, tâches en échec, push, cumul nocturne) | Accepté | 2026-12-09 | L'équipe ne sait ni quel écran est lent, ni combien d'erreurs ou de tâches échouent ; les journaux de l'hébergeur sont éphémères et un outil tiers ferait sortir des requêtes d'élèves mineurs |
 | [0156](./0156-agregat-d-activite-quotidienne.md) | Agrégat d'activité quotidienne | Accepté | 2026-12-10 | l'onglet Activité veut DAU, WAU, MAU, l'heure d'hier et la rétention J+n des enseignants sans lire le journal brut au-delà du jour |
 | [0157](./0157-temps-passe-et-suivi-des-entretiens.md) | Temps passé et suivi des entretiens | Accepté | 2026-12-10 | l'équipe veut connaître le temps passé de chaque utilisateur et suivre ses entretiens, sans outil tiers ni trace de navigation |
+| [0158](./0158-circuit-pr-production.md) | Circuit PR → Develop → production, promotion automatique sans Staging | Accepté | 2026-12-14 | Le train manuel de 16 h (Develop → Staging → main) retardait chaque livraison et échouait 2 fois par passage ; la preuve d'une PR était une ligne collée que GitHub ne vérifiait pas. |
 <!-- index:end -->
 
 ---

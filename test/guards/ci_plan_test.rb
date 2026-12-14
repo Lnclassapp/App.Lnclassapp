@@ -167,7 +167,9 @@ class CiPlanTest < Minitest::Test
     assert_includes steps("coverage").map { it["run"].to_s }, "script/ci/coverage_collate #{UNIT_PARTS} \"$RUNNER_TEMP/coverage-parts\""
 
     verdict = steps("ci").find { it["id"] == "verdict" }["run"]
-    assert_match(/\[ "\$COVERAGE" = success \]/, verdict, "la preuve attend le seuil sur la suite entière")
+    # ADR-0158 : the global threshold is reported, no longer a gate (each PR covers its own files).
+    assert_includes verdict, '[ "$COVERAGE" = success ] || echo "::warning::coverage'
+    refute_match(/\[ "\$UNIT" = success \] && \[ "\$COVERAGE" = success \]/, verdict)
   end
 
   # ADR-0069 : 45 % of the runs were pushes that merged a tree their pull request had already tested.
@@ -180,15 +182,19 @@ class CiPlanTest < Minitest::Test
     assert_includes step["run"], 'git -C "$RUNNER_TEMP/contenus" checkout --quiet "$CONTENUS_SHA"'
   end
 
-  def test_the_workflow_runs_on_ready_pull_requests_only
-    assert_equal [ "pull_request" ], triggers.keys
+  # ADR-0158 : a hotfix (pull request into main) triggers it; the promotion and pr.yml call it.
+  def test_the_workflow_runs_on_a_hotfix_or_when_called
+    assert_equal %w[pull_request workflow_call], triggers.keys
     assert_includes triggers.dig("pull_request", "types"), "ready_for_review"
-    # Amendment of 2026-10-04: and only while the repository variable CI_ENABLED is « true » (the owner's switch).
-    # ADR-0107 : and only into Staging and main, once per train; a pull request into Develop proves its change locally.
-    assert_equal "${{ !github.event.pull_request.draft && vars.CI_ENABLED == 'true' && " \
-                 "(github.base_ref == 'Staging' || github.base_ref == 'main') }}", jobs.dig("plan", "if")
+    assert_equal %w[complet preuve sha], triggers.dig("workflow_call", "inputs").keys.sort
+    assert_equal "${{ inputs.complet || (!github.event.pull_request.draft && vars.CI_ENABLED == 'true' && " \
+                 "github.base_ref == 'main') }}", jobs.dig("plan", "if")
     TEST_JOBS.each { |name| assert_equal "needs.plan.outputs.code == 'true'", jobs.dig(name, "if"), name }
     assert_equal "${{ !cancelled() && needs.plan.result != 'skipped' }}", jobs.dig("ci", "if")
+    jobs.each_value do |job|
+      checkout = job.fetch("steps", []).find { it["uses"].to_s.start_with?("actions/checkout") }
+      assert_equal "${{ inputs.sha }}", checkout.dig("with", "ref"), job["name"] if checkout
+    end
   end
 
   # ADR-0107 : the owner's ceiling, five minutes, holds for every job: a part that grows past it turns the run red.
@@ -196,48 +202,28 @@ class CiPlanTest < Minitest::Test
     jobs.each { |name, job| assert job["timeout-minutes"].to_i.between?(1, JOB_MINUTES), "#{name} : timeout-minutes ≤ #{JOB_MINUTES}" }
   end
 
-  # ADR-0069 : a tree that already got a green « ci » is not replayed; only a run whose two jobs played the checks
-  # and are green proves it, from the verdict.
-  def test_a_tested_tree_is_not_replayed_and_only_two_green_jobs_publish_the_proof
+  # ADR-0158 : every run plays the suite (no proof to skip it); only green test jobs publish the
+  # proof the deployment of main reads, and only for the promotion or a hotfix.
+  def test_only_green_test_jobs_publish_the_proof_for_the_promotion_or_a_hotfix
     plan = steps("plan")
-    proof = plan.find { it["id"] == "proof" }
-    assert_equal "script/ci/tested_tree", proof["run"]
-    assert_equal "steps.proof.outputs.tested != 'true'", plan.find { it["id"] == "changes" }["if"]
+    assert_nil plan.find { it["id"] == "proof" }, "plus de preuve qui saute la suite"
+    assert_nil plan.find { it["id"] == "changes" }["if"]
     assert_equal "${{ steps.changes.outputs.code }}", jobs.dig("plan", "outputs", "code")
+    refute_includes File.read(WORKFLOW), "CI_DRAW_SALT", "plus de tirage"
+    refute_includes File.read(WORKFLOW), "LOCAL_PROOF"
 
     verdict = steps("ci").find { it["id"] == "verdict" }["run"]
-    assert_match(/\[ "\$UNIT" = success \] && \[ "\$COVERAGE" = success \] && \[ "\$SYSTEM" = success \]/, verdict, "la preuve attend les jobs de test verts")
+    assert_match(/\[ "\$UNIT" = success \] && \[ "\$SYSTEM" = success \]/, verdict, "la preuve attend les jobs de test verts")
     publish = steps("ci").find { it.dig("with", "name").to_s.start_with?("ci-tree-") }
-    assert_equal "steps.verdict.outputs.proof == 'true' && (github.base_ref == 'Staging' || github.base_ref == 'main')", publish["if"]
+    assert_equal "steps.verdict.outputs.proof == 'true' && (inputs.preuve || github.base_ref == 'main')", publish["if"]
     assert_equal "ci-tree-${{ needs.plan.outputs.tree }}", publish.dig("with", "name")
     TEST_JOBS.each do |name|
       refute steps(name).any? { it.dig("with", "name").to_s.start_with?("ci-tree-") }, "« #{name} » ne publie pas de preuve"
     end
   end
 
-  # ADR-0107 : « parts » runs before the proof and can skip it: a promotion into Staging always replays the suite.
-  # No pull request into Develop reaches « plan », so nothing draws one any more (2026-12-14).
-  def test_the_parts_come_first_and_staging_always_replays_the_suite
-    plan = steps("plan")
-    parts = plan.index { it["id"] == "parts" }
-    proof = plan.index { it["id"] == "proof" }
-
-    assert parts && proof && parts < proof, "les parts passent avant la preuve"
-    assert_equal "steps.parts.outputs.full != 'true'", plan[proof]["if"]
-    assert_match(/\[ "\$BASE" = "Staging" \] && full=true/, parts_script, "une promotion vers Staging rejoue toujours la suite")
-    refute_includes File.read(WORKFLOW), "CI_DRAW_SALT", "plus de tirage"
-  end
-
-  # ADR-0069 §8 : a cloud session's proof counted for a pull request into Develop only, which no longer reaches « plan »:
-  # the workflow never allows it (ADR-0107).
-  def test_a_cloud_proof_never_counts
-    proof = steps("plan").find { it["id"] == "proof" }
-
-    assert_nil proof.fetch("env", {})["LOCAL_PROOF"]
-  end
-
-  # Decision of the owner, 2026-12-14: the lessons render only when the pull request changes v3 lessons or touches the
-  # screens (or its diff is unreadable); skipped, they do not hold the verdict back.
+  # Decision of the owner, 2026-12-14: the lessons render only when the change touches v3 lessons or the screens (or
+  # its diff is unreadable); skipped, they do not hold the verdict back.
   def test_the_lessons_render_only_for_changed_lessons_or_screens
     assert_equal "needs.plan.outputs.lessons == 'true' || needs.plan.outputs.screens == 'true'", jobs.dig("lecons", "if")
     assert_equal "${{ steps.changes.outputs.screens }}", jobs.dig("plan", "outputs", "screens")
@@ -245,6 +231,7 @@ class CiPlanTest < Minitest::Test
     assert_operator changes.index("screens_changed=true"), :<, changes.index("screens_changed=false"), "vrai par défaut, faux seulement sur un diff lu"
     assert_includes changes, "elif [ -n \"$files\" ]; then\n  screens_changed=false"
     assert_includes changes, 'echo "screens=$screens_changed"', "l'expression « screens » n'est pas écrasée"
+    assert_includes changes, "git diff --name-only FETCH_HEAD HEAD", "une promotion compare à main"
     verdict = steps("ci").find { it["id"] == "verdict" }["run"]
     assert_includes verdict, 'if [ "$LESSONS" = true ] || [ "$SCREENS" = true ]; then'
     assert_includes verdict, '[ "$LECONS" = success ] || lecons_ok=false'

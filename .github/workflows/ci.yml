@@ -1,30 +1,39 @@
-# GitHub runs bin/ci, exactly like a developer does locally: the steps live in config/ci.rb only
-# (feuille-de-route §2, garde-fou n° 4). The one status a pull request waits for is « ci » (ADR-0069).
-#
-# The GitHub minutes of a private repository are counted per job, rounded up to the minute. Hence (ADR-0069):
-#   - pull requests only: a push on Develop, Staging or main merges a tree its pull request already tested;
-#   - a draft pull request waits: the run starts when it is marked ready for review;
-#   - a tree that already got a green « ci » is not replayed (a promotion, a re-run): about two minutes;
-#   - a pull request that touches documentation alone is green without playing the checks;
-#   - otherwise the whole bin/ci, in jobs side by side, none longer than five minutes (ADR-0107, the owner's ceiling):
-#     « unit » plays every group but the system tests and the import performance, in parts (the unit suite in four parts,
-#     the other checks); « coverage » merges the coverage of the four unit parts and checks
-#     the 100 % threshold on the whole suite (ADR-0024); « system » plays the system tests in six parts of similar
-#     duration (script/ci/test_timings.yml).
-#   - pull requests into Staging and main only (ADR-0107): a pull request into Develop proves its change locally,
-#     with bin/ci-quiet; the whole suite runs once per train, at the promotion.
-#   - the import performance (ADR-0039) runs weekly on Develop (perf-import.yml), not in the train (2026-12-14).
-# « plan » decides (a few seconds) and « ci » gives the verdict and publishes the proof of the tested tree.
-# test/guards/ci_plan_test.rb holds these rules.
+# The whole bin/ci on GitHub, in jobs side by side, none longer than five minutes (ADR-0107, the owner's ceiling). The
+# steps live in config/ci.rb only (feuille-de-route §2, garde-fou n° 4). ADR-0158 (2026-12-14):
+#   - the promotion (promotion.yml) calls it on the head of Develop before production, and publishes the proof of the
+#     tree that the deployment of main checks;
+#   - pr.yml calls it for a pull request into Develop broad enough to need everything (Gemfile.lock, config…);
+#   - a hotfix, a pull request into main, triggers it directly.
+# « unit » plays every group but the system tests and the import performance, in parts (the unit suite in four parts,
+# the other checks); « coverage » merges the coverage of the four unit parts and reports the threshold; « system »
+# plays the system tests in six parts (script/ci/test_timings.yml); « lecons » renders lessons when lessons or screens
+# change. The import performance (ADR-0039) runs weekly on Develop (perf-import.yml).
+# « plan » decides (a few seconds) and « ci » gives the verdict. test/guards/ci_plan_test.rb holds these rules.
 name: CI
 
 on:
+  # A hotfix: a pull request into main (ADR-0158). Every other pull request goes through pr.yml.
   pull_request:
     types: [ opened, synchronize, reopened, ready_for_review ]
+  # The promotion (promotion.yml) and a broad pull request into Develop (pr.yml) call the whole suite.
+  workflow_call:
+    inputs:
+      sha:
+        description: Commit to test (empty = the commit of the event)
+        type: string
+        default: ""
+      complet:
+        description: Play the whole suite whatever the base of the pull request
+        type: boolean
+        default: false
+      preuve:
+        description: Publish the proof of the tree (the promotion only)
+        type: boolean
+        default: false
 
-# A new push to a pull request cancels the run it makes obsolete.
+# A new push to a pull request cancels the run it makes obsolete; a promotion is never cancelled by another.
 concurrency:
-  group: ci-${{ github.event.pull_request.number }}
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 permissions:
@@ -40,8 +49,8 @@ jobs:
   # as for a draft: no runner, no failure. The proof is then bin/ci run locally.
   plan:
     name: plan
-    # ADR-0107 : once per train, at the promotion into Staging (and its release into main, proven by the same tree).
-    if: ${{ !github.event.pull_request.draft && vars.CI_ENABLED == 'true' && (github.base_ref == 'Staging' || github.base_ref == 'main') }}
+    # ADR-0158 : when called (promotion, broad pull request into Develop), or a hotfix into main.
+    if: ${{ inputs.complet || (!github.event.pull_request.draft && vars.CI_ENABLED == 'true' && github.base_ref == 'main') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     # Job permissions replace the workflow's: the private repository needs contents too (HTTP 403 without it).
@@ -50,9 +59,7 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      full: ${{ steps.parts.outputs.full }}
       unit: ${{ steps.parts.outputs.unit }}
-      tested: ${{ steps.proof.outputs.tested }}
       code: ${{ steps.changes.outputs.code }}
       lessons: ${{ steps.changes.outputs.lessons }}
       screens: ${{ steps.changes.outputs.screens }}
@@ -66,6 +73,7 @@ jobs:
       # Two commits: the merge commit tested and its first parent, the head of the base (script/ci/documents_proof).
       - uses: actions/checkout@v7
         with:
+          ref: ${{ inputs.sha }}
           fetch-depth: 2
 
       # ADR-0134 §4.5 : the lessons are a frozen copy of Lnclassapp/App.Lnclassapp-contenus. A lesson changed by hand (without
@@ -77,32 +85,16 @@ jobs:
       - name: Frozen lessons match docs/contenus/VERSION
         run: ruby script/contenus/synchroniser.rb --verifier
 
-      # ADR-0107 : a promotion into Staging always replays the whole suite; a pull request into main replays it only when
-      # its tree has no proof. Pull requests into Develop never reach this job (« plan » is skipped): no draw any more.
-      # The parts of « unit », side by side, under five minutes each; « system » plays the system tests. The unit suite
-      # plays in four parts (chantiers ci-unit-en-parts, ci-train-rapide): « coverage » merges their coverage and checks
-      # the threshold on the whole suite. The import performance tests (ADR-0039) left the train on 2026-12-14: the
-      # weekly workflow perf-import.yml plays them on Develop.
+      # The whole suite, every time this job runs (ADR-0158): the parts of « unit », side by side,
+      # under five minutes each; « system » plays the system tests. The unit suite plays in four parts (chantiers
+      # ci-unit-en-parts, ci-train-rapide), « coverage » merges their coverage. The import performance (ADR-0039) runs
+      # weekly on Develop (perf-import.yml).
       - id: parts
-        env:
-          BASE: ${{ github.base_ref }}
-        run: |
-          full=false
-          [ "$BASE" = "Staging" ] && full=true
-          echo "full=$full" | tee -a "$GITHUB_OUTPUT"
-          echo 'unit=["unit:1/4","unit:2/4","unit:3/4","unit:4/4","lint,security,seeds,assets"]' | tee -a "$GITHUB_OUTPUT"
-
-      # Has this exact tree already got a green « ci »? Any doubt (unreadable commit, API error) answers no.
-      - id: proof
-        if: steps.parts.outputs.full != 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: script/ci/tested_tree
+        run: echo 'unit=["unit:1/4","unit:2/4","unit:3/4","unit:4/4","lint,security,seeds,assets"]' | tee -a "$GITHUB_OUTPUT"
 
       # Documentation alone: nothing to check. Any doubt (an unreadable diff) runs everything.
       # A renamed file counts under both names: moving code into docs/ still removes code.
       - id: changes
-        if: steps.proof.outputs.tested != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
@@ -116,7 +108,13 @@ jobs:
           screens_changed=true
           changed=
           files=
-          if files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[] | .filename, (.previous_filename // empty)') && [ -n "$files" ]; then
+          # A promotion has no pull request: its change is what main lacks.
+          if [ -n "$PR" ]; then
+            files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[] | .filename, (.previous_filename // empty)') || files=
+          else
+            files=$(git fetch --quiet origin main && git diff --name-only FETCH_HEAD HEAD) || files=
+          fi
+          if [ -n "$files" ]; then
             echo "$files"
             echo "$files" | grep -qvE '^docs/|\.md$' || code=false
             # standard-de-test, Lot D : des leçons v3 qui bougent se rendent même si elles sont des documents (docs/contenus).
@@ -188,6 +186,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sha }}
 
       # ADR-0069 §9 : the PostgreSQL of the runner image, already installed, instead of a service container (23 s to
       # pull and start). Same credentials as config/database.yml, loopback only (the image binds 127.0.0.1).
@@ -248,6 +248,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sha }}
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
@@ -289,6 +291,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sha }}
 
       # ADR-0069 §9 : the PostgreSQL of the runner image (see « unit »).
       - name: PostgreSQL of the image
@@ -340,6 +344,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sha }}
 
       - name: PostgreSQL of the image
         run: |
@@ -416,7 +422,10 @@ jobs:
             echo "Rien à rejouer : arbre déjà prouvé."
             exit 0
           fi
-          if [ "$UNIT" = success ] && [ "$COVERAGE" = success ] && [ "$SYSTEM" = success ] && [ "$lecons_ok" = true ]; then
+          # ADR-0158 : the global coverage is reported, no longer a gate; each pull request covers its
+          # own files at 100 % (ADR-0137 §8).
+          [ "$COVERAGE" = success ] || echo "::warning::coverage : $COVERAGE (rapport, ne bloque pas)"
+          if [ "$UNIT" = success ] && [ "$SYSTEM" = success ] && [ "$lecons_ok" = true ]; then
             : > "$RUNNER_TEMP/ci-tree"
             echo "proof=true" >> "$GITHUB_OUTPUT"
           else
@@ -424,9 +433,10 @@ jobs:
             exit 1
           fi
 
-      # Seule une PR vers Staging ou main prouve un arbre pour une promotion (revue du 2026-11-24, ADR-0107).
+      # Seules la promotion et une PR vers main prouvent un arbre pour le déploiement de la production (revue du
+      # 2026-11-24, ADR-0158).
       - name: Publish the proof of the tested tree
-        if: steps.verdict.outputs.proof == 'true' && (github.base_ref == 'Staging' || github.base_ref == 'main')
+        if: steps.verdict.outputs.proof == 'true' && (inputs.preuve || github.base_ref == 'main')
         uses: actions/upload-artifact@v7
         with:
           name: ci-tree-${{ needs.plan.outputs.tree }}

@@ -1,0 +1,150 @@
+# The proof of a pull request into Develop, played by GitHub (ADR-0158, 2026-12-14): the level
+# bin/ci-quiet gives the change (doc, pr or train, script/ci/scope.rb), with the same steps as on a workstation. No line
+# of proof to paste: the status « pr » is the proof. test/guards/pr_workflow_test.rb holds these rules.
+#   - doc: the guards; pr: guards, style, security, the unit tests of the change with the coverage of the touched files
+#     (ADR-0137 §8), and in a job of its own the system tests the change reaches (bin/system-changed);
+#   - train (a broad change: Gemfile.lock, config…): the whole suite, ci.yml.
+name: PR
+
+on:
+  pull_request:
+    types: [ opened, synchronize, reopened, ready_for_review ]
+    branches: [ Develop ]
+
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  RUBOCOP_CACHE_ROOT: tmp/rubocop
+
+jobs:
+  # A few seconds, pure Ruby: the level of the change against Develop. Any doubt plays the whole suite.
+  niveau:
+    name: niveau
+    if: ${{ !github.event.pull_request.draft && vars.CI_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      niveau: ${{ steps.niveau.outputs.niveau }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: .ruby-version
+      - id: niveau
+        env:
+          BASE: origin/Develop
+        run: |
+          niveau=$(ruby bin/ci-quiet --plan | sed -n 's/^Niveau : \([a-z]*\).*/\1/p')
+          case "$niveau" in doc|pr|train) ;; *) niveau=train ;; esac
+          echo "niveau=$niveau" | tee -a "$GITHUB_OUTPUT"
+
+  # Guards, style, security and the unit tests of the change, as bin/ci-quiet plays them on a workstation.
+  controles:
+    name: controles
+    needs: niveau
+    if: needs.niveau.outputs.niveau == 'doc' || needs.niveau.outputs.niveau == 'pr'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: PostgreSQL of the image
+        run: |
+          sudo systemctl start postgresql
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -c "CREATE ROLE \"dev-rails\" LOGIN SUPERUSER PASSWORD 'dev-rails'"
+          pg_isready -h 127.0.0.1
+      - uses: ./.github/actions/setup
+      # The referential the import tests read (ci.yml, « Contents repository »), at the same fixed commit.
+      - name: Contents repository (referentiel)
+        env:
+          CONTENUS_SHA: 01967bd602dc91720e64d49709fd034d4511c5de
+        run: |
+          git init --quiet "$RUNNER_TEMP/contenus"
+          git -C "$RUNNER_TEMP/contenus" fetch --quiet --depth 1 https://github.com/Lnclassapp/App.Lnclassapp-contenus "$CONTENUS_SHA"
+          git -C "$RUNNER_TEMP/contenus" checkout --quiet "$CONTENUS_SHA"
+          echo "CONTENUS_DIR=$RUNNER_TEMP/contenus" >> "$GITHUB_ENV"
+      - name: bin/ci-quiet
+        env:
+          BASE: origin/Develop
+          CI_QUIET_SANS_SYSTEME: "1"
+        run: |
+          bin/setup --skip-server
+          bin/rails test:prepare
+          bin/ci-quiet || { echo "--- journal complet"; cat tmp/ci.log; exit 1; }
+
+  # The system tests the change reaches (bin/system-changed, 240 s of recorded tests at most), in a real headless Chrome.
+  systeme:
+    name: systeme
+    needs: niveau
+    if: needs.niveau.outputs.niveau == 'pr'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: PostgreSQL of the image
+        run: |
+          sudo systemctl start postgresql
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -c "CREATE ROLE \"dev-rails\" LOGIN SUPERUSER PASSWORD 'dev-rails'"
+          pg_isready -h 127.0.0.1
+      - uses: ./.github/actions/setup
+      - name: bin/system-changed
+        env:
+          BASE: origin/Develop
+          COVERAGE: "0"
+        run: |
+          bin/setup --skip-server
+          bin/check-chrome
+          bin/rails test:prepare
+          bin/system-changed
+      - name: Keep screenshots from failed system tests
+        uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: screenshots-pr
+          path: ${{ github.workspace }}/tmp/screenshots
+          if-no-files-found: ignore
+
+  # A broad change: the whole suite.
+  complet:
+    needs: niveau
+    if: needs.niveau.outputs.niveau == 'train'
+    uses: ./.github/workflows/ci.yml
+    with:
+      complet: true
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+
+  # The one status a pull request into Develop waits for.
+  pr:
+    name: pr
+    needs: [ niveau, controles, systeme, complet ]
+    if: ${{ !cancelled() && needs.niveau.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          NIVEAU: ${{ needs.niveau.outputs.niveau }}
+          NIVEAU_RESULT: ${{ needs.niveau.result }}
+          CONTROLES: ${{ needs.controles.result }}
+          SYSTEME: ${{ needs.systeme.result }}
+          COMPLET: ${{ needs.complet.result }}
+        run: |
+          echo "niveau=$NIVEAU controles=$CONTROLES systeme=$SYSTEME complet=$COMPLET"
+          [ "$NIVEAU_RESULT" = success ] || { echo "::error::niveau : $NIVEAU_RESULT"; exit 1; }
+          case "$NIVEAU" in
+            doc) [ "$CONTROLES" = success ] ;;
+            pr) [ "$CONTROLES" = success ] && [ "$SYSTEME" = success ] ;;
+            *) [ "$COMPLET" = success ] ;;
+          esac || { echo "::error::la preuve de la PR est rouge"; exit 1; }

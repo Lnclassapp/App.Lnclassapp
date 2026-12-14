@@ -6,7 +6,7 @@ require "yaml"
 class DeploiementWorkflowTest < Minitest::Test
   WORKFLOWS = File.expand_path("../../.github/workflows", __dir__)
   DEPLOY = File.join(WORKFLOWS, "deploiement.yml")
-  BRANCHES = %w[Develop Staging main].freeze
+  BRANCHES = %w[Develop main].freeze
   SHA_PIN = %r{\A[\w.-]+/[\w.-]+(/[\w./-]+)?@[0-9a-f]{40}\z}
   SECRET = /\$\{\{\s*secrets\./
 
@@ -33,7 +33,7 @@ class DeploiementWorkflowTest < Minitest::Test
     end
   end
 
-  def test_only_a_push_on_the_three_branches_and_a_manual_run_trigger_it
+  def test_only_a_push_on_the_two_branches_and_a_manual_run_trigger_it
     assert_equal %w[push workflow_dispatch], triggers.keys.sort
     assert_equal BRANCHES.sort, triggers.dig("push", "branches").sort
     assert_equal BRANCHES.size, triggers.dig("push", "branches").size
@@ -58,10 +58,10 @@ class DeploiementWorkflowTest < Minitest::Test
     # github.ref, never ref_name: a tag named « main » must not reach production.
     refute_includes expression, "ref_name"
     assert_match(/github\.ref == 'refs\/heads\/main' && 'production'/, expression)
-    assert_match(/github\.ref == 'refs\/heads\/Staging' && 'staging'/, expression)
+    refute_includes expression, "staging", "Staging n'existe plus (ADR-0158)"
     assert_match(/\|\| 'develop' \}\}\z/, expression)
     assert_includes job["if"], "github.repository == 'Lnclassapp/App.Lnclassapp'"
-    assert_includes job["if"], %(fromJSON('["refs/heads/Develop","refs/heads/Staging","refs/heads/main"]'), github.ref)
+    assert_includes job["if"], %(fromJSON('["refs/heads/Develop","refs/heads/main"]'), github.ref)
     refute_includes job["if"], "ref_name"
   end
 
