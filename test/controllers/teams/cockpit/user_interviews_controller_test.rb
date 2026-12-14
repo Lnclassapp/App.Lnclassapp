@@ -95,6 +95,30 @@ class Teams::Cockpit::UserInterviewsControllerTest < ActionDispatch::Integration
     assert_nil row
   end
 
+  test "a refused note whose person is gone at the re-read answers 404" do
+    sign_in_as @member
+    use_case = UseCases::Analytics::ShowUser
+    original = use_case.instance_method(:call)
+    use_case.define_method(:call) { |**| Shared::Result.failure(:not_found) }
+    begin
+      patch_step("notes", notes: "a" * 2001)
+    ensure
+      use_case.define_method(:call, original)
+    end
+
+    assert_response :not_found
+    assert_nil row
+  end
+
+  test "an unreadable version matches no row: the save is a conflict and nothing is overwritten" do
+    Orm::AnalyticsUserInterview.create!(user_id: @student.id, notes: "à garder", updated_at: Time.current)
+    sign_in_as @member
+    patch_step("notes", notes: "écrasé ?", version: "pas une date")
+
+    assert_response :conflict
+    assert_equal "à garder", row.notes
+  end
+
   test "the notes step without a text keeps what was written: absent or not a text is refused, an empty text is a wanted erasure" do
     Orm::AnalyticsUserInterview.create!(user_id: @student.id, notes: "à garder", updated_at: Time.current)
     sign_in_as @member

@@ -60,6 +60,10 @@ module Teams
         assert_equal [], activity_curve_segments(days, [], :dau, 10)
       end
 
+      test "a period of a single day puts its point on the left edge" do
+        assert_equal [ "40,110" ], activity_curve_segments([ TODAY ], [ Day.new(day: TODAY, dau: 5, wau: 5, mau: 5) ], :dau, 10)
+      end
+
       test "the day in progress is a point on the DAU curve at the last day" do
         days = (TODAY - 2..TODAY).to_a
 
