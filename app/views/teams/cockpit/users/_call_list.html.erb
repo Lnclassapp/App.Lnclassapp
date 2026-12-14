@@ -4,7 +4,7 @@
 <% entries = call_list&.entries || [] %>
 <% unless entries.empty? %>
   <section aria-labelledby="call-list-title" class="mb-5 rounded-card border border-line bg-white p-5">
-    <h2 id="call-list-title" class="text-base font-medium text-ink"><%= t(".title") %></h2>
+    <h2 id="call-list-title" class="text-base font-medium text-ink"><%= t(".title", count: entries.size) %></h2>
     <p class="mt-1 mb-3 text-xs text-mute"><%= t(".subtitle", monday: user_day(call_list.week_monday)) %></p>
     <ul class="divide-y divide-line">
       <% entries.each do |entry| %>
@@ -21,8 +21,5 @@
         </li>
       <% end %>
     </ul>
-    <% if entries.size < Entities::Analytics::CallList::SIZE %>
-      <p class="mt-3 text-xs text-mute"><%= t(".fewer", count: entries.size) %></p>
-    <% end %>
   </section>
 <% end %>
