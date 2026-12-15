@@ -1,7 +1,7 @@
 # Glossaire — le langage omniprésent
 
 > Un concept = **un seul mot**, dans le code, dans la base, dans l'UI, dans les chantiers et dans les ADR.
-> Ce fichier remplace `CONTEXT.md` et [`../archives/STANDARD/glossary.md`](../archives/STANDARD/glossary.md) (v1, gelée et partiellement fausse).
+> Ce fichier remplace `CONTEXT.md` et [`../archives/STANDARD/glossary.md`](https://github.com/Lnclassapp/App.Lnclassapp/blob/911068d7ed244cc321fe5602d0b809341a70ff6f/docs/archives/STANDARD/glossary.md) (v1, gelée et partiellement fausse).
 > Le découpage en contextes bornés est dans [`architecture.md` §5](architecture.md#5-les-sept-contextes-bornés), les règles de nommage dans [`conventions.md`](conventions.md).
 
 ---

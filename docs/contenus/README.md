@@ -6,6 +6,7 @@ Les leçons de Lnclass vivent dans le dépôt public [`Lnclassapp/App.Lnclassapp
 |---|---|
 | `lecons-traitees/<niveau>-<série>/<matière>/*.json` | Copie de `lecons/` du dépôt de contenus, à la version nommée par `VERSION` |
 | `VERSION` | Dépôt, SHA, date, nombre de fichiers et empreinte de la copie ; écrit par l'outil, jamais à la main |
+| [`chaine-des-lecons.md`](chaine-des-lecons.md) | Les pièges de l'application (import, contrôle, rendu, CI) relevés par les lots de rédaction ; leurs choix pédagogiques sont dans `decisions-pedagogiques/` du dépôt de contenus |
 
 ## Règles
 

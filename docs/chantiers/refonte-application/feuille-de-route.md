@@ -18,8 +18,8 @@ La V1 est en production sur lnclass.com depuis le **2026-09-27** (PR #33 et #36 
 
 | Vague | Livré | En cours | Reste |
 |---|---|---|---|
-| **V0** Amorçage | [`amorcage-depot`](../amorcage-depot/journal.md), fusionné le 2026-09-25 (#6), **clos** le 2026-09-28 (memo `livré`, journal clos). Garde-fous 2, 3, 4, 6 et 7 prouvés ; 1 et 5 en écarts assumés | — | — |
-| **V1** Boucle pédagogique | [`boucle-pedagogique`](../boucle-pedagogique/memo.md) : tous les lots, Lot E compris, en production le 2026-09-27, **clos** le 2026-09-28 (memo `livré`, journal clos). 94 features sur 94 : CL-02 est déplacée en V3. Suites livrées le 2026-09-28 : [`generer-classes`](../generer-classes/memo.md) (ADR-0056), [`actions-en-menu`](../actions-en-menu/memo.md) (UDR-0042), [`modales-sans-js`](../modales-sans-js/memo.md), [`finitions-generation-menu`](../finitions-generation-menu/memo.md), [`cycles-en-radio`](../cycles-en-radio/memo.md) (UDR-0005 ter), [`afficher-pin`](../afficher-pin/memo.md) (UDR-0051, #60) | Recette `Staging` par un rôle distinct (2026-09-28) | Consigner le rapport de recette et cocher le §9 |
+| **V0** Amorçage | [`amorcage-depot`](https://github.com/Lnclassapp/App.Lnclassapp/blob/911068d7ed244cc321fe5602d0b809341a70ff6f/docs/chantiers/amorcage-depot/journal.md), fusionné le 2026-09-25 (#6), **clos** le 2026-09-28 (memo `livré`, journal clos). Garde-fous 2, 3, 4, 6 et 7 prouvés ; 1 et 5 en écarts assumés | — | — |
+| **V1** Boucle pédagogique | [`boucle-pedagogique`](../boucle-pedagogique/memo.md) : tous les lots, Lot E compris, en production le 2026-09-27, **clos** le 2026-09-28 (memo `livré`, journal clos). 94 features sur 94 : CL-02 est déplacée en V3. Suites livrées le 2026-09-28 : [`generer-classes`](../generer-classes/memo.md) (ADR-0056), [`actions-en-menu`](../actions-en-menu/memo.md) (UDR-0042), [`modales-sans-js`](https://github.com/Lnclassapp/App.Lnclassapp/blob/911068d7ed244cc321fe5602d0b809341a70ff6f/docs/chantiers/modales-sans-js/memo.md), [`finitions-generation-menu`](../finitions-generation-menu/memo.md), [`cycles-en-radio`](../cycles-en-radio/memo.md) (UDR-0005 ter), [`afficher-pin`](../afficher-pin/memo.md) (UDR-0051, #60) | Recette `Staging` par un rôle distinct (2026-09-28) | Consigner le rapport de recette et cocher le §9 |
 | **V2** Direction et comptes | Partie « profil, PIN, photo » de `mon-compte` : [`profil-utilisateur`](../profil-utilisateur/memo.md) (ADR-0055, UDR-0041, #37), [`photo-de-profil`](../photo-de-profil/memo.md) (ADR-0060, UDR-0047, #50 ; durcie par #65 et #75, en production par #78) | [`espace-direction-simple`](../espace-direction-simple/memo.md) : planifié (ADR-0065, UDR-0052, proposés) | Au backlog : `espace-direction` complet, `annuaire-equipe` |
 | **V3** Suivi enseignant | Partage du lien de classe sur WhatsApp (CL-05), par `croissance-parrainage` (#71) | — | `rapports-de-classe`, `vie-de-la-classe` (dont CL-02, venue de V1), `multi-etablissements-enseignant`, `multi-classes-eleve` (si confirmé) : 11 features |
 | **V4** Contenu et back-office | [`pilotage-equipe`](../pilotage-equipe/memo.md) (ADR-0062, UDR-0049, #51) : TR-10, TR-11, TR-12 | — | `catalogue-complet` (dont CA-23, venue de V2), `installation-pwa`, `sous-roles-equipe` : 9 features |
@@ -77,7 +77,7 @@ L'ordre V2 → V6 suit la priorité déjà décidée au §5 de [`plan.md`](plan.
 | 2 | `bin/setup` pose `core.hooksPath .githooks`, idempotent | un second `bin/setup` ne change rien |
 | 3 | Pre-commit : pureté du domaine, HITL, `:nocov:`, rubocop | quatre commits fautifs, quatre refus |
 | 4 | CI : purity → lint + brakeman + bundler-audit → tests → tests système Chrome headless ; SimpleCov 100 % lignes et branches, `track_files "{app,lib}/**/*.rb"` | une PR à 99 % refusée |
-| 5 | Branches `Develop`, `Staging`, `main` protégées ; Railway déploie `main` | un push direct refusé. **Écart assumé le 2026-09-25** : protection GitHub impossible (dépôt privé en offre gratuite, API en 403) ; hook pre-commit local, discipline des PR, et seul le porteur fait passer `Develop` vers `main` ([journal d'amorçage §5](../amorcage-depot/journal.md)) |
+| 5 | Branches `Develop`, `Staging`, `main` protégées ; Railway déploie `main` | un push direct refusé. **Écart assumé le 2026-09-25** : protection GitHub impossible (dépôt privé en offre gratuite, API en 403) ; hook pre-commit local, discipline des PR, et seul le porteur fait passer `Develop` vers `main` ([journal d'amorçage §5](https://github.com/Lnclassapp/App.Lnclassapp/blob/911068d7ed244cc321fe5602d0b809341a70ff6f/docs/chantiers/amorcage-depot/journal.md)) |
 | 6 | Production : `force_ssl`, `assume_ssl`, route `/up`, `:contact` filtré des logs, CSP active, `config.hosts`, stockage de fichiers persistant (F-25), `raise_on_missing_translations` en dev/test | test d'intégration par point |
 | 7 | Un test système « page d'accueil » vert en CI | la chaîne complète est prouvée à vide |
 
@@ -222,7 +222,7 @@ Les écarts d'**état** — le code ne fait pas ce que tout le monde attend, par
 
 Voir §2. **Décisions préalables** : F-27, F-29, F-30 ; F-25 si la V1 téléverse. **Porte** : les 7 garde-fous prouvés.
 
-**État au 2026-09-28 : livrée** le 2026-09-25 (#6). Garde-fous 2, 3, 4, 6 et 7 prouvés ; 1 et 5 en écarts assumés ([journal d'amorçage](../amorcage-depot/journal.md)).
+**État au 2026-09-28 : livrée** le 2026-09-25 (#6). Garde-fous 2, 3, 4, 6 et 7 prouvés ; 1 et 5 en écarts assumés ([journal d'amorçage](https://github.com/Lnclassapp/App.Lnclassapp/blob/911068d7ed244cc321fe5602d0b809341a70ff6f/docs/chantiers/amorcage-depot/journal.md)).
 
 ### V1 — Boucle pédagogique
 
@@ -234,7 +234,7 @@ Voir §2. **Décisions préalables** : F-27, F-29, F-30 ; F-25 si la V1 téléve
 | **Décisions préalables** | F-01, F-02, F-03, F-04, F-05, F-06, F-07, F-08, F-09, F-10, F-11, F-12 (référentiels par l'équipe), F-13, F-14 (contenu), F-15, F-16, F-17, F-25 (fichiers d'import), F-26, F-28, F-31, F-32, F-34 |
 | **Dépend de** | V0 |
 | **Porte** | Critères du [PRD cadre §5](prd.md#5-critères-dacceptation-transverses) verts ; parcours bout en bout en navigateur réel ; recette sur `Staging` par un rôle distinct ; test de performance de l'ADR-0039 vert : 500 écoles (≈ 35 000 classes) ou 200 cours complets importés en moins de 2 minutes en local, avec un rapport exact (importés, ignorés, en erreur, total) et aucun élément de taxonomie parasite |
-| **État au 2026-09-28** | **En production** sur lnclass.com depuis le 2026-09-27 (#33, #36 vers `main`). **Close** le 2026-09-28 : les 94 features de V0-V1 sont livrées ; CL-02 (modifier une classe), qu'aucun lot ne portait, est déplacée en V3 (`vie-de-la-classe`) ; C-05, C-13, C-32 et C-38 sont fermées ; [`boucle-pedagogique`](../boucle-pedagogique/journal.md#clôture) et [`amorcage-depot`](../amorcage-depot/journal.md#clôture) sont clos. Lacunes (AS-14, AS-15) livrées en avance sur la V5. Suites livrées le 2026-09-28 : `generer-classes`, `actions-en-menu`, `modales-sans-js`, `finitions-generation-menu`, `cycles-en-radio`, `afficher-pin`. Reste pour fermer la porte : le volet authentifié de la recette `Staging` par un rôle distinct, **en attente** d'un compte de recette (porteur, 2026-09-28) ; volet public accepté, défauts D1 et D2 corrigés en production, D3 déjà couvert par l'ADR-0049 |
+| **État au 2026-09-28** | **En production** sur lnclass.com depuis le 2026-09-27 (#33, #36 vers `main`). **Close** le 2026-09-28 : les 94 features de V0-V1 sont livrées ; CL-02 (modifier une classe), qu'aucun lot ne portait, est déplacée en V3 (`vie-de-la-classe`) ; C-05, C-13, C-32 et C-38 sont fermées ; [`boucle-pedagogique`](../boucle-pedagogique/journal.md#clôture) et [`amorcage-depot`](https://github.com/Lnclassapp/App.Lnclassapp/blob/911068d7ed244cc321fe5602d0b809341a70ff6f/docs/chantiers/amorcage-depot/journal.md#clôture) sont clos. Lacunes (AS-14, AS-15) livrées en avance sur la V5. Suites livrées le 2026-09-28 : `generer-classes`, `actions-en-menu`, `modales-sans-js`, `finitions-generation-menu`, `cycles-en-radio`, `afficher-pin`. Reste pour fermer la porte : le volet authentifié de la recette `Staging` par un rôle distinct, **en attente** d'un compte de recette (porteur, 2026-09-28) ; volet public accepté, défauts D1 et D2 corrigés en production, D3 déjà couvert par l'ADR-0049 |
 
 Écarts avec [`plan.md`](plan.md), à corriger à l'ouverture du chantier :
 
@@ -808,7 +808,7 @@ Source : [`complements-transverse.md` §5.1](inventaire/complements-transverse.m
 
 ## 9. Portes de sortie du programme
 
-- [x] Dépôt amorcé : les 7 garde-fous de la phase 0 prouvés par un commit refusé — 2, 3, 4, 6 et 7 prouvés ; 1 et 5 en écarts assumés ([journal d'amorçage](../amorcage-depot/journal.md))
+- [x] Dépôt amorcé : les 7 garde-fous de la phase 0 prouvés par un commit refusé — 2, 3, 4, 6 et 7 prouvés ; 1 et 5 en écarts assumés ([journal d'amorçage](https://github.com/Lnclassapp/App.Lnclassapp/blob/911068d7ed244cc321fe5602d0b809341a70ff6f/docs/chantiers/amorcage-depot/journal.md))
 - [x] `memo.md` complet, grill fait, hors périmètre non vide
 - [x] Inventaire complet : chaque table, route et branche non fusionnée rattachée ou déclarée morte (§6, §7 ; compléments du 2026-09-22)
 - [x] `prd.md` cadre : matrice acteurs × permissions, exigences transverses

@@ -125,7 +125,7 @@ Le refus répond `:not_found`, pas `:forbidden` : on ne confirme pas l'existence
 
 ## Amendement du 2026-10-01 — « Tout publier » (publication en cascade)
 
-*Décision du porteur du 2026-10-01 (chantier [`epuration-contenus`](../../chantiers/epuration-contenus/memo.md)). Elle complète le §3 ; les transitions et leurs conditions restent celles du §3.*
+*Décision du porteur du 2026-10-01 (chantier [`epuration-contenus`](https://github.com/Lnclassapp/App.Lnclassapp/blob/911068d7ed244cc321fe5602d0b809341a70ff6f/docs/chantiers/epuration-contenus/memo.md)). Elle complète le §3 ; les transitions et leurs conditions restent celles du §3.*
 
 - **Quoi** : depuis le menu ⋮ d'un cours ou d'une fiche, « Tout publier » publie la racine si elle ne l'est pas, puis ses descendants brouillons :
   - pour un cours : ses fiches brouillons, puis les exercices brouillons de ses fiches publiées ;

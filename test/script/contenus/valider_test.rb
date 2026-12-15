@@ -204,6 +204,19 @@ class ContenusValiderTest < ActiveSupport::TestCase
     assert_refused exercise, "question_structure", "exercises[0].questions[0].answers"
   end
 
+  test "« Je m'entraîne » : refuse une leçon dont l'entraînement n'a aucun indice, avertit d'une question reprise de l'exercice noté" do
+    graded = revision_sheet_document.dig("courses", 0, "notions", 0, "exercise", "questions", 0)
+    with_practice = ->(questions) { mutated { |course| course["notions"][0]["practice"] = { "statement" => "Complète.", "questions" => questions } } }
+
+    without_hint = check(with_practice.([ choice_question ]))
+    assert(without_hint.errors.any? { it.include?("redaction") && it.include?("indice") }, without_hint.errors.inspect)
+    assert_empty without_hint.reasons.select { |_, code| code == "redaction" }, "une règle de rédaction n'est pas un code de l'import"
+
+    copied = check(with_practice.([ graded.merge("content" => "  #{graded['content']} ", "hint" => "Relis la méthode.") ]))
+    assert_empty copied.errors
+    assert(copied.warnings.any? { it.include?("notions[0].practice") && it.include?("exercice noté") }, copied.warnings.inspect)
+  end
+
   test "deux cases ne se gênent pas : la même réponse dans deux cases n'est pas un doublon" do
     document = mutated do |course|
       course["exercises"][0]["questions"][0] = { "content" => "Un ___ est un ___.", "question_type" => "fill_blank",
