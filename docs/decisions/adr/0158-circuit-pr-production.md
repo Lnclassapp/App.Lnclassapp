@@ -59,3 +59,7 @@ Décisions du porteur liées (2026-12-14) : le seuil global de couverture devien
 
 ## 7. Comment vérifier que la décision est respectée
 `test/guards/circuit_workflows_test.rb`, `ci_plan_test.rb`, `deploiement_workflow_test.rb` ; l'onglet Actions montre une « Promotion » par déploiement de `Develop`.
+
+## 8. Amendement du 2026-12-14 — livraison par PR manuelle, promotion suspendue
+
+Décision du porteur, le jour même : pas de GitHub App pour l'instant. Le passage en production est une PR `Develop → main` (le chemin du hotfix) : GitHub y joue la suite complète, le porteur fusionne, la production se déploie avec la preuve de l'arbre. `promotion.yml` reste en place, suspendu par la variable `PROMOTION_SUSPENDUE=true` ; créer l'App et retirer la variable rend la livraison automatique. Ordre de retrait de Staging : la PR `Develop → main` d'abord, puis l'Environment `staging`, la branche `Staging`, enfin le projet `lnclass-staging` du VPS et son adresse Cloudflare.
