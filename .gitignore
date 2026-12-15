@@ -54,3 +54,8 @@
 
 __pycache__/
 *.pyc
+
+# Leçons relues, téléchargées depuis le dépôt public de contenus à la version de docs/contenus/VERSION (ADR-0134, amendement du
+# 2026-12-15) : ruby script/contenus/synchroniser.rb --telecharger (bin/setup le lance).
+/docs/contenus/lecons-traitees*/
+/docs/contenus/.lecons-traitees.ancienne/

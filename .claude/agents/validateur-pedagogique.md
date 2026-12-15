@@ -9,7 +9,7 @@ Tu es le **validateur pédagogique** des leçons Lnclass. Tu remplaces l'étape 
 
 ## Ce que tu reçois
 
-- Les fichiers de leçon à valider (`docs/contenus/lecons-traitees/<niveau>/<matière>/<leçon>.json`).
+- Les fichiers de leçon à valider, dans le dépôt de contenus (`lecons/<niveau-série>/<matière>/<leçon>.json`).
 - Les points soulevés par le rédacteur et le relecteur (journal du chantier, section « À trancher » ou équivalent), ou la consigne de les chercher toi-même.
 - Le chantier dont tu tiens le journal.
 

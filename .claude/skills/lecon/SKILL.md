@@ -11,14 +11,13 @@ Argument : `<niveau> <matière> <intitulé exact de la progression>` (ex. `3ème
 
 ## 0. Où écrire
 
-| Situation | Dépôt de travail | Leçons | Prompts |
-|---|---|---|---|
-| `docs/contenus/VERSION` existe dans l'application (migration faite) | `Lnclassapp/App.Lnclassapp-contenus` (l'ajouter à la session avec `add_repo` s'il manque) | `lecons/<niveau-série>/<matière>/` | `prompts/` |
-| Sinon (avant migration) | l'application | `docs/contenus/lecons-traitees/<niveau-série>/<matière>/` | `docs/contenus/` |
+| Dépôt de travail | Leçons | Prompts |
+|---|---|---|
+| `Lnclassapp/App.Lnclassapp-contenus` (l'ajouter à la session avec `add_repo` s'il manque) | `lecons/<niveau-série>/<matière>/` | `prompts/` |
 
-**Jamais** de leçon écrite à la main dans `docs/contenus/lecons-traitees/` après migration : la CI le refuse. Le contrôle `script/contenus/valider.rb` se lance **toujours depuis l'application** (il lit les règles du domaine).
+**Jamais** de leçon écrite dans `docs/contenus/lecons-traitees/` de l'application : ce dossier n'est pas suivi par Git, il est téléchargé à la version de `docs/contenus/VERSION` et `--telecharger` y écrase tout changement (ADR-0134 §8). Le contrôle `script/contenus/valider.rb` se lance **toujours depuis l'application** (il lit les règles du domaine).
 
-Branche : `contenus/<slug-de-la-leçon>` depuis `main` (dépôt de contenus) ou `Develop` (application). Une branche vit moins d'un jour.
+Branche : `contenus/<slug-de-la-leçon>` depuis `main` du dépôt de contenus. Une branche vit moins d'un jour.
 
 ## 1. Rédacteur
 
@@ -38,16 +37,15 @@ L'agent `validateur-pedagogique` (`.claude/agents/validateur-pedagogique.md`) : 
 
 ```bash
 ruby script/contenus/valider.rb <fichier>          # depuis l'application : ✓ obligatoire
-bin/apercu-lecon <fichier>                          # avant migration seulement (il refuse un fichier hors de docs/contenus/lecons-traitees/)
 ```
 
-Après migration, l'aperçu se fait sur la PR de synchronisation (rendu ciblé de la CI à 390 px et sur ordinateur).
+L'aperçu se fait sur la PR de montée de version (rendu de la CI à 390 px et sur ordinateur) ; `bin/apercu-lecon` ne lit que le dossier téléchargé.
 
 ## 5. PR
 
 - Une PR par lot de leçons d'un même niveau et d'une même matière ; titre `contenus(<niveau> <matière>): <intitulés>`.
 - Corps : fichiers, verdict `valider.rb` (✓ par fichier, avertissements restants), défauts de relecture restants, verdict du validateur pédagogique, points à faire vérifier par un enseignant de la matière.
-- Avant migration : PR applicative vers `Develop`, preuve `bin/ci-quiet` (CLAUDE.md). Après migration : PR de contenus vers `main` ; l'entrée dans l'application passe ensuite par `ruby script/contenus/synchroniser.rb <clone>` dans une PR applicative.
+- PR de contenus vers `main` ; l'entrée dans l'application passe ensuite par `ruby script/contenus/synchroniser.rb <clone>`, dans une PR applicative qui ne change que `docs/contenus/VERSION`.
 - Tu ne fusionnes pas. Tu surveilles la PR et tu ne finis pas sur une question (`docs/workflows/contrat-de-session.md`).
 
 ## 6. De bout en bout : jusqu'en production

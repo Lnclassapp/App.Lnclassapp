@@ -191,11 +191,11 @@ class CiScopeTest < ActiveSupport::TestCase
     end
   end
 
-  # standard-de-test, Lot D : le test de rendu des leçons se rejoue quand une leçon, lui-même, ses fichiers piégés, ou ce qui dessine la page bouge.
-  test "the lesson rendering test plays when a lesson, the test, or the sheet's styles and scripts change" do
+  # standard-de-test, Lot D : le test de rendu des leçons se rejoue quand la version des leçons, lui-même, ses fichiers piégés, ou ce qui dessine la page bouge.
+  test "the lesson rendering test plays when the lessons' version, the test, or the sheet's styles and scripts change" do
     rendering = CiScope::LESSON_RENDERING_TEST
     files = [ rendering, "test/models/other_test.rb" ]
-    [ "docs/contenus/lecons-traitees/3eme/svt/a.json", rendering, "test/fixtures/files/lecons_piegees/conforme.json",
+    [ "docs/contenus/VERSION", rendering, "test/fixtures/files/lecons_piegees/conforme.json",
       "app/assets/stylesheets/course_sheet.css", "app/assets/stylesheets/course_sheet/figures.css",
       "app/javascript/controllers/math_controller.js", "app/javascript/controllers/figure_controller.js", "app/javascript/lib/figures/plate.js" ].each do |path|
       assert_equal [ rendering ], CiScope.tests_for([ path ], test_files: files, read: ->(_) { "" }), path

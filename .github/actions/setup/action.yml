@@ -1,7 +1,7 @@
 # The runner's toolchain, shared by every job of .github/workflows/ci.yml. It prepares tools only:
 # what the job checks is in config/ci.rb, played by bin/ci (ADR-0064).
 name: Toolchain
-description: Ruby with its bundle, Node with Yarn, and libpq for the pg gem.
+description: Ruby with its bundle, Node with Yarn, libpq for the pg gem, and the reviewed lessons of docs/contenus/VERSION.
 
 runs:
   using: composite
@@ -24,3 +24,9 @@ runs:
     - name: Enable Yarn (corepack)
       shell: bash
       run: corepack enable
+
+    # ADR-0134, amended 2026-12-15: the lessons are no longer in the tree. They are downloaded from the public contents
+    # repository at the commit docs/contenus/VERSION names (no token), checked against its fingerprint. About five seconds.
+    - name: Lessons of docs/contenus/VERSION
+      shell: bash
+      run: ruby script/contenus/synchroniser.rb --telecharger

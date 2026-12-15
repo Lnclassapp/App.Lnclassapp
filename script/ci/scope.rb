@@ -27,10 +27,10 @@ class CiScope
   # Changing these restyles every file: Rubocop then inspects the whole tree.
   RUBOCOP_WIDE = %w[.rubocop.yml Gemfile.lock].freeze
 
-  # standard-de-test, Lot D : une leçon touchée est rendue par ce test système (il lit lui-même les fichiers changés depuis
-  # origin/Develop). C'est un test système, mais bin/system-changed ne lit pas les fichiers de leçon : le niveau pr le joue
-  # avec les tests de la PR. Au train, la tâche `lecons` de la CI rend tout.
-  LESSON_FILE = %r{\Adocs/contenus/lecons-traitees/[^/]+/[^/]+/[^/]+\.json\z}
+  # standard-de-test, Lot D : une nouvelle version des leçons (docs/contenus/VERSION ; les leçons sont téléchargées depuis
+  # l'amendement du 2026-12-15 de l'ADR-0134) est rendue par ce test système (il voit lui-même le changement depuis origin/Develop).
+  # C'est un test système, mais bin/system-changed ne lit pas ce fichier : le niveau pr le joue avec les tests de la PR.
+  LESSON_FILE = %r{\Adocs/contenus/VERSION\z}
   # Ce qui change l'affichage d'une leçon sans changer son fichier : le test lui-même, ses fichiers piégés, et les feuilles de
   # style et scripts qui dessinent la page (formules, figures, fiche coupée). Le niveau pr rejoue le test pour chacun ; le test
   # nomme ces fichiers (« course_sheet.css », « math_controller.js »), ce qui le fait relire par ci-quiet quand le navigateur bouge.
@@ -54,7 +54,7 @@ class CiScope
   # The unit tests a pr run plays: the changed test files, the mirror of each changed Ruby file (the mapping of the
   # pre-commit), and every test that names what changed: the constant of a Ruby file, the methods of a test helper
   # (test/support/), the fixture set of a fixture (`users(:`), the name of any other file, or one of its folders
-  # (`docs/contenus/lecons-traitees`).
+  # (`docs/contenus`).
   # System tests belong to bin/system-changed.
   def self.tests_for(changed, test_files:, read: ->(path) { File.read(path) if File.exist?(path) })
     unit = test_files.reject { it.start_with?("test/system/") }
