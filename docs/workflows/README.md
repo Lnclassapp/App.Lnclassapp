@@ -1,6 +1,6 @@
 # Le workflow Lnclass
 
-> **C'est le seul processus de développement valide.** Les workflows de la v1 (`docs/WORKFLOW.md`, `docs/STANDARD/workflow.md`, `CHEATSHEET.md`) sont gelés dans [`../archives/`](../archives/) et ne font plus foi.
+> **C'est le seul processus de développement valide.** Les workflows de la v1 (`docs/WORKFLOW.md`, `docs/STANDARD/workflow.md`, `CHEATSHEET.md`) sont gelés dans [`../archives/`](https://github.com/Lnclassapp/App.Lnclassapp/blob/911068d7ed244cc321fe5602d0b809341a70ff6f/docs/archives) et ne font plus foi.
 
 Tout travail sur Lnclass — une feature, un bug, un refactoring, une optimisation — suit les mêmes **5 phases**. Ce qui change d'un type de cycle à l'autre, ce n'est pas la nature des phases, c'est leur **poids** : voir la [table de routage](#table-de-routage) plus bas.
 

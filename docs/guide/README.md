@@ -49,7 +49,7 @@ Puis, **avant d'écrire la moindre ligne de code** : [`../workflows/README.md`](
 | Comprendre pourquoi un choix technique a été fait | [`../decisions/adr/`](../decisions/adr/) |
 | Savoir à quoi doit ressembler une vue | [`../decisions/udr/`](../decisions/udr/) et [`../design/README.md`](../design/README.md) |
 | Faire entrer la direction d'un établissement (invitation, inscription, connexion, espace direction) | [`onboarding-direction.md`](onboarding-direction.md) |
-| Retrouver une intention passée, une doc v1 | [`../archives/`](../archives/) — **jamais comme référence courante** |
+| Retrouver une intention passée, une doc v1 | [`../archives/`](https://github.com/Lnclassapp/App.Lnclassapp/blob/911068d7ed244cc321fe5602d0b809341a70ff6f/docs/archives) — **jamais comme référence courante** |
 
 ---
 

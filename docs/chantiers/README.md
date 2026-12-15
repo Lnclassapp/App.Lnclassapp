@@ -53,14 +53,11 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`accueil-eleve-qr-agrandi`](accueil-eleve-qr-agrandi/memo.md) | — | — | — | Accueil élève : le QR en grand, avec le partage WhatsApp |
 | [`accueil-enseignant-actions`](accueil-enseignant-actions/memo.md) | planifié | feature | 2026-11-26 | Accueil enseignant tourné vers l'action |
 | [`acquisition-classes`](acquisition-classes/memo.md) | planifié | feature | 2026-11-16 | Faire entrer des classes entières |
-| [`acteurs-fantomes-parent-examsubject`](acteurs-fantomes-parent-examsubject/memo.md) | abandonné | bugfix | 2026-09-18 | `Parent` et `ExamSubject` : déclarés partout, persistés nulle part |
 | [`actions-en-menu`](actions-en-menu/memo.md) | livré | feature | 2026-09-28 | Actions d'un objet dans un menu ⋮ |
 | [`activation-eleve`](activation-eleve/memo.md) | livré | feature | 2026-11-16 | Activation de l'élève : de l'inscription au premier exercice réussi |
 | [`afficher-pin`](afficher-pin/memo.md) | livré | feature | 2026-09-28 | Afficher le code PIN |
 | [`aide-whatsapp-message-pret`](aide-whatsapp-message-pret/memo.md) | livré | feature | 2026-10-16 | Message prêt dans le lien WhatsApp de la carte d'aide |
 | [`alt-couverture-perdu`](alt-couverture-perdu/memo.md) | livré | bugfix | 2026-10-07 | Une image glissée dans un article prend le focus à l'auteur qui écrit ailleurs |
-| [`amorcage-depot`](amorcage-depot/memo.md) | livré | feature | 2026-09-25 | Amorçage du dépôt (V0) |
-| [`annonce-audio-mp3`](annonce-audio-mp3/memo.md) | abandonné | bugfix | 2026-10-05 | Un MP3 enregistré au téléphone est refusé à la création d'une annonce |
 | [`annonces`](annonces/memo.md) | livré en PR | feature | 2026-10-03 | Annonces ciblées, programmables et écartables |
 | [`annonces-logo-audio`](annonces-logo-audio/memo.md) | en revue | feature | 2026-10-30 | Annonces : le logo officiel, un audio de 10 secondes, plus de « Toutes les annonces » |
 | [`annonces-v2`](annonces-v2/memo.md) | livré en PR | feature | 2026-10-05 | Annonces, deuxième version — saisie guidée, illustrations de l'équipe, trois annonces visibles, thèmes de couleur |
@@ -71,16 +68,11 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`assignation-catalogue-modale-jours`](assignation-catalogue-modale-jours/memo.md) | livré | bugfix | 2026-11-12 | Une modale chargée juste après la fermeture d'une autre n'arrive jamais |
 | [`audit-500-et-messages`](audit-500-et-messages/memo.md) | en cours | bugfix | 2026-11-08 | Audit : 500 évitables et messages trompeurs |
 | [`audit-bugs-p2`](audit-bugs-p2/memo.md) | exécution | bugfix | 2026-11-08 | audit-bugs-p2 — B-003, B-004, B-005 |
-| [`audit-code-mort`](audit-code-mort/memo.md) | livré | refactoring | 2026-11-08 | Audit code mort (M-001 à M-004) |
 | [`audit-decisions-produit`](audit-decisions-produit/memo.md) | en cours | bugfix | 2026-11-08 | Décisions produit de l'audit du 8 novembre 2026 |
-| [`audit-gems-loofah`](audit-gems-loofah/memo.md) | livré | bugfix | 2026-11-02 | Avis de sécurité loofah, nokogiri, rails-html-sanitizer |
-| [`audit-jobs-echecs-muets`](audit-jobs-echecs-muets/memo.md) | livré | bugfix | 2026-11-08 | Jobs : échecs muets (audit 2026-11-08) |
-| [`audit-perf-rapide`](audit-perf-rapide/memo.md) | livré | optimisation | 2026-11-08 | Audit perf rapide |
 | [`audit-ui-ux-ecrans`](audit-ui-ux-ecrans/memo.md) | livré | audit | 2026-12-10 | Audit UI/UX des écrans (équipe, élève, enseignant, direction) |
 | [`audit-ux-roles`](audit-ux-roles/) | pas de memo | — | — | — |
 | [`audit-yarn-braces`](audit-yarn-braces/memo.md) | livré en PR | bugfix | 2026-10-03 | L'audit Yarn bloque toute la CI sur une faille de braces sans correctif |
 | [`b001-privileges-equipe`](b001-privileges-equipe/memo.md) | livré | bugfix | 2026-11-08 | B-001 : privilèges entre sous-rôles de l'équipe |
-| [`badge-liste-moyenne`](badge-liste-moyenne/memo.md) | livré | bugfix | 2026-10-29 | Liste de la classe : le badge dit qu'il vient de la moyenne |
 | [`bareme-classes`](bareme-classes/memo.md) | livré | feature | 2026-09-28 | Barème des classes modifiable par l'équipe |
 | [`base-de-lecons`](base-de-lecons/memo.md) | en cours | refactoring | 2026-11-06 | Base de leçons : seules les leçons au format complet actuel |
 | [`bleu-unique-marque`](bleu-unique-marque/memo.md) | livré | feature | 2026-11-13 | Bleu unique de marque |
@@ -91,12 +83,9 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`cache-ecrans-lourds`](cache-ecrans-lourds/memo.md) | lots 1 à 4 et 2c | optimisation | 2026-09-29 | Écrans lourds : mesurer avant de mettre en cache |
 | [`calcul-litteral-comme-thales`](calcul-litteral-comme-thales/memo.md) | livré | feature | 2026-11-05 | Calcul littéral préparé comme Thalès |
 | [`canal-whatsapp`](canal-whatsapp/memo.md) | cadrage | feature | 2026-09-28 · cadrage repris le 2026-10-16 | Canal WhatsApp pour joindre les utilisateurs hors de l'application |
-| [`carrousel-classes-enseignant`](carrousel-classes-enseignant/memo.md) | livré | bugfix | 2026-10-30 | Carrousel des classes de l'enseignant : revenir vers la gauche sur ordinateur |
 | [`carte-profil-eleve`](carte-profil-eleve/memo.md) | livré | feature | 2026-10-30 | Carte de profil de l'élève dans la barre latérale |
 | [`cartes-activation`](cartes-activation/memo.md) | livré | feature | 2026-11-07 | Cartes d'activation vendues au point relais |
-| [`catalog-lecture-ecriture-incompatibles`](catalog-lecture-ecriture-incompatibles/memo.md) | abandonné | bugfix | 2026-09-18 | Catalogue : entités de lecture et d'écriture incompatibles |
 | [`catalogue-complet`](catalogue-complet/memo.md) | livré | feature | 2026-10-16 | Catalogue complet : pages publiques Niveau, Matière et Série |
-| [`catalogue-niveau-eleve`](catalogue-niveau-eleve/memo.md) | livré | bugfix | — | Le catalogue de l'élève limité à son niveau |
 | [`changement-etablissement-eleve`](changement-etablissement-eleve/memo.md) | livré | feature | 2026-10-16 | Un élève change de classe ou d'établissement en cours de scolarité |
 | [`chargement-lecons-v3-develop`](chargement-lecons-v3-develop/memo.md) | livré | feature | 2026-11-02 | Develop charge seul les leçons v3 du programme, entières |
 | [`charger-toutes-les-lecons-develop`](charger-toutes-les-lecons-develop/memo.md) | livré | feature | 2026-11-04 | Develop charge toutes les leçons v3 du dépôt, entières |
@@ -106,7 +95,6 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`ci-durees-enregistrees`](ci-durees-enregistrees/memo.md) | livré | optimisation | 2026-11-06 | Durées système enregistrées par la CI |
 | [`ci-gardes-en-double`](ci-gardes-en-double/memo.md) | livré | optimisation | 2026-09-26 | Les gardes tournent deux fois dans `bin/ci` |
 | [`ci-lecons-rendu`](ci-lecons-rendu/memo.md) | en cours | optimisation | 2026-11-12 | Rendu des leçons en CI : moins de minutes de machine par train |
-| [`ci-par-train`](ci-par-train/memo.md) | livré | optimisation | 2026-10-20 | Une CI complète par train, plus par PR |
 | [`ci-perf-a-la-demande`](ci-perf-a-la-demande/memo.md) | livré | optimisation | 2026-10-19 | La perf des imports et les CI répétées ralentissent chaque PR |
 | [`ci-quota`](ci-quota/memo.md) | en cours | optimisation | 2026-09-29 | La CI épuise le quota de minutes GitHub Actions |
 | [`ci-rapide`](ci-rapide/memo.md) | en cours | optimisation | 2026-09-28 | La CI GitHub dure près de 10 minutes |
@@ -114,10 +102,8 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`ci-scope-tests-systeme`](ci-scope-tests-systeme/memo.md) | livré | bugfix | 2026-11-10 | Le niveau pr joue les tests système qui exécutent le code touché |
 | [`ci-train-rapide`](ci-train-rapide/memo.md) | en cours | optimisation | 2026-11-05 | Un train plus rapide sur GitHub |
 | [`ci-unit-en-parts`](ci-unit-en-parts/memo.md) | livré | optimisation | 2026-11-04 | La suite unitaire en parts sur GitHub, couverture fusionnée |
-| [`classe-vide-lien-cours`](classe-vide-lien-cours/memo.md) | livré | bugfix | 2026-10-29 | Classe sans exercice : « ci-dessous » ne montre rien |
 | [`classes-par-niveau`](classes-par-niveau/memo.md) | livré | feature | 2026-09-28 | Ajuster le nombre de classes par niveau d'un établissement |
 | [`classroom-assignment-belongs-to-casses`](classroom-assignment-belongs-to-casses/memo.md) | livré | bugfix | 2026-09-18 | Les trois `belongs_to` scopés de `ClassroomAssignment` sont inutilisables |
-| [`classroom-code-adhesion-trop-long`](classroom-code-adhesion-trop-long/memo.md) | abandonné | bugfix | 2026-09-18 | Code d'adhésion généré trop long pour sa colonne |
 | [`cockpit-activite`](cockpit-activite/memo.md) | planifié | feature | 2026-12-10 | Cockpit : onglet « Activité » |
 | [`code-etablissement`](code-etablissement/memo.md) | livré | feature | 2026-09-28 | Code d'établissement pour l'inscription des enseignants |
 | [`comptes-de-test-staging`](comptes-de-test-staging/memo.md) | en cours | feature | 2026-11-05 | Comptes de test sur Staging |
@@ -158,18 +144,14 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`cours-eleve`](cours-eleve/memo.md) | planification | feature | 2026-10-15 | Page Cours de l'élève aux couleurs Wave et Djamo |
 | [`cours-pleine-largeur`](cours-pleine-largeur/memo.md) | livré | feature | 2026-11-04 | La fiche de cours remplit l'écran du téléphone |
 | [`couverture-branches-visible`](couverture-branches-visible/memo.md) | en revue | optimisation | 2026-11-15 | Voir la couverture de branches avant le train |
-| [`couverture-catalogue`](couverture-catalogue/memo.md) | livré | bugfix | 2026-10-30 | Couverture à 100 % perdue par la refonte des maths |
 | [`couverture-locale-et-train-divergent`](couverture-locale-et-train-divergent/memo.md) | en revue | bugfix | 2026-11-15 | Couverture locale et train divergents |
-| [`couverture-train`](couverture-train/memo.md) | livré | bugfix | 2026-10-31 | Couverture du train #417 |
 | [`crm-ecoles`](crm-ecoles/memo.md) | planifié | feature | 2026-11-04 | CRM des écoles |
 | [`croissance-parrainage`](croissance-parrainage/memo.md) | livré | feature | 2026-09-28 | Croissance par parrainage entre enseignants, démarrage à froid et mesure du k-factor |
 | [`cycles-en-radio`](cycles-en-radio/memo.md) | livré | feature | 2026-09-28 | Cycles en boutons radio |
 | [`dashboard-aarrr`](dashboard-aarrr/memo.md) | planifié | feature | 2026-12-02 | Tableau de bord AARRR : un écran de pilotage unique, nourri par un journal d'événements |
-| [`demarrage-app`](demarrage-app/memo.md) | livré | optimisation | 2026-12-03 | L'app installée s'ouvre sans attendre le serveur |
 | [`demarrage-develop`](demarrage-develop/memo.md) | en cours | optimisation | 2026-11-21 | Démarrage de Develop et Staging en moins de 2 minutes |
 | [`deploiement-continu-hostinger`](deploiement-continu-hostinger/memo.md) | planifié | feature | 2026-11-21 | Déploiement continu GitHub → VPS Hostinger |
 | [`deploiement-seeds-variantes`](deploiement-seeds-variantes/memo.md) | livré | bugfix | 2026-09-29 | Seeds joués deux fois au déploiement, `image_processing` réclamé au démarrage |
-| [`dette-contrats-ports-et-injection`](dette-contrats-ports-et-injection/memo.md) | abandonné | refactoring | 2026-09-18 | Contrats de ports et injection de dépendances non respectés |
 | [`dettes-reorganisation`](dettes-reorganisation/memo.md) | livré | bugfix | 2026-10-04 | Dettes du chantier « réorganisation équipe / enseignant » |
 | [`develop-rouge`](develop-rouge/memo.md) | en cours | bugfix | 2026-12-02 | Develop rouge après la croissance (#737) |
 | [`develop-rouge-medailles`](develop-rouge-medailles/memo.md) | livré | bugfix | 2026-11-09 | Develop rouge après les médailles |
@@ -186,26 +168,22 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`entree-et-accueil-eleve-allegees`](entree-et-accueil-eleve-allegees/memo.md) | planifié | feature | 2026-11-21 | Entrée et accueil de l'élève allégés |
 | [`environnements-de-pr`](environnements-de-pr/memo.md) | livré | feature | 2026-10-21 | Environnements de PR sur Railway |
 | [`envoi-immediat-notifications`](envoi-immediat-notifications/memo.md) | planifié | feature | 2026-11-27 | Notifications envoyées dès l'événement |
-| [`epuration-contenus`](epuration-contenus/memo.md) | livré | feature | — | Épuration des en-têtes de contenu et « Tout publier » |
 | [`espace-direction`](espace-direction/memo.md) | exécution | feature | 2026-10-16 | Espace direction, ce qui reste de la V2 |
 | [`espace-direction-simple`](espace-direction-simple/memo.md) | planifié | feature | 2026-09-28 | Espace direction, version simple |
 | [`essential-images-instable`](essential-images-instable/memo.md) | preuve | bugfix | 2026-10-27 | Le test des images d'une fiche juge l'image avant qu'elle soit chargée |
 | [`exercice-eleve`](exercice-eleve/memo.md) | livré | feature | 2026-10-15 | Parcours d'exercice de l'élève aux couleurs Wave et Djamo |
 | [`exercices-en-cartes`](exercices-en-cartes/memo.md) | livré | feature | 2026-10-30 | Les exercices en cartes |
 | [`feuille-pleine-largeur`](feuille-pleine-largeur/memo.md) | livré | feature | 2026-11-04 | La feuille remplit l'écran du téléphone |
-| [`feuilles-rendues`](feuilles-rendues/memo.md) | livré | bugfix | 2026-11-06 | Les feuilles d'exercices vérifiées et lisibles sur chaque leçon |
 | [`fiche-listes-formules`](fiche-listes-formules/memo.md) | prouvé | bugfix | 2026-11-24 | Fiche : formules dans les listes de l'entraînement |
 | [`fiche-revision-coupe-50-mots`](fiche-revision-coupe-50-mots/memo.md) | livré | feature | 2026-10-31 | La fiche de révision coupée à 50 mots |
 | [`finitions-generation-menu`](finitions-generation-menu/memo.md) | livré | bugfix | 2026-09-28 | Finitions de la génération des classes et du menu ⋮ au téléphone |
 | [`finitions-ux`](finitions-ux/memo.md) | livré | feature | 2026-09-29 | Finitions UX |
 | [`flux-allege`](flux-allege/memo.md) | livré | refactoring | 2026-11-06 | Un flux allégé : petites branches, retouches, messages, mesure mensuelle |
 | [`fonctions-espace-eleve`](fonctions-espace-eleve/memo.md) | planifié | feature | 2026-10-02 | Fonctions de l'espace élève |
-| [`formules-apres-soumission`](formules-apres-soumission/memo.md) | livré | bugfix | 2026-11-14 | Formules LaTeX brutes après « Vérifier » |
 | [`generer-classes`](generer-classes/memo.md) | livré | feature | 2026-09-28 | Générer les classes manquantes des établissements |
 | [`gestion-etablissement-direction`](gestion-etablissement-direction/memo.md) | planifié | feature | 2026-10-01 | La direction gère son établissement |
 | [`hebergement-cloudflare`](hebergement-cloudflare/memo.md) | en cours | refactoring | 2026-11-17 | Héberger la production sur Cloudflare |
 | [`historique-eleve`](historique-eleve/memo.md) | livré | feature | 2026-10-15 | Historique de l'élève aux couleurs Wave et Djamo |
-| [`hitl-refs-adr-obsoletes`](hitl-refs-adr-obsoletes/memo.md) | abandonné | refactoring | 2026-09-18 | En-têtes HITL citant des numéros d'ADR périmés |
 | [`hors-connexion`](hors-connexion/memo.md) | planifié | feature | 2026-11-12 | Lnclass hors connexion |
 | [`images-dans-les-cours`](images-dans-les-cours/memo.md) | livré | feature | 2026-10-10 | Des images dans les fiches de cours |
 | [`import-cours-multiple`](import-cours-multiple/memo.md) | livré | feature | 2026-09-29 | Importer plusieurs fichiers de cours en une fois |
@@ -216,7 +194,6 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`inscription-direction`](inscription-direction/memo.md) | livré | feature | 2026-10-04 | Inscription de la direction sans invitation |
 | [`inscription-eleve-sans-code`](inscription-eleve-sans-code/memo.md) | planifié | feature | 2026-10-07 | Inscription des élèves sans code de classe |
 | [`inscription-enseignant`](inscription-enseignant/memo.md) | livré | feature | 2026-10-07 | Amélioration du parcours d'inscription des enseignants |
-| [`inscription-test-course`](inscription-test-course/memo.md) | livré | bugfix | 2026-10-30 | Le test d'inscription enseignant rouge sous charge |
 | [`installation-avant-inscription`](installation-avant-inscription/memo.md) | prouvé | bugfix | 2026-11-25 | Installation proposée avant l'inscription, par le navigateur |
 | [`installation-nouveaux-inscrits`](installation-nouveaux-inscrits/memo.md) | livré | bugfix | 2026-12-09 | Installation proposée aux nouveaux inscrits |
 | [`installation-pwa`](installation-pwa/memo.md) | livré | feature | 2026-10-07 | Installer Lnclass sur le téléphone (PWA) |
@@ -248,9 +225,7 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`medailles-par-sessions`](medailles-par-sessions/memo.md) | terminé | feature | 2026-11-09 | Médailles de classe lues par sessions |
 | [`medailles-vocabulaire`](medailles-vocabulaire/memo.md) | en cours | refactoring | 2026-11-08 | Médailles : vocabulaire et garde-fous |
 | [`menu-enseignants-masque`](menu-enseignants-masque/memo.md) | livré | bugfix | 2026-10-04 | Menu ⋮ des enseignants masqué par la ligne suivante |
-| [`message-repository-fuite-activerecord`](message-repository-fuite-activerecord/memo.md) | abandonné | refactoring | 2026-09-18 | Fuite d'objets ActiveRecord dans `Entities::Message` |
 | [`mise-a-jour-en-direct`](mise-a-jour-en-direct/memo.md) | cadrage | feature | 2026-09-30 | Mise à jour en direct |
-| [`modales-sans-js`](modales-sans-js/memo.md) | livré | bugfix | 2026-09-28 | Une modale servie ouverte reste invisible sans JavaScript |
 | [`mode-sombre`](mode-sombre/memo.md) | livré | feature | 2026-10-03 | Mode sombre de l'application |
 | [`mp-fiches-invitees`](mp-fiches-invitees/memo.md) | en revue | feature | 2026-12-03 | Fiches de révision en invité |
 | [`multi-etablissements-enseignant`](multi-etablissements-enseignant/memo.md) | PR prête | feature | 2026-10-16 | Un enseignant dans plusieurs établissements |
@@ -275,12 +250,10 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`premier-exercice-formules-soumission`](premier-exercice-formules-soumission/memo.md) | livré | bugfix | 2026-11-24 | Premier exercice : formules des listes et envoi de la copie |
 | [`premier-exercice-ux`](premier-exercice-ux/memo.md) | prouvé | bugfix | 2026-11-25 | Premier exercice : la fenêtre qui suit partout, la réponse en nombre refusée sans le dire |
 | [`prepare-interros-cahier`](prepare-interros-cahier/memo.md) | livré | feature | 2026-10-30 | « Prépare interros » et « Prépare devoirs » à l'identique des maquettes cahier |
-| [`preuve-arbre-documents-seuls`](preuve-arbre-documents-seuls/memo.md) | livré | bugfix | 2026-11-24 | Preuve de l'arbre pour une promotion de documents seuls |
 | [`profil-eleve`](profil-eleve/memo.md) | lots 0 | feature | 2026-10-15 | Profil de l'élève aux couleurs Wave et Djamo |
 | [`profil-utilisateur`](profil-utilisateur/memo.md) | livré | feature | 2026-09-27 | Page profil de chaque utilisateur |
 | [`progres-eleve`](progres-eleve/memo.md) | livré | feature | 2026-10-04 | L'élève voit son propre progrès |
 | [`puma-avis-securite`](puma-avis-securite/memo.md) | livré | bugfix | 2026-11-15 | Avis de sécurité Puma |
-| [`qcm-plusieurs-reponses`](qcm-plusieurs-reponses/memo.md) | livré | bugfix | 2026-11-04 | Un QCM à plusieurs bonnes réponses refuse tout l'exercice sans dire pourquoi |
 | [`queries-constantes-orm-disparues`](queries-constantes-orm-disparues/memo.md) | livré | bugfix | 2026-09-18 · repris le 2026-09-24 | Requêtes de lecture appelant des modèles ORM disparus (ADR-0007 non propagé) |
 | [`question-matching-instable`](question-matching-instable/memo.md) | preuve | bugfix | 2026-10-27 | Les tests « aucun id révélé » des questions à relier et à ordonner échouent sans fuite |
 | [`rapports-de-classe`](rapports-de-classe/memo.md) | livré en PR | feature | 2026-10-16 | Rapports de classe : la fiche d'un élève et ce qui reste du suivi enseignant |
@@ -306,9 +279,7 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`revision-eleve`](revision-eleve/memo.md) | en pause | feature | 2026-10-15 | Révision de l'élève (fiche de révision) aux couleurs Wave et Djamo |
 | [`routage-modeles`](routage-modeles/memo.md) | livré | refactoring | 2026-10-19 | Routage des modèles par rôle |
 | [`salle-de-revision`](salle-de-revision/memo.md) | planifié | feature | 2026-12-07 | Salle de révision |
-| [`secrets-hors-cache`](secrets-hors-cache/memo.md) | livré | bugfix | 2026-09-29 | Secrets à usage unique hors de tout cache |
 | [`securite-correctifs-mineurs`](securite-correctifs-mineurs/memo.md) | en cours | bugfix | 2026-11-24 | Correctifs mineurs de la revue de sécurité du passage Staging → main |
-| [`seeds-premiere-serie-a`](seeds-premiere-serie-a/memo.md) | abandonné | feature | 2026-10-11 | Référentiel de développement : séries de la 1ère (abandonné, hypothèse « A, C et D » réfutée) |
 | [`selection-par-carte-de-couverture`](selection-par-carte-de-couverture/memo.md) | cadrage | optimisation | 2026-10-03 | Ne jouer que les tests système que les fichiers touchés concernent (carte de couverture) |
 | [`seuil-remediation`](seuil-remediation/memo.md) | livré | feature | 2026-11-09 | Une seule échelle : la remédiation suit la médaille |
 | [`simplification-ecrans-eleve`](simplification-ecrans-eleve/memo.md) | en cours | feature | 2026-11-14 | simplification-ecrans-eleve |
@@ -324,15 +295,11 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`sujets-thales-feuilles`](sujets-thales-feuilles/memo.md) | livré | feature | 2026-10-31 | Sujets de devoir Thalès, titres numérotés des feuilles, correction en bloc |
 | [`suppression-lecon`](suppression-lecon/memo.md) | livré | feature | 2026-11-14 | Supprimer une leçon qui n'a jamais servi à un élève |
 | [`teams-dashboard-cours-recents`](teams-dashboard-cours-recents/memo.md) | livré | bugfix | 2026-09-23 | Le tableau de bord Team plante en 500 |
-| [`test-date-figee`](test-date-figee/memo.md) | livré | bugfix | 2026-10-30 | Un test de suivi d'exercice rouge depuis le 30 octobre 2026 |
 | [`test-restauration-purge-instable`](test-restauration-purge-instable/memo.md) | preuve | bugfix | 2026-11-15 | Le test « une restauration validée la première sort le compte de la purge » échoue parfois |
 | [`tester-pr-en-local`](tester-pr-en-local/memo.md) | livré | feature | 2026-10-21 | Tester une PR sur sa machine |
-| [`tests-correction-alignes`](tests-correction-alignes/memo.md) | livré | bugfix | 2026-10-29 | Dix tests d'intégration de l'évaluation, rouges sur Develop |
 | [`tests-instables`](tests-instables/memo.md) | livré | bugfix | 2026-09-28 | Trois tests instables sous CI bloquée |
 | [`tests-instables-cache-blog`](tests-instables-cache-blog/memo.md) | livré | bugfix | 2026-10-08 | Tests instables : cache de l'accueil de la direction et texte alternatif du blog |
-| [`tests-instables-crm-journal`](tests-instables-crm-journal/memo.md) | livré | bugfix | 2026-12-03 | Journal CRM vide en suite complète |
 | [`tests-numero-connexion`](tests-numero-connexion/memo.md) | livré | bugfix | 2026-10-15 | Tests système alignés sur le numéro en chiffres de la connexion |
-| [`tests-systeme-develop`](tests-systeme-develop/memo.md) | livré | bugfix | 2026-10-04 | Tests système en retard sur Develop |
 | [`tests-toast-masque-clic`](tests-toast-masque-clic/memo.md) | livré | bugfix | 2026-10-15 | Un toast ne masque plus le clic suivant dans les tests système |
 | [`toast-bienvenue-classe-intermittent`](toast-bienvenue-classe-intermittent/memo.md) | preuve | bugfix | 2026-12-03 | Le toast « Bienvenue dans ta classe ! » manque parfois : un préchargement réécrit la session |
 | [`totp-emetteur-par-environnement`](totp-emetteur-par-environnement/memo.md) | livré | bugfix | 2026-09-30 | Émetteur TOTP par environnement |

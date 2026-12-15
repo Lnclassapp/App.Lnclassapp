@@ -295,7 +295,7 @@ Demande du porteur : « Avant de commencer d'autres chantiers, fais une mise à 
 
 ### Clôture de la V1
 
-- **Chantiers clos.** [`boucle-pedagogique`](../boucle-pedagogique/journal.md#clôture) passe en `livré` (en production depuis le 2026-09-27, PR #33 et #36 vers `main`) ; sa clôture liste les PR, les amendements d'ADR et les UDR-0009 à 0040. [`amorcage-depot`](../amorcage-depot/journal.md#clôture) passe en `livré` (#6, 2026-09-25), avec ses écarts 1 et 5 assumés.
+- **Chantiers clos.** [`boucle-pedagogique`](../boucle-pedagogique/journal.md#clôture) passe en `livré` (en production depuis le 2026-09-27, PR #33 et #36 vers `main`) ; sa clôture liste les PR, les amendements d'ADR et les UDR-0009 à 0040. [`amorcage-depot`](https://github.com/Lnclassapp/App.Lnclassapp/blob/911068d7ed244cc321fe5602d0b809341a70ff6f/docs/chantiers/amorcage-depot/journal.md#clôture) passe en `livré` (#6, 2026-09-25), avec ses écarts 1 et 5 assumés.
 - **Recette `Staging` par un rôle distinct : en cours (2026-09-28)**, menée par un autre agent. La case du §9 reste décochée jusqu'à son rapport.
 - **Contradictions fermées** : C-05, C-13, C-32 et C-38 (§4). F-09 (UDR-0005) les tranche : sections « Tokens » des UDR-0001 à 0003 remplacées, UDR-0004 non applicable, carte de cours unique et couleur de matière par catégorie (avec l'UDR-0013), aucun mode sombre. Pour C-38, l'ADR-0013 reçoit une précision datée : le thème sombre n'y était qu'un exemple d'état local.
 - **CL-02 (modifier une classe) passe en V3**, chantier `vie-de-la-classe` : aucun lot de la V1 ne la portait, et elle touche au plafond et au code de l'ADR-0041 et à la numérotation de l'ADR-0059. Les 94 features de V0-V1 sont livrées.

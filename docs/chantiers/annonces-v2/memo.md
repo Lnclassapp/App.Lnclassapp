@@ -16,7 +16,7 @@ Le porteur a utilisé les annonces livrées le 2026-10-04 (PR #162) et en revien
 
 1. **Le titre et le texte** s'arrêtent bien à 60 et 140 caractères, mais rien n'indique combien il en reste : l'auteur découvre la limite en tapant.
 2. **Les illustrations** se limitent aux 8 dessins fournis par Lnclass. L'équipe ne peut pas en ajouter.
-3. **L'audio** : un fichier `.mp3` enregistré au téléphone a été refusé avec « Ce fichier n'est pas accepté. ». Le fichier est perdu et le chantier de correction ([`annonce-audio-mp3`](../annonce-audio-mp3/memo.md)) a été arrêté, faute de reproduction. Il reste à décider quels enregistrements de téléphone accepter.
+3. **L'audio** : un fichier `.mp3` enregistré au téléphone a été refusé avec « Ce fichier n'est pas accepté. ». Le fichier est perdu et le chantier de correction ([`annonce-audio-mp3`](https://github.com/Lnclassapp/App.Lnclassapp/blob/911068d7ed244cc321fe5602d0b809341a70ff6f/docs/chantiers/annonce-audio-mp3/memo.md)) a été arrêté, faute de reproduction. Il reste à décider quels enregistrements de téléphone accepter.
 4. **La date de fin** (« Visible jusqu'au ») est une saisie de plus, que le porteur ne veut plus. À la place, **un auteur n'a jamais plus de 3 annonces visibles** : publier la 4ᵉ archive automatiquement la plus ancienne.
 5. **L'apparence** : toutes les cartes ont la même couleur. Le porteur veut un **thème de couleur par annonce**, comme les cartes de Wave, avec **10 thèmes** au choix.
 

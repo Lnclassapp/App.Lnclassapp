@@ -1,7 +1,7 @@
 # Documentation Lnclass
 
 > **Ce fichier fait autorité.** En cas de contradiction avec un autre document, c'est lui qui gagne.
-> Version 2 — remplace la v1 (gelée dans [`archives/`](archives/)).
+> Version 2 — remplace la v1 (gelée dans [`archives/`](https://github.com/Lnclassapp/App.Lnclassapp/blob/911068d7ed244cc321fe5602d0b809341a70ff6f/docs/archives)).
 
 Lnclass est une plateforme éducative (LMS) en Rails 8, construite en **architecture hexagonale**. Cette documentation sert autant les développeurs humains que les agents IA : les deux lisent les mêmes fichiers et suivent le même processus.
 
@@ -30,7 +30,6 @@ Lnclass est une plateforme éducative (LMS) en Rails 8, construite en **architec
 | [`chantiers/`](chantiers/) | **Le travail lui-même** : un dossier par chantier (memo, PRD, plan de lots, journal) | En permanence pendant un chantier |
 | [`contenus/`](contenus/) | Les contenus pédagogiques importables : progressions DPFC (fiches de cours), prompt de rédaction des fiches de révision et des exercices, leçons déjà traitées | Avant d'importer des fiches de cours ou de rédiger une leçon |
 | [`design/`](design/) | Design system et bibliothèque de composants | En construction — voir [`design/README.md`](design/README.md) |
-| [`archives/`](archives/) | La v1 gelée et les documents historiques | Rarement, pour retrouver une intention passée |
 
 ---
 

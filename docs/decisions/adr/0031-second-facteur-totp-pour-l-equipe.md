@@ -126,7 +126,7 @@ end
 
 ## Amendement du 2026-09-29 — un secret affiché ne reste dans aucun cache
 
-**Constat** (audit `finitions-ux`, § 5c ; chantier [`secrets-hors-cache`](../../chantiers/secrets-hors-cache/memo.md)). La page des codes de secours et celle de l'enrôlement (clé TOTP, QR) n'avaient ni `Cache-Control: no-store` ni exemption du cache Turbo : après « J'ai noté mes codes », Retour ré-affichait les codes depuis le cache Turbo. Le code de récupération du PIN (ADR-0032) et les liens d'invitation (ADR-0038) posaient `no-store` à la main, dans la branche succès seule, sans exemption Turbo.
+**Constat** (audit `finitions-ux`, § 5c ; chantier [`secrets-hors-cache`](https://github.com/Lnclassapp/App.Lnclassapp/blob/911068d7ed244cc321fe5602d0b809341a70ff6f/docs/chantiers/secrets-hors-cache/memo.md)). La page des codes de secours et celle de l'enrôlement (clé TOTP, QR) n'avaient ni `Cache-Control: no-store` ni exemption du cache Turbo : après « J'ai noté mes codes », Retour ré-affichait les codes depuis le cache Turbo. Le code de récupération du PIN (ADR-0032) et les liens d'invitation (ADR-0038) posaient `no-store` à la main, dans la branche succès seule, sans exemption Turbo.
 
 **Décision.**
 
