@@ -11,7 +11,7 @@
 
 ## Le problème
 
-`Entities::Catalog::Figure.errors_for` (`app/domain/entities/catalog/figure.rb`) contrôle la cohérence d'une figure même quand `params_errors` vient de refuser une liste trop longue (`nodes` > 12, `areas` > 40, `labels` > 12, `points` > 12…). Ces contrôles cherchent dans des tableaux à l'intérieur d'une boucle : coût quadratique, cubique pour un arbre en chaîne (`rooted?` remonte de parent en parent avec `seen.include?`). Une leçon de quelques centaines de Ko, sous `ImportKind::MAX_BYTES`, occupe le worker d'import pendant des heures. Constat de la revue de sécurité avant le train vers la production ; dette notée au journal du programme [`contenus-3e-autres-matieres`](../contenus-3e-autres-matieres/journal.md).
+`Entities::Catalog::Figure.errors_for` (`app/domain/entities/catalog/figure.rb`) contrôle la cohérence d'une figure même quand `params_errors` vient de refuser une liste trop longue (`nodes` > 12, `areas` > 40, `labels` > 12, `points` > 12…). Ces contrôles cherchent dans des tableaux à l'intérieur d'une boucle : coût quadratique, cubique pour un arbre en chaîne (`rooted?` remonte de parent en parent avec `seen.include?`). Une leçon de quelques centaines de Ko, sous `ImportKind::MAX_BYTES`, occupe le worker d'import pendant des heures. Constat de la revue de sécurité avant le train vers la production ; dette notée au journal du programme [`contenus-3e-autres-matieres`](https://github.com/Lnclassapp/App.Lnclassapp/blob/911068d7ed244cc321fe5602d0b809341a70ff6f/docs/chantiers/contenus-3e-autres-matieres/journal.md).
 
 ## Pour qui
 

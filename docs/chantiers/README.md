@@ -81,7 +81,6 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`boucle-pedagogique`](boucle-pedagogique/memo.md) | livré | feature | 2026-09-25 | Boucle pédagogique (V1) |
 | [`boucle-pedagogique-instable`](boucle-pedagogique-instable/memo.md) | preuve | bugfix | 2026-10-27 | La boucle pédagogique perd parfois un clic du Référentiel |
 | [`cache-ecrans-lourds`](cache-ecrans-lourds/memo.md) | lots 1 à 4 et 2c | optimisation | 2026-09-29 | Écrans lourds : mesurer avant de mettre en cache |
-| [`calcul-litteral-comme-thales`](calcul-litteral-comme-thales/memo.md) | livré | feature | 2026-11-05 | Calcul littéral préparé comme Thalès |
 | [`canal-whatsapp`](canal-whatsapp/memo.md) | cadrage | feature | 2026-09-28 · cadrage repris le 2026-10-16 | Canal WhatsApp pour joindre les utilisateurs hors de l'application |
 | [`carte-profil-eleve`](carte-profil-eleve/memo.md) | livré | feature | 2026-10-30 | Carte de profil de l'élève dans la barre latérale |
 | [`cartes-activation`](cartes-activation/memo.md) | livré | feature | 2026-11-07 | Cartes d'activation vendues au point relais |
@@ -110,32 +109,8 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`connexion-inscription-eleve`](connexion-inscription-eleve/memo.md) | livré | feature | 2026-10-15 | Connexion et inscription de l'élève aux couleurs Wave et Djamo |
 | [`connexion-numero-d-abord`](connexion-numero-d-abord/memo.md) | livré | feature | 2026-11-26 | Connexion et inscription « numéro d'abord » |
 | [`contenu-en-blocs`](contenu-en-blocs/memo.md) | livré | feature | 2026-10-12 | Fiches de révision en blocs |
-| [`contenus-1ere-a-physique-chimie`](contenus-1ere-a-physique-chimie/memo.md) | livré | feature | 2026-11-02 | Les leçons de Physique-Chimie de 1ère A (A1 et A2) au format v3 |
-| [`contenus-1ere-a-svt`](contenus-1ere-a-svt/memo.md) | livré | feature | 2026-11-02 | Les 9 leçons de SVT de 1ère A1 et A2 |
-| [`contenus-1ere-francais`](contenus-1ere-francais/memo.md) | livré | feature | 2026-11-01 | Les 11 leçons de Français de Première (A, C, D) |
-| [`contenus-1ere-histoire-geographie`](contenus-1ere-histoire-geographie/memo.md) | terminé | feature | 2026-11-02 | Leçons de 1ère en Histoire-Géographie au format v3 |
-| [`contenus-1ere-mathematiques-a`](contenus-1ere-mathematiques-a/memo.md) | en cours | feature | 2026-11-02 | Les 7 leçons de Mathématiques de 1ère A |
-| [`contenus-1ere-mathematiques-cd`](contenus-1ere-mathematiques-cd/memo.md) | en cours | feature | 2026-11-01 | Les 10 premières leçons de Mathématiques de 1ère C et de 1ère D |
-| [`contenus-1ere-philosophie`](contenus-1ere-philosophie/memo.md) | livré | feature | 2026-11-02 | Les 8 premières leçons de Philosophie de 1ère (A1, A2, C, D) |
-| [`contenus-1ere-physique-chimie-cd`](contenus-1ere-physique-chimie-cd/memo.md) | livré | feature | 2026-11-01 | Les leçons de Physique-Chimie de 1ère C et D au format v3 |
-| [`contenus-1ere-svt-cd`](contenus-1ere-svt-cd/memo.md) | livré | feature | 2026-11-01 | Les 10 premières leçons de SVT de 1ère C et D |
-| [`contenus-3e-autres-matieres`](contenus-3e-autres-matieres/memo.md) | livré | programme | 2026-10-30 | Leçons de 3ème en SVT, Physique-Chimie, Histoire-Géographie, Français et EDHC, et leurs figures |
-| [`contenus-3e-edhc`](contenus-3e-edhc/memo.md) | livré | feature | 2026-10-30 | Les 10 premières leçons d'EDHC de 3ème |
-| [`contenus-3e-francais`](contenus-3e-francais/memo.md) | planifié | feature | 2026-10-30 | Les 10 premières leçons de Français de 3ème |
-| [`contenus-3e-histoire-geographie`](contenus-3e-histoire-geographie/memo.md) | en cours | feature | 2026-10-30 | Leçons de 3ème en Histoire-Géographie, et leurs figures (frise, carte, schéma, courbe) |
-| [`contenus-3e-physique-chimie`](contenus-3e-physique-chimie/memo.md) | planifié | feature | 2026-10-30 | Les 10 premières leçons de Physique-Chimie de 3ème, tracé optique, molécule et planches de PC |
-| [`contenus-3e-svt`](contenus-3e-svt/memo.md) | livré | feature | 2026-10-30 | Les 10 premières leçons de SVT de 3ème et leurs planches |
 | [`contenus-depot-dedie`](contenus-depot-dedie/memo.md) | livré | feature | 2026-11-14 | Les leçons vivent dans leur propre dépôt |
 | [`contenus-develop-staging`](contenus-develop-staging/memo.md) | livré | feature | 2026-10-31 | Les leçons arrivent seules sur Develop et Staging |
-| [`contenus-tle-francais`](contenus-tle-francais/memo.md) | livré | feature | 2026-10-31 | Les 7 leçons de Français de Terminale (A1, A2, C, D) |
-| [`contenus-tle-histoire-geographie`](contenus-tle-histoire-geographie/memo.md) | livré | feature | 2026-10-31 | Les 10 premières leçons d'Histoire-Géographie de Tle (progression commune) |
-| [`contenus-tle-mathematiques-a`](contenus-tle-mathematiques-a/memo.md) | livré | feature | 2026-10-31 | Les leçons de Mathématiques de Tle A1 et de Tle A2 |
-| [`contenus-tle-mathematiques-cd`](contenus-tle-mathematiques-cd/memo.md) | livré | feature | 2026-10-31 | Les 10 premières leçons de Mathématiques de Tle C et de Tle D |
-| [`contenus-tle-philosophie`](contenus-tle-philosophie/memo.md) | livré | feature | 2026-10-31 | Les 10 premières leçons de Philosophie de Tle (A1, A2, C, D) |
-| [`contenus-tle-physique-chimie`](contenus-tle-physique-chimie/memo.md) | livré | feature | 2026-10-31 | Les leçons de Physique-Chimie de Tle C et D au format v3 |
-| [`contenus-tle-svt-a`](contenus-tle-svt-a/memo.md) | livré | feature | 2026-10-31 | Les 7 leçons de SVT de Terminale A1 et A2 |
-| [`contenus-tle-svt-cd`](contenus-tle-svt-cd/memo.md) | livré | feature | 2026-10-31 | Les 10 premières leçons de SVT de Terminale C et D |
-| [`contenus-v3-tous-niveaux`](contenus-v3-tous-niveaux/memo.md) | en cours | programme | 2026-10-31 | Leçons au format v3 pour tous les niveaux (Tle → 6ème) |
 | [`contrat-de-session`](contrat-de-session/memo.md) | livré | refactoring | 2026-11-05 | Contrat de session |
 | [`controleurs-stimulus-bornes`](controleurs-stimulus-bornes/memo.md) | en cours | bugfix | 2026-11-15 | Contrôleurs Stimulus bornés |
 | [`copie-refusee-page-bloquee`](copie-refusee-page-bloquee/memo.md) | livré | bugfix | 2026-10-29 | Copie refusée : la page ne répond plus |
@@ -202,19 +177,7 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`interface-epuree`](interface-epuree/memo.md) | planifié | feature | 2026-09-30 | Interface épurée |
 | [`interrupteur-theme`](interrupteur-theme/memo.md) | en cours | feature | 2026-10-03 | Interrupteur clair / sombre |
 | [`je-m-entraine-dans-la-fiche`](je-m-entraine-dans-la-fiche/memo.md) | livré | feature | 2026-10-30 | « Je m’entraîne » dans la fiche de révision |
-| [`lecons-1ere-2nde-debut`](lecons-1ere-2nde-debut/memo.md) | livré | feature | 2026-11-12 | Les trois premières leçons de 1ère et de 2nde, comme Thalès |
-| [`lecons-2nde-4-5`](lecons-2nde-4-5/) | pas de memo | — | — | — |
-| [`lecons-2nde-6-a-10`](lecons-2nde-6-a-10/) | pas de memo | — | — | — |
-| [`lecons-3eme-comme-thales`](lecons-3eme-comme-thales/memo.md) | PR prête | feature | 2026-11-05 | Les leçons de 3ème préparées comme Thalès |
-| [`lecons-4eme`](lecons-4eme/) | pas de memo | — | — | — |
-| [`lecons-5eme`](lecons-5eme/) | pas de memo | — | — | — |
-| [`lecons-6eme`](lecons-6eme/) | pas de memo | — | — | — |
 | [`lecons-defauts-affichage`](lecons-defauts-affichage/memo.md) | décision | bugfix | 2026-11-02 | Leçons v3 en défaut d'affichage |
-| [`lecons-tle-a1-comme-thales`](lecons-tle-a1-comme-thales/memo.md) | en cours | feature | 2026-11-07 | Les leçons de Terminale A1 préparées comme Thalès |
-| [`lecons-tle-a2-comme-thales`](lecons-tle-a2-comme-thales/memo.md) | en cours | feature | 2026-11-08 | Les leçons de Terminale A2 préparées comme Thalès |
-| [`lecons-tle-c-comme-thales`](lecons-tle-c-comme-thales/memo.md) | en cours | feature | 2026-11-05 | Les leçons de Terminale C préparées comme Thalès |
-| [`lecons-tle-comme-thales`](lecons-tle-comme-thales/memo.md) | en cours | feature | 2026-11-08 | Les leçons de Terminale (Histoire-Géographie) préparées comme Thalès |
-| [`lecons-tle-d-comme-thales`](lecons-tle-d-comme-thales/memo.md) | en cours | feature | 2026-11-07 | Les leçons de Terminale D préparées comme Thalès |
 | [`libelles-courts-matieres`](libelles-courts-matieres/memo.md) | livré | feature | 2026-10-30 | Les libellés courts des matières |
 | [`ma-classe-eleve`](ma-classe-eleve/memo.md) | livré | feature | 2026-10-15 | Page Ma classe de l'élève aux couleurs Wave et Djamo |
 | [`medailles-direction`](medailles-direction/memo.md) | terminé | feature | 2026-11-09 | Médailles : écrans de la direction |
@@ -262,7 +225,6 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`recherche-etablissement`](recherche-etablissement/memo.md) | livré | feature | 2026-11-20 | Chercher son établissement en tapant son nom |
 | [`refaire-ou-continuer`](refaire-ou-continuer/memo.md) | livré | feature | 2026-11-04 | Refaire ou continuer depuis la correction |
 | [`refonte-application`](refonte-application/memo.md) | décision | programme | 2026-09-18 | Refonte de l'application dans un nouveau projet Rails |
-| [`refonte-contenus-maths`](refonte-contenus-maths/memo.md) | livré | feature | 2026-10-29 | Refonte des contenus de mathématiques |
 | [`refonte-homepage`](refonte-homepage/memo.md) | livré | feature | 2026-10-02 | Refonte de la page d'accueil publique |
 | [`refonte-page-lecon`](refonte-page-lecon/memo.md) | livré | feature | 2026-10-28 | Refonte de la page de la leçon : fiche de révision, « Prépare interros » et exercices sur feuille |
 | [`regeneration-codes-en-masse`](regeneration-codes-en-masse/memo.md) | exécution | feature | 2026-10-16 | Régénérer en une fois les codes d'établissement et les liens des classes |

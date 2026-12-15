@@ -10,7 +10,7 @@ problematique: Montrer chaque notion d'une leçon de la même façon partout, su
 |---|---|
 | **Statut** | Proposé |
 | **Date** | 2026-10-29 |
-| **Chantier** | `docs/chantiers/refonte-contenus-maths` |
+| **Chantier** | [`docs/chantiers/refonte-contenus-maths`](https://github.com/Lnclassapp/App.Lnclassapp/tree/911068d7ed244cc321fe5602d0b809341a70ff6f/docs/chantiers/refonte-contenus-maths) |
 | **ADR lié** | ADR-0116 |
 | **Remplacé par** | — |
 
