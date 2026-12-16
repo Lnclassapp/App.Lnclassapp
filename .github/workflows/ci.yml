@@ -76,14 +76,10 @@ jobs:
           ref: ${{ inputs.sha }}
           fetch-depth: 2
 
-      # ADR-0134 §4.5 : the lessons are a frozen copy of Lnclassapp/App.Lnclassapp-contenus. A lesson changed by hand (without
-      # docs/contenus/VERSION, written by script/contenus/synchroniser.rb) fails here, before any other job: a pull request of
-      # lessons alone skips the unit jobs. Pure Ruby, no bundler; about one second.
+      # script/ci/documents_proof below is Ruby.
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: .ruby-version
-      - name: Frozen lessons match docs/contenus/VERSION
-        run: ruby script/contenus/synchroniser.rb --verifier
 
       # The whole suite, every time this job runs (ADR-0158): the parts of « unit », side by side,
       # under five minutes each; « system » plays the system tests. The unit suite plays in four parts (chantiers
@@ -116,13 +112,15 @@ jobs:
           fi
           if [ -n "$files" ]; then
             echo "$files"
-            echo "$files" | grep -qvE '^docs/|\.md$' || code=false
-            # standard-de-test, Lot D : des leçons v3 qui bougent se rendent même si elles sont des documents (docs/contenus).
-            echo "$files" | grep -qE '^docs/contenus/lecons-traitees/.*\.json$' || lessons=false
-            # chantier ci-lecons-rendu : seules les leçons de la PR présentes dans l'arbre (un fichier supprimé ou renommé ne se rend pas).
-            while IFS= read -r file; do
-              [ -f "$file" ] && changed="$changed$file"$'\n'
-            done < <(echo "$files" | grep -E '^docs/contenus/lecons-traitees/[^/]+/[^/]+/[^/]+\.json$' | sort -u)
+            # docs/contenus/VERSION change les leçons que lisent les tests, les graines et Develop : il compte comme du code.
+            echo "$files" | grep -qvE '^docs/|\.md$' || echo "$files" | grep -qx 'docs/contenus/VERSION' || code=false
+            # ADR-0134, amendement du 2026-12-15 : les leçons ne sont plus dans l'arbre, elles se téléchargent à la version de
+            # docs/contenus/VERSION. Une nouvelle version se rend même si elle est un document : toutes les leçons sont candidates.
+            if echo "$files" | grep -qx 'docs/contenus/VERSION'; then
+              changed=tout
+            else
+              lessons=false
+            fi
           else
             echo "::warning::Diff de la PR illisible : la tâche lecons rend les leçons témoins seulement (script/ci/lecons_temoins.txt)."
           fi
@@ -135,12 +133,13 @@ jobs:
           # chantier ci-lecons-rendu, lot B : un train qui touche aux écrans prend toutes les leçons pour candidates ; le premier fichier trouvé est cité.
           if [ -n "$files" ] && screen=$(echo "$files" | grep -m1 -E "$screens"); then
             echo "Toutes les leçons candidates : la PR touche aux écrans (premier fichier : $screen)."
-            lecons_files=$(ls docs/contenus/lecons-traitees/*/*/*.json | paste -sd, -)
+            lecons_files=tout
           elif [ -n "$files" ]; then
             screens_changed=false
           fi
           # Décision du porteur du 2026-11-12 : 5 leçons au plus, tirées au hasard parmi les choisies, en une seule part.
-          lecons_files=$(echo "$lecons_files" | tr ',' '\n' | shuf -n 5 | sort | paste -sd, -)
+          # « tout » : le test tire lui-même les 5 leçons parmi celles téléchargées (LECONS_SEED rejoue le tirage).
+          [ "$lecons_files" = tout ] || lecons_files=$(echo "$lecons_files" | tr ',' '\n' | shuf -n 5 | sort | paste -sd, -)
           echo "Leçons rendues (5 au plus, au hasard) : $lecons_files"
           # Chantier preuve-arbre-documents-seuls : des documents seuls prouvent leur arbre quand ils ne diffèrent que par des
           # documents d'un arbre déjà prouvé par une PR vers Staging ou main (script/ci/documents_proof). Sinon, ou au moindre

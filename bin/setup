@@ -18,6 +18,10 @@ FileUtils.chdir APP_ROOT do
   # Install JavaScript dependencies
   system!("yarn install")
 
+  # The reviewed lessons (docs/contenus/lecons-traitees/, ignored by Git) at the version docs/contenus/VERSION names (ADR-0134).
+  puts "\n== Downloading the lessons =="
+  system!("ruby script/contenus/synchroniser.rb --telecharger")
+
   # The pre-commit hook lives in the repository (.githooks/). Idempotent: git
   # config rewrites the same value. Shared by every worktree of the repository.
   puts "\n== Enabling the pre-commit hook =="

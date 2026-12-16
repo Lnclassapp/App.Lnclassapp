@@ -1,6 +1,6 @@
 ---
 name: publier-prod
-description: Prépare la publication de leçons Lnclass en production — création seule — à partir de la copie figée de l'application, et rend au porteur les fichiers à importer dans l'écran Imports et la liste de ce qui est écarté. Utilise-la quand l'utilisateur tape /publier-prod, demande de mettre des leçons en production, de préparer un import de production ou de publier une version des contenus.
+description: Prépare la publication de leçons Lnclass en production — création seule — à partir de la version figée des leçons de l'application, et rend au porteur les fichiers à importer dans l'écran Imports et la liste de ce qui est écarté. Utilise-la quand l'utilisateur tape /publier-prod, demande de mettre des leçons en production, de préparer un import de production ou de publier une version des contenus.
 ---
 
 # Préparer une publication en production
@@ -15,7 +15,7 @@ Tu ne fais pas l'import dans cette skill : tu prépares. L'import et la publicat
 
 ## 1. Ce qu'on publie
 
-- Source : `docs/contenus/lecons-traitees/` de `origin/main` de l'application (ce qui est en production), à la version nommée par `docs/contenus/VERSION` s'il existe. Jamais une leçon qui n'est pas encore sur `main`.
+- Source : les leçons de la version nommée par `docs/contenus/VERSION` d'`origin/main` de l'application (ce qui est en production). Le dossier `docs/contenus/lecons-traitees/` n'est plus suivi par Git (ADR-0134 §8) : sur `origin/main`, lance `ruby script/contenus/synchroniser.rb --telecharger`, puis lis ce dossier. Jamais une leçon d'une version qui n'est pas encore sur `main`.
 - Argument facultatif : un filtre (`3ème`, `tle-d mathematiques`, un chemin). Sans argument : toutes les leçons.
 - Chaque fichier repasse `ruby script/contenus/valider.rb` : un ✗ l'écarte (« refusée au contrôle »).
 

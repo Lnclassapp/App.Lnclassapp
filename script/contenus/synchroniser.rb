@@ -1,10 +1,13 @@
 # frozen_string_literal: true
 
-# Copie figée des leçons relues (ADR-0134 §4) : les leçons de `lecons/` d'un clone du dépôt
-# App.Lnclassapp-contenus sont contrôlées une à une (valider.rb), puis copiées dans docs/contenus/lecons-traitees/, et la version
-# copiée est écrite dans docs/contenus/VERSION. Rien n'est copié si une seule leçon échoue.
+# Leçons relues, téléchargées à une version figée (ADR-0134, amendement du 2026-12-15) : docs/contenus/VERSION, suivi par Git, nomme
+# le commit du dépôt public App.Lnclassapp-contenus et l'empreinte de ses leçons ; docs/contenus/lecons-traitees/ n'est plus suivi
+# par Git, il est rempli par --telecharger (bin/setup, CI, image Docker).
+# Monter de version : les leçons de `lecons/` d'un clone sont contrôlées une à une (valider.rb), copiées dans lecons-traitees/, et
+# la version est écrite dans VERSION. Rien n'est copié si une seule leçon échoue.
 # Usage : ruby script/contenus/synchroniser.rb <clone du dépôt de contenus> [--forcer]   (version plus ancienne : --forcer)
-#         ruby script/contenus/synchroniser.rb --verifier                               (CI : la copie correspond à VERSION)
+#         ruby script/contenus/synchroniser.rb --telecharger                            (les leçons de VERSION, si elles manquent)
+#         ruby script/contenus/synchroniser.rb --verifier                               (le dossier correspond à VERSION)
 # Ruby pur : ni Rails ni bundler. Code de sortie 1 en cas de refus.
 require "digest"
 require "fileutils"
@@ -26,10 +29,11 @@ module Contenus
 
     def self.run(argv, out: $stdout)
       return new(out:).verifier if argv == [ "--verifier" ]
+      return new(out:).telecharger if argv == [ "--telecharger" ]
 
       source, *flags = argv
       if source.nil? || source.start_with?("--") || (flags - [ "--forcer" ]).any?
-        out.puts "Usage : ruby script/contenus/synchroniser.rb <clone du dépôt de contenus> [--forcer] | --verifier"
+        out.puts "Usage : ruby script/contenus/synchroniser.rb <clone du dépôt de contenus> [--forcer] | --telecharger | --verifier"
         return 1
       end
       new(source: Pathname(source).expand_path, out:).synchroniser(forcer: flags.include?("--forcer"))
@@ -57,6 +61,34 @@ module Contenus
       0
     end
 
+    # Les leçons de la version nommée par VERSION, depuis le dépôt public (sans jeton) : rien à faire si le dossier lui correspond déjà.
+    # Un échec (réseau, version introuvable, empreinte différente) laisse le dossier tel qu'il était et rend 1. `url` : pour les tests.
+    def telecharger(url: nil)
+      return refuse("#{@version_file} absent : aucune version de leçons à télécharger") unless @version_file.file?
+
+      version = YAML.safe_load_file(@version_file) || {}
+      sha = version["sha"].to_s
+      return refuse("#{@version_file.basename} ne nomme pas un commit complet (sha de 40 caractères)") unless sha.match?(/\A\h{40}\z/)
+      return 0.tap { @out.puts "✓ leçons déjà à la version #{sha[0, 12]}" } if fingerprint(all_files(@target)) == version["empreinte"]
+
+      url ||= "https://github.com/#{version.fetch('depot', 'Lnclassapp/App.Lnclassapp-contenus')}"
+      Dir.mktmpdir("contenus") do |clone|
+        @source = Pathname(clone)
+        fetched = git("init", "-q") && git("fetch", "-q", "--depth", "1", url, sha) && git("checkout", "-q", sha)
+        return refuse("téléchargement de #{url} à #{sha[0, 12]} impossible (réseau, ou version absente du dépôt)") unless fetched
+
+        files = committed_lessons or return 1
+        return refuse("les leçons téléchargées ne correspondent pas à l'empreinte de #{@version_file.basename} : rien n'est copié") unless
+          fingerprint(files) == version["empreinte"]
+
+        replace_copy(files)
+        @out.puts "✓ #{files.size} leçon(s) téléchargée(s) depuis #{url} à #{sha[0, 12]}"
+      end
+      0
+    ensure
+      @source = nil
+    end
+
     # Sans VERSION, seule une copie vide passe : supprimer VERSION ne désactive pas le contrôle.
     def verifier
       files = all_files(@target)
@@ -69,8 +101,8 @@ module Contenus
       expected = YAML.safe_load_file(@version_file).fetch("empreinte")
       return 0 if fingerprint(files) == expected
 
-      refuse("docs/contenus/lecons-traitees/ ne correspond pas à #{@version_file.basename} : une leçon a été changée à la main. " \
-             "Corrige-la dans le dépôt de contenus, puis lance script/contenus/synchroniser.rb.")
+      refuse("docs/contenus/lecons-traitees/ ne correspond pas à #{@version_file.basename} : une leçon a été changée à la main, ou " \
+             "le dossier date d'une autre version. Lance script/contenus/synchroniser.rb --telecharger ; une correction se fait dans le dépôt de contenus.")
     end
 
     private
@@ -157,7 +189,7 @@ module Contenus
     def write_version(sha)
       copied = all_files(@target)
       @version_file.write(<<~YAML)
-        # Copie figée des leçons relues : écrite par script/contenus/synchroniser.rb, jamais à la main (ADR-0134).
+        # Version figée des leçons relues : écrite par script/contenus/synchroniser.rb, jamais à la main (ADR-0134).
         #{YAML.dump('depot' => repository, 'sha' => sha, 'date' => Time.now.utc.iso8601, 'fichiers' => copied.size,
                     'empreinte' => fingerprint(copied)).delete_prefix("---\n")}
       YAML

@@ -73,11 +73,11 @@ class CiPlanTest < Minitest::Test
     assert_includes run, "PARALLEL_WORKERS=1 bin/rails test test/system/catalog/lesson_rendering_test.rb"
     env = steps("lecons").find { it.dig("env", "LECONS_PART") }["env"]
     assert_equal "${{ matrix.part }}/${{ needs.plan.outputs.lecons_n }}", env["LECONS_PART"]
-    assert_equal "${{ needs.plan.outputs.lecons_files }}", env["LECONS"], "la liste vient de « plan », jamais « tout »"
+    assert_equal "${{ needs.plan.outputs.lecons_files }}", env["LECONS"], "la liste vient de « plan » (des chemins, ou « tout » quand toutes les leçons sont candidates)"
   end
 
   # Chantier ci-lecons-rendu, lot B (décision du porteur du 2026-11-12) : un train qui touche aux écrans prend toutes les
-  # leçons pour candidates ; sinon la règle du lot A (leçons changées, sinon témoins). Puis 5 au plus, au hasard, en 1 part.
+  # leçons pour candidates (« tout ») ; sinon une nouvelle version des leçons (tout), sinon les témoins. Puis 5 au plus, au hasard, en 1 part.
   SCREENS = "^(app/(views|javascript|assets|helpers)/|app/controllers/catalog/|app/infrastructure/(queries|repositories)/catalog/|" \
             'app/domain/(entities|use_cases|dtos)/catalog/|package\.json$|yarn\.lock$|test/system/catalog/lesson_rendering_test\.rb$)'
 
@@ -86,7 +86,7 @@ class CiPlanTest < Minitest::Test
 
     assert_includes changes, "screens='#{SCREENS}'", "l'expression des écrans, nommée"
     assert_includes changes, 'grep -m1 -E "$screens"'
-    assert_includes changes, "lecons_files=$(ls docs/contenus/lecons-traitees/*/*/*.json | paste -sd, -)"
+    assert_includes changes, "lecons_files=tout", "les écrans changés : toutes les leçons téléchargées sont candidates"
     draw = "shuf -n 5"
     assert_includes changes, draw, "5 leçons au plus, au hasard"
     assert_includes changes, "parts=1"
