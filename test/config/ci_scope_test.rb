@@ -18,7 +18,7 @@ class CiScopeTest < ActiveSupport::TestCase
   end
 
   test "a change no mapping can follow plays the whole suite" do
-    %w[Gemfile Gemfile.lock package.json yarn.lock test/test_helper.rb test/application_system_test_case.rb].each do |path|
+    %w[Gemfile Gemfile.lock package.json yarn.lock test/test_helper.rb test/application_system_test_case.rb docs/contenus/VERSION].each do |path|
       assert_equal :train, level([ "app/x.rb", path ]), path
     end
   end

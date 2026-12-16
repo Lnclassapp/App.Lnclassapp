@@ -23,7 +23,8 @@ class CiScope
   CODE_DIRS = %r{\A(app|bin|config|db|lib|script|test)/}
   # The changes a pr run cannot prove: the dependencies and the test harness. Everything else (a migration, a fixture,
   # a factory, a locale, a route, the CI itself) plays the tests that name it; what they miss, the train catches.
-  BROAD = %r{\A(Gemfile(\.lock)?|package\.json|yarn\.lock|\.ruby-version|test/(test_helper|application_system_test_case)\.rb)\z}
+  # docs/contenus/VERSION changes the lessons every lesson test, seed and the rendering read (ADR-0134 §8): the whole suite.
+  BROAD = %r{\A(Gemfile(\.lock)?|package\.json|yarn\.lock|\.ruby-version|test/(test_helper|application_system_test_case)\.rb|docs/contenus/VERSION)\z}
   # Changing these restyles every file: Rubocop then inspects the whole tree.
   RUBOCOP_WIDE = %w[.rubocop.yml Gemfile.lock].freeze
 
