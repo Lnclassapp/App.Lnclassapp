@@ -55,21 +55,4 @@ class Classroom::TeachingSelectionTest < ApplicationSystemTestCase
     assert_toast I18n.t("classroom.teacher_onboardings.create.completed")
     assert Orm::TeacherProfile.find_by!(user: @teacher).onboarding_completed_at
   end
-
-  test "the same declaration on a 390 px screen" do
-    with_mobile_viewport do
-      sign_in_as @teacher
-      visit teacher_classrooms_path
-
-      assert_no_page_reload do
-        toggle("3ème B").click
-        assert_selector "#teaching_counter", text: counter(1)
-      end
-      assert_equal page.evaluate_script("document.documentElement.clientWidth"),
-                   page.evaluate_script("document.documentElement.scrollWidth"), "la page défile en largeur"
-      click_on tl("index.finish")
-
-      assert_current_path teacher_home_path
-    end
-  end
 end

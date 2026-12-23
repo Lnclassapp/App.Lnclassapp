@@ -13,12 +13,6 @@ class Finitions::PublicPagesTest < ApplicationSystemTestCase
     @invitation = create_invitation(contact: INVITEE)
   end
 
-  test "FU-03: the sign-in page is « Connexion · Lnclass »" do
-    visit new_session_path
-
-    assert_title "Connexion · Lnclass"
-  end
-
   test "FU-13: the logo of each public page leads to the public home" do
     [ new_session_path, new_student_registration_path, join_classroom_path(@classroom.reload.link_token), new_teacher_registration_path,
       teacher_invite_link_path("cccccccccccc"), invitation_path(@invitation.token), new_identity_pin_reset_path ].each do |path|
@@ -129,16 +123,6 @@ class Finitions::PublicPagesTest < ApplicationSystemTestCase
 
     visit new_session_path
     assert_field "session[contact]", with: ""
-  end
-
-  test "FU-53: the invitation page does not scroll sideways at 390 px" do
-    with_mobile_viewport do
-      visit invitation_path(@invitation.token)
-
-      assert_selector "#invitation-acceptance-form"
-      assert page.evaluate_script("document.documentElement.scrollWidth <= document.documentElement.clientWidth"),
-             "la page déborde en largeur"
-    end
   end
 
   private

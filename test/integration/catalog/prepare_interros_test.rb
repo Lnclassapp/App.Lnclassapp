@@ -67,6 +67,7 @@ class Catalog::PrepareInterrosTest < ActionDispatch::IntegrationTest
       assert_select ".ps-remember", 0
       assert_select ".ps-progress", text: "0 / 2 exercice réussi"
       assert_select ".ps-exercise", 2
+      assert_select "button", text: including("Vérifier ma réponse"), minimum: 1
     end
     assert_select "a[href='#{exercise_path(@by_notion.first.public_id)}']", 0
   end

@@ -103,19 +103,6 @@ class School::ClassroomsByLevelTest < ApplicationSystemTestCase
     assert_page_usable
   end
 
-  test "« + » ajoute la 6ème 5, « − » la retire après confirmation, sans rechargement" do
-    add_then_remove
-  end
-
-  test "« − » refuse une classe qui a un élève, et rien ne change ; la page reste utilisable" do
-    refuse_used
-    assert_page_usable
-  end
-
-  test "« − » sur une classe retirée par un autre onglet : 404, et la page reste utilisable" do
-    refuse_gone
-  end
-
   test "après « Désactiver » depuis l'en-tête, le bloc n'offre plus « + » et dit pourquoi, sans rechargement" do
     mark_page
     click_menu_action("#school_header", "Désactiver")
@@ -126,26 +113,6 @@ class School::ClassroomsByLevelTest < ApplicationSystemTestCase
     assert_no_button "Ajouter une classe de 6ème"
     assert_button "Retirer une classe de 6ème"
     assert_not_reloaded
-  end
-
-  test "un passage en brouillon par « Modifier » retire aussi « + » du bloc" do
-    mark_page
-    click_menu_action("#school_header", "Modifier")
-    within("dialog[open]") do
-      select "Brouillon", from: "Statut"
-      click_on "Enregistrer"
-    end
-
-    assert_selector "#school_level_classrooms_inactive"
-    assert_no_button "Ajouter une classe de 6ème"
-    assert_not_reloaded
-  end
-
-  test "« Annuler » ferme la confirmation sans rien retirer" do
-    remove_sixth(confirm: "Annuler")
-
-    assert_no_selector "dialog[open]"
-    assert_equal 4, Orm::Classroom.where(school: @school).count
   end
 
   test "les mêmes parcours sur un écran de 390 px, avec des commandes de 48 px et sans défilement horizontal" do

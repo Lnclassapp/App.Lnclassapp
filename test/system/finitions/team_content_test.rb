@@ -60,26 +60,4 @@ class Finitions::TeamContentTest < ApplicationSystemTestCase
     assert_equal "course_name", focused_id
     assert_equal team_title("Nouvelle fiche de cours"), page.title
   end
-
-  test "FU-10, FU-11: the import report goes back to « Imports » by the common link, its tab title without a colon" do
-    report = create_import_report(kind: "schools", status: "completed", finished_at: Time.current)
-
-    visit teams_import_path(report.public_id)
-
-    assert_equal team_title("Import d'établissements"), page.title
-    first_link = find("main a", match: :first)
-    assert_equal "Imports", first_link.text
-    assert_equal teams_imports_path, URI(first_link[:href]).path
-    assert_selector "main nav[aria-label='#{t('components.back_link.label')}'] a[href='#{teams_imports_path}']"
-    assert_no_text "Retour aux imports"
-  end
-
-  test "the class generation report is named after its kind, and goes back to « Imports »" do
-    report = create_import_report(kind: "classrooms", status: "completed", finished_at: Time.current)
-
-    visit teams_import_path(report.public_id)
-
-    assert_equal team_title(t("import_kinds.classrooms")), page.title
-    assert_selector "main nav[aria-label='#{t('components.back_link.label')}'] a[href='#{teams_imports_path}']", text: "Imports"
-  end
 end

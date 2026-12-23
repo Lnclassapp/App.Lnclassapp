@@ -13,6 +13,14 @@ class Teams::HomesControllerTest < ActionDispatch::IntegrationTest
   def tl(key, **) = I18n.t("teams.homes.#{key}", **)
   def including(text) = /#{Regexp.escape(text)}/
 
+  test "FU-02: the team home is named « Accueil · Équipe · Lnclass »" do
+    sign_in_as @member
+
+    get team_home_path
+
+    assert_select "title", "Accueil · Équipe · Lnclass"
+  end
+
   test "a teacher, a student and a school admin receive 403" do
     [ create_teacher, create_student, create_user(role: "school_admin") ].each do |user|
       sign_in_as user

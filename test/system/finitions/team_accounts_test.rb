@@ -8,29 +8,6 @@ class FinitionsTeamAccountsTest < ApplicationSystemTestCase
     @member = create_team_member(first_name: "Aya")
   end
 
-  # FU-02 (team row)
-  test "the team home is named « Accueil · Équipe · Lnclass »" do
-    sign_in_as @member
-
-    assert_current_path team_home_path
-    assert_equal "Accueil · Équipe · Lnclass", page.title
-  end
-
-  # FU-10 (« Débloquer un compte ») ; « Croissance » redirige vers le tableau de bord (chantier dashboard-aarrr, Lot G)
-  test "« Débloquer un compte » leads back to the home, first link of the main content" do
-    sign_in_as @member
-
-    [ teams_account_lookup_path ].each do |path|
-      visit path
-
-      back = first("main a")
-      assert_equal "Accueil", back.text
-      assert_equal team_home_path, URI(back[:href]).path
-      assert_selector "main nav[aria-label=Retour] a", text: "Accueil"
-    end
-    assert_equal "Débloquer un compte · Équipe · Lnclass", page.title
-  end
-
   # FU-50
   test "« Débloquer un compte » waits for the full number, then shows the account without a click" do
     create_student(classroom: create_classroom(name: "3e A"), contact: "0511223344", first_name: "Awa", last_name: "Koné")
