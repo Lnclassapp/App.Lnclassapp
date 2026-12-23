@@ -1,7 +1,7 @@
-# The tests of the data sets (test/db/seeds: Demo, Develop, PR environments, a quarter of simulated activity), once a week on
+# The tests of the data sets (test/db/seeds: Develop and local development, a quarter of simulated activity), once a week on
 # the head of Develop, outside the pull requests and the promotion (decision of the owner, 2026-12-23): a quarter of an hour
-# of tests for sets no customer sees. A pull request that changes db/seeds still plays those that name what it changes
-# (script/ci/scope.rb). A red run opens the issue « Jeux de données rouges ».
+# of tests for sets no customer sees. A pull request that changes db/seeds plays them too, in the job
+# « jeux » of pr.yml. A red run opens the issue « Jeux de données rouges ».
 # A schedule runs from the default branch: this file acts once it reaches main. test/guards/ci_plan_test.rb holds its rules.
 name: Jeux de données
 

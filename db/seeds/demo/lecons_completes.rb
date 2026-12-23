@@ -1,10 +1,10 @@
 # Les leçons complètes de docs/contenus/lecons-traitees (3 par matière, de la 6ème à la Tle : cours, fiches, exercices),
-# pour les données de test (chantier environnements-de-pr) : semées dans un environnement de PR après les comptes fictifs,
-# et par bin/tester-pr <PR> --demo. Importées par la vraie chaîne (Imports → Cours complets), 50 fichiers par envoi
+# pour les données de test (chantier environnements-de-pr) : semées
+# par bin/tester-pr <PR> --tout-contenu. Importées par la vraie chaîne (Imports → Cours complets), 50 fichiers par envoi
 # (ADR-0068), puis publiées en cascade par le compte équipe fictif 0700000000. Rejoué, il n'importe que les leçons
 # absentes et ne publie que ce qui ne l'est pas. Joué après trois_etablissements.rb, qui crée la matière EDHC.
-unless Rails.env.development? || PrEnvironment.active?
-  raise "db/seeds/demo/lecons_completes.rb est réservé au développement et aux environnements de PR"
+unless Rails.env.development?
+  raise "db/seeds/demo/lecons_completes.rb est réservé au développement"
 end
 
 LESSON_PATHS = Rails.root.glob("docs/contenus/lecons-traitees/*/*/*.json").sort.freeze

@@ -21,13 +21,6 @@ module Entities
         end
       end
 
-      test "Demo never loads the lessons of the repository, whatever the case, and is not a warning" do
-        %w[Demo demo DEMO].each do |name|
-          assert stage(name).skip?, name
-          assert_not stage(name).unknown?, name
-        end
-      end
-
       test "a PR environment never loads, even under a name that is Develop or unknown" do
         assert stage("Develop", pr_environment: true).skip?
         assert stage("pr-1234", pr_environment: true).skip?
@@ -89,11 +82,11 @@ module Entities
         assert_nil stage("Staging").mode_for(level_directory: "3eme", subjects: false)
         assert_nil stage("Staging").mode_for(level_directory: "dossier-inconnu", subjects: false)
         assert stage("Staging").create_missing?
-        [ "Develop", "production", "Demo", "Recette", nil ].each { assert_not stage(it).create_missing?, it.inspect }
+        [ "Develop", "production", "Recette", nil ].each { assert_not stage(it).create_missing?, it.inspect }
       end
 
-      test "production, Demo, a PR environment and an unknown name load nothing, whatever the file" do
-        [ stage("production"), stage("Demo"), stage("Develop", pr_environment: true), stage("pr-12", pr_environment: true), stage("Recette"), stage(nil) ].each do |result|
+      test "production, a PR environment and an unknown name load nothing, whatever the file" do
+        [ stage("production"), stage("Develop", pr_environment: true), stage("pr-12", pr_environment: true), stage("Recette"), stage(nil) ].each do |result|
           [ "tle-c", "3eme" ].product([ true, false ]).each do |folder, subjects|
             assert_nil result.mode_for(level_directory: folder, subjects:), [ result.kind, result.name, folder, subjects ].inspect
           end

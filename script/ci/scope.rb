@@ -79,9 +79,12 @@ class CiScope
   def self.names_of(path, read)
     return [ "#{File.basename(path, '.yml')}(:" ] if path.match?(%r{\Atest/fixtures/[^/]+\.yml\z})
     if path.end_with?(".rb")
+      # A seed script defines no constant: every test that names db/seeds plays, and those that load the script by its path alone
+      # (« standard/activite »). Read as constants, catalog.rb and school.rb drew 567 test files, over the 5 minutes (2026-12-23).
+      return [ "db/seeds", path[%r{\Adb/seeds/(.+/.+)\.rb\z}, 1] ].compact if path.match?(DATASET_FILE)
+
       constant = File.basename(path, ".rb").split("_").map(&:capitalize).join
-      # A script of the standard set defines no constant: its tests load it by its path (« standard/activite »).
-      return [ constant, path[%r{\Adb/seeds/(.+/.+)\.rb\z}, 1] ].compact unless path.start_with?("test/support/")
+      return [ constant ] unless path.start_with?("test/support/")
 
       # A removed helper names nothing any more: the tests that still call it fail, and they are found by the train.
       source = read.call(path).to_s

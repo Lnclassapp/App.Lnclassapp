@@ -152,3 +152,9 @@ longue: <fichier v3 le plus long>.json
 **Inchangé.** Production (aucun jeu), Demo, Develop, environnements de PR.
 
 **Comment vérifier.** `test/db/seeds/staging_stage_test.rb`.
+
+## 10. Amendement du 2026-12-23 : plus de jeu sur Demo, Staging ni les environnements de PR
+
+**Décision (porteur, 2026-12-23).** Ces sites n'existent plus : leurs semis et leurs tests sont supprimés, avec `config/demo_environment.rb` et `DEMO_TEAM_PIN`. Le jeu standard ne sert plus que Develop et le développement local. Remplace le §4 « Tranché » 7 et le §9.
+
+**Comment vérifier.** `test/db/seeds_test.rb` (refus sous tout autre nom, variables de PR comprises).

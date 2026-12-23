@@ -101,11 +101,11 @@ class StandardPilotageTest < ActiveSupport::TestCase
   end
 
   # Vague 2, Lot 0 : la garde du seed et les événements P2 fictifs.
-  def with_environment(name, railway: nil, pr_base: nil)
+  def with_environment(name, railway: nil)
     original = Rails.method(:env)
     saved = ENV.values_at("RAILWAY_ENVIRONMENT_NAME", "PR_BASE_ENVIRONMENT")
     Rails.define_singleton_method(:env) { ActiveSupport::EnvironmentInquirer.new(name) }
-    ENV.update("RAILWAY_ENVIRONMENT_NAME" => railway, "PR_BASE_ENVIRONMENT" => pr_base)
+    ENV.update("RAILWAY_ENVIRONMENT_NAME" => railway, "PR_BASE_ENVIRONMENT" => nil)
     yield
   ensure
     Rails.define_singleton_method(:env, original)
@@ -126,10 +126,9 @@ class StandardPilotageTest < ActiveSupport::TestCase
     assert_equal before, [ Orm::AnalyticsEvent.count, Orm::SchoolHoliday.count ]
   end
 
-  test "the seed plays in development and test, on Develop, on Demo and in a PR environment" do
-    [ [ "development", nil, nil ], [ "test", nil, nil ], [ "production", "develop", nil ], [ "production", "Demo", nil ],
-      [ "production", "pr-9", "Develop" ] ].each do |rails_env, railway, pr_base|
-      with_environment(rails_env, railway:, pr_base:) do
+  test "the seed plays in development, in test and on Develop" do
+    [ [ "development", nil ], [ "test", nil ], [ "production", "develop" ] ].each do |rails_env, railway|
+      with_environment(rails_env, railway:) do
         assert_nothing_raised { play }
       end
     end

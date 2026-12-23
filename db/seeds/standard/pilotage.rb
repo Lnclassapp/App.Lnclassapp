@@ -6,10 +6,9 @@
 # semaines closes (rang × pas, `users.created_at`), pour que la Rétention et l'Entonnoir aient des cohortes. Les faits d'enseignant écrits ici ne
 # précèdent jamais l'inscription ; l'activité des tables (séances, devoirs) garde ses dates réelles et ne compte, côté journal, qu'après l'inscription.
 # Déterministe : aucun tirage, un motif par rang d'enseignant et par semaine ; une clé de déduplication par fait : rejouable, rien ne double.
-develop = Entities::Catalog::AutomaticLoadStage.for(name: ENV["RAILWAY_ENVIRONMENT_NAME"], pr_environment: PrEnvironment.active?).whole_lessons? &&
-          !DemoEnvironment.active?
-unless Rails.env.local? || PrEnvironment.active? || DemoEnvironment.active? || develop
-  raise "db/seeds/standard/pilotage.rb est réservé au développement, au test, aux environnements de PR, à Demo et à Develop"
+develop = Entities::Catalog::AutomaticLoadStage.for(name: ENV["RAILWAY_ENVIRONMENT_NAME"], pr_environment: PrEnvironment.active?).whole_lessons?
+unless Rails.env.local? || develop
+  raise "db/seeds/standard/pilotage.rb est réservé au développement, au test et à Develop"
 end
 
 log = ->(message) { puts "[standard/pilotage] #{message}" }

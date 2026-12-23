@@ -10,6 +10,7 @@
 #   rm -r tmp/ci-verdicts     forgets every verdict: the next run plays everything
 #   CI_GROUP=lint bin/ci-quiet   a subset of bin/ci, as before: no level, no verdict kept
 #   CI_QUIET_SANS_SYSTEME=1      the level without its system step (pr.yml plays bin/system-changed in its own job)
+#   CI_QUIET_SANS_JEUX=1         the level without the tests of the data sets (test/db/seeds: pr.yml plays them in their own job)
 require "open3"
 require_relative "../script/ci/scope"
 require_relative "../script/ci/record_missing"
@@ -75,6 +76,8 @@ changed = merge_base ? git("diff", "--name-only", merge_base, "HEAD").to_s.lines
 level = merge_base ? CiScope.level(branch:, changed: changed.uniq, full: ARGV.include?("--full")) : :train
 
 tests = level == :pr ? CiScope.tests_for(changed.uniq, test_files: Dir["test/**/*_test.rb"]) : []
+jeux = tests.any? { it.start_with?(CiScope::DATASET_TESTS) }
+tests = tests.reject { it.start_with?(CiScope::DATASET_TESTS) } if ENV["CI_QUIET_SANS_JEUX"] == "1"
 touched = level == :pr ? CoverageTouched.touched(changed.uniq) : []
 # Every level plays its steps one by one, each with its inputs (config/ci.rb), so that each keeps its own verdict.
 # doc and pr leave out the Setup of bin/ci (2 minutes): the machine is already set up. The guards and the security
@@ -156,6 +159,7 @@ runs.unshift([ steps.find(&:setup), [] ]) if runs.any? && steps.any?(&:setup)
 
 if ARGV.include?("--plan")
   puts "Niveau : #{level} (branche #{branch}, #{changed.uniq.size} fichier(s) changé(s) depuis #{base})"
+  puts "Jeux de données : #{jeux ? 'oui' : 'non'}"
   played = runs.map { it.first.title }
   steps.each { |step| puts "  #{step.title}#{' (déjà vert pour ses entrées)' unless step.setup || played.include?(step.title)}" }
   (played - steps.map(&:title)).each { puts "  #{it}" }
