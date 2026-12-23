@@ -157,8 +157,7 @@ class BouclePedagogiqueTest < ApplicationSystemTestCase
       "schools" => [ { "name" => SCHOOL, "schoolsigle" => "LCA", "schoolstatus" => "active", "schooltype" => "public" } ]
     })
 
-    navigate_to team_home_path
-    within("#team_home_create") { click_on t("teams.homes.show.create.import") }
+    open_the_imports
     assert_no_page_reload do
       click_on t("teams.imports.index.new")
       within("#new-import-menu") { click_on t("import_kinds.schools") }
@@ -192,8 +191,7 @@ class BouclePedagogiqueTest < ApplicationSystemTestCase
   def team_imports_and_publishes_a_lesson
     file = json_file("lecon", lesson_document)
 
-    navigate_to team_home_path
-    within("#team_home_create") { click_on t("teams.homes.show.create.import") }
+    open_the_imports
     assert_no_page_reload do
       click_on t("teams.imports.index.new")
       within("#new-import-menu") { click_on t("import_kinds.course_tree") }
@@ -404,6 +402,15 @@ class BouclePedagogiqueTest < ApplicationSystemTestCase
     first("a[href='#{path}']", visible: true).click
     assert_current_path path
     assert_no_selector "html[data-turbo-preview]"
+  end
+
+  # Back on « Imports », Turbo first draws its cached copy, then the page received: a menu opened on the copy vanishes with
+  # it, and the click on its entry opens nothing (run 51348198491 of 2026-12-23). Waits for the page received.
+  def open_the_imports
+    navigate_to team_home_path
+    within("#team_home_create") { click_on t("teams.homes.show.create.import") }
+    assert_current_path teams_imports_path
+    assert_turbo_idle
   end
 
   # UDR-0068 §3.4 : le Référentiel a sa page, atteinte par la carte « Configuration » de la barre latérale.
