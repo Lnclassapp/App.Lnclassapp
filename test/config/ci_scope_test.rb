@@ -82,6 +82,15 @@ class CiScopeTest < ActiveSupport::TestCase
     assert_equal %w[test/db/seeds/develop_stage_test.rb test/db/seeds/standard_seed_test.rb], select.("app/x/standard_test_set.rb", "db/seeds/catalog.rb")
   end
 
+  test "a seed script plays the tests that name db/seeds or its path, never those of the context it is named after" do
+    files = { "test/db/seeds_test.rb" => 'load Rails.root.join("db/seeds/#{name}.rb")', "test/db/seeds/sante_test.rb" => 'SEEDS.join("standard/activite.rb")',
+              "test/controllers/catalog/courses_controller_test.rb" => "Repositories::Catalog::CourseRepository Entities::School::Drena" }
+    select = ->(changed) { CiScope.tests_for([ changed ], test_files: files.keys, read: files.method(:[])) }
+
+    %w[db/seeds.rb db/seeds/catalog.rb db/seeds/school.rb].each { assert_equal %w[test/db/seeds_test.rb], select.(it), it }
+    assert_equal %w[test/db/seeds/sante_test.rb test/db/seeds_test.rb], select.("db/seeds/standard/activite.rb")
+  end
+
   test "each script of the standard set plays at least one test of the data sets" do
     test_files = Dir["test/**/*_test.rb"]
     scripts = Dir["db/seeds/standard/*.rb"]
