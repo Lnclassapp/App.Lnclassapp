@@ -27,7 +27,7 @@ module Finitions
     test "a modal re-rendered in 422 puts the focus on its first field in error, not on its first field" do
       school = create_school(name: "Lycée moderne de Cocody")
       sign_in_as create_team_member
-      visit school_path(school.public_id)
+      visit_school_page school_path(school.public_id)
 
       click_menu_action "#school_header", "Modifier"
       within "dialog#school-modal[open]" do

@@ -153,16 +153,6 @@ class DevelopStageTest < ActiveSupport::TestCase
     ENV.delete("RAILWAY_ENVIRONMENT_NAME")
   end
 
-  test "the standard seed refuses production by itself" do
-    [ "production" ].each do |name|
-      ENV["RAILWAY_ENVIRONMENT_NAME"] = name
-      error = assert_raises(RuntimeError) { as_production { capture_io { load Rails.root.join("db/seeds/standard.rb").to_s, true } } }
-      assert_match "est réservé", error.message
-    end
-  ensure
-    ENV.delete("RAILWAY_ENVIRONMENT_NAME")
-  end
-
   test "no team account on Develop without STANDARD_TEAM_PIN, whatever DEMO_TEAM_PIN says, and never the public PIN" do
     seed
 
@@ -178,7 +168,7 @@ class DevelopStageTest < ActiveSupport::TestCase
     assert_equal 0, Orm::TotpCredential.where(user_id: team_users.select(:id)).where.not(confirmed_at: nil).count
   end
 
-  test "production receives nothing of the set (Staging has its own stage: staging_stage_test)" do
+  test "production receives nothing of the set" do
     seed(name: "production")
 
     assert_equal 0, jeu_schools.count

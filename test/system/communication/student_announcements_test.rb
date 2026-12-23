@@ -38,8 +38,8 @@ class Communication::StudentAnnouncementsTest < ApplicationSystemTestCase
   def dismissed?(message) = Orm::MessageDismissal.exists?(message:, user: @awa)
   def carousel_titles = all("#student_home_announcements li article h3").map(&:text)
   def list_titles = all("#announcements article h3").map(&:text)
-  def dot_classes = all("[data-communication--carousel-target=dot]", visible: :all).map { it[:class] }
-  def toast_gone = assert_no_selector("#toasts [data-controller=toast]")
+  # Under the 5 s after which a toast leaves by itself: « Annuler » closed it.
+  def toast_gone = assert_no_selector("#toasts [data-controller=toast]", wait: 2)
 
   test "AN-10, AN-12 — on her home, the carousel in order; the cross hides a card, « Annuler » brings it back; then the list" do
     sign_in_as @awa
@@ -139,7 +139,7 @@ class Communication::StudentAnnouncementsTest < ApplicationSystemTestCase
 
       assert_equal page.evaluate_script("document.documentElement.clientWidth"),
                    page.evaluate_script("document.documentElement.scrollWidth"), "la page défile en largeur"
-      assert_empty dot_classes
+      assert_no_selector "[data-communication--carousel-target=dot]", visible: :all
       # La bande défile en douceur (motion-safe) : on saute sans animation pour lire la position tout de suite.
       page.execute_script("const t = document.querySelector('[data-communication--carousel-target=track]'); t.style.scrollBehavior = 'auto'; t.scrollLeft = 10000")
       assert_operator page.evaluate_script("document.querySelector('[data-communication--carousel-target=track]').scrollLeft"), :>, 0

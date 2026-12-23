@@ -65,7 +65,7 @@ class Identity::ColdStartTest < ApplicationSystemTestCase
     create_join_request(school: @school, teacher: awa)
     koffi_request = create_join_request(school: @school, teacher: koffi)
     sign_in_as create_team_member
-    visit school_path(@school.public_id)
+    visit_school_page school_path(@school.public_id)
 
     within("#school_join_requests") { assert_text "Awa Koné" }
     growth_shot("1280-fiche-enseignants-en-attente", scroll_to: "#school_join_requests")

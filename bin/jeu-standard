@@ -53,7 +53,7 @@ else
 fi
 bin/rails runner db/seeds/standard.rb
 # Les élèves du jeu sont abonnés (carte d'un lot offert, jusqu'au 31 juillet 2027) : sans cela, ils sont bloqués après la période gratuite.
-# Avant l'activité, qui démarre des séances par les use cases. Le script refuse de jouer hors développement, test, PR, Demo, Develop, Staging.
+# Avant l'activité, qui démarre des séances par les use cases. Le script refuse de jouer hors développement, test, PR, Demo, Develop.
 bin/rails runner db/seeds/standard/abonnements.rb
 bin/rails runner db/seeds/standard/activite.rb
 # Pilotage produit (Lot 0) : vacances fictives et faits de suivi, de relance et de partage des enseignants, puis le journal et ses agrégats

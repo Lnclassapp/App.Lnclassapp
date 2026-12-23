@@ -155,7 +155,8 @@ class Identity::ProfilePhotoTest < ApplicationSystemTestCase
       assert_photo_loaded "header button#avatar-menu-button img[alt='Aya Koné']"
       assert_equal 0, page.evaluate_script("document.documentElement.scrollWidth - document.documentElement.clientWidth")
       find("#toasts button[data-action='toast#dismiss']").click
-      assert_no_selector "#toasts [data-controller=toast]"
+      # Under the 5 s after which it leaves by itself: the button closed it.
+      assert_no_selector "#toasts [data-controller=toast]", wait: 2
       screenshot("5-mobile-profil")
     end
   end

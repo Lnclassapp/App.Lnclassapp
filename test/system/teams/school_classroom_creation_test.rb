@@ -22,7 +22,7 @@ class Teams::SchoolClassroomCreationTest < ApplicationSystemTestCase
   def error(field, kind) = I18n.t("activemodel.errors.models.dtos/classroom/classroom_input.attributes.#{field}.#{kind}")
 
   test "CL-01, CL-04: a taken name stays in the modal, then the classroom is created and toasted with its code" do
-    visit school_path(@school.public_id)
+    visit_school_page school_path(@school.public_id)
 
     assert_no_page_reload do
       open_in_modal(new_school_classroom_path(@school.public_id))
