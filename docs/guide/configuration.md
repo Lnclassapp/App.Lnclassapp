@@ -129,15 +129,9 @@ Au démarrage, un environnement de PR l'écrit dans le journal (`[config] PR env
 3. *Service web de Develop › Settings › Deploy › Serverless* : activé. Les PR en héritent ; Develop reste éveillé grâce à son worker.
 4. Après la fusion du chantier : ouvrir une PR d'essai, constater les données, le mot de passe et la veille, et vérifier dans le journal que le stockage de fichiers de la PR n'est pas celui de Develop.
 
-### Jeu standard sur Develop
+### Comptes de test sur Develop
 
-Chantier standard-de-test, Lot I (ADR standard-de-test §4 point 5). À chaque déploiement de Develop (reconnu par `RAILWAY_ENVIRONMENT_NAME=Develop`, jamais la production ni une PR), le semis **ajoute** ce qui manque du jeu standard : les trois établissements, leurs classes, les élèves, enseignants et directions (PIN de test public `2468`). Puis l'activité simulée du jeu (`standard/activite`, Lot B), sur les seuls comptes du jeu : un vrai testeur qui a rejoint une classe ou un établissement du jeu n'y est ni rejoué ni redaté. Le premier déploiement qui la joue est plus long (quelques minutes). **Rien n'est supprimé ni modifié** : un contact du jeu déjà pris par un autre compte (autre rôle ou autre nom, un vrai testeur par exemple) est laissé tel quel, sans rattachement, et une ligne `[standard] 05******10 déjà pris par un autre compte` le signale dans le journal du déploiement (contact masqué). Un établissement réel qui porterait le nom d'un établissement du jeu n'est jamais repris : le jeu n'est alors pas semé, et le journal le dit. Les leçons du manifeste restent chargées par `contenus:charger`, jamais une seconde fois par le jeu. Un échec du jeu ne fait pas échouer le déploiement : il est imprimé et journalisé (`[standard] semis impossible sur Develop : …`).
-
-**Comptes équipe du jeu : seulement si `STANDARD_TEAM_PIN` est posée sur Develop**, en variable **scellée** : app-develop.lnclass.com est un site ouvert, un PIN public sur un compte équipe y donnerait l'administration à tout visiteur. Sans elle, aucun compte équipe du jeu. Avec elle, les trois comptes équipe sont créés une fois à ce PIN, sans second facteur (chacun enrôle le sien à sa première connexion) ; un compte déjà là n'est jamais modifié, une rotation de la variable ne change donc pas leur PIN.
-
-| Variable | Valeur |
-|---|---|
-| `STANDARD_TEAM_PIN` | PIN des comptes équipe du jeu sur Develop, **scellée** ; absente : pas de compte équipe du jeu |
+Le déploiement de Develop ne crée plus d'établissement ni de compte fictif depuis le 2026-12-23 (chantier [`jeux-de-donnees-retires`](../chantiers/jeux-de-donnees-retires/fiche.md)) ; sa base est vidée une fois par `db/seeds/vider_develop.rb` (équipe et leçons comprises), à condition que `TEAM_BOOTSTRAP_CONTACT` soit posée sur Develop : le journal donne alors l'invitation du premier compte équipe. `STANDARD_TEAM_PIN` ne sert plus : la retirer de Develop. Les leçons restent chargées par `contenus:charger`.
 
 ### Facultatives — réglage de charge
 

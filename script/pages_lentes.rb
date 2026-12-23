@@ -165,9 +165,16 @@ module PagesLentes
     end
   end
 
+  # L'établissement nommé, sinon celui qui a le plus d'élèves inscrits (nil dans une base sans établissement).
+  def self.school(name)
+    return Orm::School.find_by(name:) if name
+
+    Orm::School.left_joins(classrooms: :classroom_students).group(:id).order(Arel.sql("COUNT(classroom_students.id) DESC"), :id).first
+  end
+
   def self.database_host = ActiveRecord::Base.connection_db_config.host.to_s
 
-  # Une base locale : socket Unix ou boucle locale (comme bin/jeu-standard --reset).
+  # Une base locale : socket Unix ou boucle locale.
   def self.local_database? = (host = database_host).empty? || host.start_with?("/") || %w[localhost 127.0.0.1 ::1].include?(host)
 
   # Le tableau, trié du plus lent au plus rapide, et les pages signalées (au-dessus du seuil ou de la limite de requêtes).

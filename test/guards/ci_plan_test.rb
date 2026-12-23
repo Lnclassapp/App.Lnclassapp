@@ -20,7 +20,6 @@ class CiPlanTest < Minitest::Test
   # their coverage merged by « coverage ».
   UNIT_PARTS = 4
   PERF_PARTS = 2
-  DATASET_PARTS = 4
   JOB_MINUTES = 5
 
   def workflow = YAML.safe_load_file(WORKFLOW, aliases: true)
@@ -34,7 +33,6 @@ class CiPlanTest < Minitest::Test
 
   def bin_ci(job) = steps(job).find { it["run"] == "bin/ci" }
 
-  DATASETS_WORKFLOW = File.join(GITHUB, "workflows/jeux-de-donnees.yml")
   PERF_WORKFLOW = File.join(GITHUB, "workflows/perf-import.yml")
 
   def parts_script = steps("plan").find { it["id"] == "parts" }["run"]
@@ -107,56 +105,14 @@ class CiPlanTest < Minitest::Test
     split = CI_PLAN.split("system", SYSTEM_PARTS)
     assert_equal CiPlan.files("test/system/**/*_test.rb").sort, split.flatten.sort, "chaque fichier système dans une part, une seule"
     (1..UNIT_PARTS).each { assert_includes unit_parts, "unit:#{it}/#{UNIT_PARTS}", "la suite unitaire, seule dans sa part" }
-    refute unit_parts.any? { it.start_with?("perf", "datasets") }, "la perf des imports et les jeux de données ont quitté le train"
+    refute unit_parts.any? { it.start_with?("perf") }, "la perf des imports a quitté le train"
     assert_equal CI_PLAN.steps_for("perf").last.command.scan(%r{test/performance/\S+_test\.rb}).uniq.sort, CI_PLAN.split("perf", PERF_PARTS).flatten.sort
     full = unit_parts.join(",")
     groups = ->(selection) { selection.split(",").map { it.sub(/:.*/, "") }.uniq }
     whole = ->(selection) { titles(selection).map { it.sub(%r{ \d+/\d+\z}, "") }.uniq }
 
-    assert_equal CI_PLAN.groups.keys.sort - %w[datasets perf], (groups.(full) + [ "system" ]).sort, "chaque groupe une fois, sauf les hebdomadaires"
-    assert_equal (titles(nil) - titles("perf") - titles("datasets")).sort, (whole.(full) + titles("system")).sort
-  end
-
-  # Decision of the owner, 2026-12-23: the tests of the data sets play once a week on the head of Develop, every file in
-  # one part, under five minutes each; a red run opens an issue, since nobody waits for it.
-  def test_the_data_sets_play_weekly_on_develop_and_a_red_run_opens_an_issue
-    weekly = YAML.safe_load_file(DATASETS_WORKFLOW, aliases: true)
-    job = weekly.dig("jobs", "jeux")
-
-    assert_equal %w[schedule workflow_dispatch], weekly.fetch(true).keys
-    assert_equal (1..DATASET_PARTS).to_a, job.dig("strategy", "matrix", "part")
-    assert_equal false, job.dig("strategy", "fail-fast")
-    weekly["jobs"].each { |name, it| assert it["timeout-minutes"].to_i.between?(1, JOB_MINUTES), name }
-    assert_equal "Develop", job["steps"].find { it["uses"].to_s.start_with?("actions/checkout") }.dig("with", "ref")
-    assert_equal "datasets:${{ matrix.part }}/#{DATASET_PARTS}", job["steps"].find { it["run"] == "bin/ci" }.dig("env", "CI_GROUP")
-    files = CiPlan.files("test/db/seeds/**/*_test.rb").sort
-    refute_empty files
-    assert_equal files, CI_PLAN.split("datasets", DATASET_PARTS).flatten.sort
-    unit = CI_PLAN.steps_for("unit:1/1").last.command
-    assert_includes unit[/DEFAULT_TEST_EXCLUDE='([^']+)'/, 1], "db/seeds/**/*", "la suite unitaire ne les joue plus"
-
-    alert = weekly.dig("jobs", "alerte")
-    assert_equal [ "jeux", { "issues" => "write" } ], alert.values_at("needs", "permissions")
-    # A part out of time is « cancelled », which failure() does not see.
-    assert_equal "${{ !cancelled() && needs.jeux.result != 'success' && needs.jeux.result != 'skipped' }}", alert["if"]
-    alert["steps"].each { refute_includes it["run"].to_s, "${{" }
-  end
-
-  # Locally, the data sets play only for a change of theirs, on GitHub always, and when git cannot compare.
-  def test_the_data_sets_play_locally_only_when_they_change
-    datasets = CI_PLAN.steps_for("datasets").last.command
-
-    in_repository do |repo|
-      assert_includes run_perf(datasets, repo), "Data sets skipped locally"
-      assert_played run_perf(datasets, repo, "GITHUB_ACTIONS" => "true"), "sur GitHub, ils jouent"
-      FileUtils.mkdir_p(File.join(repo, "db/seeds"))
-      File.write(File.join(repo, "db/seeds/x.rb"), "x")
-      git(repo, "add", "-A")
-      assert_played run_perf(datasets, repo), "un jeu changé les joue"
-      git(repo, "rm", "-q", "-f", "--cached", "db/seeds/x.rb")
-      git(repo, "update-ref", "-d", "refs/remotes/origin/Develop")
-      assert_played run_perf(datasets, repo), "sans origin/Develop, ils jouent"
-    end
+    assert_equal CI_PLAN.groups.keys.sort - %w[perf], (groups.(full) + [ "system" ]).sort, "chaque groupe une fois, sauf l'hebdomadaire"
+    assert_equal (titles(nil) - titles("perf")).sort, (whole.(full) + titles("system")).sort
   end
 
   # Decision of the owner, 2026-12-14: the import performance plays once a week on the head of Develop, every part,

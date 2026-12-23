@@ -216,6 +216,18 @@ class PagesLentesTaskTest < ActiveSupport::TestCase
     assert_not_empty rows(out, "eleve")
   end
 
+  test "without a named school, takes the one with the most students; without any school, says so" do
+    create_classroom # an ordinary school, whose only classroom has no student
+    create_school
+
+    require Rails.root.join("script/pages_lentes")
+    assert_equal @school, PagesLentes.school(nil)
+
+    _, err, exit_error = stub_method(PagesLentes, :school, ->(_name) { }) { lentes("PAGES_LENTES_ECOLE" => nil) }
+    assert exit_error
+    assert_match(/introuvable : aucun dans la base/, err)
+  end
+
   test "an unknown school is reported without any visit" do
     _, err, exit_error = lentes("PAGES_LENTES_ECOLE" => "Établissement inconnu")
 

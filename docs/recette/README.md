@@ -1,31 +1,24 @@
-# Recette par rôle sur le jeu standard
+# Recette par rôle
 
-Cinq parcours courts, un par rôle, joués sur les comptes du [jeu de test standard](../guide/onboarding.md#le-jeu-de-test-standard-en-local). Chantier [`standard-de-test`](../chantiers/standard-de-test/memo.md), ADR standard-de-test §4 points 7 à 9.
+Cinq parcours courts, un par rôle. Il n'y a plus de compte prêt à l'emploi sur Develop depuis le 2026-12-23 (chantier [`jeux-de-donnees-retires`](../chantiers/jeux-de-donnees-retires/fiche.md)) : crée à l'écran l'établissement, la classe et le compte dont le parcours a besoin.
 
 | Rôle | Parcours | Compte de départ |
 |---|---|---|
-| Élève | [eleve.md](eleve.md) | `0100000166` (Tle D du Lycée Modèle Horizon) |
-| Enseignant | [enseignant.md](enseignant.md) | `0500000011` (mathématiques, lycée et collège) |
-| Direction | [direction.md](direction.md) | `0700000010` (Lycée Modèle Horizon) |
-| DRENA | [drena.md](drena.md) | `0700003000` (équipe terrain, DRENA Abidjan 1) |
-| Équipe | [equipe.md](equipe.md) | `0700001000` (admin) |
+| Élève | [eleve.md](eleve.md) | un élève d'une classe qui a des devoirs |
+| Enseignant | [enseignant.md](enseignant.md) | un enseignant de deux établissements |
+| Direction | [direction.md](direction.md) | la direction d'un établissement qui a des classes |
+| DRENA | [drena.md](drena.md) | un compte équipe terrain, rattaché à une DRENA |
+| Équipe | [equipe.md](equipe.md) | un compte équipe admin |
 
 Il n'y a pas de compte DRENA : le parcours DRENA est celui d'un compte équipe sur le tableau de bord filtré par DRENA.
 
 ## Préparer
 
-```bash
-bin/jeu-standard --reset   # base locale recréée, comptes affichés (PIN 2468 partout)
-bin/dev                    # puis http://localhost:3000/login
-```
-
-Ou `bin/tester-pr <PR> --demo` : même jeu. Les comptes équipe demandent aussi le code à six chiffres (TOTP) : `bin/jeu-standard` affiche le secret de développement et le code actuel ; la variable `STANDARD_TEAM_PIN` change le PIN équipe.
-
-Le trimestre d'activité (séances, notes, lacunes, devoirs rendus et en retard) existe dans le lycée (Tle D, 1ère A1) et dans le grand établissement (Tle D 1, 1ère A1 1). Les chiffres exacts changent avec la date de chargement ; ce qui se vérifie, c'est qu'il y en a et que l'écran les montre sans erreur.
+Sur Develop : https://develop.lnclass.com/login. En local, `bin/dev` puis http://localhost:3000/login, avec les comptes de `bin/rails db:seed` (enseignant `0500000001`, élève `0100000001`, équipe `0700000000`, dont le code TOTP s'affiche au semis).
 
 ## Comment jouer un parcours
 
-1. Écran de connexion `/login` : contact, PIN `2468`.
+1. Écran de connexion `/login` : contact, PIN du compte (`2468` en local).
 2. Suivre les étapes du fichier du rôle, **deux fois** : à 390 px de large (outils de développement du navigateur, ou `bin/tester-pr --telephone`), puis sur ordinateur.
 3. Un résultat attendu non obtenu est un défaut du chantier : on le note dans la PR, on ne passe pas.
 4. Un parcours se termine par la déconnexion.

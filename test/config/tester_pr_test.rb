@@ -13,7 +13,7 @@ class TesterPrTest < ActiveSupport::TestCase
       output, status = tester_pr(clone)
 
       assert_not status.success?
-      assert_includes output, "Usage : bin/tester-pr <numéro-de-PR | branche> [--telephone] [--reset] [--demo] [--tout-contenu] [--activite]"
+      assert_includes output, "Usage : bin/tester-pr <numéro-de-PR | branche> [--telephone] [--reset]"
       assert_empty calls(clone)
     end
   end
@@ -52,42 +52,6 @@ class TesterPrTest < ActiveSupport::TestCase
       assert_equal [ "bin/setup --skip-server --skip-db", "bin/rails db:reset", "bin/rails db:seed", "bin/dev BINDING=0.0.0.0" ],
                    calls(clone), "la base recréée sans jouer d'abord les migrations de la PR"
       assert_match(%r{Téléphone \(même Wi-Fi\) : http://\S+:3000}, output)
-    end
-  end
-
-  test "--demo loads the standard test set, --activite its quarter of activity, after the accounts" do
-    in_clone do |clone|
-      output, status = tester_pr(clone, "7", "--demo", "--activite")
-
-      assert status.success?, output
-      assert_equal [ "bin/setup --skip-server", "bin/rails db:migrate:status", "bin/rails db:seed",
-                     "bin/rails runner db/seeds/standard.rb",
-                     "bin/rails runner db/seeds/standard/activite.rb", "bin/dev BINDING=" ], calls(clone)
-      assert_includes output, "Jeu standard, PIN 2468"
-      assert_includes output, "Activité du trimestre"
-    end
-  end
-
-  test "--activite alone loads the standard set first, which the activity needs" do
-    in_clone do |clone|
-      output, status = tester_pr(clone, "7", "--activite")
-
-      assert status.success?, output
-      assert_equal [ "bin/setup --skip-server", "bin/rails db:migrate:status", "bin/rails db:seed",
-                     "bin/rails runner db/seeds/standard.rb",
-                     "bin/rails runner db/seeds/standard/activite.rb", "bin/dev BINDING=" ], calls(clone)
-    end
-  end
-
-  test "--tout-contenu adds the former demo set: the three test schools and every lesson" do
-    in_clone do |clone|
-      output, status = tester_pr(clone, "7", "--tout-contenu")
-
-      assert status.success?, output
-      assert_equal [ "bin/setup --skip-server", "bin/rails db:migrate:status", "bin/rails db:seed",
-                     "bin/rails runner db/seeds/demo/trois_etablissements.rb",
-                     "bin/rails runner db/seeds/demo/lecons_completes.rb", "bin/dev BINDING=" ], calls(clone)
-      assert_includes output, "ex. 0131000101"
     end
   end
 
@@ -132,7 +96,7 @@ class TesterPrTest < ActiveSupport::TestCase
 
       assert_includes tester_pr(clone, "999").first, "Introuvable sur origin : PR n° 999."
       assert_includes tester_pr(clone, "7", "feature/x").first, "Usage :", "deux cibles"
-      assert_includes tester_pr(clone, "7", "--inconnu").first, "Usage :", "option inconnue"
+      assert_includes tester_pr(clone, "7", "--demo").first, "Usage :", "option inconnue"
       assert_equal commits[:base], head(clone)
       assert_empty calls(clone)
     end

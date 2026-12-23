@@ -3,7 +3,7 @@ require "open3"
 require "tmpdir"
 
 # standard-de-test, Lot D (ADR standard-de-test §4 point 4) : une leçon v3 se rend ou le test dit pourquoi.
-# Chaque fichier choisi est importé par la vraie chaîne (StartImport → RunImport, comme db/seeds/demo/lecons_completes.rb) dans la
+# Chaque fichier choisi est importé par la vraie chaîne (StartImport → RunImport) dans la
 # base de test, publié, puis lu par un élève de la bonne classe à 390 px puis sur ordinateur. Échecs, avec fichier, largeur et défaut :
 # import refusé (code du refus), page plus large que l'écran, « ** » dans le texte rendu, figure du fichier absente de la page.
 #
@@ -116,7 +116,7 @@ module LessonRendering
         return [ LessonRendering::Defect.new(path, "import", "import refusé : JSON illisible (#{error.class}: #{error.message.lines.first.to_s.strip[0, 80]})") ]
       end
       seed_referential
-      # L'EDHC est dans le référentiel réel (db/seeds/demo/trois_etablissements.rb) mais pas dans la fabrique de tests.
+      # L'EDHC est dans le référentiel réel mais pas dans la fabrique de tests.
       create_material(name: "EDHC", shortname: "EDHC", category: "other", position: 7)
       team = create_team_member(team_role: "admin", second_factor: false)
       actor = Repositories::Identity::UserRepository.new.actor_for(user_id: team.id)

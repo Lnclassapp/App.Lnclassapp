@@ -430,23 +430,6 @@ class Catalog::AutomaticLessonLoadTest < ActiveSupport::TestCase
     assert_equal "published", Orm::Course.find_by!(name: programme_lesson["name"]).status
   end
 
-  # Amendement du 2026-11-04 : plus aucun environnement ne lit jeu.yml pour choisir les leçons.
-  test "no environment reads the manifest any more: with jeu.yml unreadable, Develop and Staging load as usual and production says nothing" do
-    seed_referential
-    unreadable = ->(*) { raise Errno::ENOENT, "jeu.yml" }
-
-    stub_method(Entities::Catalog::StandardTestSet, :new, unreadable) do
-      assert_includes charger("production"), "rien n'est chargé"
-      output = charger("Develop")
-      assert_not_includes output, "interrompu"
-      assert_includes output, "#{IMPORT_NAME} : created"
-      assert_includes output, "#{PROGRAMME_IMPORT_NAME} : created"
-      staging = charger("Staging")
-      assert_includes staging, "#{IMPORT_NAME} : loaded"
-      assert_includes staging, "#{PROGRAMME_IMPORT_NAME} : ignored"
-    end
-  end
-
   test "Develop loads every v3 file of every folder, 3ème included; a lesson without a file stays as it is" do
     seed_referential
     @root.join("tle-d/mathematiques").mkpath

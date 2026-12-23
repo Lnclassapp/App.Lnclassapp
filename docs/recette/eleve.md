@@ -1,6 +1,6 @@
 # Parcours élève
 
-Compte : `0100000166`, PIN `2468` (Tle D du Lycée Modèle Horizon, la classe qui a de l'activité). Variante élève sans activité : un élève de la Tle A1 du lycée (`eleve_sans_activite` de `jeu.yml` ; `bin/jeu-standard` en donne la liste).
+Compte : un élève créé à l'écran, dans une classe qui a des devoirs. Variante : un élève sans activité.
 
 | # | Étape | Résultat attendu |
 |---|---|---|
