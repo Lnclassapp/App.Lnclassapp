@@ -34,7 +34,7 @@ class Teams::ClassroomArchivalTest < ApplicationSystemTestCase
   end
 
   test "archiver une classe peuplée après la confirmation chiffrée, puis la restaurer" do
-    visit school_path(@school.public_id)
+    visit_school_page school_path(@school.public_id)
 
     click_menu_item("Actions de la classe 6ème 1", "#classroom-menu-#{@classroom.public_id} button[role=menuitem]", "Archiver la classe",
                     opens: "dialog#archive-classroom-#{@classroom.public_id}[open]")
@@ -49,7 +49,7 @@ class Teams::ClassroomArchivalTest < ApplicationSystemTestCase
     assert_equal "archived", @classroom.reload.status
 
     # La fiche est re-demandée après l'archivage (morphing) : on attend qu'elle soit posée avant d'ouvrir le menu suivant.
-    visit school_path(@school.public_id)
+    visit_school_page school_path(@school.public_id)
     click_menu_item("Actions de la classe 6ème 1", "#classroom-menu-#{@classroom.public_id} a[role=menuitem]", "Restaurer la classe")
 
     assert_toast "Classe « 6ème 1 » restaurée."
@@ -58,7 +58,7 @@ class Teams::ClassroomArchivalTest < ApplicationSystemTestCase
   end
 
   test "archiver un niveau, et n'afficher les archives anciennes que sur demande" do
-    visit school_path(@school.public_id)
+    visit_school_page school_path(@school.public_id)
 
     assert_no_selector card(@old)
     click_on "Afficher les archives (1)"

@@ -17,7 +17,7 @@ class Teams::SchoolCodeTest < ApplicationSystemTestCase
   def clipboard = page.evaluate_async_script("navigator.clipboard.readText().then(arguments[0])")
 
   test "CE-06, IE-08: the code and the team's invitation link are shown and copied, as displayed, without reloading the page" do
-    visit school_path(@school.public_id)
+    visit_school_page school_path(@school.public_id)
 
     within "#school_code" do
       assert_selector "#school_code_value", exact_text: "K7M-4QZ"
@@ -36,7 +36,7 @@ class Teams::SchoolCodeTest < ApplicationSystemTestCase
   end
 
   test "CE-07, RM-13: « Régénérer le code » asks first; cancel keeps it, confirming replaces it, dates it, and the old one is refused" do
-    visit school_path(@school.public_id)
+    visit_school_page school_path(@school.public_id)
     assert_no_selector "#school_code_rotated_at"
 
     assert_no_page_reload do
@@ -65,7 +65,7 @@ class Teams::SchoolCodeTest < ApplicationSystemTestCase
 
   test "on a phone, the code block fits the width and the code is copied" do
     with_mobile_viewport do
-      visit school_path(@school.public_id)
+      visit_school_page school_path(@school.public_id)
 
       assert_selector "#school_code_value", exact_text: "K7M-4QZ"
       assert page.evaluate_script("document.documentElement.scrollWidth <= document.documentElement.clientWidth"),

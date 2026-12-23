@@ -87,7 +87,7 @@ class Teams::SchoolsTest < ApplicationSystemTestCase
     school = create_school(drena: @abidjan, name: "Lycée Classique", school_type: "public", cycle: "both")
     create_school(drena: @abidjan, name: "Lycée Moderne")
     classroom = create_classroom(school:, level: create_level(name: "Tle"), name: "Tle D 1")
-    visit school_path(school.public_id)
+    visit_school_page school_path(school.public_id)
     assert_selector "#classroom_#{classroom.public_id}", text: "Tle D 1"
 
     assert_no_page_reload do
@@ -228,7 +228,7 @@ class Teams::SchoolsTest < ApplicationSystemTestCase
       assert_equal page.evaluate_script("document.documentElement.clientWidth"),
                    page.evaluate_script("document.documentElement.scrollWidth")
 
-      visit school_path(school.public_id)
+      visit_school_page school_path(school.public_id)
       assert_selector "#school_header"
       assert_equal page.evaluate_script("document.documentElement.clientWidth"),
                    page.evaluate_script("document.documentElement.scrollWidth")

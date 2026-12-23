@@ -193,7 +193,8 @@ class Classroom::JoinTest < ApplicationSystemTestCase
     choose I18n.t("genders.female")
     # IL-20 (IE-19) : le numéro collé est nettoyé en direct.
     paste "student_registration[contact]", "(+225) 07 01 02 03 04"
-    assert_field "student_registration[contact]", with: "0701020304"
+    # visible: :all : les quatre champs remplis, l'étape 3 s'ouvre seule après 100 ms et cache déjà ce champ sur une machine chargée.
+    assert_field "student_registration[contact]", with: "0701020304", visible: :all
   end
 
   # entry: après l'entrée élève, deux étapes (chantier entree-eleve-unifiee).

@@ -29,7 +29,7 @@ class School::ClassroomSettingsTest < ApplicationSystemTestCase
   end
 
   test "renommer « 6ème 3 » en « 6ème A » après un nom pris" do
-    visit school_path(@school.public_id)
+    visit_school_page school_path(@school.public_id)
     open_edit(@sixths.last)
 
     within "dialog#classroom-settings-modal[open]", wait: RESPONSE_WAIT do

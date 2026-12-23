@@ -73,7 +73,7 @@ module Finitions
       assert_field "filter_drena", with: @abidjan.public_id
       assert_equal({ "search" => "coc", "drena" => @abidjan.public_id }, query_of(current_url).slice("search", "drena"))
 
-      visit school_path(@cocody.public_id)
+      visit_school_page school_path(@cocody.public_id)
       within("nav[aria-label='#{I18n.t('components.back_link.label')}']") { click_on I18n.t("teams.schools.show.back") }
       assert_selector "#schools_list tr", count: 3
       assert_current_path schools_path
@@ -81,7 +81,7 @@ module Finitions
 
     test "FU-25: the link of the management's invitation is copied in one click" do
       page.driver.browser.execute_cdp("Browser.grantPermissions", permissions: %w[clipboardReadWrite clipboardSanitizedWrite])
-      visit school_path(@cocody.public_id)
+      visit_school_page school_path(@cocody.public_id)
 
       link = nil
       assert_no_page_reload do

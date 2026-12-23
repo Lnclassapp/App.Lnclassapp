@@ -8,7 +8,7 @@ class Teams::StaffInvitationTest < ApplicationSystemTestCase
     school = create_school(name: "Lycée Moderne de Bouaké")
     teacher = create_teacher(school:)
     sign_in_as create_team_member(team_role: "field")
-    visit school_path(school.public_id)
+    visit_school_page school_path(school.public_id)
 
     link = nil
     assert_no_page_reload do
