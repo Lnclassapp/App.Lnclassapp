@@ -71,7 +71,7 @@ Trois blocs, obtenus par grill **une question à la fois**, écrits dans le memo
 Questions de grill propres à ce cycle :
 
 1. Quel incident concret ce refactoring aurait-il évité ? Un exemple daté, pas une gêne.
-2. Quel est le coût de **ne rien faire** ? (Cette réponse ira dans l'ADR §3.)
+2. Quel est le coût de **ne rien faire** ? (Cette réponse ira dans l'ADR, ligne « Pourquoi ».)
 3. **Qui appelle le code déplacé ?** Recense les appelants avant de bouger quoi que ce soit — et pas seulement dans `app/` : cherche aussi dans `app/views/`, `test/fixtures/`, `config/`, `db/`.
    ```bash
    grep -rn "NomDeLaConstante" app test config db lib
@@ -91,11 +91,11 @@ C'est le seul cycle où l'ADR est obligatoire **même si « on ne fait que dépl
 cp docs/decisions/adr/TEMPLATE.md docs/decisions/adr/XXXX-titre-en-kebab-case.md
 ```
 
-`XXXX-`, kebab-case sans accent, cité `ADR-XXXX-<slug>` jusqu'à la clôture (`docs/guide/conventions.md` §2). Trois sections ne peuvent **pas** rester vides :
+`XXXX-`, kebab-case sans accent, cité `ADR-XXXX-<slug>` jusqu'à la clôture (`docs/guide/conventions.md` §2). Trois lignes ne peuvent **pas** rester vides :
 
-- **§3 Options envisagées** — y compris « ne rien faire », avec son coût.
-- **§5 Coûts consentis** — un ADR sans coût consenti n'a pas été écrit honnêtement.
-- **§7 Comment vérifier** — le test, le cop rubocop ou la commande qui **échoue si quelqu'un revient en arrière**. Un refactoring qui ne laisse pas de garde-fou sera défait. Exemple de garde-fou existant sur ce projet : `test/domain/domain_purity_stress_test.rb`.
+- **Pourquoi** — ce que coûte « ne rien faire ».
+- **Refusé** — les options écartées, à ne pas reproposer.
+- **Vérifié par** — le test, le cop rubocop ou la commande qui **échoue si quelqu'un revient en arrière**. Un refactoring qui ne laisse pas de garde-fou sera défait. Exemple de garde-fou existant sur ce projet : `test/domain/domain_purity_stress_test.rb`.
 
 Pas d'index à la main : le numéro et la ligne d'index se posent au commit de clôture (`script/docs/build_index --number`, `docs/guide/conventions.md` §2).
 
@@ -130,9 +130,9 @@ Contraintes permanentes : en-tête HITL sur tout fichier de `app/` (`docs/guide/
 
 ## Étape 7 — S'arrêter et présenter
 
-Présente : le motif, le périmètre gelé (liste de fichiers), l'ADR (`ADR-XXXX-<slug>`) et son garde-fou §7, le graphe de lots par zone, le dispatch proposé.
+Présente : le motif, le périmètre gelé (liste de fichiers), l'ADR (`ADR-XXXX-<slug>`) et son garde-fou (« Vérifié par »), le graphe de lots par zone, le dispatch proposé.
 
-Rappelle le mandat du **challenger ISO**, non négociable en phase 5 : il **rejoue les parcours de la zone dans l'application, avant/après**, compare libellés, tri, erreurs, permissions, contenu ; il lit le diff en cherchant les `if`, `rescue` et valeurs par défaut **nouveaux** ; il vérifie que le garde-fou de l'ADR §7 échoue bien si on revient en arrière. **Il lui est interdit de commenter le style** — c'est le travail de rubocop. « Le code est plus lisible » n'est pas une preuve.
+Rappelle le mandat du **challenger ISO**, non négociable en phase 5 : il **rejoue les parcours de la zone dans l'application, avant/après**, compare libellés, tri, erreurs, permissions, contenu ; il lit le diff en cherchant les `if`, `rescue` et valeurs par défaut **nouveaux** ; il vérifie que le garde-fou de l'ADR (« Vérifié par ») échoue bien si on revient en arrière. **Il lui est interdit de commenter le style** — c'est le travail de rubocop. « Le code est plus lisible » n'est pas une preuve.
 
 Demande **« Je lance les lots ? »** et attends.
 

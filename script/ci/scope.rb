@@ -6,7 +6,7 @@
 #          and of their callers, the system tests bin/system-changed selects. No setup and no coverage threshold:
 #          it measures the whole suite only. Under 5 minutes.
 #   train  Develop, Staging, main, --full, or a change to the dependencies or the test harness (BROAD): the whole
-#          bin/ci, coverage at 100 %.
+#          bin/ci, coverage reported (ADR-0158).
 #
 # A green run leaves tmp/ci-verdicts/<fingerprint>-<level>. The fingerprint is the tree of the commit without its
 # Markdown: a merge of Develop that brings only documents, or a fixed sentence after a review, proves nothing new.

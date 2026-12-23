@@ -40,7 +40,8 @@ Poids : **maximum**. C'est ici qu'on gagne ou qu'on perd le chantier.
 | UDR | **dès qu'une vue est créée ou modifiée — sans exception** | [`udr/TEMPLATE.md`](../decisions/udr/TEMPLATE.md) |
 
 - Les critères d'acceptation du PRD (§4) sont écrits en Gherkin et **chacun devient un test**. Un critère non testable est un critère à réécrire.
-- L'UDR se rédige comme une consigne exécutable : tokens, états vide/chargement/erreur/succès, cible Turbo, `aria-*`. Un agent doit écrire la vue à partir de sa seule §3.
+- L'ADR et l'UDR énoncent chacun une seule règle, en 100 mots au plus ; deux règles, deux fiches.
+- Le PRD §3 « Écrans » décrit chaque vue : composant de référence, états vide/chargement/erreur/succès, cible Turbo, `aria-*`. Avec l'UDR, il suffit à un agent pour écrire la vue sans poser de question.
 - Numérotation ADR/UDR : `XXXX-<slug>.md` pendant le chantier, numéro posé à la clôture par `script/docs/build_index --number` ([conventions §2](../guide/conventions.md#2-nommage-des-fichiers)).
 
 **Ce qu'on peut sauter** : l'ADR, si le chantier n'ajoute qu'un use case sur des ports existants. **Jamais l'UDR dès qu'une vue bouge.**

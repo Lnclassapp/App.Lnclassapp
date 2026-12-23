@@ -1,18 +1,16 @@
-# Coverage: 100 %, lines AND branches, blocking (ADR-0024).
+# Coverage: lines AND branches, reported, never a gate on the whole suite (ADR-0158); each pull request covers the files
+# it touches (ADR-0137 §8, script/ci/unit_coverage).
 # COVERAGE=0 disables the measurement on partial runs (pre-commit, one file):
-# a threshold is a full-suite measure, applying it to a subset is a guaranteed
-# false negative (docs/guide/configuration.md §4.1).
-# COVERAGE_PART=k/n: one part of the unit suite on GitHub (ADR-0064 §1, amended). It measures under its own name and
-# checks nothing; the « coverage » job merges the parts and checks the threshold on the whole suite.
+# the figure is a full-suite measure and says nothing on a subset
+# (docs/guide/configuration.md §4.1).
+# COVERAGE_PART=k/n: one part of the unit suite on GitHub (ADR-0064 §1, amended). It measures under its own name;
+# the « coverage » job merges the parts and reports the figure of the whole suite.
 unless ENV["COVERAGE"] == "0"
   require_relative "coverage_profile"
 
   SimpleCov.start "lnclass" do
-    if (part = ENV["COVERAGE_PART"].to_s.strip).empty?
-      minimum_coverage LnclassCoverage::MINIMUM
-    else
-      command_name "unit #{part}"
-    end
+    part = ENV["COVERAGE_PART"].to_s.strip
+    command_name "unit #{part}" unless part.empty?
   end
 end
 

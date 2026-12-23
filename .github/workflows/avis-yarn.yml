@@ -1,0 +1,50 @@
+# The ignored Yarn advisories (script/ci/yarn_advisories.yml), once a week on Develop: past its date of re-examination, an
+# advisory opens the issue « Avis Yarn à réexaminer », or comments on it when it is already open. It never blocks a pull
+# request (decision of the owner, 2026-12-23): a date in a guard had turned every branch red four times.
+# A schedule runs from the default branch: this file acts once it reaches main. test/config/yarn_advisories_test.rb holds its rules.
+name: Avis Yarn
+
+on:
+  schedule:
+    # Monday 07:00 UTC (07:00 in Abidjan).
+    - cron: '0 7 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: avis-yarn
+  cancel-in-progress: false
+
+jobs:
+  reexamen:
+    name: reexamen
+    if: github.repository == 'Lnclassapp/App.Lnclassapp'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: Develop
+          persist-credentials: false
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: .ruby-version
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          due=$(ruby script/ci/yarn_advisories_due)
+          if [ -z "$due" ]; then
+            echo "Aucun avis à réexaminer."
+            exit 0
+          fi
+          body=$(printf '%s\n\nMarche à suivre : en tête de `script/ci/yarn_advisories.yml`.' "$due")
+          issue=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&labels=avis-yarn&per_page=1" --jq '.[0].number // empty')
+          if [ -n "$issue" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/issues/$issue/comments" -f body="$body" --jq .html_url
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues" -f title="Avis Yarn à réexaminer" -f body="$body" -f 'labels[]=avis-yarn' --jq .html_url
+          fi
