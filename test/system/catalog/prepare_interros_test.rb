@@ -7,7 +7,7 @@ class Catalog::PrepareInterrosTest < ApplicationSystemTestCase
     @course = create_course(name: "Thalès")
     @notion = create_essential(course: @course, name: "Le théorème", position: 1)
     @exercise = create_exercise(essential: @notion, title: "Calculer une longueur")
-    @wide = create_lesson_wide_exercise(course: @course, title: "Bilan de la leçon")
+    create_lesson_wide_exercise(course: @course, title: "Bilan de la leçon")
     @classroom = create_classroom(name: "3e 1", level: @course.level, series: @course.series)
     @teacher = create_teacher(material: @course.material, classrooms: [ @classroom ])
     Repositories::Classroom::SessionDaysRepository.new.replace(teacher_id: @teacher.id, classroom_id: @classroom.id, weekdays: [ 1, 4 ],
@@ -50,31 +50,6 @@ class Catalog::PrepareInterrosTest < ApplicationSystemTestCase
       find("button[aria-label^='Retirer']").click
       assert_button "Assigner"
       assert_no_selector "[role=status]"
-    end
-  end
-
-  test "the team reads the sheet without any « Assigner »" do
-    sign_in_as create_team_member
-    visit notion_sheet
-
-    within ".ps-sheet" do
-      assert_selector ".ps-paper-heading", text: /\AÉPREUVE DE /
-      assert_selector ".ps-paper-name", text: "Prépare interros n°1 · Le théorème"
-      assert_selector frame(@exercise)
-      assert_no_button "Assigner", exact: false
-      assert_no_button "Vérifier ma réponse"
-      assert_no_selector "input, textarea, [role=radio]"
-    end
-  end
-
-  # Lot C : un exercice de toute la leçon se lit dans la dernière feuille, sans quitter la page.
-  test "a student reads the whole-lesson exercise in the « Toute la leçon » sheet, with « Vérifier ma réponse »" do
-    sign_in_as create_student_for(@course)
-
-    visit fill_course_sheet_path(@course.slug, "toute-la-lecon")
-    within("#toute-la-lecon") do
-      assert_selector frame(@wide)
-      within(frame(@wide)) { assert_button "Vérifier ma réponse" }
     end
   end
 end

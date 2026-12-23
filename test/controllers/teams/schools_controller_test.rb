@@ -546,6 +546,21 @@ class Teams::SchoolsControllerTest < ActionDispatch::IntegrationTest
     assert_select "turbo-stream[action=replace][target=school_level_classrooms] #school_level_classrooms_inactive" # UDR-0046
   end
 
+  # The stream of the deletion asks the list again (refresh): what it then receives.
+  test "SC-07: once the last school of a filter is deleted, the list asked again counts none, says so and keeps the filter" do
+    create_school(drena: create_drena(name: "Bouaké"), name: "Lycée Municipal")
+    last = create_school(drena: @drena, name: "Lycée Moderne")
+    sign_in_as @member
+    delete school_path(last.public_id), as: :turbo_stream
+
+    get schools_path(drena: @drena.public_id)
+
+    assert_select "#schools_total", text: I18n.t("teams.schools.index.total", count: 0)
+    assert_select "#schools_empty", text: /#{I18n.t('teams.schools.index.no_match_title')}/
+    assert_select "#schools_list", 0
+    assert_select "#filter_drena option[selected][value='#{@drena.public_id}']", 1
+  end
+
   test "without Turbo, a deactivation leads back to the list with a notice" do
     school = create_school(drena: @drena, name: "Lycée Classique")
     sign_in_as @member

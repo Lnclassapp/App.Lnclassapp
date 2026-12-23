@@ -2,7 +2,7 @@ require "application_system_test_case"
 
 # GD-08, GD-09, GD-10 (ADR-0071 §4.2, UDR-0056 §3.2) : sur « Établissement », la direction ajoute la « 6ème 5 » par le
 # « + » et la retire par le « − » après confirmation, sans rechargement ; une classe qui a un élève est refusée avec le
-# motif de l'équipe. Au bureau comme sur un téléphone de 390 px, sans défilement horizontal.
+# motif de l'équipe. Sur un téléphone de 390 px, sans défilement horizontal.
 class SchoolAdmin::LevelClassroomsTest < ApplicationSystemTestCase
   SIGN_IN_WAIT = SystemAuthenticationHelper::SIGN_IN_WAIT
   # Sous charge (plusieurs navigateurs en parallèle), une réponse Turbo Stream dépasse parfois l'attente par défaut.
@@ -64,14 +64,7 @@ class SchoolAdmin::LevelClassroomsTest < ApplicationSystemTestCase
                     page.evaluate_script("document.documentElement.clientWidth")
   end
 
-  test "GD-08, GD-09, GD-10 : au bureau, « + » ajoute la 6ème 5, « − » la retire, une classe qui a servi est refusée" do
-    open_school
-
-    add_then_remove
-    refuse_used
-  end
-
-  test "GD-08, GD-09 : à 390 px, les mêmes gestes, avec des commandes de 48 px et sans défilement horizontal" do
+  test "GD-08, GD-09, GD-10 : à 390 px, « + » ajoute la 6ème 5, « − » la retire, une classe qui a servi est refusée, avec des commandes de 48 px et sans défilement horizontal" do
     with_mobile_viewport do
       open_school
 
@@ -81,6 +74,7 @@ class SchoolAdmin::LevelClassroomsTest < ApplicationSystemTestCase
       assert_no_horizontal_scroll
 
       add_then_remove
+      refuse_used
       assert_no_horizontal_scroll
     end
   end

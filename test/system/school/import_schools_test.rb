@@ -65,15 +65,4 @@ class School::ImportSchoolsTest < ApplicationSystemTestCase
     end
     assert_equal 8, Orm::School.count
   end
-
-  test "without any DRENA, the help says to create them first" do
-    Orm::Drena.delete_all
-
-    open_in_modal(new_teams_import_path(kind: "schools"))
-
-    within "turbo-frame#modal dialog[open] #import-help-drenas" do
-      assert_text "Aucune DRENA pour l'instant"
-      assert_link "Ouvrir les DRENA", href: drenas_path
-    end
-  end
 end

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Type de cycle** | refactoring |
-| **Statut** | en cours |
+| **Statut** | livré |
 | **Ouvert le** | 2026-12-23 |
 | **Poids** | normal |
 
@@ -19,6 +19,7 @@ La suite complète a échoué presque une fois sur deux depuis novembre, et la p
 4. Plus aucun jeu de données ni test de Staging.
 5. Les tests d'écran qui ont échoué puis réussi sans changement passent sur une machine surchargée.
 6. Le tri des tests d'écran montre ce qui perdrait sa couverture, avant tout retrait.
+7. Les 64 tests d'écran choisis par le porteur (groupes A, B et C du [tri](https://claude.ai/artifact/6ogUk2VgdET8BjJj7iusRi)) sont retirés ; chaque vérification du groupe B est d'abord entrée dans un test plus rapide.
 
 ## Hors périmètre
 

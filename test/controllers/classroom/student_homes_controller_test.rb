@@ -27,6 +27,17 @@ class Classroom::StudentHomesControllerTest < ActionDispatch::IntegrationTest
   end
 
 
+  # UDR-0058 §3.3 (R4) : l'aide « Badges » / « Maîtrise » a quitté l'accueil ; la page de l'exercice les explique.
+  test "FU-02 : l'accueil élève s'appelle « Accueil · Élève · Lnclass », sans aide affichée en permanence" do
+    create_session(student: @student, exercise: create_exercise(essential: @essential), status: "completed", score_percent: 80)
+    sign_in_as @student
+
+    get student_home_path
+
+    assert_select "title", "Accueil · Élève · Lnclass"
+    assert_select "#student_home_help", 0
+  end
+
   CARD = "section#student_next_step".freeze
 
   def assign_exercise(title, due_on: nil, assigned_at: 3.days.ago, **)

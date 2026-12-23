@@ -62,37 +62,4 @@ class Teams::MaterialsTest < ApplicationSystemTestCase
       assert_no_selector "#material_svt #{tone_selector('science')}"
     end
   end
-
-  test "on a phone, the table scrolls on its own: the page never scrolls sideways" do
-    create_material(name: "Physique-Chimie", shortname: "PC")
-
-    with_mobile_viewport do
-      visit materials_path
-
-      assert_selector "#material_physique-chimie"
-      assert_equal page.evaluate_script("document.documentElement.clientWidth"),
-                   page.evaluate_script("document.documentElement.scrollWidth")
-    end
-  end
-
-  test "delete an unused material; the deletion of a used one is refused with its reason, and its row stays" do
-    create_material(name: "Latin", shortname: "Lat")
-    create_course(material: create_material(name: "Français", shortname: "Fr", category: "literature"))
-    visit materials_path
-
-    assert_no_page_reload do
-      click_menu_action("#material_latin", I18n.t("teams.materials.material_row.delete"))
-      within("#material_latin dialog[open]") { click_on I18n.t("teams.materials.material_row.confirm") }
-
-      assert_toast I18n.t("teams.materials.destroy.done")
-      assert_no_selector "#material_latin"
-
-      click_menu_action("#material_francais", I18n.t("teams.materials.material_row.delete"))
-      within("#material_francais dialog[open]") { click_on I18n.t("teams.materials.material_row.confirm") }
-
-      assert_toast I18n.t("teams.materials.destroy.referenced")
-      assert_selector "#material_francais", text: "Français"
-      assert_no_selector "#material_francais dialog[open]"
-    end
-  end
 end

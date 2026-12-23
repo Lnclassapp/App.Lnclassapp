@@ -254,7 +254,7 @@ Tableau **généré** depuis l'en-tête de la `fiche.md` de chaque dossier (`mem
 | [`teams-dashboard-cours-recents`](teams-dashboard-cours-recents/memo.md) | livré | bugfix | 2026-09-23 | Le tableau de bord Team plante en 500 |
 | [`test-restauration-purge-instable`](test-restauration-purge-instable/memo.md) | preuve | bugfix | 2026-11-15 | Le test « une restauration validée la première sort le compte de la purge » échoue parfois |
 | [`tester-pr-en-local`](tester-pr-en-local/memo.md) | livré | feature | 2026-10-21 | Tester une PR sur sa machine |
-| [`tests-alleges`](tests-alleges/fiche.md) | en cours | refactoring | 2026-12-23 | Des tests plus légers et stables |
+| [`tests-alleges`](tests-alleges/fiche.md) | livré | refactoring | 2026-12-23 | Des tests plus légers et stables |
 | [`tests-instables`](tests-instables/memo.md) | livré | bugfix | 2026-09-28 | Trois tests instables sous CI bloquée |
 | [`tests-instables-cache-blog`](tests-instables-cache-blog/memo.md) | livré | bugfix | 2026-10-08 | Tests instables : cache de l'accueil de la direction et texte alternatif du blog |
 | [`tests-numero-connexion`](tests-numero-connexion/memo.md) | livré | bugfix | 2026-10-15 | Tests système alignés sur le numéro en chiffres de la connexion |

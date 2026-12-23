@@ -113,6 +113,39 @@ class Teams::ImportsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#import-help-drenas li code", "drena-abidjan-2"
   end
 
+  test "without any DRENA, the schools help says to create them first" do
+    sign_in_as @member
+
+    get new_teams_import_path(kind: "schools"), headers: { "Turbo-Frame" => "modal" }
+
+    assert_select "#import-help-drenas", text: /Aucune DRENA pour l'instant/
+    assert_select "#import-help-drenas a[href='#{drenas_path}'][data-turbo-frame=_top]", text: "Ouvrir les DRENA"
+  end
+
+  test "with an empty referential, the course help says to create it first" do
+    sign_in_as @member
+
+    get new_teams_import_path(kind: "course_tree"), headers: { "Turbo-Frame" => "modal" }
+
+    assert_select "#import-help-referential", text: /Le référentiel est vide/
+    assert_select "#import-help-referential a[href='#{levels_path}'][data-turbo-frame=_top]", text: "Ouvrir le référentiel"
+  end
+
+  test "FU-10, FU-11: a report is named after its kind and goes back to « Imports » by the common link" do
+    sign_in_as @member
+
+    { "schools" => "Import d'établissements", "classrooms" => I18n.t("import_kinds.classrooms") }.each do |kind, name|
+      report = create_import_report(kind:, status: "completed", finished_at: Time.current)
+
+      get teams_import_path(report.public_id)
+
+      assert_select "title", "#{name} · Équipe · Lnclass"
+      assert_equal [ "Imports", teams_imports_path ], css_select("main a").first.then { [ it.text.strip, it["href"] ] }
+      assert_select "main nav[aria-label='#{I18n.t('components.back_link.label')}'] a[href='#{teams_imports_path}']", 1
+      assert_no_match(/Retour aux imports/, response.body)
+    end
+  end
+
   test "an unknown kind has no upload form" do
     sign_in_as @member
 

@@ -35,7 +35,8 @@ module Finitions
 
     test "FU-53: the public pages fit at 390 px" do
       assert_pages_fit [ root_path, new_session_path, new_student_registration_path, join_classroom_path(@classroom.reload.link_token),
-                         new_teacher_registration_path, teacher_invite_link_path("cccccccccccc"), new_identity_pin_reset_path ]
+                         new_teacher_registration_path, teacher_invite_link_path("cccccccccccc"), new_identity_pin_reset_path,
+                         invitation_path(create_invitation(kind: "school_staff", school: @school).token) ]
     end
 
     test "FU-53, FU-23: the team screens fit at 390 px, info tips open" do
@@ -43,7 +44,15 @@ module Finitions
 
       assert_pages_fit [ team_home_path, levels_path, series_index_path, materials_path, drenas_path, classroom_plan_path,
                          schools_path, school_path(@school.public_id), classroom_path(@classroom.public_id), team_dashboard_path,
+                         team_dashboard_health_path,
                          teams_growth_path, teams_account_lookup_path, teams_imports_path, courses_path, profile_path ]
+    end
+
+    test "FU-53: the student's study room screens fit at 390 px" do
+      classroom = create_classroom(school: @school, name: "3e B", study_room_pilot: true)
+      sign_in_as create_student(classroom:)
+
+      assert_pages_fit [ study_room_path, study_room_invitation_path, new_study_room_session_path("classe", classroom) ]
     end
 
     test "FU-53: the teacher screens fit at 390 px, info tips open" do

@@ -77,20 +77,6 @@ class Classroom::ComprehensionTest < ApplicationSystemTestCase
     assert_no_selector "turbo-frame#comprehension_frame"
   end
 
-  test "un élève de la classe qui force l'adresse du suivi est refusé (403)" do
-    student = Orm::User.find_by!(first_name: "Paul", last_name: "Zadi")
-    sign_in_as student
-    url = classroom_assignment_path(@classroom.public_id, @assignment.public_id, filter: "bronze")
-
-    # Le navigateur ne montre pas le statut : il le lit par un fetch de même origine, avec le cookie de l'élève.
-    assert_equal 403, page.evaluate_async_script("fetch(arguments[0]).then(r => arguments[1](r.status))", url)
-    visit url
-    assert_text I18n.t("errors.forbidden.title")
-    assert_no_selector "#comprehension"
-    assert_no_text "Fanta Sylla"
-    assert_no_text "Zoé Abo"
-  end
-
   private
 
   # Un élève présent de la classe et ses sessions faites de l'assignation, dans l'ordre ; chaque session : [score, réponses].

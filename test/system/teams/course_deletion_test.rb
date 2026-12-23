@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 # CA-06, CA-07 (chantier suppression-lecon), UDR-0172 : depuis la page d'une leçon, le menu ⋮ ouvre
-# la confirmation ; confirmer renvoie au catalogue. Une leçon dont un élève s'est servi refuse dès l'ouverture et propose de la modifier.
+# la confirmation ; confirmer renvoie au catalogue. Un élève qui commence entre-temps : la confirmation envoyée est refusée.
 class Teams::CourseDeletionTest < ApplicationSystemTestCase
   setup do
     sign_in_as create_team_member
@@ -27,21 +27,6 @@ class Teams::CourseDeletionTest < ApplicationSystemTestCase
     assert_current_path courses_path
     assert_toast "Fiche de cours « Les suites numériques » supprimée."
     assert_not Orm::Course.exists?(@course.id)
-  end
-
-  test "a lesson a student used refuses at once and opens its edit form instead" do
-    create_essential_read(essential: @exercise.essential)
-    visit course_path(@course.slug)
-    click_menu_action("#course_header", "Supprimer")
-
-    within "turbo-frame#modal dialog[open]" do
-      assert_text "Cette fiche de cours ne peut pas être supprimée"
-      assert_no_button "Supprimer définitivement"
-      click_on "Modifier la fiche de cours"
-    end
-
-    within("turbo-frame#modal dialog[open]") { assert_field "course[name]", with: "Les suites numériques" }
-    assert Orm::Course.exists?(@course.id)
   end
 
   test "a student who starts in between: the confirmation sent is refused and the modal turns into the refusal" do

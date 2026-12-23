@@ -2,7 +2,7 @@ require "application_system_test_case"
 
 # GD-14 (ADR-0071 §4.3, UDR-0056 §3.3): on « Enseignants », the direction opens the ⋮ menu of a teacher's row, chooses
 # « Retirer de l'établissement » and confirms in the modal; the row goes without a page reload and the toast says how many
-# assignments were archived. On a desktop, then on a 390 px phone without the page scrolling sideways.
+# assignments were archived. On a 390 px phone, without the page scrolling sideways.
 # Lever 3b of ecrans-direction-lents (UDR-0056, amendment of 2026-10-04): the confirmation is no longer in the row, it is
 # loaded on demand in the shared « modal » frame; the same title, text, buttons and DELETE.
 class SchoolAdmin::TeachersTest < ApplicationSystemTestCase
@@ -18,12 +18,6 @@ class SchoolAdmin::TeachersTest < ApplicationSystemTestCase
   end
 
   def t(key, **) = I18n.t("school_admin.teachers.#{key}", **)
-
-  test "GD-14: on a desktop, the direction withdraws a teacher after confirming" do
-    sign_in_as @admin
-
-    assert_withdrawal
-  end
 
   test "GD-14: on a 390 px phone, the same withdrawal, without horizontal scroll" do
     with_mobile_viewport do
