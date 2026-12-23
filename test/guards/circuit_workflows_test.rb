@@ -18,7 +18,7 @@ class CircuitWorkflowsTest < Minitest::Test
   def test_a_pull_request_into_develop_gets_one_status_from_the_level_of_its_change
     assert_equal [ "Develop" ], pr.fetch(true).dig("pull_request", "branches")
     jobs = pr.fetch("jobs")
-    assert_equal %w[niveau controles systeme complet pr], jobs.keys
+    assert_equal %w[niveau controles jeux systeme complet pr], jobs.keys
     assert_includes runs(jobs["niveau"]), "ruby bin/ci-quiet --plan"
     assert_includes runs(jobs["niveau"]), "*) niveau=train", "un niveau illisible joue tout"
     assert_includes runs(jobs["controles"]), "bin/ci-quiet"
@@ -27,9 +27,26 @@ class CircuitWorkflowsTest < Minitest::Test
     assert_equal "./.github/workflows/ci.yml", jobs.dig("complet", "uses")
     assert_equal true, jobs.dig("complet", "with", "complet")
     assert_nil jobs.dig("complet", "with", "preuve"), "une PR vers Develop ne prouve pas un arbre pour la production"
-    assert_equal %w[niveau controles systeme complet], jobs.dig("pr", "needs")
+    assert_equal %w[niveau controles jeux systeme complet], jobs.dig("pr", "needs")
     jobs.each { |name, job| assert job["timeout-minutes"].to_i.between?(1, 5), name unless job["uses"] }
     refute_match SECRET, File.read(File.join(WORKFLOWS, "pr.yml"))
+  end
+
+  # The data sets out of « controles » must play in « jeux », and « pr » waits for them unless the plan says there are none.
+  def test_the_data_sets_of_a_pull_request_play_in_their_own_job
+    jobs = pr.fetch("jobs")
+    assert_equal "1", jobs["controles"]["steps"].find { it["name"] == "bin/ci-quiet" }.dig("env", "CI_QUIET_SANS_JEUX")
+    assert_includes runs(jobs["niveau"]), "*) jeux=oui", "un plan illisible joue les jeux"
+    parts = jobs.dig("jeux", "strategy", "matrix", "part")
+    assert_equal (1..parts.size).to_a, parts
+    assert_equal "datasets:${{ matrix.part }}/#{parts.size}", jobs["jeux"]["steps"].last.dig("env", "CI_GROUP")
+    verdict = runs(jobs["pr"])
+    base = { "NIVEAU" => "pr", "NIVEAU_RESULT" => "success", "CONTROLES" => "success", "SYSTEME" => "success", "COMPLET" => "skipped" }
+    { %w[oui success] => true, %w[non skipped] => true, %w[oui skipped] => false, %w[oui failure] => false,
+      %w[oui cancelled] => false, %w[non failure] => false, [ "", "skipped" ] => false }.each do |(expected, result), green|
+      env = base.merge("JEUX_ATTENDUS" => expected, "JEUX" => result)
+      assert_equal green, system(env, "bash", "-e", "-c", verdict, out: File::NULL), env.inspect
+    end
   end
 
   def test_the_promotion_follows_the_deployment_of_develop_one_at_a_time
