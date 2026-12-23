@@ -131,7 +131,7 @@ Au démarrage, un environnement de PR l'écrit dans le journal (`[config] PR env
 
 ### Comptes de test sur Develop
 
-Le déploiement de Develop ne crée plus d'établissement ni de compte fictif depuis le 2026-12-23 (chantier [`jeux-de-donnees-retires`](../chantiers/jeux-de-donnees-retires/fiche.md)) ; sa base est vidée une fois par `db/seeds/vider_develop.rb` (équipe et leçons comprises), à condition que `TEAM_BOOTSTRAP_CONTACT` soit posée sur Develop : le journal donne alors l'invitation du premier compte équipe. `STANDARD_TEAM_PIN` ne sert plus : la retirer de Develop. Les leçons restent chargées par `contenus:charger`.
+Le déploiement de Develop ne crée plus d'établissement ni de compte fictif depuis le 2026-12-23 (chantier [`jeux-de-donnees-retires`](../chantiers/jeux-de-donnees-retires/fiche.md)) ; sa base a été vidée ce jour-là. Tant qu'elle n'a aucun compte équipe, chaque démarrage écrit dans le journal du conteneur une nouvelle invitation pour `TEAM_BOOTSTRAP_CONTACT`. `STANDARD_TEAM_PIN` ne sert plus : la retirer de Develop. Les leçons restent chargées par `contenus:charger`.
 
 ### Facultatives — réglage de charge
 

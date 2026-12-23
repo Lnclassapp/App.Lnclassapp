@@ -45,13 +45,11 @@ L'effacement est irréversible. Il a été répété sur une copie locale compl�
 
 Les tableaux de bord et le grand établissement ne se testent plus sur des données prêtes : les comptes de test se créent à l'écran, et un élève y est bloqué après 7 jours sans carte.
 
-## Ordre à suivre
+## Suivi
 
-1. Poser `TEAM_BOOTSTRAP_CONTACT` (ton numéro, dix chiffres sans espace ni indicatif) dans le `.env` de Develop, sur le VPS.
-2. Fusionner : le déploiement vide la base et écrit `Invitation d'amorçage … : /invitations/…` dans le journal du conteneur de Develop.
-3. Ouvrir ce lien sur develop.lnclass.com et créer le compte équipe.
-4. Relancer un déploiement de Develop : le référentiel et les leçons se rechargent.
-5. Retirer `db/seeds/vider_develop.rb`, son appel dans `db/seeds.rb` et son test.
+- 2026-12-23, 16 h 05 : Develop déployée (PR 885) et vidée ; plus aucun niveau ni leçon sur ses pages publiques.
+- Le script d'effacement est retiré ensuite (`git show 52a5643f:db/seeds/vider_develop.rb` pour le relire).
+- Reste au porteur : créer le compte équipe avec l'invitation du journal du conteneur, avant le déploiement qui recharge le référentiel et les leçons.
 
 ## Questions ouvertes
 

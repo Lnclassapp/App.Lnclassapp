@@ -161,6 +161,6 @@ longue: <fichier v3 le plus long>.json
 
 ## 11. Amendement du 2026-12-23 : le jeu standard est retiré
 
-**Décision (porteur, 2026-12-23).** Le jeu standard, sa commande `bin/jeu-standard`, son activité simulée, les anciens jeux de démonstration et leurs tests sont supprimés. Develop ne reçoit plus que ses leçons (`contenus:charger`). En local restent les comptes de `db/seeds/development.rb`. La base de Develop est vidée une fois au déploiement par `db/seeds/vider_develop.rb`, équipe et leçons comprises ; les leçons se rechargent une fois un compte équipe recréé. Remplace le §4, points 1 à 3, 5 (jeu standard) et 7 ; le rendu des leçons et l'aperçu restent.
+**Décision (porteur, 2026-12-23).** Le jeu standard, sa commande `bin/jeu-standard`, son activité simulée, les anciens jeux de démonstration et leurs tests sont supprimés. Develop ne reçoit plus que ses leçons (`contenus:charger`). En local restent les comptes de `db/seeds/development.rb`. La base de Develop a été vidée une fois le même jour (PR 885), équipe et leçons comprises ; les leçons se rechargent une fois un compte équipe recréé. Remplace le §4, points 1 à 3, 5 (jeu standard) et 7 ; le rendu des leçons et l'aperçu restent.
 
-**Comment vérifier.** `test/db/seeds_test.rb` (Develop : aucun établissement, classe ni compte créé) et `test/db/vider_develop_test.rb` (effacement unique, refus hors Develop, rien d'effacé sans `TEAM_BOOTSTRAP_CONTACT` ni en cas d'échec).
+**Comment vérifier.** `test/db/seeds_test.rb` (Develop : aucun établissement, classe ni compte créé).
