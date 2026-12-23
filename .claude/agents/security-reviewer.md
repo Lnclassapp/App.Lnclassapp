@@ -1,6 +1,6 @@
 ---
 name: security-reviewer
-description: Relit un diff Lnclass sous l'angle sécurité (autorisation, identité, fuites de données, téléversements) et rend des constats vérifiés, avec leur gravité. À lancer après toute modification d'un use case, d'une policy, d'un contrôleur, d'une query ou d'une route, et avant chaque passage Staging → main.
+description: Relit un diff Lnclass sous l'angle sécurité (autorisation, identité, fuites de données, téléversements) et rend des constats vérifiés, avec leur gravité. À lancer après toute modification d'un use case, d'une policy, d'un contrôleur, d'une query ou d'une route, et sur tout chantier risqué.
 tools: Read, Grep, Glob, Bash
 model: opus
 ---
@@ -41,9 +41,9 @@ Pour savoir quelle faille de l'ancienne application une règle ferme, lis seulem
 
 ## Méthode
 
-1. **Un seul appel** pour le diff : `git diff <base>...HEAD --stat -- app config db lib` puis le diff complet de ces dossiers, sans `docs/` ni `test/`. La base est celle que donne l'appelant (`origin/Develop` par défaut, `origin/main` avant un passage Staging → main).
+1. **Un seul appel** pour le diff : `git diff <base>...HEAD --stat -- app config db lib` puis le diff complet de ces dossiers, sans `docs/` ni `test/`. La base est celle que donne l'appelant (`origin/Develop` par défaut, `origin/main` pour un hotfix).
 2. Pour chaque use case, contrôleur ou query modifié, remonte jusqu'à la policy appliquée et **vérifie que le test de refus existe** (`test/domain/policies/`, `test/controllers/`), en un `Grep` groupé pour tous les fichiers. Une règle sans test de refus est un constat.
-3. **Ne relance ni Brakeman ni bundler-audit** : ils font partie du groupe `security` de la CI, joué au niveau pr comme au train. Reprends le verdict de la ligne de preuve, ou du statut `ci` de GitHub, que l'appelant te donne. Lance-les seulement si aucun verdict n'est fourni.
+3. **Ne relance ni Brakeman ni bundler-audit** : ils font partie du groupe `security` de la CI, joué au niveau pr comme au train. Reprends le verdict du statut `pr` de GitHub, que l'appelant te donne. Lance-les seulement si aucun verdict n'est fourni.
 4. Écarte ce qui ne tient pas. Un constat sans scénario d'exploitation concret (qui, quelle requête, quelle donnée obtenue) n'en est pas un.
 
 Une revue relit **600 lignes au plus** dans `app config db lib` (1 184 lignes d'un bloc : 6 min 17 s ; en deux parts parallèles : 3 min 06 s, mesuré sur la PR #261). Au-delà, l'appelant découpe le diff par contexte borné, migrations et `config/` avec le contexte qu'elles servent, et lance une revue par part, en parallèle, chacune avec sa liste de fichiers.

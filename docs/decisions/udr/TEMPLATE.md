@@ -9,7 +9,8 @@ problematique: [la règle, recopiée mot pour mot]
   Une fiche = une seule règle, 100 mots au plus pour les sept lignes. Deux règles : deux fiches.
   Jamais « si possible », « en général », « idéalement ». Une ligne sans contenu s'écrit « aucune » ou « — », elle ne s'efface pas.
   Le composant partagé fait foi : la fiche pointe vers lui, elle ne recopie ni ses tokens ni ses classes.
-  Les états, la cible Turbo et l'accessibilité d'un écran précis se décrivent dans le PRD du chantier (§3, « Écrans »).
+  Les états, la cible Turbo et l'accessibilité d'un écran précis se décrivent dans la fiche du chantier (« Écrans »).
+  Modifier une vue ne demande pas d'UDR : on en écrit une seulement pour une règle valable sur plusieurs écrans.
   Une fiche acceptée ne s'amende pas : une nouvelle fiche la remplace.
   Nom du fichier : XXXX-titre-en-kebab-case.md, cité UDR-XXXX-<slug> tant que le chantier est ouvert.
   Le numéro (4 chiffres, jamais réutilisé) et la ligne d'index : script/docs/build_index --number, au commit de clôture.

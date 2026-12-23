@@ -1,16 +1,15 @@
 ---
 name: test-ecrans
-description: Teste les écrans Lnclass demandés (Develop, Staging ou production) par captures à 390, 768 et 1440 px en thème clair et sombre, puis rend des recommandations classées par gravité d'après la skill lnclass-design-system. Ne code pas ; peut proposer une /retouche. Utilise-la quand l'utilisateur tape /test-ecrans, ou demande de tester, vérifier ou auditer des écrans, pages ou le rendu mobile et le thème sombre.
+description: Teste les écrans Lnclass demandés (Develop ou production) par captures à 390, 768 et 1440 px en thème clair et sombre, puis rend des recommandations classées par gravité d'après la skill lnclass-design-system. Ne code pas ; peut proposer une /retouche. Utilise-la quand l'utilisateur tape /test-ecrans, ou demande de tester, vérifier ou auditer des écrans, pages ou le rendu mobile et le thème sombre.
 ---
 
 # Test des écrans
 
-Tu constates et tu recommandes. **Tu ne modifies aucun fichier de l'application.** Argument : `<cible> <pages…>` — cible `develop`, `staging` ou `prod` (défaut `staging`) ; pages : chemins (`/`, `/login`, `/teams/imports`), ou un rôle du jeu standard (`docs/recette/<rôle>.md` donne ses écrans).
+Tu constates et tu recommandes. **Tu ne modifies aucun fichier de l'application.** Argument : `<cible> <pages…>` — cible `develop` ou `prod` (défaut `develop`) ; pages : chemins (`/`, `/login`, `/teams/imports`), ou un rôle du jeu standard (`docs/recette/<rôle>.md` donne ses écrans).
 
 | Cible | Adresse |
 |---|---|
-| `develop` | `https://app-develop.lnclass.com` |
-| `staging` | `https://app-staging.lnclass.com` |
+| `develop` | `https://develop.lnclass.com` |
 | `prod` | `https://lnclass.com` — **lecture seule** : pages publiques, ou connectée sans aucun envoi de formulaire |
 
 ## 1. Accès
@@ -51,7 +50,7 @@ Gravité :
 
 Un tableau par gravité : `page · largeur · thème · constat · recommandation · capture`. Pas de détail technique sauf demande. En tête : cible, pages, nombre de captures, compte par gravité.
 
-Pour chaque constat corrigeable en retouche (libellé, espacement, classe CSS, icône, clé I18n — voir `/retouche`), propose-le en une ligne : `/retouche <slug>`. Les autres (règle, route, droit, motif nouveau) : indique le cycle (`/bugfix`, `/feature`). **Ne lance rien.** Une session lancée par une autre écrit les propositions dans `## À trancher` du journal du chantier.
+Pour chaque constat corrigeable en retouche (libellé, espacement, classe CSS, icône, clé I18n — voir `/retouche`), propose-le en une ligne : `/retouche <slug>`. Les autres (règle, route, droit, motif nouveau) : indique le cycle (`/bugfix`, `/feature`). **Ne lance rien.** Une session lancée par une autre met les propositions dans son rapport.
 
 ## Fin
 
