@@ -1,7 +1,7 @@
 # Vide toute la base de Develop, une seule fois (chantier jeux-de-donnees-retires ; décision du porteur, 2026-12-23) : comptes, équipe et vrais
 # testeurs compris, établissements, classes, activité, leçons et référentiel.
 # Joué par db/seeds.rb sur Develop seulement, avant l'invitation d'amorçage (db/seeds/identity.rb), seul accès à une base vide : sans
-# TEAM_BOOTSTRAP_CONTACT, rien n'est vidé. Le référentiel et les leçons se rechargent au déploiement qui suit la création du compte équipe.
+# TEAM_BOOTSTRAP_CONTACT bien écrite, rien n'est vidé. Le référentiel et les leçons se rechargent au déploiement qui suit la création du compte équipe.
 # db:seed rejoue à chaque déploiement : la marque écrite dans ar_internal_metadata, dans la même transaction, empêche un second passage
 # d'effacer ce qui a été créé depuis. Fichier à supprimer une fois Develop vidée.
 # L'échec annule tout ; il est journalisé, jamais levé : il ne bloque pas le déploiement.
@@ -18,10 +18,12 @@ begin
   Orm::User.transaction do
     connection = Orm::User.connection
     metadata = Orm::User.connection_pool.internal_metadata
+    # Deux semis au même moment : le second attend, puis lit la marque du premier.
+    connection.execute("SELECT pg_advisory_xact_lock(hashtext('#{marker}'))")
     if metadata[marker]
       puts "[vider] Develop déjà vidée le #{metadata[marker]}"
-    elsif ENV["TEAM_BOOTSTRAP_CONTACT"].blank?
-      puts "[vider] Develop non vidée : TEAM_BOOTSTRAP_CONTACT est absente, plus personne ne pourrait entrer. Rien n'a changé."
+    elsif !Entities::Identity::Contact::FORMAT.match?(ENV["TEAM_BOOTSTRAP_CONTACT"].to_s)
+      puts "[vider] Develop non vidée : TEAM_BOOTSTRAP_CONTACT est absente ou mal écrite (dix chiffres, sans espace ni indicatif), plus personne ne pourrait entrer. Rien n'a changé."
     else
       # L'application sert pendant le semis : au-delà d'une demi-minute d'attente d'un verrou, on renonce jusqu'au prochain déploiement.
       connection.execute("SET LOCAL lock_timeout = '30s'")

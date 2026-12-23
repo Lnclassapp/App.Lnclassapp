@@ -65,10 +65,12 @@ class ViderDevelopTest < ActiveSupport::TestCase
     assert Orm::User.exists?(newcomer.id)
   end
 
-  test "without a bootstrap contact, nothing is erased: nobody could enter any more" do
-    ENV["TEAM_BOOTSTRAP_CONTACT"] = nil
+  test "without a well written bootstrap contact, nothing is erased: nobody could enter any more" do
+    [ nil, "", "+225 0700000042", "07 00 00 00 42" ].each do |contact|
+      ENV["TEAM_BOOTSTRAP_CONTACT"] = contact
 
-    assert_includes empty, "TEAM_BOOTSTRAP_CONTACT est absente"
+      assert_includes empty, "TEAM_BOOTSTRAP_CONTACT est absente ou mal écrite"
+    end
     assert_untouched
   end
 

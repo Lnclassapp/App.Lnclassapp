@@ -47,7 +47,7 @@ Les tableaux de bord et le grand établissement ne se testent plus sur des donn�
 
 ## Ordre à suivre
 
-1. Poser `TEAM_BOOTSTRAP_CONTACT` (ton numéro) dans le `.env` de Develop, sur le VPS.
+1. Poser `TEAM_BOOTSTRAP_CONTACT` (ton numéro, dix chiffres sans espace ni indicatif) dans le `.env` de Develop, sur le VPS.
 2. Fusionner : le déploiement vide la base et écrit `Invitation d'amorçage … : /invitations/…` dans le journal du conteneur de Develop.
 3. Ouvrir ce lien sur develop.lnclass.com et créer le compte équipe.
 4. Relancer un déploiement de Develop : le référentiel et les leçons se rechargent.
