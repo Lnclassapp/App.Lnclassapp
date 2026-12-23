@@ -1,5 +1,5 @@
 # The coverage settings, shared by the test run (test/test_helper.rb) and by the merge of the parts of the unit
-# suite on GitHub (script/ci/coverage_collate): the threshold of ADR-0024 is the same measure on both roads.
+# suite on GitHub (script/ci/coverage_collate): the figure is the same measure on both roads.
 require "simplecov"
 
 SimpleCov.profiles.define "lnclass" do
@@ -12,7 +12,7 @@ SimpleCov.profiles.define "lnclass" do
   cover "{app,lib}/**/*.rb"
 
   # Rails runs tests in forked workers: each fork writes its own result,
-  # merged by the parent before the threshold is checked.
+  # merged by the parent before the figure is read.
   merge_subprocesses true
 
   group "Domaine",        "app/domain"
@@ -21,6 +21,14 @@ SimpleCov.profiles.define "lnclass" do
 end
 
 module LnclassCoverage
-  # ADR-0024: 100 %, lines AND branches, blocking. Checked on the whole suite only.
-  MINIMUM = { line: 100, branch: 100 }.freeze
+  # ADR-0024: the target, lines AND branches, on the whole suite. Below it, a warning, never a failure (ADR-0158).
+  TARGET = { line: 100, branch: 100 }.freeze
+
+  # percents: { line: 99.98, branch: 100.0 }. The criteria below the target, as a sentence, or nil.
+  def self.shortfall(percents)
+    below = TARGET.select { |criterion, target| percents.fetch(criterion) < target }.keys
+    return if below.empty?
+
+    "Couverture sous la cible : #{below.map { "#{it} #{percents.fetch(it).floor(2)} % (cible #{TARGET.fetch(it)} %)" }.join(', ')}"
+  end
 end

@@ -252,12 +252,10 @@ Trois clauses en font partie :
 - **Les branches comptent autant que les lignes.** Exécuter un `if` sans tester son `else` ne couvre rien. L'écart est mesurable sur ce dépôt : 45,8 % de lignes pour 29,5 % de branches.
 - **Le test de mutation accompagne le seuil.** 100 % prouve qu'une ligne a été *exécutée*, jamais qu'elle a été *vérifiée* — on a trouvé ici des tests verts dont le double ignorait le paramètre qu'ils prétendaient tester. `mutant-minitest` sur `app/domain/` est la contrepartie obligatoire.
 
-| Dépôt | Régime | Seuil |
-|---|---|---|
-| **Projet Rails cible** | **bloquant dès le premier commit** | 100 % lignes / 100 % branches |
-| `App.Lnclassapp` (ici) | **cliquet non régressif** | 45 % lignes / 29 % branches |
+Où la règle s'applique ([ADR-0158](../decisions/adr/0158-circuit-pr-production.md), [ADR-0137 §8](../decisions/adr/0137-couverture-des-fichiers-touches-au-niveau-pr.md)) :
 
-Le cliquet de ce dépôt monte à chaque chantier livré, jamais l'inverse. Il n'est pas un objectif : l'objectif est 100 %, atteint par la migration et non par le rattrapage. La raison de ce double régime est opérationnelle et datée — à 45,8 %, activer 100 % ici refuserait le premier commit qui répare [`queries-constantes-orm-disparues`](../chantiers/queries-constantes-orm-disparues/memo.md).
+- **Sur la PR, elle bloque** : chaque ligne et chaque branche des fichiers `app/` et `lib/` touchés est jouée par un test. Exception : une PR qui joue la suite entière (`Gemfile.lock`, `package.json`, `test_helper.rb`…) et un hotfix vers `main` n'ont que l'avertissement ci-dessous.
+- **Sur la suite complète, elle informe** : sous 100 %, la tâche `coverage` écrit un avertissement et reste verte.
 
 ### Ne pas charger à la main le code que Zeitwerk autocharge
 

@@ -1,0 +1,11 @@
+# The Yarn advisories .yarnrc.yml ignores (npmAuditIgnoreAdvisories), each with its reason and the date it is looked at again.
+# test/guards/repository_rules_test.rb refuses an advisory ignored outside this register. The date blocks nothing:
+# .github/workflows/avis-yarn.yml reads it every Monday and opens an issue once it is past.
+# To close the issue: `npm view <package>`; a fixed version is out → upgrade, then remove the advisory here and in
+# .yarnrc.yml; none → set a new date.
+"1240992":
+  package: braces
+  reason: >-
+    braces <= 3.0.3 (GHSA-vfj7-8cjw-p6xm), épuisement de pile sur des motifs très imbriqués ; outil de build seulement
+    (@tailwindcss/cli, fast-glob), aucune version corrigée publiée au 2026-12-23
+  review_by: 2027-01-18
