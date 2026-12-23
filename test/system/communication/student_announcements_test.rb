@@ -38,7 +38,8 @@ class Communication::StudentAnnouncementsTest < ApplicationSystemTestCase
   def dismissed?(message) = Orm::MessageDismissal.exists?(message:, user: @awa)
   def carousel_titles = all("#student_home_announcements li article h3").map(&:text)
   def list_titles = all("#announcements article h3").map(&:text)
-  def toast_gone = assert_no_selector("#toasts [data-controller=toast]")
+  # Under the 5 s after which a toast leaves by itself: « Annuler » closed it.
+  def toast_gone = assert_no_selector("#toasts [data-controller=toast]", wait: 2)
 
   test "AN-10, AN-12 — on her home, the carousel in order; the cross hides a card, « Annuler » brings it back; then the list" do
     sign_in_as @awa

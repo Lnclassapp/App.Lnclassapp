@@ -6,7 +6,7 @@
 # (db/seeds/standard/activite.rb: sessions, grades, gaps and homework through the use cases; Lot B). In development the
 # standard set and its activity are loaded by bin/jeu-standard. The former demo files stay available through
 # bin/tester-pr --tout-contenu. Production Rails also runs
-# contenus (Develop and production share it): the task loads the lessons on Develop only.
+# contenus (Develop and production share it): the task loads the lessons on Develop, and only creates missing ones on Staging.
 # The environment named Demo (DemoEnvironment, Lot H of standard-de-test) is a stage of its own: referential and standard set,
 # never the repository lessons, the development accounts or the former demo files; its activity is simulated (standard/activite).
 # Develop (Lot I of standard-de-test, ADR §4 point 5) also receives the schools, classrooms and accounts of the standard set and their

@@ -121,7 +121,7 @@ class SeedsTest < ActiveSupport::TestCase
     end
   end
 
-  # The tests of the standard set play once a week (semis.yml): its refusal of production stays here, in every run.
+  # The tests of the standard set play once a week (jeux-de-donnees.yml): its refusal of production stays here, in every run.
   test "the standard set refuses production, under its name or without one, and any environment it does not know" do
     before = counts
     previous = ENV["RAILWAY_ENVIRONMENT_NAME"]

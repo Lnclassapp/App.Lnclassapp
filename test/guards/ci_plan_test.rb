@@ -136,7 +136,9 @@ class CiPlanTest < Minitest::Test
     assert_includes unit[/DEFAULT_TEST_EXCLUDE='([^']+)'/, 1], "db/seeds/**/*", "la suite unitaire ne les joue plus"
 
     alert = weekly.dig("jobs", "alerte")
-    assert_equal [ "jeux", "${{ failure() }}", { "issues" => "write" } ], alert.values_at("needs", "if", "permissions")
+    assert_equal [ "jeux", { "issues" => "write" } ], alert.values_at("needs", "permissions")
+    # A part out of time is « cancelled », which failure() does not see.
+    assert_equal "${{ !cancelled() && needs.jeux.result != 'success' && needs.jeux.result != 'skipped' }}", alert["if"]
     alert["steps"].each { refute_includes it["run"].to_s, "${{" }
   end
 

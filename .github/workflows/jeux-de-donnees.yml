@@ -50,11 +50,12 @@ jobs:
           CI_GROUP: datasets:${{ matrix.part }}/4
         run: bin/ci
 
-  # Nobody waits for this run: without an issue, a red one would stay unseen.
+  # Nobody waits for this run: without an issue, a red one would stay unseen. A part past its 5 minutes ends « cancelled », not
+  # « failure »: failure() would miss it.
   alerte:
     name: alerte
     needs: jeux
-    if: ${{ failure() }}
+    if: ${{ !cancelled() && needs.jeux.result != 'success' && needs.jeux.result != 'skipped' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

@@ -82,6 +82,16 @@ class CiScopeTest < ActiveSupport::TestCase
     assert_equal %w[test/db/seeds/demo_stage_test.rb test/db/seeds/standard_seed_test.rb], select.("app/x/standard_test_set.rb", "db/seeds/catalog.rb")
   end
 
+  test "each script of the standard set plays at least one test of the data sets" do
+    test_files = Dir["test/**/*_test.rb"]
+    scripts = Dir["db/seeds/standard/*.rb"]
+
+    refute_empty scripts
+    scripts.each do |script|
+      assert CiScope.tests_for([ script ], test_files:).any? { it.start_with?(CiScope::DATASET_TESTS) }, script
+    end
+  end
+
   test "the flat fallback of the pre-commit mapping: same first segment, base name" do
     files = { "test/controllers/years_controller_test.rb" => "" }
     tests = CiScope.tests_for([ "app/controllers/school/years_controller.rb" ], test_files: files.keys, read: files.method(:[]))
