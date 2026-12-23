@@ -24,10 +24,12 @@ module Finitions
       assert no_horizontal_scroll?, "#{label} défile en largeur à 390 px"
     end
 
+    # A path alone, or with a selector only its own screen has: an error page has a « main » too, and would fit.
     def assert_pages_fit(paths)
       with_mobile_viewport do
-        paths.each do |path|
+        paths.each do |path, own_selector|
           visit path
+          assert_selector own_selector if own_selector
           assert_fits path
         end
       end
@@ -36,7 +38,7 @@ module Finitions
     test "FU-53: the public pages fit at 390 px" do
       assert_pages_fit [ root_path, new_session_path, new_student_registration_path, join_classroom_path(@classroom.reload.link_token),
                          new_teacher_registration_path, teacher_invite_link_path("cccccccccccc"), new_identity_pin_reset_path,
-                         invitation_path(create_invitation(kind: "school_staff", school: @school).token) ]
+                         [ invitation_path(create_invitation(kind: "school_staff", school: @school).token), "#invitation-acceptance-form" ] ]
     end
 
     test "FU-53, FU-23: the team screens fit at 390 px, info tips open" do
@@ -44,7 +46,7 @@ module Finitions
 
       assert_pages_fit [ team_home_path, levels_path, series_index_path, materials_path, drenas_path, classroom_plan_path,
                          schools_path, school_path(@school.public_id), classroom_path(@classroom.public_id), team_dashboard_path,
-                         team_dashboard_health_path,
+                         [ team_dashboard_health_path, "[data-tile]" ],
                          teams_growth_path, teams_account_lookup_path, teams_imports_path, courses_path, profile_path ]
     end
 
