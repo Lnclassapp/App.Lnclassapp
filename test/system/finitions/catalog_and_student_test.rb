@@ -177,7 +177,7 @@ module Finitions
           exercise_session_result_path(session.public_id) ].each do |path|
           visit path
           assert_selector "h1"
-          all("summary", text: /#{t('components.info_tip.label', label: '')}/, visible: :all).each(&:click)
+          all("summary", text: /#{t('components.info_tip.label', label: '')}/, visible: :all, wait: 0).each(&:click)
           assert_no_horizontal_scroll path
         end
       end

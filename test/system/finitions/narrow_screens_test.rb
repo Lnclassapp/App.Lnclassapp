@@ -20,7 +20,7 @@ module Finitions
     # Every info tip of the page opened, then the page measured.
     def assert_fits(label)
       assert_selector "main", visible: :all
-      all("summary", text: TIP, visible: :all).each { it.click if it.visible? }
+      all("summary", text: TIP, visible: :all, wait: 0).each { it.click if it.visible? }
       assert no_horizontal_scroll?, "#{label} défile en largeur à 390 px"
     end
 

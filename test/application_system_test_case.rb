@@ -31,8 +31,8 @@ Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeStorageReset)
 
 # Capybara gives up after 2 s by default. On a GitHub runner, where each process carries its own Chrome and server, a page or a
 # Turbo Stream can take longer: a toast not arrived yet, a menu not open yet, a redirect not followed yet made most of the red
-# system runs of November and December 2026, green when played again. A passing assertion returns as soon as it holds: a
-# longer limit only costs time to a test that fails.
+# system runs of November and December 2026, green when played again. A passing assertion returns as soon as it holds: the
+# longer limit costs nothing to it. An `all` that may find nothing waits the whole time: it says `wait: 0`.
 Capybara.default_max_wait_time = 10
 
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase

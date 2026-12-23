@@ -131,7 +131,7 @@ class Finitions::ClassroomTest < ApplicationSystemTestCase
 
       assert no_horizontal_scroll?, "la page déborde en largeur"
       # UDR enseignant §3.5 : à 390 px, la ligne d'élève n'a plus d'aide (dernier score et effectif quittent le téléphone).
-      all("#classroom_roster summary").each(&:click)
+      all("#classroom_roster summary", wait: 0).each(&:click)
 
       assert no_horizontal_scroll?, "une aide ouverte fait déborder la page"
     end
