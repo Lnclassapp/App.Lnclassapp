@@ -8,8 +8,8 @@
 #   bin/jeu-standard --reset               # vide d'abord la base de développement (db:reset, base de test intacte), puis recharge
 #
 # Pensé pour la machine locale. Sur un environnement Railway : en production, Rails refuse db:reset et le seed refuse
-# de jouer hors développement, test et PR ; --reset est refusé dès que RAILWAY_ENVIRONMENT_NAME est posée, sauf
-# --confirmer=<nom exact de l'environnement>, prévu pour le futur stage Demo (Lot H) et sans autre promesse.
+# de jouer hors développement, test et Develop ; --reset est refusé dès que RAILWAY_ENVIRONMENT_NAME est posée, sauf
+# --confirmer=<nom exact de l'environnement>.
 # --reset est toujours refusé si DATABASE_URL est posée ou si l'hôte de la base configurée n'est pas local.
 # Variables : STANDARD_TEAM_PIN (PIN des comptes équipe), STANDARD_LESSONS_LIMIT=N (seulement N leçons, pour itérer vite),
 # STANDARD_ACTIVITY_SIZE=reduite (3 semaines, 2 classes par établissement : pour itérer vite).
@@ -53,7 +53,7 @@ else
 fi
 bin/rails runner db/seeds/standard.rb
 # Les élèves du jeu sont abonnés (carte d'un lot offert, jusqu'au 31 juillet 2027) : sans cela, ils sont bloqués après la période gratuite.
-# Avant l'activité, qui démarre des séances par les use cases. Le script refuse de jouer hors développement, test, PR, Demo, Develop.
+# Avant l'activité, qui démarre des séances par les use cases. Le script refuse de jouer hors développement, test, Develop.
 bin/rails runner db/seeds/standard/abonnements.rb
 bin/rails runner db/seeds/standard/activite.rb
 # Pilotage produit (Lot 0) : vacances fictives et faits de suivi, de relance et de partage des enseignants, puis le journal et ses agrégats

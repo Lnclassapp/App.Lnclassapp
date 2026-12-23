@@ -5,7 +5,7 @@ require "rake"
 # classes et comptes du jeu standard, sans rien supprimer ni modifier. Les leçons du manifeste restent à contenus:charger (ADR-0122/0123),
 # stubé ici. Les comptes équipe n'existent qu'avec STANDARD_TEAM_PIN (scellée) : jamais de PIN public sur un site ouvert.
 class DevelopStageTest < ActiveSupport::TestCase
-  KEYS = %w[RAILWAY_ENVIRONMENT_NAME PR_BASE_ENVIRONMENT DEMO_TEAM_PIN STANDARD_TEAM_PIN STANDARD_LESSONS_LIMIT TEAM_BOOTSTRAP_CONTACT
+  KEYS = %w[RAILWAY_ENVIRONMENT_NAME PR_BASE_ENVIRONMENT STANDARD_TEAM_PIN STANDARD_LESSONS_LIMIT TEAM_BOOTSTRAP_CONTACT
             STANDARD_ACTIVITY_SIZE].freeze
   SEEDS = Rails.root.join("db/seeds/standard")
 
@@ -19,7 +19,7 @@ class DevelopStageTest < ActiveSupport::TestCase
 
   def seed(name: "Develop", team_pin: nil)
     previous = ENV.values_at(*KEYS)
-    ENV.update("RAILWAY_ENVIRONMENT_NAME" => name, "PR_BASE_ENVIRONMENT" => nil, "DEMO_TEAM_PIN" => "8642",
+    ENV.update("RAILWAY_ENVIRONMENT_NAME" => name, "PR_BASE_ENVIRONMENT" => nil,
                "STANDARD_LESSONS_LIMIT" => nil, "STANDARD_TEAM_PIN" => team_pin, "TEAM_BOOTSTRAP_CONTACT" => nil,
                "STANDARD_ACTIVITY_SIZE" => "reduite")
     stub_method(Rake::Task["contenus:charger"], :invoke, ->(*) { puts "[contenus] stub" }) do
@@ -153,7 +153,7 @@ class DevelopStageTest < ActiveSupport::TestCase
     ENV.delete("RAILWAY_ENVIRONMENT_NAME")
   end
 
-  test "no team account on Develop without STANDARD_TEAM_PIN, whatever DEMO_TEAM_PIN says, and never the public PIN" do
+  test "no team account on Develop without STANDARD_TEAM_PIN, and never the public PIN" do
     seed
 
     assert_equal 0, team_users.count

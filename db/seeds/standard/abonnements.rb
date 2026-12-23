@@ -4,9 +4,9 @@
 # Passe par le vrai dépôt des cartes (CardRepository#create_batch et #activate), jamais par une écriture directe.
 # Idempotent : un élève déjà abonné n'est pas retouché, les cartes remises du lot interne sont reprises avant d'en tirer d'autres.
 # Les lots sont de 200 cartes au plus (contrainte de la table). Élèves du jeu : ceux que standard.rb a inscrits (joined_via « standard »).
-unless Rails.env.local? || PrEnvironment.active? || DemoEnvironment.active? ||
+unless Rails.env.local? ||
        Entities::Catalog::AutomaticLoadStage.for(name: ENV["RAILWAY_ENVIRONMENT_NAME"], pr_environment: PrEnvironment.active?).whole_lessons?
-  raise "db/seeds/standard/abonnements.rb est réservé au développement, au test, aux environnements de PR, à Demo et à Develop"
+  raise "db/seeds/standard/abonnements.rb est réservé au développement, au test et à Develop"
 end
 
 relay_name = "Lnclass — interne"

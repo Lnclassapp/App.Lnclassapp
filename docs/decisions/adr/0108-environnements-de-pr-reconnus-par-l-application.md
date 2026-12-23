@@ -119,3 +119,5 @@ SEEDS = { "identity" => :all, "catalog" => %w[development test pr], "school" => 
 - `test/guards/repository_rules_test.rb` : `config/puma.rb` charge le worker par la seule ligne `plugin :solid_queue unless PrEnvironment.active?`.
 - `test/db/pr_environment_seeds_test.rb` : une base vide d'environnement de PR reçoit les données de test, deux fois sans doublon. La production ne reçoit que l'identité.
 - Ce qu'aucun test ne prouve, la mise en veille effective, est à constater par le porteur sur Railway, à la première PR (journal du chantier).
+
+> **Amendement du 2026-12-23** : les environnements de PR sont désactivés depuis le 2026-10-28. Ils ne sèment plus de données de test (`db/seeds.rb`) ; le mot de passe et l'absence de worker restent, inactifs sans `PR_BASE_ENVIRONMENT`.

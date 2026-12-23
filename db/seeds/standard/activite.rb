@@ -18,10 +18,9 @@
 # ENV["STANDARD_ACTIVITY_SIZE"] = "reduite" : 3 semaines, 2 classes par établissement, 3 élèves par classe (tests).
 # Develop (Lot I) aussi : l'activité n'y touche que les comptes du jeu (élèves inscrits par le jeu, enseignants arrivés par lui),
 # jamais un vrai testeur qui aurait rejoint une classe ou un établissement du jeu.
-develop = Entities::Catalog::AutomaticLoadStage.for(name: ENV["RAILWAY_ENVIRONMENT_NAME"], pr_environment: PrEnvironment.active?).whole_lessons? &&
-          !DemoEnvironment.active?
-unless Rails.env.local? || PrEnvironment.active? || DemoEnvironment.active? || develop
-  raise "db/seeds/standard/activite.rb est réservé au développement, au test, aux environnements de PR, à Demo et à Develop"
+develop = Entities::Catalog::AutomaticLoadStage.for(name: ENV["RAILWAY_ENVIRONMENT_NAME"], pr_environment: PrEnvironment.active?).whole_lessons?
+unless Rails.env.local? || develop
+  raise "db/seeds/standard/activite.rb est réservé au développement, au test et à Develop"
 end
 
 require "digest"

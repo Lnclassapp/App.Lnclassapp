@@ -107,7 +107,7 @@ class SeedsTest < ActiveSupport::TestCase
     assert_equal [ "[contenus] chargement automatique impossible : RuntimeError : boom" ], logged
   end
 
-  test "development and test do not load lessons, and a PR environment is left out of the contenus seed" do
+  test "development and test do not load lessons: the contenus seed is for production and Develop" do
     assert_no_match "[contenus]", run_seeds
     assert_match(/"contenus" => %w\[production develop\]/, Rails.root.join("db/seeds.rb").read)
   end
@@ -126,7 +126,7 @@ class SeedsTest < ActiveSupport::TestCase
     before = counts
     previous = ENV["RAILWAY_ENVIRONMENT_NAME"]
 
-    [ nil, "production", "Staging", "preview" ].each do |railway|
+    [ nil, "production", "Staging", "Demo", "preview" ].each do |railway|
       ENV["RAILWAY_ENVIRONMENT_NAME"] = railway
       as_production do
         %w[standard standard/abonnements standard/activite standard/pilotage].each do |name|
@@ -138,6 +138,26 @@ class SeedsTest < ActiveSupport::TestCase
     assert_equal before, counts
   ensure
     ENV["RAILWAY_ENVIRONMENT_NAME"] = previous
+  end
+
+  # ADR-0108, amended on 2026-12-23: a former PR environment is a production like another for the seeds, no fictitious account.
+  test "an environment that carries the PR variables receives no data set, and every file of the sets refuses it" do
+    before = counts
+    variables = { "PR_BASE_ENVIRONMENT" => "Develop", "RAILWAY_ENVIRONMENT_NAME" => "lnclass-pr-276" }
+    previous = ENV.values_at(*variables.keys)
+    ENV.update(variables)
+
+    as_production do
+      run_seeds
+      %w[catalog school development standard standard/abonnements standard/activite standard/pilotage
+         demo/trois_etablissements demo/lecons_completes].each do |name|
+        error = assert_raises(RuntimeError, name) { load Rails.root.join("db/seeds/#{name}.rb").to_s, true }
+        assert_match "db/seeds/#{name}.rb est réservé", error.message
+      end
+    end
+    assert_equal before, counts
+  ensure
+    variables.keys.zip(previous) { |key, value| ENV[key] = value }
   end
 
   test "the development accounts are never seeded in test" do

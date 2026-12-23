@@ -1,19 +1,18 @@
 # Le jeu de test standard, base (chantier standard-de-test, ADR standard-de-test §4) : trois établissements, leurs classes,
 # les comptes de chaque rôle, les affectations et les cas difficiles du manifeste db/seeds/standard/jeu.yml, puis les
 # leçons du manifeste importées par la vraie chaîne (StartImport, RunImport) et publiées en cascade. L'activité est le Lot B.
-# Développement, test et environnements de PR seulement (les autres stades l'ouvriront par leur propre garde).
+# Développement, test et Develop seulement.
 # Idempotent : tout est retrouvé par son nom ou son contact, rien n'est créé deux fois. Contacts et noms : FictitiousIdentity.
-# PIN 2468 ; les comptes équipe prennent ENV["STANDARD_TEAM_PIN"], ou 2468 en développement, test et PR, sinon n'existent pas.
-# Sur Demo (DemoEnvironment) : ENV["DEMO_TEAM_PIN"] seule, sinon aucun compte équipe utilisable (un administrateur inerte publie les leçons).
+# PIN 2468 ; les comptes équipe prennent ENV["STANDARD_TEAM_PIN"], ou 2468 en développement et test, sinon n'existent pas.
 # Sur Develop (Lot I) : établissements, classes et comptes seulement, rien supprimé ni modifié ; les leçons restent à contenus:charger ;
 # comptes équipe seulement avec ENV["STANDARD_TEAM_PIN"] (scellée), créés sans second facteur.
 # Partout, un contact du jeu déjà pris par un autre compte (autre rôle ou autre nom) n'est jamais modifié ni rattaché : il est signalé.
 # ENV["STANDARD_LESSONS_LIMIT"] ne charge que les N premières leçons (boucles courtes, tests) ; ENV["STANDARD_MANIFEST"] change de manifeste.
 load_stage = Entities::Catalog::AutomaticLoadStage.for(name: ENV["RAILWAY_ENVIRONMENT_NAME"], pr_environment: PrEnvironment.active?)
 # « develop » : le stade ouvert où le jeu s'ajoute sans leçons (Develop charge les siennes lui-même).
-develop = load_stage.whole_lessons? && !DemoEnvironment.active?
-unless Rails.env.local? || PrEnvironment.active? || DemoEnvironment.active? || develop
-  raise "db/seeds/standard.rb est réservé au développement, au test, aux environnements de PR, à Demo et à Develop"
+develop = load_stage.whole_lessons?
+unless Rails.env.local? || develop
+  raise "db/seeds/standard.rb est réservé au développement, au test et à Develop"
 end
 
 standard_dir = Rails.root.join("db/seeds/standard")
@@ -34,10 +33,8 @@ files = lessons_dir.glob("*/*/*.json").to_h { [ it.relative_path_from(lessons_di
 problems = set.errors(files)
 raise "manifeste du jeu standard invalide :\n#{problems.map(&:message).join("\n")}" if problems.any?
 
-# Demo est un site ouvert : ses comptes équipe n'existent que si DEMO_TEAM_PIN (scellée) est posée, jamais au PIN public.
-team_pin = if DemoEnvironment.active? then ENV["DEMO_TEAM_PIN"].presence
-else ENV["STANDARD_TEAM_PIN"].presence || (pin if Rails.env.local? || PrEnvironment.active?)
-end
+# Develop est un site ouvert : ses comptes équipe n'existent que si STANDARD_TEAM_PIN (scellée) est posée, jamais au PIN public.
+team_pin = ENV["STANDARD_TEAM_PIN"].presence || (pin if Rails.env.local?)
 now = Time.current
 school_year = Entities::Classroom::SchoolYear.current(now.to_date)
 pin_digest = Orm::User.new(pin:).pin_digest
@@ -167,18 +164,9 @@ Orm::School.transaction do
     Orm::SchoolStaff.find_or_create_by!(school_id: schools.fetch(account.school).id, user_id:) { it.position = "head"; it.joined_via = "invitation" }
   end
 
-  # 7. L'équipe : seulement si un PIN est connu (développement, test, PR, ou STANDARD_TEAM_PIN). Le rôle « terrain » est filtré par DRENA
+  # 7. L'équipe : seulement si un PIN est connu (développement, test, ou STANDARD_TEAM_PIN). Le rôle « terrain » est filtré par DRENA
   # par l'écran, pas par une table : le compte du jeu n'a rien d'autre que son rôle.
-  if DemoEnvironment.active?
-    # Demo : les comptes équipe suivent le PIN courant de DEMO_TEAM_PIN à chaque semis (passage inerte -> PIN, rotation, retrait).
-    # Sans la variable, l'import et la publication des leçons ont quand même besoin d'un acteur équipe : l'administrateur,
-    # au PIN aléatoire que personne ne connaît (les autres comptes équipe déjà là sont rendus inertes de même). Jamais de
-    # second facteur confirmé dont personne n'a le secret : chacun l'enrôle à sa première connexion.
-    digest = team_pin_digest || Orm::User.new(pin: SecureRandom.hex(16)).pin_digest
-    accounts = team_pin_digest ? set.accounts.team : set.accounts.team.select { it.role == "admin" }
-    ensure_users.(accounts.map { person.(it.role.to_sym, 0, "team", digest, team_role: it.role) })
-    Orm::User.where(id: jeu_ids.(set.accounts.team.map { person.(it.role.to_sym, 0, "team", digest, team_role: it.role) }).values).update_all(pin_digest: digest)
-  elsif develop
+  if develop
     # Develop : créés une seule fois au PIN scellé, sans second facteur (chacun enrôle le sien) ; un compte déjà là n'est jamais modifié.
     ensure_users.(set.accounts.team.map { person.(it.role.to_sym, 0, "team", team_pin_digest, team_role: it.role) }) if team_pin_digest
   elsif team_pin_digest
@@ -257,8 +245,7 @@ log.call(develop ? "leçons du manifeste : laissées à contenus:charger" : "#{c
 
 # 9. Les comptes par rôle (contact, rôle, établissement) ; le premier élève de chaque classe est son compte de test.
 if ENV["STANDARD_QUIET"].blank?
-  team_pin_name = DemoEnvironment.active? ? "DEMO_TEAM_PIN" : "STANDARD_TEAM_PIN"
-  log.call("comptes (PIN #{pin}#{team_pin_digest ? '' : " ; pas de comptes équipe : #{team_pin_name} absente"}) :")
+  log.call("comptes (PIN #{pin}#{team_pin_digest ? '' : " ; pas de comptes équipe : STANDARD_TEAM_PIN absente"}) :")
   show = ->(contact, role, school) { log.call(format("  %-10s %-12s %s", contact, role, school)) unless taken.include?(contact) }
   set.accounts.directions.each_with_index { |account, index| show.(contact_of.(:direction, index), "direction", identity.school_name(account.school)) }
   set.accounts.teachers.each_with_index do |account, index|

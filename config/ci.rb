@@ -132,7 +132,7 @@ CI_PLAN = CiPlan.define do
          inputs: CiScope::Inputs.new(only: PERF_PATHS, except: PERF_IGNORED)
   end
 
-  # The data sets of Demo, Develop and the PR environments, a quarter of an hour of tests: weekly on Develop
+  # The data set of Develop and of local development, a quarter of an hour of tests: weekly on Develop
   # (jeux-de-donnees.yml), no longer on the pull requests nor in the promotion (decision of the owner, 2026-12-23). Locally,
   # only when the tree differs from origin/Develop on DATASET_PATHS, or when git cannot compare (fail-safe).
   sharded "datasets", files: CiPlan.files("test/db/seeds/**/*_test.rb") do |files, part|
