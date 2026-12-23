@@ -1,6 +1,6 @@
 # ADR-0134 : Les leçons vivent dans le dépôt public `App.Lnclassapp-contenus` ; l'application en garde une copie figée versionnée
 <!-- index
-titre: Leçons dans un dépôt dédié, copie figée dans l'application
+titre: Leçons dans un dépôt dédié, version figée dans l'application (téléchargées depuis le 2026-12-15)
 statut: Accepté
 problematique: Comment sortir les leçons du dépôt applicatif sans priver Develop, Staging, le jeu standard et la CI des leçons qu'ils lisent
 -->
@@ -8,7 +8,7 @@ problematique: Comment sortir les leçons du dépôt applicatif sans priver Deve
 | | |
 |---|---|
 | **Statut** | Accepté |
-| **Date** | 2026-11-14 |
+| **Date** | 2026-11-14 · amendé le 2026-12-15 (§8 : les leçons ne sont plus copiées, elles sont téléchargées) |
 | **Chantier** | `docs/chantiers/contenus-depot-dedie` |
 | **Remplace** | — |
 | **Remplacé par** | — |
@@ -117,8 +117,28 @@ ruby script/contenus/synchroniser.rb ../contenus --verifier  # CI : l'empreinte 
 
 `docs/contenus/VERSION` (YAML) : `depot`, `sha`, `date`, `fichiers`, `empreinte` (SHA-256 des chemins et contenus triés).
 
+## 8. Amendement du 2026-12-15 : téléchargement à la version figée
+
+Décision du porteur (2026-12-15) : l'application ne garde plus la copie des leçons dans son arbre. L'option C (§3) avait été écartée parce qu'il fallait un jeton : le dépôt de contenus étant public (§4.4), ce n'est plus le cas, et la copie pesait environ 101 Mo et 497 fichiers dans chaque clone.
+
+> **`docs/contenus/VERSION` reste dans l'application et reste la seule chose versionnée : il nomme le commit du dépôt de contenus et l'empreinte de ses leçons. `docs/contenus/lecons-traitees/` est ignoré par Git ; `ruby script/contenus/synchroniser.rb --telecharger` le remplit à la version de `VERSION` (clone superficiel du dépôt public, sans jeton), vérifie l'empreinte et ne copie rien si elle diffère.**
+
+| Qui lit les leçons | Comment elles arrivent |
+|---|---|
+| Image Docker (Develop, environnements de PR, production) | `RUN ruby script/contenus/synchroniser.rb --telecharger` dans le `Dockerfile`, après `COPY . .` |
+| CI (`unit`, `system`, `lecons`, `pr.yml`) | Étape « Lessons of docs/contenus/VERSION » de `.github/actions/setup` ; `bin/ci` le relance (rien à faire si le dossier correspond) |
+| Poste de développement, sessions Claude | `bin/setup` ; ou la commande seule |
+
+Ce qui ne change pas : chemins lus par le code, les graines et les tests (le dossier garde son nom) ; contrôle `valider.rb` de chaque leçon à l'entrée d'une version ; parcours d'une leçon (§4.3), sauf que la PR de synchronisation ne contient plus que `VERSION`.
+
+Ce qui change :
+
+- **Monter de version** : `ruby script/contenus/synchroniser.rb <clone du dépôt de contenus>` contrôle les leçons, remplit le dossier local et réécrit `VERSION` ; la PR ne contient que `VERSION`. La CI la traite comme du code (toute la suite, et le rendu de 5 leçons tirées parmi toutes).
+- **§4.5 Lecture seule** devient sans objet : une leçon changée à la main dans le dossier local ne peut pas être commitée ; `--telecharger` la remplace par celle de la version.
+- **Coûts** : le déploiement et la CI dépendent de GitHub pour les leçons (déjà le cas pour le code). Une version absente ou une empreinte différente fait échouer la construction de l'image ou la CI, jamais en silence.
+
 ## 7. Comment vérifier que la décision est respectée
 
 - `test/script/contenus/synchroniser_test.rb` : copie, suppression des fichiers retirés, refus d'une leçon invalide (rien n'est copié), empreinte.
-- Après migration : étape CI `ruby script/contenus/synchroniser.rb --verifier` ; rouge si une leçon change sans `VERSION`.
+- Depuis le §8 : `test/script/contenus/synchroniser_test.rb` couvre aussi `--telecharger` (version de `VERSION`, dossier remplacé, empreinte refusée) ; `docs/contenus/lecons-traitees/` est dans `.gitignore` ; étape « Guard: Lessons of docs/contenus/VERSION » de `config/ci.rb`.
 - `test/db/seeds/standard_manifest_test.rb` et `test/integration/contenus/` restent stricts : ils échouent si une leçon du jeu standard manque dans la copie.

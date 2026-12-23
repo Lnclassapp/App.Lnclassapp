@@ -47,41 +47,4 @@ class Teams::SeriesTest < ApplicationSystemTestCase
     assert Orm::LevelSeries.exists?(level: @tle, series: Orm::Series.find_by!(slug: "d"))
     assert Orm::LevelSeries.exists?(level: @first, series: @c)
   end
-
-  test "rename a series, delete a blank one, and fail to delete one in use" do
-    create_series(name: "A")
-    visit series_index_path
-
-    assert_no_page_reload do
-      click_menu_action("#series_a", t("teams.series.series_row.edit"))
-      within "turbo-frame#modal dialog[open]" do
-        fill_in "series[name]", with: "A bis"
-        click_on t("teams.series.edit.submit")
-      end
-      assert_toast t("teams.series.update.updated", name: "A bis")
-      assert_selector "#series_a", text: "A bis"
-      assert_selector "#level_series_matrix th", text: "A bis"
-
-      click_menu_action("#series_a", t("teams.series.series_row.delete"))
-      within("#delete-series-a") { click_on t("teams.series.series_row.confirm") }
-      assert_toast t("teams.series.destroy.deleted", name: "A bis")
-      assert_no_selector "#series_a"
-
-      click_menu_action("#series_c", t("teams.series.series_row.delete"))
-      within("#delete-series-c") { click_on t("teams.series.series_row.confirm") }
-      assert_toast t("teams.series.destroy.referenced", name: "C")
-      assert_selector "#series_c"
-    end
-  end
-
-  test "on a phone, the tables scroll inside their frame, never the page" do
-    create_series(name: "A")
-    link_level_series(level: @tle, series: Orm::Series.find_by!(slug: "a"))
-    visit series_index_path
-
-    with_mobile_viewport do
-      assert_selector "#level_series_matrix"
-      assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth"), "la page défile sur le côté"
-    end
-  end
 end

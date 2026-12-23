@@ -29,6 +29,7 @@ class Identity::PendingAccountsControllerTest < ActionDispatch::IntegrationTest
     get pending_account_path
 
     assert_response :success
+    assert_select "title", "Compte en attente · Enseignant · Lnclass"
     assert_select "h1", text: "Vous n'êtes rattaché à aucun établissement"
     assert_select "form#school-join-form"
     assert_select "a[href='#{new_student_classroom_choice_path}']", 0

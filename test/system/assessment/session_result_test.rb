@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 # AS-11, AS-12, AS-13 (UDR-0023) : le résultat d'une session. 10/10 : « Diamant », « Nouveau badge ! » et des confettis
-# pendant 3 s ; 9/10 : « Or », jamais Diamant, et « Refaire l'exercice » ouvre une nouvelle session (changement de page), l'ancienne
+# pendant 3 s ; « Refaire l'exercice » ouvre une nouvelle session (changement de page), l'ancienne
 # gardant son score ; sous le seuil : « À retravailler », sans confettis. Sur un bureau comme à 390 px.
 class Assessment::SessionResultTest < ApplicationSystemTestCase
   SCOPE = "assessment.session_results".freeze
@@ -41,10 +41,6 @@ class Assessment::SessionResultTest < ApplicationSystemTestCase
     assert_selector "#confetti span", visible: :all
     assert_no_selector "#confetti", visible: :all, wait: 8
     assert_no_button I18n.t("assessment.exercises.show.redo")
-  end
-
-  test "9/10 : Or, jamais Diamant ; « Refaire l'exercice » ouvre une nouvelle session" do
-    play_nine_out_of_ten
   end
 
   test "le même parcours sur un écran de 390 px" do

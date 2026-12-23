@@ -5,6 +5,7 @@ require Rails.root.join("script/contenus/synchroniser")
 
 # ADR-0134 §4 et §7 : la copie figée des leçons ne s'écrit que depuis une version
 # du dépôt de contenus, après contrôle de chaque fichier, et la CI repère une leçon modifiée sans nouvelle version.
+# Amendement du 2026-12-15 : les leçons ne sont plus dans l'arbre de l'application ; --telecharger les reprend à la version de VERSION.
 class ContenusSynchroniserTest < ActiveSupport::TestCase
   setup do
     @dir = Pathname(Dir.mktmpdir("synchroniser"))
@@ -46,6 +47,8 @@ class ContenusSynchroniserTest < ActiveSupport::TestCase
   def synchroniser(**options) = Contenus::Synchroniser.new(source: @source, target: @target, version_file: @version, out: @out).synchroniser(**options)
 
   def verifier = Contenus::Synchroniser.new(target: @target, version_file: @version, out: @out).verifier
+
+  def telecharger = Contenus::Synchroniser.new(target: @target, version_file: @version, out: @out).telecharger(url: "file://#{@source}")
 
   test "copie les leçons d'une version, retire celles qui n'y sont plus et écrit la version" do
     git("remote", "add", "origin", "https://github.com/Exemple/App.Lnclassapp-contenus.git")
@@ -251,5 +254,52 @@ class ContenusSynchroniserTest < ActiveSupport::TestCase
     end
     assert_equal before, snapshot
     assert_not @target.dirname.join(".lecons-traitees.ancienne").exist?
+  end
+
+  test "télécharge les leçons de la version nommée par VERSION, puis ne refait rien tant que le dossier lui correspond" do
+    lesson("3eme/mathematiques/01-thales.json")
+    commit
+    assert_equal 0, synchroniser
+    lesson("3eme/mathematiques/02-pythagore.json")
+    commit("une leçon de plus, absente de la version")
+    FileUtils.rm_rf(@target)
+
+    assert_equal 0, telecharger, @out.string
+    assert_equal [ "3eme/mathematiques/01-thales.json" ], @target.glob("**/*.json").map { it.relative_path_from(@target).to_s }
+    assert_equal 0, verifier
+    assert_equal 0, telecharger
+    assert_includes @out.string, "déjà à la version"
+  end
+
+  test "un dossier changé à la main ou d'une autre version est remplacé par celui de VERSION" do
+    lesson("3eme/mathematiques/01-thales.json")
+    commit
+    assert_equal 0, synchroniser
+    @target.join("3eme/mathematiques/01-thales.json").write("{}")
+    @target.join("3eme/mathematiques/en-trop.json").write("{}")
+
+    assert_equal 0, telecharger, @out.string
+    assert_equal lesson_bytes("3eme/mathematiques/01-thales.json"), @target.join("3eme/mathematiques/01-thales.json").binread
+    assert_not @target.join("3eme/mathematiques/en-trop.json").exist?
+  end
+
+  test "refuse une version dont l'empreinte ne correspond pas aux leçons téléchargées : le dossier reste tel quel" do
+    lesson("3eme/mathematiques/01-thales.json")
+    commit
+    assert_equal 0, synchroniser
+    @version.write(@version.read.sub(/empreinte: \h+/, "empreinte: #{'0' * 64}"))
+    before = snapshot
+
+    assert_equal 1, telecharger
+    assert_includes @out.string, "empreinte"
+    assert_equal before, snapshot
+  end
+
+  test "refuse sans VERSION, ou avec un sha qui n'est pas un commit complet, sans rien télécharger" do
+    assert_equal 1, telecharger
+    @version.write("sha: abc123\nempreinte: x\n")
+    assert_equal 1, telecharger
+    assert_includes @out.string, "commit complet"
+    assert_empty @target.children
   end
 end

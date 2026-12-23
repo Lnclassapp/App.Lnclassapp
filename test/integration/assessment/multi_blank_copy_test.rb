@@ -109,7 +109,11 @@ class Assessment::MultiBlankCopyTest < ActionDispatch::IntegrationTest
 
     assert_select "select[name='copy[answers][#{select.id}][blanks][0]'] option", 3
     assert_select "select[name='copy[answers][#{select.id}][blanks][1]'] option", 3
-    assert_select "select option[value=?]", select.answers.first.id.to_s, count: 0
+    # Les valeurs sont des indices d'affichage (0 à 3). Un identifiant de 1 à 3 (base de test neuve) se confondrait avec un indice :
+    # on vérifie la forme des valeurs, et l'absence de chaque identifiant qui ne peut pas être un indice.
+    values = css_select("form#copy-form select option").map { it["value"] }.reject(&:blank?)
+    assert values.all? { it.match?(/\A[0-3]\z/) }, "des indices d'affichage, jamais l'identifiant : #{values.inspect}"
+    (select.answers.ids.map(&:to_s) - %w[0 1 2 3]).each { assert_select "select option[value=?]", it, count: 0 }
     assert_no_match(/correct/i, css_select("form#copy-form select").to_s)
 
     shuffled = Entities::Assessment::AnswerShuffle.for(session_id: session.id, question_id: select.id, ids: select.answers.pluck(:id))

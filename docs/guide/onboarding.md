@@ -203,7 +203,7 @@ Trois lectures, dans cet ordre, avant d'écrire une ligne :
 
 1. [`architecture.md`](architecture.md) — les 4 couches, le sens des dépendances, les erreurs classiques
 2. [`conventions.md`](conventions.md) — nommage, branches, commits, en-tête HITL, ce qui bloque
-3. [`../workflows/README.md`](../workflows/README.md) — les 5 phases, valables pour **tout** type de travail
+3. [`../workflows/README.md`](../workflows/README.md) — les 3 étapes, valables pour **tout** type de travail
 
 Puis, en signet : [`glossaire.md`](glossaire.md) et [`../blueprints/`](../blueprints/).
 
@@ -211,7 +211,7 @@ Puis, en signet : [`glossaire.md`](glossaire.md) et [`../blueprints/`](../bluepr
 
 ## 6. Ouvrir ton premier chantier
 
-**Aucun travail ne commence par du code.** Il commence par un dossier dans [`../chantiers/`](../chantiers/). Un chantier sans dossier n'existe pas ([`../README.md`](../README.md)).
+**Aucun travail ne commence par du code.** Il commence par un dossier dans [`../chantiers/`](../chantiers/). Seule une retouche s'en passe ([`../README.md`](../README.md)).
 
 Dans Claude Code, les slash commands sont actives (elles vivent dans `.claude/skills/`) :
 
@@ -223,7 +223,7 @@ Dans Claude Code, les slash commands sont actives (elles vivent dans `.claude/sk
 /hotfix <slug>        la prod est cassée maintenant
 ```
 
-La commande crée `docs/chantiers/<slug>/`, lance la phase 1 (cadrage) et t'accompagne jusqu'au plan de lots. Sans Claude Code, copie [`../chantiers/_TEMPLATE/`](../chantiers/_TEMPLATE/) à la main : `memo.md`, `prd.md`, `plan.md`, `journal.md`, `pr-faq.md`. Le processus est identique.
+La commande crée `docs/chantiers/<slug>/fiche.md`, une page, et t'accompagne jusqu'à la PR. Sans Claude Code, copie [`../chantiers/_TEMPLATE/`](../chantiers/_TEMPLATE/) à la main. Le processus est identique.
 
 Le `<slug>` est en kebab-case, court, **sans type ni numéro** : `messagerie-classe`, pas `feature-5-messagerie`.
 
@@ -233,11 +233,11 @@ Ta branche :
 git switch -c feature/<slug>          # ou fix/ refactor/ perf/ hotfix/ docs/
 ```
 
-Jamais de commit direct sur `Develop`, `Staging` ni `main`. Une seule PR par chantier. Les branches de lot s'écrivent `feature/<slug>-lot-a` — **avec un tiret**, pas un slash : git refuse `feature/x/lot-a` quand `feature/x` existe. Voir [`conventions.md` §3](conventions.md#3-branches).
+Jamais de commit direct sur `Develop` ni `main`. Une seule PR par chantier. Les branches de lot s'écrivent `feature/<slug>-lot-a` — **avec un tiret**, pas un slash : git refuse `feature/x/lot-a` quand `feature/x` existe. Voir [`conventions.md` §3](conventions.md#3-branches).
 
 ### Un bon premier chantier
 
-Prends un `/bugfix` sur un écran que tu viens d'ouvrir dans le navigateur, ou une correction de documentation. Tu traverseras les 5 phases une première fois sans être noyé par le métier.
+Prends un `/bugfix` sur un écran que tu viens d'ouvrir dans le navigateur, ou une correction de documentation. Tu traverseras les 3 étapes une première fois sans être noyé par le métier.
 
 Deux bugs latents déjà identifiés, si tu cherches une cible réelle : les références à `Orm::ClassroomExercise` (classe et table inexistantes) dans `app/infrastructure/queries/student_feed_query.rb` et `app/controllers/teachers/classroom_exercises_controller.rb`. Contexte dans [`architecture.md` §7](architecture.md#7-écarts-connus-entre-cette-architecture-et-le-code).
 
@@ -245,7 +245,7 @@ Deux bugs latents déjà identifiés, si tu cherches une cible réelle : les ré
 
 ## 7. Tes 5 premiers réflexes
 
-**1. Avant de coder, ouvrir le workflow.** [`../workflows/README.md`](../workflows/README.md). Les 5 phases — cadrer, décider, planifier, exécuter, prouver — s'appliquent à une correction d'une ligne comme à une feature complète. Ce qui change, c'est leur poids, pas leur existence.
+**1. Avant de coder, ouvrir le workflow.** [`../workflows/README.md`](../workflows/README.md). Trois étapes — cadrer, coder, livrer — et un poids qui dépend du risque : une retouche n'a pas de fiche, un changement de droits demande un ADR.
 
 **2. Chercher la décision avant de la reprendre.** Un choix qui te semble bizarre a probablement un ADR. `ls docs/decisions/adr/` puis `grep -ril "<mot-clé>" docs/decisions/`. Si le choix est vraiment mauvais, tu écris un ADR qui remplace l'ancien — tu ne le contournes pas en silence.
 
@@ -253,7 +253,7 @@ Deux bugs latents déjà identifiés, si tu cherches une cible réelle : les ré
 
 **4. Copier un voisin du même contexte borné, jamais un fichier racine.** Les fichiers à la racine de `entities/`, `ports/` ou `repositories/` sont du legacy à migrer (≈13 entités et 5 repositories sont dupliqués racine + contexte). Ton modèle, c'est `app/domain/use_cases/assessment/submit_question_attempt.rb`, pas `app/domain/entities/user.rb`.
 
-**5. Ne jamais élargir le périmètre en cours de route.** Tu trouves un bug pendant un refactoring ? Tu le notes dans le `journal.md` du chantier et tu ouvres un chantier à part. Un refactoring qui change un comportement est une feature déguisée — c'est un interdit explicite du workflow.
+**5. Ne jamais élargir le périmètre en cours de route.** Tu trouves un bug pendant un refactoring ? Tu ouvres un chantier à part. Un refactoring qui change un comportement est une feature déguisée — c'est un interdit explicite du workflow.
 
 ---
 

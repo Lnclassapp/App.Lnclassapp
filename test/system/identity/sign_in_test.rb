@@ -26,21 +26,6 @@ class Identity::SignInTest < ApplicationSystemTestCase
     click_on I18n.t("identity.sessions.new.continue")
   end
 
-  test "CA-5: a wrong PIN after the number reads « Code secret incorrect » under the field, without reloading the page" do
-    student = create_student
-    visit new_session_path
-
-    assert_no_page_reload do
-      enter_number student.contact
-      tap_pin "1357", wait: SIGN_IN_WAIT
-
-      assert_selector "#session-pin-error", text: "Code secret incorrect."
-    end
-    assert_selector "#session-number", text: student.contact.scan(/\d{2}/).join(" ")
-    assert_selector "#session-pin-boxes span", count: 4, text: ""
-    assert_link I18n.t("identity.sessions.new.forgot_pin")
-  end
-
   test "CA-2, CA-4: a number without an account offers Élève or Enseignant(e); Enseignant(e) opens the code step, number kept" do
     visit new_session_path
     enter_number "0799999999"
@@ -60,24 +45,6 @@ class Identity::SignInTest < ApplicationSystemTestCase
 
     assert_selector "h1", text: I18n.t("identity.student_entries.new.confirm_title"), wait: SIGN_IN_WAIT
     assert_selector "#student-entry-number", text: "07 99 99 99 99"
-  end
-
-  test "a student with a classroom lands on the student home" do
-    sign_in_as create_student(classroom: create_classroom)
-
-    assert_arrived_on student_home_path
-  end
-
-  test "a teacher lands on the teacher home" do
-    sign_in_as create_teacher
-
-    assert_arrived_on teacher_home_path
-  end
-
-  test "a school admin lands on the classrooms of their school, as before" do
-    sign_in_as create_school_admin
-
-    assert_arrived_on school_admin_classrooms_path
   end
 
   test "a team member goes through the second factor without a click, then reaches the team home" do

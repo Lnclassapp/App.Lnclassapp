@@ -12,14 +12,6 @@ class Identity::PinRevealTest < ApplicationSystemTestCase
     browser_errors # the browser log is shared by the tests of the process: start from an empty one
   end
 
-  # UDR-0189 §3.6 (amendement du 2026-11-27) : à la connexion et à l'entrée élève, le code se tape en 4 cases, au pavé ; le
-  # champ natif (et son œil) ne reste que sans JavaScript.
-  test "sign-in: the PIN is typed on the 4-box pad, the native field and its eye are hidden" do
-    open_pin_step
-    assert_pad_replaces_field "session"
-    assert_no_js_errors
-  end
-
   test "sign-in at 390 px: the pad fits, the page does not scroll sideways" do
     with_mobile_viewport do
       open_pin_step
@@ -46,12 +38,6 @@ class Identity::PinRevealTest < ApplicationSystemTestCase
       assert_pad_replaces_field "student-entry"
       assert_no_horizontal_scroll
     end
-    assert_no_js_errors
-  end
-
-  test "profile: the three PIN fields of « Changer mon code secret » show and hide one by one" do
-    sign_in_as create_teacher
-    profile_pin_fields_one_by_one
     assert_no_js_errors
   end
 

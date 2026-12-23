@@ -1,7 +1,7 @@
 # ADR-0104 : Chaque rôle d'agent a son modèle : Opus pour décider et relire, Sonnet pour exécuter, Haiku pour vérifier
 <!-- index
 titre: Routage des modèles par rôle
-statut: Accepté
+statut: ⚠️ **Remplacé partiellement** par [0159](./0159-trois-etapes-et-une-fiche.md) *(vérifications de CI)*
 problematique: Un seul niveau de modèle pour toutes les tâches coûte cher et ralentit les vérifications, tandis que les revues, qui exigent du jugement, tournaient sur le modèle intermédiaire. Opus pour l'orchestrateur et les revues, Sonnet pour l'exécution, Haiku pour les vérifications pures ; le plus petit modèle suffisant, on monte d'un cran quand il y a du jugement.
 -->
 
@@ -11,7 +11,7 @@ problematique: Un seul niveau de modèle pour toutes les tâches coûte cher et 
 | **Date** | 2026-10-19 |
 | **Chantier** | [`docs/chantiers/routage-modeles`](../../chantiers/routage-modeles/memo.md) |
 | **Remplace** | — |
-| **Remplacé par** | — |
+| **Remplacé par** | [ADR-0159](0159-trois-etapes-et-une-fiche.md), pour les vérifications de CI (`verificateur-ci` supprimé : GitHub prouve la PR) |
 
 ---
 

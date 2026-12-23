@@ -1,0 +1,16 @@
+#!/usr/bin/env ruby
+# Prints the ignored Yarn advisories whose date of re-examination is past (script/ci/yarn_advisories.yml), one line of
+# Markdown each; nothing when none is due. Read by .github/workflows/avis-yarn.yml, never by a pull request.
+#
+#   script/ci/yarn_advisories_due [<register>] [<today, YYYY-MM-DD>]
+require "date"
+require "yaml"
+
+register = YAML.safe_load_file(ARGV[0] || File.expand_path("yarn_advisories.yml", __dir__), permitted_classes: [ Date ]) || {}
+today = ARGV[1] ? Date.iso8601(ARGV[1]) : Date.today
+
+register.each do |id, advisory|
+  next unless today > advisory.fetch("review_by")
+
+  puts "- Avis #{id} (`#{advisory.fetch('package')}`), à réexaminer depuis le #{advisory.fetch('review_by')} : #{advisory.fetch('reason')}"
+end

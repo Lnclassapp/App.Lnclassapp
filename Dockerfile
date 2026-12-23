@@ -61,6 +61,10 @@ RUN yarn install --immutable
 # Copy application code
 COPY . .
 
+# The reviewed lessons, downloaded at the commit docs/contenus/VERSION names (ADR-0134, amended 2026-12-15): the seeds of Develop
+# and of the PR environments load them. Public repository, no token; nothing is downloaded when the folder already matches.
+RUN ruby script/contenus/synchroniser.rb --telecharger
+
 # Precompile bootsnap code for faster boot times.
 # -j 1 disable parallel compilation to avoid a QEMU bug: https://github.com/rails/bootsnap/issues/495
 RUN bundle exec bootsnap precompile -j 1 app/ lib/

@@ -7,7 +7,7 @@ name: Déploiement
 on:
   push:
     branches: [ Develop, main ]
-    # Documentation alone does not deploy, except the frozen lessons.
+    # Documentation alone does not deploy, except docs/contenus (VERSION names the lessons the image downloads).
     paths: [ '**', '!docs/**', '!**.md', 'docs/contenus/**' ]
   workflow_dispatch:
     inputs:

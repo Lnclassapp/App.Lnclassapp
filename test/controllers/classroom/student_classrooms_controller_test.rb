@@ -27,7 +27,7 @@ class Classroom::StudentClassroomsControllerTest < ActionDispatch::IntegrationTe
     get student_classroom_path
 
     assert_response :success
-    assert_select "title", text: including(tl("show.page_title"))
+    assert_select "title", "Ma classe · Élève · Lnclass"
     # UDR-0173 §3 (écran intérieur) : ni en-tête ni menu ; la flèche retour vers l'accueil et le grand titre.
     assert_select "#main a#inner_back[href=?][aria-label]", student_home_path
     assert_select "h1", text: tl("show.title")
@@ -37,6 +37,9 @@ class Classroom::StudentClassroomsControllerTest < ActionDispatch::IntegrationTe
     # IL-02, UDR-0081 §3.8 : plus de code de classe, sans rien à la place.
     assert_select "[id*=join_code]", 0
     assert_no_match(/Code de la classe/, response.body)
+    # FU-27 : rien à copier non plus.
+    assert_select "[data-controller~=clipboard]", 0
+    assert_select "button, a", text: /Copier/, count: 0
     # Hors de la fenêtre du QR (« élèves et enseignants » y invite à s'inscrire), aucune liste d'élèves.
     page = css_select("#student_classroom").first.dup
     page.css("dialog").each(&:remove)

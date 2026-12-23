@@ -130,11 +130,12 @@ class Classroom::JoinsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#classroom-link-invalid, #signup-classroom-recap:not([hidden])", 0
   end
 
-  test "IL-09: an unknown or changed token or a closed school opens the standard page with the alert" do
+  test "IL-09: an unknown or changed token, a closed school or an archived class opens the standard page with the alert" do
     token = link_token
     closed = create_classroom(school: create_school(status: "inactive"), name: "6ème 1")
+    archived = create_classroom(school: @school, name: "6ème 2", status: "archived")
 
-    [ "cccccccccccc", closed.reload.link_token ].each do |invalid|
+    [ "cccccccccccc", closed.reload.link_token, archived.reload.link_token ].each do |invalid|
       get join_classroom_path(invalid)
 
       assert_redirected_to new_student_registration_path

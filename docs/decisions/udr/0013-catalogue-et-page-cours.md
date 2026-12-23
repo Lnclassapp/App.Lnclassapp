@@ -88,7 +88,7 @@ Le catalogue est la porte d'entrée de l'élève, de l'enseignant et de l'équip
 
 ## Amendement du 2026-10-01 — l'élève ne voit que son niveau
 
-*Décision du porteur du 2026-10-01 : « un élève de la TleD ne peut voir que les cours de la TleD uniquement ». Elle remplace, pour l'élève, la règle 2 du §2 (« publié seulement ») : l'élève ne voit que le publié **de son niveau**. Chantier [`catalogue-niveau-eleve`](../../chantiers/catalogue-niveau-eleve/memo.md).*
+*Décision du porteur du 2026-10-01 : « un élève de la TleD ne peut voir que les cours de la TleD uniquement ». Elle remplace, pour l'élève, la règle 2 du §2 (« publié seulement ») : l'élève ne voit que le publié **de son niveau**. Chantier [`catalogue-niveau-eleve`](https://github.com/Lnclassapp/App.Lnclassapp/blob/911068d7ed244cc321fe5602d0b809341a70ff6f/docs/chantiers/catalogue-niveau-eleve/memo.md).*
 
 - **Niveau de l'élève** : le niveau (et la série) de ses classes **actives de l'année scolaire en cours**, dont il n'est pas sorti (`left_at` vide).
 - **Cours lisibles** : ceux du niveau d'une de ces classes, **sans série** (communs à toutes les séries du niveau) ou **de la série de cette classe**. Un élève de Tle D lit la Tle D et la Tle sans série, jamais la Tle C ni un autre niveau.

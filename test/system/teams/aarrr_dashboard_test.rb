@@ -1,8 +1,8 @@
 require "application_system_test_case"
 
 # Pilotage produit, Lot A (UDR « cockpit de l'équipe » § Cockpit), qui remplace le tableau AARRR du Lot G de dashboard-aarrr : l'équipe ouvre le
-# « Cockpit » depuis sa navigation, lit la North Star, change de semaine (le sélecteur s'applique seul, l'adresse la garde) ; à 390 px la page
-# ne défile pas de côté.
+# « Cockpit » depuis sa navigation, lit la North Star, change de semaine (le sélecteur s'applique seul, l'adresse la garde).
+# La largeur à 390 px : finitions/narrow_screens_test.rb.
 class Teams::AarrrDashboardTest < ApplicationSystemTestCase
   setup do
     @last_closed = Entities::Analytics::SchoolWeek.last_closed(Date.current)
@@ -22,16 +22,5 @@ class Teams::AarrrDashboardTest < ApplicationSystemTestCase
     select @last_closed.previous.label, from: "Semaine"
     assert_selector "[data-north-star] [data-value]", text: "1"
     assert_match(/week=#{@last_closed.previous.to_param}/, current_url)
-  end
-
-  test "at 390 px the page never scrolls sideways" do
-    sign_in_as @member
-
-    with_mobile_viewport do
-      visit team_dashboard_path
-
-      assert_selector "[data-north-star]"
-      assert_operator evaluate_script("document.documentElement.scrollWidth"), :<=, evaluate_script("document.documentElement.clientWidth")
-    end
   end
 end

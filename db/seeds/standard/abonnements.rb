@@ -5,8 +5,8 @@
 # Idempotent : un élève déjà abonné n'est pas retouché, les cartes remises du lot interne sont reprises avant d'en tirer d'autres.
 # Les lots sont de 200 cartes au plus (contrainte de la table). Élèves du jeu : ceux que standard.rb a inscrits (joined_via « standard »).
 unless Rails.env.local? || PrEnvironment.active? || DemoEnvironment.active? ||
-       Entities::Catalog::AutomaticLoadStage.for(name: ENV["RAILWAY_ENVIRONMENT_NAME"], pr_environment: PrEnvironment.active?).then { it.whole_lessons? || it.create_missing? }
-  raise "db/seeds/standard/abonnements.rb est réservé au développement, au test, aux environnements de PR, à Demo, à Develop et à Staging"
+       Entities::Catalog::AutomaticLoadStage.for(name: ENV["RAILWAY_ENVIRONMENT_NAME"], pr_environment: PrEnvironment.active?).whole_lessons?
+  raise "db/seeds/standard/abonnements.rb est réservé au développement, au test, aux environnements de PR, à Demo et à Develop"
 end
 
 relay_name = "Lnclass — interne"

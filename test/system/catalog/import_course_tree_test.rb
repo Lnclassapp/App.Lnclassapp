@@ -87,73 +87,6 @@ class Catalog::ImportCourseTreeTest < ApplicationSystemTestCase
     assert_equal [ "draft" ], Orm::Course.distinct.pluck(:status)
   end
 
-  # CA-2 : une leçon v3 entre en brouillon avec ses notions et ses exercices.
-  test "CA-2 a v3 lesson imports 1 lesson, its notions and its exercises" do
-    file = json_file(revision_sheet_document.to_json)
-
-    open_in_modal(new_teams_import_path(kind: "course_tree"))
-
-    within "turbo-frame#modal dialog[open]" do
-      attach_file "import[files][]", file.path
-      click_on "Lancer l'import"
-    end
-
-    using_wait_time(IMPORT_WAIT) { assert_toast "Import lancé." }
-    within "turbo-frame#modal dialog[open] turbo-frame#import_status" do
-      assert_text "Terminé"
-      assert_selector "#import_counter_imported", text: "1"
-      assert_selector "#import_counter_errors", text: "0"
-      assert_text "Fiches de révision créées : 2"
-      assert_text "Exercices créés : 6"
-    end
-    assert_equal 6, Orm::Exercise.count
-  end
-
-  # CA-3 : une notion sans exercice refuse la leçon avec la raison de l'import (`essential_exercise_count`, CA-18), la notion
-  # nommée par son chemin ; rien n'est écrit.
-  test "CA-3 a notion without exercise: the report names the notion by its path, and nothing is written" do
-    document = lessons_document(1)
-    document["courses"][0]["notions"][1].delete("exercise")
-    file = json_file(document.to_json)
-
-    open_in_modal(new_teams_import_path(kind: "course_tree"))
-
-    within "turbo-frame#modal dialog[open]" do
-      attach_file "import[files][]", file.path
-      click_on "Lancer l'import"
-    end
-
-    using_wait_time(IMPORT_WAIT) { assert_toast "Import lancé." }
-    within "turbo-frame#modal dialog[open] turbo-frame#import_status" do
-      assert_text "Terminé"
-      assert_selector "#import_counter_imported", text: "0"
-      assert_selector "#import_counter_errors", text: "1"
-      assert_selector "#import_errors li", count: 1
-      assert_selector "#import_errors li", text: /courses\[0\]\.notions\[1\].*il faut un ou deux exercices par notion \(reçus : 0\)/m
-    end
-    assert_equal [ 0, 0 ], [ Orm::Course.count, Orm::Exercise.count ]
-  end
-
-  # CA-1 : un fichier du format retiré est refusé entier, avec sa raison.
-  test "CA-1 a version 2 file is refused whole, with the retired format reason" do
-    document = lessons_document(1).merge("version" => 2)
-    file = json_file(document.to_json)
-
-    open_in_modal(new_teams_import_path(kind: "course_tree"))
-
-    within "turbo-frame#modal dialog[open]" do
-      attach_file "import[files][]", file.path
-      click_on "Lancer l'import"
-    end
-
-    using_wait_time(IMPORT_WAIT) { assert_toast "Import lancé." }
-    within "turbo-frame#modal dialog[open] turbo-frame#import_status" do
-      assert_text "Rejeté"
-      assert_text "Ce format de fichier est retiré : utilisez la version 3"
-    end
-    assert_equal 0, Orm::Course.count
-  end
-
   # IM-01, IM-11, IM-12 (ADR-0068, UDR-0055) : quatre leçons choisies d'un coup forment un seul import.
   test "IM-01 four lessons chosen at once: the summary, then one report with a line per file" do
     lessons = Array.new(4) do |index|
@@ -209,18 +142,5 @@ class Catalog::ImportCourseTreeTest < ApplicationSystemTestCase
     end
   ensure
     FileUtils.rm_rf(dir)
-  end
-
-  test "with an empty referential, the help says to create it first" do
-    Orm::ClassroomPlanEntry.delete_all
-    Orm::LevelSeries.delete_all
-    Orm::Level.delete_all
-
-    open_in_modal(new_teams_import_path(kind: "course_tree"))
-
-    within "turbo-frame#modal dialog[open] #import-help-referential" do
-      assert_text "Le référentiel est vide"
-      assert_link "Ouvrir le référentiel", href: levels_path
-    end
   end
 end

@@ -18,7 +18,7 @@ class CiScopeTest < ActiveSupport::TestCase
   end
 
   test "a change no mapping can follow plays the whole suite" do
-    %w[Gemfile Gemfile.lock package.json yarn.lock test/test_helper.rb test/application_system_test_case.rb].each do |path|
+    %w[Gemfile Gemfile.lock package.json yarn.lock test/test_helper.rb test/application_system_test_case.rb docs/contenus/VERSION].each do |path|
       assert_equal :train, level([ "app/x.rb", path ]), path
     end
   end
@@ -70,6 +70,26 @@ class CiScopeTest < ActiveSupport::TestCase
 
     assert_equal %w[test/domain/teacher_test.rb test/infrastructure/lessons_test.rb test/integration/schema_test.rb
                     test/models/user_test.rb], tests
+  end
+
+  test "the tests of the data sets play for a change of the sets or of themselves, never for the code they name" do
+    files = { "test/db/seeds/standard_seed_test.rb" => "StandardTestSet Orm::School", "test/db/seeds/demo_stage_test.rb" => "StandardTestSet",
+              "test/models/school_test.rb" => "Orm::School" }
+    select = ->(*changed) { CiScope.tests_for(changed, test_files: files.keys, read: files.method(:[])) }
+
+    assert_equal %w[test/models/school_test.rb], select.("app/infrastructure/orm/school.rb")
+    assert_equal %w[test/db/seeds/demo_stage_test.rb], select.("app/infrastructure/orm/standard_test_set.rb", "test/db/seeds/demo_stage_test.rb")
+    assert_equal %w[test/db/seeds/demo_stage_test.rb test/db/seeds/standard_seed_test.rb], select.("app/x/standard_test_set.rb", "db/seeds/catalog.rb")
+  end
+
+  test "each script of the standard set plays at least one test of the data sets" do
+    test_files = Dir["test/**/*_test.rb"]
+    scripts = Dir["db/seeds/standard/*.rb"]
+
+    refute_empty scripts
+    scripts.each do |script|
+      assert CiScope.tests_for([ script ], test_files:).any? { it.start_with?(CiScope::DATASET_TESTS) }, script
+    end
   end
 
   test "the flat fallback of the pre-commit mapping: same first segment, base name" do
@@ -191,11 +211,11 @@ class CiScopeTest < ActiveSupport::TestCase
     end
   end
 
-  # standard-de-test, Lot D : le test de rendu des leçons se rejoue quand une leçon, lui-même, ses fichiers piégés, ou ce qui dessine la page bouge.
-  test "the lesson rendering test plays when a lesson, the test, or the sheet's styles and scripts change" do
+  # standard-de-test, Lot D : le test de rendu des leçons se rejoue quand la version des leçons, lui-même, ses fichiers piégés, ou ce qui dessine la page bouge.
+  test "the lesson rendering test plays when the lessons' version, the test, or the sheet's styles and scripts change" do
     rendering = CiScope::LESSON_RENDERING_TEST
     files = [ rendering, "test/models/other_test.rb" ]
-    [ "docs/contenus/lecons-traitees/3eme/svt/a.json", rendering, "test/fixtures/files/lecons_piegees/conforme.json",
+    [ "docs/contenus/VERSION", rendering, "test/fixtures/files/lecons_piegees/conforme.json",
       "app/assets/stylesheets/course_sheet.css", "app/assets/stylesheets/course_sheet/figures.css",
       "app/javascript/controllers/math_controller.js", "app/javascript/controllers/figure_controller.js", "app/javascript/lib/figures/plate.js" ].each do |path|
       assert_equal [ rendering ], CiScope.tests_for([ path ], test_files: files, read: ->(_) { "" }), path

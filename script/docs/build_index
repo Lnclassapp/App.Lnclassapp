@@ -2,8 +2,9 @@
 # Rebuilds the index tables of docs/decisions/adr/README.md and docs/decisions/udr/README.md from the
 # `<!-- index … -->` block that each ADR / UDR carries under its title (chantier sobriete-tokens: no more
 # hand-edited rows, no more conflicts to merge by hand in the shared README), and the table of docs/chantiers/README.md
-# from the header of each memo.md (chantier orchestrateur-court-et-index: no more commit that only touches that index).
-# The pre-commit hook runs it whenever a memo or a decision is staged.
+# from the header of each fiche.md, or memo.md for the chantiers opened before the fiche (chantier
+# orchestrateur-court-et-index: no more commit that only touches that index).
+# The pre-commit hook runs it whenever a fiche, a memo or a decision is staged.
 #
 #   script/docs/build_index            # rewrites the three READMEs
 #   script/docs/build_index --number   # numbers the pending decisions (XXXX-<slug>.md), then rewrites the READMEs
@@ -156,7 +157,7 @@ def table(kind)
   [ "| #{spec[:columns].join(' | ')} |", "| #{([ '---' ] * spec[:columns].size).map { |s| ":#{s}" }.join(' | ')} |", *rows ].join("\n")
 end
 
-# → the memo header row `| **<name>** | <value> |`, stripped.
+# → the fiche or memo header row `| **<name>** | <value> |`, stripped.
 def memo_field(text, name) = text[/^\| \*\*#{Regexp.escape(name)}\*\* \| (.*) \|$/, 1]&.strip
 
 STATES = /\A(livré en PR|PR prête|en cours|en pause|en revue|en attente|livré|terminé|planifié|planification|cadrage|abandonné|preuve|exécution|décision|backlog)\b/i
@@ -175,13 +176,15 @@ end
 
 def chantier_row(dir)
   slug = File.basename(dir)
-  memo = File.join(dir, "memo.md")
-  return "| [`#{slug}`](#{slug}/) | pas de memo | — | — | — |" unless File.file?(memo)
+  file = %w[fiche.md memo.md].find { |name| File.file?(File.join(dir, name)) }
+  return "| [`#{slug}`](#{slug}/) | pas de fiche | — | — | — |" unless file
+
+  memo = File.join(dir, file)
 
   text = File.read(memo)
   warn "#{relative(memo)}: no | **Statut** | row in the header, shown as —" unless memo_field(text, "Statut")
-  subject = text[/^# (.*)$/, 1].to_s.sub(/\AM[ée]mo\s*[—–:-]\s*/i, "").strip.gsub("|", "\\|")
-  cells = [ "[`#{slug}`](#{slug}/memo.md)", short(memo_field(text, "Statut")), short(memo_field(text, "Type de cycle") || memo_field(text, "Type")),
+  subject = text[/^# (.*)$/, 1].to_s.sub(/\A(?:M[ée]mo|Fiche)\s*[—–:-]\s*/i, "").strip.gsub("|", "\\|")
+  cells = [ "[`#{slug}`](#{slug}/#{file})", short(memo_field(text, "Statut")), short(memo_field(text, "Type de cycle") || memo_field(text, "Type")),
             short(memo_field(text, "Ouvert le")), subject.empty? ? "—" : subject ]
   "| #{cells.join(' | ')} |"
 end

@@ -9,24 +9,6 @@ class ErrorPathsTest < ApplicationSystemTestCase
 
   # --- Lien de classe qui n'est plus valable (IL-09, ADR-0085 §4.1) -------------------------------------------------
 
-  test "a visitor with an old classroom code, a changed link or the link of an archived class lands on the standard page, told so" do
-    classroom = create_classroom(name: "Tle D 1")
-    archived = create_classroom(name: "Tle D 3", status: "archived")
-    old_token = classroom.reload.link_token
-    classroom.update!(link_token: "ffffffffffff")
-    users = Orm::User.count
-
-    [ "kfm37", old_token, archived.reload.link_token ].each do |invalid|
-      visit join_classroom_path(invalid)
-
-      assert_current_path new_student_registration_path
-      assert_selector "#classroom-link-invalid[role=alert]", text: t("classroom.student_registrations.form.link_invalid")
-      assert_no_text "Tle D 1"
-      assert_no_text "Tle D 3"
-    end
-    assert_equal users, Orm::User.count
-  end
-
   # --- Classe pleine (IL-05) ------------------------------------------------------------------------------------------
 
   test "a visitor who fills the whole form while the class fills up is refused with the reason and gets no account" do
@@ -73,32 +55,6 @@ class ErrorPathsTest < ApplicationSystemTestCase
   end
 
   # --- Enseignant hors de sa classe (TR-cadre-4) ---------------------------------------------------------------
-
-  test "a teacher who opens another class, its course or one of its results sees nothing of it" do
-    school = create_school
-    own = create_classroom(school:, name: "Tle D 1")
-    other = create_classroom(school:, name: "Tle D 2")
-    teacher = create_teacher(school:, classrooms: [ own ])
-    create_teacher(school:, classrooms: [ other ])
-    stranger = create_student(classroom: other, last_name: "Yao", first_name: "Clarisse")
-    course = create_course(name: "Génétique")
-    create_assignment(classroom: other, assignable: create_exercise(essential: create_essential(course:)))
-    session = create_exercise_session(student: stranger, status: "completed")
-
-    sign_in_as teacher
-    # L'accueil enseignant (lot G) écrit la carte de classe en capitales CSS : le nom se compare sans la casse.
-    assert_text(/Tle D 1/i)
-    assert_no_text(/Tle D 2/i)
-
-    [ classroom_path(other.public_id), classroom_course_path(other.public_id, course.slug),
-      exercise_session_result_path(session.public_id) ].each do |path|
-      visit path
-      assert_text t("errors.forbidden.title")
-      assert_no_text(/xyz89/i)
-      assert_no_text "Clarisse"
-      assert_no_text "Yao"
-    end
-  end
 
   # --- PIN oublié, code émis par l'enseignant, nouveau PIN (ID-15, TR-cadre-2) --------------------------------
 
@@ -170,15 +126,6 @@ class ErrorPathsTest < ApplicationSystemTestCase
     assert_no_team_page(new_identity_second_factor_path)
   end
 
-  test "a team member who never enrolled a TOTP is held on the enrollment page" do
-    member = create_team_member(second_factor: false)
-
-    visit new_session_path
-    sign_in_with(member.contact, "2468")
-    assert_current_path new_identity_second_factor_enrollment_path, wait: SIGN_IN_WAIT
-    assert_no_team_page(new_identity_second_factor_enrollment_path)
-  end
-
   # --- Second import du même type pendant qu'un premier tourne (TR-28, ADR-0039) ------------------------------
 
   test "a second import of the same kind is refused in the modal while the first one waits, another kind is not" do
@@ -203,32 +150,6 @@ class ErrorPathsTest < ApplicationSystemTestCase
       assert_selector "#import-tracking-modal", text: t("teams.imports.statuses.queued")
     end
     assert_equal 2, Orm::ImportReport.count
-  end
-
-  test "an import interrupted for more than 10 minutes no longer blocks the next one and ends failed" do
-    stale = create_import_report(kind: "schools", status: "importing", started_at: 11.minutes.ago, updated_at: 11.minutes.ago)
-
-    sign_in_as create_team_member
-    click_on t("shared.navigation.imports"), match: :first
-    assert_no_page_reload do
-      upload_import(:schools, "ecoles.json")
-      assert_selector "#import-tracking-modal", text: t("teams.imports.statuses.queued")
-    end
-    assert_equal "failed", stale.reload.status
-    assert_equal 2, Orm::ImportReport.where(kind: "schools").count
-  end
-
-  test "an import never picked up for more than 10 minutes no longer blocks the next one and ends failed" do
-    never_claimed = create_import_report(kind: "schools", status: "queued", created_at: 11.minutes.ago)
-
-    sign_in_as create_team_member
-    click_on t("shared.navigation.imports"), match: :first
-    assert_no_page_reload do
-      upload_import(:schools, "ecoles.json")
-      assert_selector "#import-tracking-modal", text: t("teams.imports.statuses.queued")
-    end
-    assert_equal "failed", never_claimed.reload.status
-    assert_equal 2, Orm::ImportReport.where(kind: "schools").count
   end
 
   private

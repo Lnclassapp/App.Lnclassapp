@@ -8,11 +8,12 @@ require "tmpdir"
 # import refusé (code du refus), page plus large que l'écran, « ** » dans le texte rendu, figure du fichier absente de la page.
 #
 # Quels fichiers : LECONS=<chemins séparés par des virgules> (LECONS_PART=i/n les découpe, comme au train) ; sinon LECONS=tout (LECONS_PART=i/n pour découper, tâche `lecons`
-# du train) ; sinon les fichiers v3 de docs/contenus/lecons-traitees changés depuis origin/Develop (hors CI, où le train a sa tâche).
+# du train) ; sinon, si docs/contenus/VERSION a changé depuis origin/Develop, toutes les leçons v3 (hors CI, où le train a sa tâche).
 # Puis 5 fichiers au plus, tirés au hasard (décision du porteur du 2026-11-12) ; LECONS_SEED=<graine> rejoue un tirage.
 # Aucun fichier : aucun test de leçon, et pas d'échec. Dérogation au budget système : script/ci/system_budget.rb.
 module LessonRendering
-  DIRECTORY = "docs/contenus/lecons-traitees".freeze
+  DIRECTORY = "docs/contenus/lecons-traitees".freeze # téléchargé (script/contenus/synchroniser.rb --telecharger), ignoré par Git
+  VERSION = "docs/contenus/VERSION".freeze
   TRAPS = "test/fixtures/files/lecons_piegees".freeze
   PHONE = 390
   DESKTOP = 1400
@@ -79,7 +80,8 @@ module LessonRendering
       end
     end
 
-    # Les fichiers de leçon que la branche touche depuis la base : validés, modifiés, ajoutés, ou pas encore ajoutés.
+    # Les leçons ne sont plus dans l'arbre (ADR-0134, amendement du 2026-12-15) : une branche qui change docs/contenus/VERSION depuis
+    # la base change de version de leçons, et toutes les leçons téléchargées sont candidates. Sinon, aucune.
     def changed(base: ENV.fetch("BASE", "origin/Develop"), root: Rails.root)
       merge_base, found = Open3.capture2("git", "merge-base", base, "HEAD", chdir: root.to_s, err: File::NULL)
       unless found.success?
@@ -87,10 +89,8 @@ module LessonRendering
         return []
       end
 
-      diff, = Open3.capture2("git", "diff", "--name-only", merge_base.strip, chdir: root.to_s, err: File::NULL)
-      untracked, = Open3.capture2("git", "ls-files", "--others", "--exclude-standard", chdir: root.to_s, err: File::NULL)
-      (diff.lines + untracked.lines).map(&:strip).uniq.grep(%r{\A#{Regexp.escape(DIRECTORY)}/[^/]+/[^/]+/[^/]+\.json\z})
-                                    .select { root.join(it).file? && v3?(root.join(it)) }.sort
+      diff, = Open3.capture2("git", "diff", "--name-only", merge_base.strip, "--", VERSION, chdir: root.to_s, err: File::NULL)
+      diff.strip.empty? ? [] : all(root)
     end
 
     def call(env = ENV)

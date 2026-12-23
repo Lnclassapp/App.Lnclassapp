@@ -28,8 +28,9 @@ docs/decisions/udr/NNNN-titre-en-kebab-case.md
 
 - **4 chiffres**, séquentiels, jamais réutilisés. `0022`, pas `22` ni `ADR-0022`.
 - **kebab-case en français**, sans accent dans le nom de fichier : `0022-suppression-des-open-struct.md`.
+- **Une fiche, une règle** (porteur, 2026-12-23) : sept lignes (Règle, S'applique à, Exceptions, Pourquoi, Vérifié par, Remplace, Refusé), **100 mots au plus**, sans « si possible » ni « en général ». Modèles : [ADR](../decisions/adr/TEMPLATE.md), [UDR](../decisions/udr/TEMPLATE.md). Une fiche acceptée ne s'amende pas, une nouvelle la remplace. Les décisions antérieures gardent leur format jusqu'à leur remplacement.
 - ⚠️ La convention `NNNN_SCREAMING_SNAKE.md` de la v1 est **abandonnée**. Ne plus jamais l'utiliser.
-- **Le numéro se pose à la fusion, pas à l'ouverture** (chantier [`acceleration-du-flux`](../chantiers/acceleration-du-flux/memo.md)). Pendant le chantier, une décision s'appelle `XXXX-<slug>.md` et se cite `ADR-XXXX-<slug>` ou `UDR-XXXX-<slug>`. Au commit de clôture, `script/docs/build_index --number` lui donne le prochain numéro libre, renomme le fichier et réécrit ses références. Si `Develop` a pris ce numéro entre-temps, il suffit de fusionner `Develop` et de relancer la commande. `script/docs/build_index --check` refuse un `XXXX-` sur `Develop`, `Staging` et `main`.
+- **Le numéro se pose à la fusion, pas à l'ouverture** (chantier [`acceleration-du-flux`](../chantiers/acceleration-du-flux/memo.md)). Pendant le chantier, une décision s'appelle `XXXX-<slug>.md` et se cite `ADR-XXXX-<slug>` ou `UDR-XXXX-<slug>`. Au commit de clôture, `script/docs/build_index --number` lui donne le prochain numéro libre, renomme le fichier et réécrit ses références. Si `Develop` a pris ce numéro entre-temps, il suffit de fusionner `Develop` et de relancer la commande. `script/docs/build_index --check` refuse un `XXXX-` sur `Develop` et `main`.
 
 ### Chantiers
 
@@ -37,7 +38,7 @@ docs/decisions/udr/NNNN-titre-en-kebab-case.md
 docs/chantiers/<slug>/
 ```
 
-`<slug>` en kebab-case, court, sans type ni numéro : `messagerie-classe`, pas `feature-5-messagerie`. Le type de cycle vit dans le `memo.md`, pas dans le nom du dossier.
+`<slug>` en kebab-case, court, sans type ni numéro : `messagerie-classe`, pas `feature-5-messagerie`. Le type de cycle vit dans la `fiche.md`, pas dans le nom du dossier. Le dossier ne contient que cette fiche ; ceux d'avant le 2026-12-23 gardent leurs documents.
 
 ### Code
 
@@ -84,26 +85,26 @@ Un chantier = une branche. Ses lots parallèles vivent chacun dans un **worktree
 ### Le flux des branches longues
 
 ```
-feature/<slug> ──PR──► Develop ──promotion automatique──► main
-   chantiers          intégration   (suite complète, fumée)   production
+feature/<slug> ──PR──► Develop ──suite complète, fumée──► main
+   chantiers          intégration                         production
 ```
 
-> Depuis le 2026-12-14 (ADR-0158), Staging n'existe plus : la promotion (`promotion.yml`) avance `main` seule après chaque déploiement vert de `Develop`.
+> `promotion.yml` avance `main` après chaque déploiement vert de `Develop` (ADR-0158). Tant qu'elle est suspendue, livrer est une PR `Develop → main` que le porteur fusionne ([workflow, étape 3](../workflows/README.md#3-livrer)).
 
 | Branche | Rôle | Règle |
 |---|---|---|
 | `feature/<slug>` | un chantier | créée depuis `Develop`, détruite après merge |
 | `Develop` | intégration de tous les chantiers | **cible de toutes les PR** |
-| `main` | **production** | n'avance que par la promotion automatique ou un hotfix. |
+| `main` | **production** | n'avance que par une livraison ou un hotfix |
 
 ```
 Develop ◄── PR ── feature/messagerie-classe ◄── feature/messagerie-classe-lot-a
                                              ◄── feature/messagerie-classe-lot-b
 ```
 
-> ⚠️ Une PR ouverte vers `main` au lieu de `Develop` court-circuite la promotion. C'est l'erreur à ne jamais commettre, hors hotfix.
+> ⚠️ La PR d'un chantier vise toujours `Develop`, jamais `main`, hors hotfix.
 
-**Une seule exception : le hotfix.** Une branche `hotfix/<slug>` part de `main` et sa PR vise `main`, parce que la production est cassée maintenant ([`hotfix.md`](../workflows/hotfix.md)). Le correctif est **reporté dans `Develop` le jour même**, par une PR `main → Develop` — sinon la promotion s'arrête (main en avance sur Develop). Un hotfix non reporté est un hotfix perdu.
+**Une seule exception : le hotfix.** Une branche `hotfix/<slug>` part de `main` et sa PR vise `main`, parce que la production est cassée maintenant ([`hotfix.md`](../workflows/hotfix.md)). Le correctif est **reporté dans `Develop` le jour même**, par une PR `main → Develop` fusionnée avec un commit de fusion, jamais en squash — sinon la livraison s'arrête (main en avance sur Develop). Un hotfix non reporté est un hotfix perdu.
 
 > ⚠️ **Le tiret n'est pas cosmétique.** Une branche de lot ne peut pas s'écrire `feature/<slug>/lot-a` : git refuse de créer `refs/heads/feature/x/lot-a` quand `refs/heads/feature/x` existe déjà, une référence ne pouvant être à la fois un fichier et un répertoire.
 
@@ -127,13 +128,13 @@ Une PR n'a qu'**un pilote** à la fois : la seule personne qui pousse sur sa bra
 
 Un chantier sans PR se réserve de la même façon : on ouvre la PR tôt, sans conflit et prête, puis on s'assigne.
 
-Ne jamais committer directement sur `Develop`, `Staging` ni `main` : tout passe par une branche de chantier et une PR.
+Ne jamais committer directement sur `Develop` ni `main` : tout passe par une branche de chantier et une PR.
 
-### Règle de fusion : dire ce qu'on a prouvé
+### Règle de fusion
 
-Toute PR vers `Develop` qui change du code remplit la section « Prouvé sur le jeu standard » de son corps ([modèle](../../.github/pull_request_template.md)) : parcours de recette rejoués, leçons rendues, ligne de preuve de `bin/ci-quiet`. Un parcours ([`docs/recette/`](../recette/README.md)) ne se rejoue que si le chantier touche ce rôle ou cet écran (table écran → parcours) ; sinon on écrit « aucun : ne touche ni rôle ni écran ». Une vague de leçons colle le verdict de `bin/preuve-vague`. Aucune garde automatique : la règle tient par le modèle de PR et la relecture.
+Une PR se fusionne avec le statut `pr` vert de GitHub sur son dernier commit : aucune preuve à coller. Sa description dit quels écrans ou rôles elle touche et quels parcours de [`docs/recette/`](../recette/README.md) ont été rejoués ([modèle](../../.github/pull_request_template.md)) ; une vague de leçons colle le verdict de `bin/preuve-vague`.
 
-**Exception mesurée** ([`sobriete-tokens`](../chantiers/sobriete-tokens/memo.md)) : un commit direct sur `Develop` est toléré pour de la documentation seule (memo, journal, ADR, UDR). Tout ce qui peut casser un autre poste passe par une PR : code applicatif, `config/`, `db/`, hooks, `bin/`, `.github/`, `.claude/settings.json`. Jamais de commit direct sur `Staging` ni `main`.
+**Exception** : un commit direct sur `Develop` est toléré pour de la documentation seule. Tout ce qui peut casser un autre poste passe par une PR : code applicatif, `config/`, `db/`, hooks, `bin/`, `.github/`, `.claude/settings.json`. Jamais de commit direct sur `main`.
 
 ---
 
@@ -165,7 +166,7 @@ Chantier: docs/chantiers/login-contact-vide
 
 ### Granularité
 
-Un commit par lot (voir [`../workflows/README.md`](../workflows/README.md#phase-3--planifier)), avec la documentation du lot. Les index `docs/decisions/adr/README.md`, `docs/decisions/udr/README.md` et `docs/chantiers/README.md` sont générés par `script/docs/build_index`, que le pre-commit lance dès qu'un memo ou une décision est commité : ils suivent le commit du lot, jamais un commit à part. Raison mesurée : [`sobriete-tokens`](../chantiers/sobriete-tokens/memo.md).
+Un commit par lot (§6), avec la documentation du lot. Les index `docs/decisions/adr/README.md`, `docs/decisions/udr/README.md` et `docs/chantiers/README.md` sont générés par `script/docs/build_index`, que le pre-commit lance dès qu'une fiche ou une décision est commitée : ils suivent le commit du lot, jamais un commit à part. Raison mesurée : [`sobriete-tokens`](../chantiers/sobriete-tokens/memo.md).
 
 ---
 
@@ -194,28 +195,23 @@ Syntaxe du commentaire selon le fichier : `#` en Ruby, `//` en JavaScript, `<%# 
 
 ## 6. Format d'un lot
 
-Le plan d'un chantier (`chantiers/<slug>/plan.md`) est un **graphe de lots**. Chaque lot se déclare ainsi :
+**Seulement quand plusieurs agents travaillent en parallèle.** Un chantier fait par une seule session n'a pas de lots. Les lots s'écrivent dans la section « Lots » de la fiche :
 
 ```markdown
-### Lot A — Envoyer un message à une classe
+### Lot A — Envoyer un message à une classe · à faire
 
-- **Couche**      : domaine + infrastructure + delivery + ui
-- **Fichiers**    : app/domain/use_cases/communication/send_message.rb
-                    app/infrastructure/repositories/communication/message_repository.rb
-                    app/controllers/communication/messages_controller.rb
-                    app/views/communication/messages/_form.html.erb
-- **Dépend de**   : Lot 0
-- **Test associé**: test/domain/use_cases/communication/send_message_test.rb
-- **Done quand**  : un enseignant poste un message et il apparaît dans le fil de la classe
+- **Fichiers**  : app/domain/use_cases/communication/send_message.rb
+                  app/controllers/communication/messages_controller.rb
+                  test/domain/use_cases/communication/send_message_test.rb
+- **Dépend de** : Lot 0
+- **Critères**  : 1, 2
 ```
 
-Les quatre champs sont **obligatoires**. Sans `Dépend de`, impossible de paralléliser. Sans `Test associé` et `Done quand`, impossible de fermer le lot.
-
-**Le nombre d'agents n'est jamais décidé : il est égal au nombre de lots sans dépendance en attente.**
-
-Deux règles de collision :
-1. Le **Lot 0** détient les fichiers partagés — `config/routes.rb`, `config/locales/*.yml`, les layouts, la navigation — et les contrats (entités, ports).
-2. Deux lots parallèles ne listent **jamais** le même fichier. Si c'est le cas, le fichier remonte au Lot 0.
+- **Un lot est un cas d'usage complet**, de la migration à l'écran, jamais une couche. Pour un refactoring, une zone ; pour une optimisation, un levier.
+- **Le Lot 0 passe d'abord, seul** : migrations, entités, ports, et tous les fichiers partagés (`config/routes.rb`, `config/locales/*.yml`, layouts, navigation). Les autres lots implémentent ses ports sans les changer.
+- **Deux lots parallèles ne listent jamais le même fichier.** Un doublon remonte au Lot 0.
+- **Chaque critère d'acceptation appartient à un lot.** Un lot est fini quand les tests de ses critères passent.
+- **Autant d'agents que de lots sans dépendance en attente**, chacun dans son worktree (§3).
 
 ---
 
@@ -252,12 +248,10 @@ Trois clauses en font partie :
 - **Les branches comptent autant que les lignes.** Exécuter un `if` sans tester son `else` ne couvre rien. L'écart est mesurable sur ce dépôt : 45,8 % de lignes pour 29,5 % de branches.
 - **Le test de mutation accompagne le seuil.** 100 % prouve qu'une ligne a été *exécutée*, jamais qu'elle a été *vérifiée* — on a trouvé ici des tests verts dont le double ignorait le paramètre qu'ils prétendaient tester. `mutant-minitest` sur `app/domain/` est la contrepartie obligatoire.
 
-| Dépôt | Régime | Seuil |
-|---|---|---|
-| **Projet Rails cible** | **bloquant dès le premier commit** | 100 % lignes / 100 % branches |
-| `App.Lnclassapp` (ici) | **cliquet non régressif** | 45 % lignes / 29 % branches |
+Où la règle s'applique ([ADR-0158](../decisions/adr/0158-circuit-pr-production.md), [ADR-0137 §8](../decisions/adr/0137-couverture-des-fichiers-touches-au-niveau-pr.md)) :
 
-Le cliquet de ce dépôt monte à chaque chantier livré, jamais l'inverse. Il n'est pas un objectif : l'objectif est 100 %, atteint par la migration et non par le rattrapage. La raison de ce double régime est opérationnelle et datée — à 45,8 %, activer 100 % ici refuserait le premier commit qui répare [`queries-constantes-orm-disparues`](../chantiers/queries-constantes-orm-disparues/memo.md).
+- **Sur la PR, elle bloque** : chaque ligne et chaque branche des fichiers `app/` et `lib/` touchés est jouée par un test. Exception : une PR qui joue la suite entière (`Gemfile.lock`, `package.json`, `test_helper.rb`…) et un hotfix vers `main` n'ont que l'avertissement ci-dessous.
+- **Sur la suite complète, elle informe** : sous 100 %, la tâche `coverage` écrit un avertissement et reste verte.
 
 ### Ne pas charger à la main le code que Zeitwerk autocharge
 
@@ -276,7 +270,7 @@ Sont visés : `MutationObserver`, `ResizeObserver`, `IntersectionObserver`, éco
 1. **Une action a une borne écrite dans le code**, de l'une de ces trois formes : *une seule fois* (drapeau d'instance ; pour une redirection, un marqueur `sessionStorage` *daté* par paire d'adresses, qui refuse de rejouer la même paire en moins de 10 s : `hash_redirect`), *un compteur ou un délai* (au plus N fois, ou jusqu'à une échéance : `generation_poll`, la fenêtre de 2 s de `prepare_sheet`, les 600 rechargements de `teams/import_status`, qui laissent alors le dernier état affiché), ou *un regroupement par `requestAnimationFrame`* (une mesure par image : `paper_table`). Une borne qui dépend d'un état que l'action elle-même fait converger (la boîte `open` de `modal`) est admise ; elle se dit en commentaire.
 2. **Un observateur ne suffit pas à se protéger lui-même quand plusieurs instances se superposent.** Couper son propre observateur pendant son rendu ne protège pas des mutations de l'instance voisine, qui observe un sous-arbre commun. Quand les éléments porteurs peuvent s'imbriquer, la borne est partagée (registre des instances et mutations écartées avec `takeRecords()` : `math_controller`), ou l'observation passe à un seul observateur par page.
 3. **Une redirection ne rejoue pas la même paire d'adresses.** Un marqueur daté est posé *avant* le `location.replace` ; la même paire n'est pas rejouée dans les 10 s qui suivent (un tour de 301 en cache est instantané), mais une visite plus tardive redirige de nouveau. S'il ne peut pas être posé (stockage refusé), on ne redirige pas : la page reste lisible, la boucle est impossible.
-4. **Un test borne le nombre d'actions.** Tout contrôleur de cette liste a un test `test/javascript/<nom>_controller.test.js` qui exerce le déclencheur plusieurs fois (deux `connect()` successifs, deux instances imbriquées, une rafale d'événements) et affirme le **nombre exact** d'actions, pas seulement leur présence. Il doit échouer sans la borne. Modèle : `test/javascript/hash_redirect_controller.test.js`. Un contrôleur existant sans ce test est une dette inscrite au `## À trancher` de son chantier, jamais une raison de ne pas en écrire un pour le nouveau.
+4. **Un test borne le nombre d'actions.** Tout contrôleur de cette liste a un test `test/javascript/<nom>_controller.test.js` qui exerce le déclencheur plusieurs fois (deux `connect()` successifs, deux instances imbriquées, une rafale d'événements) et affirme le **nombre exact** d'actions, pas seulement leur présence. Il doit échouer sans la borne. Modèle : `test/javascript/hash_redirect_controller.test.js`. Un contrôleur existant sans ce test est une dette, jamais une raison de ne pas en écrire un pour le nouveau.
 
 Décision de forme (rang 2, [`docs/README.md`](../README.md)) : pas d'ADR, aucune architecture ne change. L'audit de l'existant est dans [`controleurs-stimulus-bornes`](../chantiers/controleurs-stimulus-bornes/journal.md).
 

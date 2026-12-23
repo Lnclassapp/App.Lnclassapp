@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 # Pilotage produit, vague 4 Lot L2 (ADR-0155, UDR « cockpit de l'équipe ») : l'équipe ouvre « Support et santé » depuis les onglets du Cockpit, lit les
-# tuiles et l'écran le plus lent, suit le lien vers Mission Control ; à 390 px la page ne défile pas de côté.
+# tuiles et l'écran le plus lent, suit le lien vers Mission Control. La largeur à 390 px : finitions/narrow_screens_test.rb.
 class Teams::HealthOverviewTest < ApplicationSystemTestCase
   setup do
     hour = Time.current.utc.beginning_of_hour - 3.hours
@@ -23,16 +23,5 @@ class Teams::HealthOverviewTest < ApplicationSystemTestCase
 
     # Mission Control ne tourne pas sur l'adaptateur de test : le lien est lu, pas suivi.
     assert_selector "[data-tile=jobs] a[href='/teams/jobs']", text: I18n.t("teams.health.overviews.show.tiles.jobs.open")
-  end
-
-  test "at 390 px the page never scrolls sideways" do
-    sign_in_as @member
-
-    with_mobile_viewport do
-      visit team_dashboard_health_path
-
-      assert_selector "[data-tile]", count: 5
-      assert_operator evaluate_script("document.documentElement.scrollWidth"), :<=, evaluate_script("document.documentElement.clientWidth")
-    end
   end
 end

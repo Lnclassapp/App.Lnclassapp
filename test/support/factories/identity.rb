@@ -9,7 +9,7 @@ module Factories
 
     def create_user(role:, contact: nil, pin: "2468", last_name: "Koné", first_name: "Awa", gender: "female",
                     team_role: (role == "team" ? "admin" : nil), **attributes)
-      contact ||= format("%s%08d", CONTACT_PREFIXES.fetch(role), factory_sequence)
+      contact ||= "#{CONTACT_PREFIXES.fetch(role)}#{factory_phone_digits}"
       Orm::User.create!(role:, contact:, pin:, last_name:, first_name:, gender:, team_role:, **attributes)
     end
 
@@ -93,7 +93,7 @@ module Factories
                           position: ("deputy" if kind == "school_staff"), invited_by: nil,
                           token: SecureRandom.base58(32), expires_at: 72.hours.from_now, **attributes)
       school ||= create_school if kind == "school_staff"
-      contact ||= format("07%08d", factory_sequence)
+      contact ||= "07#{factory_phone_digits}"
       Orm::Invitation.create!(kind:, contact:, team_role:, school:, position:, invited_by:, expires_at:,
                               token_digest: secret_digest(token), **attributes)
                      .tap { |invitation| invitation.define_singleton_method(:token) { token } }

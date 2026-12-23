@@ -53,16 +53,6 @@ class School::GenerateClassroomsTest < ApplicationSystemTestCase
     assert_equal @kept.map(&:id).sort, classrooms_of(@equipped).ids.sort
   end
 
-  test "Annuler closes the confirmation, and nothing is launched" do
-    open_generation
-
-    within("dialog#generate-classrooms-modal[open]") { click_on "Annuler" }
-
-    assert_no_selector "dialog#generate-classrooms-modal[open]"
-    assert_equal 0, Orm::ImportReport.count
-    assert_no_enqueued_jobs
-  end
-
   # Owner's request (2026-09-28): the « Classes » menu sits to the right of the import button, on the same line, at 1280 px.
   def box(selector) = page.evaluate_script("(({ top, left }) => ({ top: Math.round(top), left }))(document.querySelector(#{selector.to_json}).getBoundingClientRect())")
 

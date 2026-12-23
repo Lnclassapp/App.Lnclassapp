@@ -10,7 +10,7 @@ module SobrietyAssertions
 
   # R1: visible primary or brand buttons and links inside the scope (the page's main by default).
   def assert_single_primary_action(scope: "#main")
-    count = within(scope) { all(PRIMARY_ACTION, visible: true).size }
+    count = within(scope) { all(PRIMARY_ACTION, visible: true, wait: 0).size }
     assert_operator count, :<=, 1, "R1 : #{count} actions principales visibles dans #{scope}, une seule permise"
   end
 

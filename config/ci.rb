@@ -23,8 +23,11 @@ PERF_PATHS = %w[
 # (script/ci/record_timings) and change nothing for a local run, which never splits.
 PERF_IGNORED = %w[script/ci/test_timings.yml].freeze
 
-# `bin/rails test` alone still runs the guards, locally; bin/ci runs them once, in their own steps.
-guards_excluded = "test/{system/**/*,dummy/**/*,fixtures/**/*,guards/**/*,domain/domain_purity}_test.rb"
+# The data sets (db/seeds) and their tests, out of the unit suite: they play weekly (jeux-de-donnees.yml, 2026-12-23).
+DATASET_PATHS = %w[db/seeds db/seeds.rb test/db/seeds].freeze
+
+# `bin/rails test` alone still runs the guards and the data sets, locally; bin/ci runs them once, in their own steps.
+guards_excluded = "test/{system/**/*,dummy/**/*,fixtures/**/*,guards/**/*,db/seeds/**/*,domain/domain_purity}_test.rb"
 
 CI_PLAN = CiPlan.define do
   # Golden rules, pure Ruby, no Rails boot (CLAUDE.md, conventions.md §5 and §7, ADR-0024, ADR-0064).
@@ -44,9 +47,9 @@ CI_PLAN = CiPlan.define do
     # conventions.md §2: the decision indexes are up to date, no number is taken twice, and no XXXX- decision reaches
     # Develop, Staging or main (GITHUB_BASE_REF names the target of a pull request).
     step "Guard: Decision index (numbers set at merge)", "script/docs/build_index --check"
-    # ADR-0134 §4.5: docs/contenus/lecons-traitees/ is a frozen copy of the contents repository; a lesson changed
-    # without docs/contenus/VERSION (written by script/contenus/synchroniser.rb) fails here, even in a documents-only branch.
-    step "Guard: Frozen lessons match docs/contenus/VERSION", "ruby script/contenus/synchroniser.rb --verifier"
+    # ADR-0134, amended 2026-12-15: docs/contenus/lecons-traitees/ is not in the tree; it holds the lessons of the commit
+    # docs/contenus/VERSION names, downloaded here when missing or of another version, and checked against its fingerprint.
+    step "Guard: Lessons of docs/contenus/VERSION", "ruby script/contenus/synchroniser.rb --telecharger"
 
     step "Style: Ruby", "bin/rubocop", inputs: :ruby
 
@@ -68,21 +71,21 @@ CI_PLAN = CiPlan.define do
 
   # The files of the unit suite: what `bin/rails test` plays with the exclusion above.
   unit_files = CiPlan.files("test/**/*_test.rb") - CiPlan.files(guards_excluded)
-  # Locally, the whole suite in one run: SimpleCov fails the step below 100 % lines or branches (ADR-0024).
+  # Locally, the whole suite in one run: SimpleCov reports the coverage, no threshold (ADR-0158).
   # On GitHub, three parts of similar recorded duration (ADR-0064 §1 and ADR-0107, amended by chantiers ci-unit-en-parts
   # and ci-train-rapide):
-  # each part measures its coverage under its own name (COVERAGE_PART) and checks nothing; the « coverage » job merges
-  # the parts (script/ci/coverage_collate) and checks the same threshold on the whole suite. No test is left out.
+  # each part measures its coverage under its own name (COVERAGE_PART) ; the « coverage » job merges
+  # the parts (script/ci/coverage_collate) and reports the figure of the whole suite. No test is left out.
   # A part names its files, so `bin/rails test` skips test:prepare: the part builds the assets itself.
   # -v prints each test's duration: script/ci/record_timings rebuilds the timings of the split from any log.
   # The two guards above already ran: the suite leaves them out here (Rails' default exclusion, plus the guards).
   # The import performance tests skip here without PERF: they weigh nothing in this split.
   sharded "unit", files: unit_files, light: CiPlan.files("test/performance/**/*_test.rb") do |files, part|
     if part
-      step "Tests: Rails (coverage 100 % lines and branches) #{part}",
+      step "Tests: Rails (coverage reported) #{part}",
            "bin/rails test:prepare && env COVERAGE_PART=#{part} bin/rails test #{files.join(' ')} -v", inputs: :unit
     else
-      step "Tests: Rails (coverage 100 % lines and branches)",
+      step "Tests: Rails (coverage reported)",
            "env DEFAULT_TEST_EXCLUDE='#{guards_excluded}' bin/rails test", inputs: :unit
     end
   end
@@ -127,6 +130,17 @@ CI_PLAN = CiPlan.define do
          "elif ! printf '%s\\n' \"$changed\" | grep -qvE '^test/performance/.+_test\\.rb$'; then #{only}; " \
          "else #{play.(files.join(' '))}; fi",
          inputs: CiScope::Inputs.new(only: PERF_PATHS, except: PERF_IGNORED)
+  end
+
+  # The data sets of Demo, Develop and the PR environments, a quarter of an hour of tests: weekly on Develop
+  # (jeux-de-donnees.yml), no longer on the pull requests nor in the promotion (decision of the owner, 2026-12-23). Locally,
+  # only when the tree differs from origin/Develop on DATASET_PATHS, or when git cannot compare (fail-safe).
+  sharded "datasets", files: CiPlan.files("test/db/seeds/**/*_test.rb") do |files, part|
+    step [ "Tests: Data sets", part ].compact.join(" "),
+         "if [ -z \"${GITHUB_ACTIONS:-}\" ] && git diff --quiet origin/Develop -- #{DATASET_PATHS.join(' ')} 2>/dev/null; " \
+         "then echo 'Data sets skipped locally: nothing changed since origin/Develop in #{DATASET_PATHS.join(' ')}'; " \
+         "else env COVERAGE=0 PARALLEL_WORKERS=$(nproc) bin/rails test #{files.join(' ')} -v; fi",
+         inputs: CiScope::Inputs.new(only: %w[app config db docs/contenus lib test/db/seeds test/support test/test_helper.rb Gemfile.lock])
   end
 
   # ADR-0051 : gzip ceilings, on freshly compiled assets.

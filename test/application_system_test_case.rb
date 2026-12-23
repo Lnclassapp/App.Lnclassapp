@@ -29,6 +29,12 @@ module ChromeStorageReset
 end
 Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeStorageReset)
 
+# Capybara gives up after 2 s by default. On a GitHub runner, where each process carries its own Chrome and server, a page or a
+# Turbo Stream can take longer: a toast not arrived yet, a menu not open yet, a redirect not followed yet made most of the red
+# system runs of November and December 2026, green when played again. A passing assertion returns as soon as it holds: the
+# longer limit costs nothing to it. An `all` that may find nothing waits the whole time: it says `wait: 0`.
+Capybara.default_max_wait_time = 10
+
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   SCREEN_SIZE = [ 1400, 1400 ].freeze
 
@@ -162,6 +168,12 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     end
     assert_no_selector "#{scope} turbo-frame[busy]", wait: 10
     page.execute_script("window.scrollTo(0, 0)")
+  end
+
+  # A school page of the team, its « Suivi » frames loaded: any button below them would move under the click.
+  def visit_school_page(path)
+    visit path
+    wait_for_lazy_frames
   end
 
   # Trix is loaded on demand (ADR-0051, rich_text_editor_controller): <trix-editor> is in the page before its editor is

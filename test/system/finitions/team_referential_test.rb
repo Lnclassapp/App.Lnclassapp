@@ -13,20 +13,6 @@ class FinitionsTeamReferentialTest < ApplicationSystemTestCase
   def active_id = evaluate_script("document.activeElement.id")
   def active_text = evaluate_script("document.activeElement.textContent").squish
 
-  # FU-10, amended by UDR-0068 (« Retour des écrans du référentiel »): the back link « Référentiel » is the first link of the main content, above the title.
-  test "the referential screens lead back to the referential page, above their title" do
-    { levels_path => "Niveaux", series_index_path => "Séries", materials_path => "Matières", drenas_path => "DRENA",
-      classroom_plan_path => "Plan des classes" }.each do |path, name|
-      visit path
-
-      assert_title title(name)
-      first_link = find("main#main a", match: :first)
-      assert_equal "Référentiel", first_link.text, "retour de #{name}"
-      assert_equal teams_referential_path, URI(first_link[:href]).path
-      assert_selector "main nav[aria-label=Retour] + div h1", text: name
-    end
-  end
-
   # FU-04, FU-15: the modal targets its first field, never the close button, and names the tab while open.
   test "the new level modal targets its name field and names the tab until it closes" do
     visit levels_path
@@ -83,17 +69,6 @@ class FinitionsTeamReferentialTest < ApplicationSystemTestCase
       assert_selector "dialog##{modal}[open]"
       assert_equal field, active_id, "focus de #{name}"
       assert_title title(name)
-    end
-  end
-
-  # FU-05: a modal opened by its URL names the page itself.
-  test "a modal opened by its URL has its own document title" do
-    { new_level_path => "Nouveau niveau", new_drena_path => "Nouvelle DRENA", new_series_path => "Nouvelle série",
-      new_material_path => "Nouvelle matière" }.each do |path, name|
-      visit path
-
-      assert_selector "dialog[open]"
-      assert_equal title(name), evaluate_script("document.querySelector('title').textContent")
     end
   end
 

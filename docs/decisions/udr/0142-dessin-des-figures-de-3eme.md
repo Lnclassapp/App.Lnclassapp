@@ -10,7 +10,7 @@ problematique: Six sortes de figures nouvelles doivent se lire au téléphone, s
 |---|---|
 | **Statut** | Accepté |
 | **Date** | 2026-10-30 |
-| **Chantier** | `docs/chantiers/contenus-3e-autres-matieres` |
+| **Chantier** | [`docs/chantiers/contenus-3e-autres-matieres`](https://github.com/Lnclassapp/App.Lnclassapp/tree/911068d7ed244cc321fe5602d0b809341a70ff6f/docs/chantiers/contenus-3e-autres-matieres) |
 | **ADR lié** | ADR-0117 ; complète UDR-0141 §3.3 |
 | **Remplacé par** | — |
 

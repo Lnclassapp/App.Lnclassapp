@@ -20,6 +20,7 @@ class CiPlanTest < Minitest::Test
   # their coverage merged by « coverage ».
   UNIT_PARTS = 4
   PERF_PARTS = 2
+  DATASET_PARTS = 4
   JOB_MINUTES = 5
 
   def workflow = YAML.safe_load_file(WORKFLOW, aliases: true)
@@ -33,6 +34,7 @@ class CiPlanTest < Minitest::Test
 
   def bin_ci(job) = steps(job).find { it["run"] == "bin/ci" }
 
+  DATASETS_WORKFLOW = File.join(GITHUB, "workflows/jeux-de-donnees.yml")
   PERF_WORKFLOW = File.join(GITHUB, "workflows/perf-import.yml")
 
   def parts_script = steps("plan").find { it["id"] == "parts" }["run"]
@@ -73,11 +75,11 @@ class CiPlanTest < Minitest::Test
     assert_includes run, "PARALLEL_WORKERS=1 bin/rails test test/system/catalog/lesson_rendering_test.rb"
     env = steps("lecons").find { it.dig("env", "LECONS_PART") }["env"]
     assert_equal "${{ matrix.part }}/${{ needs.plan.outputs.lecons_n }}", env["LECONS_PART"]
-    assert_equal "${{ needs.plan.outputs.lecons_files }}", env["LECONS"], "la liste vient de « plan », jamais « tout »"
+    assert_equal "${{ needs.plan.outputs.lecons_files }}", env["LECONS"], "la liste vient de « plan » (des chemins, ou « tout » quand toutes les leçons sont candidates)"
   end
 
   # Chantier ci-lecons-rendu, lot B (décision du porteur du 2026-11-12) : un train qui touche aux écrans prend toutes les
-  # leçons pour candidates ; sinon la règle du lot A (leçons changées, sinon témoins). Puis 5 au plus, au hasard, en 1 part.
+  # leçons pour candidates (« tout ») ; sinon une nouvelle version des leçons (tout), sinon les témoins. Puis 5 au plus, au hasard, en 1 part.
   SCREENS = "^(app/(views|javascript|assets|helpers)/|app/controllers/catalog/|app/infrastructure/(queries|repositories)/catalog/|" \
             'app/domain/(entities|use_cases|dtos)/catalog/|package\.json$|yarn\.lock$|test/system/catalog/lesson_rendering_test\.rb$)'
 
@@ -86,7 +88,7 @@ class CiPlanTest < Minitest::Test
 
     assert_includes changes, "screens='#{SCREENS}'", "l'expression des écrans, nommée"
     assert_includes changes, 'grep -m1 -E "$screens"'
-    assert_includes changes, "lecons_files=$(ls docs/contenus/lecons-traitees/*/*/*.json | paste -sd, -)"
+    assert_includes changes, "lecons_files=tout", "les écrans changés : toutes les leçons téléchargées sont candidates"
     draw = "shuf -n 5"
     assert_includes changes, draw, "5 leçons au plus, au hasard"
     assert_includes changes, "parts=1"
@@ -105,14 +107,56 @@ class CiPlanTest < Minitest::Test
     split = CI_PLAN.split("system", SYSTEM_PARTS)
     assert_equal CiPlan.files("test/system/**/*_test.rb").sort, split.flatten.sort, "chaque fichier système dans une part, une seule"
     (1..UNIT_PARTS).each { assert_includes unit_parts, "unit:#{it}/#{UNIT_PARTS}", "la suite unitaire, seule dans sa part" }
-    refute unit_parts.any? { it.start_with?("perf") }, "la perf des imports a quitté le train"
+    refute unit_parts.any? { it.start_with?("perf", "datasets") }, "la perf des imports et les jeux de données ont quitté le train"
     assert_equal CI_PLAN.steps_for("perf").last.command.scan(%r{test/performance/\S+_test\.rb}).uniq.sort, CI_PLAN.split("perf", PERF_PARTS).flatten.sort
     full = unit_parts.join(",")
     groups = ->(selection) { selection.split(",").map { it.sub(/:.*/, "") }.uniq }
     whole = ->(selection) { titles(selection).map { it.sub(%r{ \d+/\d+\z}, "") }.uniq }
 
-    assert_equal CI_PLAN.groups.keys.sort - [ "perf" ], (groups.(full) + [ "system" ]).sort, "chaque groupe une fois, sauf « perf »"
-    assert_equal (titles(nil) - titles("perf")).sort, (whole.(full) + titles("system")).sort
+    assert_equal CI_PLAN.groups.keys.sort - %w[datasets perf], (groups.(full) + [ "system" ]).sort, "chaque groupe une fois, sauf les hebdomadaires"
+    assert_equal (titles(nil) - titles("perf") - titles("datasets")).sort, (whole.(full) + titles("system")).sort
+  end
+
+  # Decision of the owner, 2026-12-23: the tests of the data sets play once a week on the head of Develop, every file in
+  # one part, under five minutes each; a red run opens an issue, since nobody waits for it.
+  def test_the_data_sets_play_weekly_on_develop_and_a_red_run_opens_an_issue
+    weekly = YAML.safe_load_file(DATASETS_WORKFLOW, aliases: true)
+    job = weekly.dig("jobs", "jeux")
+
+    assert_equal %w[schedule workflow_dispatch], weekly.fetch(true).keys
+    assert_equal (1..DATASET_PARTS).to_a, job.dig("strategy", "matrix", "part")
+    assert_equal false, job.dig("strategy", "fail-fast")
+    weekly["jobs"].each { |name, it| assert it["timeout-minutes"].to_i.between?(1, JOB_MINUTES), name }
+    assert_equal "Develop", job["steps"].find { it["uses"].to_s.start_with?("actions/checkout") }.dig("with", "ref")
+    assert_equal "datasets:${{ matrix.part }}/#{DATASET_PARTS}", job["steps"].find { it["run"] == "bin/ci" }.dig("env", "CI_GROUP")
+    files = CiPlan.files("test/db/seeds/**/*_test.rb").sort
+    refute_empty files
+    assert_equal files, CI_PLAN.split("datasets", DATASET_PARTS).flatten.sort
+    unit = CI_PLAN.steps_for("unit:1/1").last.command
+    assert_includes unit[/DEFAULT_TEST_EXCLUDE='([^']+)'/, 1], "db/seeds/**/*", "la suite unitaire ne les joue plus"
+
+    alert = weekly.dig("jobs", "alerte")
+    assert_equal [ "jeux", { "issues" => "write" } ], alert.values_at("needs", "permissions")
+    # A part out of time is « cancelled », which failure() does not see.
+    assert_equal "${{ !cancelled() && needs.jeux.result != 'success' && needs.jeux.result != 'skipped' }}", alert["if"]
+    alert["steps"].each { refute_includes it["run"].to_s, "${{" }
+  end
+
+  # Locally, the data sets play only for a change of theirs, on GitHub always, and when git cannot compare.
+  def test_the_data_sets_play_locally_only_when_they_change
+    datasets = CI_PLAN.steps_for("datasets").last.command
+
+    in_repository do |repo|
+      assert_includes run_perf(datasets, repo), "Data sets skipped locally"
+      assert_played run_perf(datasets, repo, "GITHUB_ACTIONS" => "true"), "sur GitHub, ils jouent"
+      FileUtils.mkdir_p(File.join(repo, "db/seeds"))
+      File.write(File.join(repo, "db/seeds/x.rb"), "x")
+      git(repo, "add", "-A")
+      assert_played run_perf(datasets, repo), "un jeu changé les joue"
+      git(repo, "rm", "-q", "-f", "--cached", "db/seeds/x.rb")
+      git(repo, "update-ref", "-d", "refs/remotes/origin/Develop")
+      assert_played run_perf(datasets, repo), "sans origin/Develop, ils jouent"
+    end
   end
 
   # Decision of the owner, 2026-12-14: the import performance plays once a week on the head of Develop, every part,
@@ -132,10 +176,10 @@ class CiPlanTest < Minitest::Test
     assert postgres && postgres < job["steps"].index(run)
   end
 
-  # ADR-0024, chantier ci-unit-en-parts : the unit suite in parts leaves no test out, and the threshold still measures
-  # the whole suite. The parts play every file the whole run plays, each once; a part measures under its own name and
-  # checks nothing; « coverage » merges exactly UNIT_PARTS results with the threshold, and the verdict waits for it.
-  def test_the_unit_parts_play_the_whole_suite_and_coverage_checks_the_threshold_on_their_merge
+  # ADR-0024, chantier ci-unit-en-parts : the unit suite in parts leaves no test out, and the coverage still measures
+  # the whole suite. The parts play every file the whole run plays, each once; a part measures under its
+  # own name; « coverage » merges exactly UNIT_PARTS results and reports the figure (ADR-0158: no threshold).
+  def test_the_unit_parts_play_the_whole_suite_and_coverage_reports_their_merge
     whole = CI_PLAN.steps_for("unit").last.command
     excluded = whole[/DEFAULT_TEST_EXCLUDE='([^']+)'/, 1]
     suite = (CiPlan.files("test/**/*_test.rb") - CiPlan.files(excluded)).sort
@@ -147,12 +191,12 @@ class CiPlanTest < Minitest::Test
       assert_includes command, "env COVERAGE_PART=#{part}/#{UNIT_PARTS} bin/rails test "
       refute_includes command, "COVERAGE=0"
     end
-    refute_includes whole, "COVERAGE_PART", "en local, la suite entière vérifie elle-même le seuil"
+    refute_includes whole, "COVERAGE_PART", "en local, la suite entière se mesure en une fois"
 
     helper = File.read(File.expand_path("../test_helper.rb", __dir__))
-    assert_match(/if \(part = ENV\["COVERAGE_PART"\]\.to_s\.strip\)\.empty\?\n\s+minimum_coverage LnclassCoverage::MINIMUM\n\s+else\n\s+command_name "unit \#\{part\}"/, helper)
-    profile = File.read(File.expand_path("../coverage_profile.rb", __dir__))
-    assert_includes profile, "MINIMUM = { line: 100, branch: 100 }"
+    assert_includes helper, 'command_name "unit #{part}" unless part.empty?'
+    collate = File.read(File.expand_path("../../script/ci/coverage_collate", __dir__))
+    [ helper, collate ].each { refute_includes it, "minimum_coverage", "la couverture globale est un rapport (ADR-0158)" }
 
     upload = steps("unit").find { it["uses"].to_s.start_with?("actions/upload-artifact") && it.dig("with", "name").to_s.start_with?("coverage-unit-") }
     assert_equal "startsWith(matrix.groups, 'unit:')", upload["if"]

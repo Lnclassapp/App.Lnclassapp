@@ -6,7 +6,7 @@
 #          and of their callers, the system tests bin/system-changed selects. No setup and no coverage threshold:
 #          it measures the whole suite only. Under 5 minutes.
 #   train  Develop, Staging, main, --full, or a change to the dependencies or the test harness (BROAD): the whole
-#          bin/ci, coverage at 100 %.
+#          bin/ci, coverage reported (ADR-0158).
 #
 # A green run leaves tmp/ci-verdicts/<fingerprint>-<level>. The fingerprint is the tree of the commit without its
 # Markdown: a merge of Develop that brings only documents, or a fixed sentence after a review, proves nothing new.
@@ -23,14 +23,15 @@ class CiScope
   CODE_DIRS = %r{\A(app|bin|config|db|lib|script|test)/}
   # The changes a pr run cannot prove: the dependencies and the test harness. Everything else (a migration, a fixture,
   # a factory, a locale, a route, the CI itself) plays the tests that name it; what they miss, the train catches.
-  BROAD = %r{\A(Gemfile(\.lock)?|package\.json|yarn\.lock|\.ruby-version|test/(test_helper|application_system_test_case)\.rb)\z}
+  # docs/contenus/VERSION changes the lessons every lesson test, seed and the rendering read (ADR-0134 §8): the whole suite.
+  BROAD = %r{\A(Gemfile(\.lock)?|package\.json|yarn\.lock|\.ruby-version|test/(test_helper|application_system_test_case)\.rb|docs/contenus/VERSION)\z}
   # Changing these restyles every file: Rubocop then inspects the whole tree.
   RUBOCOP_WIDE = %w[.rubocop.yml Gemfile.lock].freeze
 
-  # standard-de-test, Lot D : une leçon touchée est rendue par ce test système (il lit lui-même les fichiers changés depuis
-  # origin/Develop). C'est un test système, mais bin/system-changed ne lit pas les fichiers de leçon : le niveau pr le joue
-  # avec les tests de la PR. Au train, la tâche `lecons` de la CI rend tout.
-  LESSON_FILE = %r{\Adocs/contenus/lecons-traitees/[^/]+/[^/]+/[^/]+\.json\z}
+  # standard-de-test, Lot D : une nouvelle version des leçons (docs/contenus/VERSION ; les leçons sont téléchargées depuis
+  # l'amendement du 2026-12-15 de l'ADR-0134) est rendue par ce test système (il voit lui-même le changement depuis origin/Develop).
+  # C'est un test système, mais bin/system-changed ne lit pas ce fichier : le niveau pr le joue avec les tests de la PR.
+  LESSON_FILE = %r{\Adocs/contenus/VERSION\z}
   # Ce qui change l'affichage d'une leçon sans changer son fichier : le test lui-même, ses fichiers piégés, et les feuilles de
   # style et scripts qui dessinent la page (formules, figures, fiche coupée). Le niveau pr rejoue le test pour chacun ; le test
   # nomme ces fichiers (« course_sheet.css », « math_controller.js »), ce qui le fait relire par ci-quiet quand le navigateur bouge.
@@ -40,6 +41,11 @@ class CiScope
     %r{\Aapp/javascript/(controllers/(math|figure|prepare_sheet|catalog/revision_more)_controller\.js|lib/)}
   )
   LESSON_RENDERING_TEST = "test/system/catalog/lesson_rendering_test.rb".freeze
+
+  # The tests of the data sets play weekly (jeux-de-donnees.yml, 2026-12-23): they name half the entities, so almost every
+  # pull request would play them. Only a change to the sets themselves does.
+  DATASET_TESTS = "test/db/seeds/".freeze
+  DATASET_FILE = %r{\Adb/seeds(\.rb\z|/)}
 
   def self.doc?(path) = path.end_with?(".md") && !path.match?(CODE_DIRS)
 
@@ -54,8 +60,8 @@ class CiScope
   # The unit tests a pr run plays: the changed test files, the mirror of each changed Ruby file (the mapping of the
   # pre-commit), and every test that names what changed: the constant of a Ruby file, the methods of a test helper
   # (test/support/), the fixture set of a fixture (`users(:`), the name of any other file, or one of its folders
-  # (`docs/contenus/lecons-traitees`).
-  # System tests belong to bin/system-changed.
+  # (`docs/contenus`).
+  # System tests belong to bin/system-changed, the tests of the data sets to the weekly run (DATASET_TESTS).
   def self.tests_for(changed, test_files:, read: ->(path) { File.read(path) if File.exist?(path) })
     unit = test_files.reject { it.start_with?("test/system/") }
     selected = changed.select { unit.include?(it) }
@@ -65,6 +71,7 @@ class CiScope
     end
     names = changed.reject { doc?(it) || unit.include?(it) }.flat_map { names_of(it, read) }.uniq
     selected += unit.select { |test| read.call(test).to_s.then { |text| names.any? { text.include?(it) } } } if names.any?
+    selected = selected.reject { it.start_with?(DATASET_TESTS) && !changed.include?(it) } if changed.none? { it.match?(DATASET_FILE) }
     selected << LESSON_RENDERING_TEST if changed.any? { it.match?(LESSON_RENDER) } && test_files.include?(LESSON_RENDERING_TEST)
     selected.uniq.sort
   end
@@ -73,7 +80,8 @@ class CiScope
     return [ "#{File.basename(path, '.yml')}(:" ] if path.match?(%r{\Atest/fixtures/[^/]+\.yml\z})
     if path.end_with?(".rb")
       constant = File.basename(path, ".rb").split("_").map(&:capitalize).join
-      return [ constant ] unless path.start_with?("test/support/")
+      # A script of the standard set defines no constant: its tests load it by its path (« standard/activite »).
+      return [ constant, path[%r{\Adb/seeds/(.+/.+)\.rb\z}, 1] ].compact unless path.start_with?("test/support/")
 
       # A removed helper names nothing any more: the tests that still call it fail, and they are found by the train.
       source = read.call(path).to_s

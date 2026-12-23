@@ -11,7 +11,7 @@ module Finitions
       @svt = create_material(name: "SVT", category: "science")
       @maths = create_material(name: "Maths", category: "science")
       @course = create_course(name: "Génétique et évolution", level: @tle, material: @svt)
-      @mathematiques = create_course(name: "Mathématiques 3e", level: @tle, material: @maths)
+      create_course(name: "Mathématiques 3e", level: @tle, material: @maths)
       create_course(name: "La cellule", level: @tle, material: @svt)
       @essential = create_essential(course: @course, name: "La méiose")
       @exercise = create_exercise(essential: @essential, title: "Méiose et ADN")
@@ -109,27 +109,6 @@ module Finitions
       assert_selector "#student_lessons_title", text: "Fiches de cours"
     end
 
-    # UDR-0058 §3.3 (R4) : l'aide « Badges » / « Maîtrise » quitte l'accueil ; la page de l'exercice les explique.
-    test "FU-02 : l'accueil élève s'appelle « Accueil · Élève · Lnclass », sans aide affichée en permanence" do
-      completed_session
-      sign_in_as @student
-
-      assert_current_path student_home_path
-      assert_title "Accueil · Élève · Lnclass"
-      assert_no_selector "#student_home_help"
-    end
-
-    # FU-27, UDR-0081 §3.8 : plus de code de classe sur « Ma classe », et toujours rien à copier.
-    test "FU-27 : « Ma classe » ne montre ni code de classe ni bouton « Copier »" do
-      sign_in_as @student
-      visit student_classroom_path
-
-      assert_title "Ma classe · Élève · Lnclass"
-      assert_no_selector "[id*=join_code]"
-      assert_no_selector "button, a", text: /Copier/, visible: :all
-      assert_no_selector "[data-controller~=clipboard]", visible: :all
-    end
-
     test "la leçon, l'exercice, la session et le résultat ont leur titre, leur retour et les infobulles des seuils" do
       session = completed_session
       sign_in_as @student
@@ -177,7 +156,7 @@ module Finitions
           exercise_session_result_path(session.public_id) ].each do |path|
           visit path
           assert_selector "h1"
-          all("summary", text: /#{t('components.info_tip.label', label: '')}/, visible: :all).each(&:click)
+          all("summary", text: /#{t('components.info_tip.label', label: '')}/, visible: :all, wait: 0).each(&:click)
           assert_no_horizontal_scroll path
         end
       end

@@ -13,6 +13,19 @@ class Teams::ReferentialsControllerTest < ActionDispatch::IntegrationTest
   # A figure reads as its number, then its label: « 2 niveaux ».
   def figure(key, count) = including("#{count} #{tl("summary.#{key}", count:)}")
 
+  # FU-05: opened by its URL, a modal of the referential names the tab (modal_controller, `documentTitle`).
+  test "FU-05: each creation modal of the referential carries its own document title" do
+    sign_in_as create_team_member
+
+    { new_level_path => "Nouveau niveau", new_drena_path => "Nouvelle DRENA", new_series_path => "Nouvelle série",
+      new_material_path => "Nouvelle matière" }.each do |path, name|
+      get path
+
+      assert_response :success
+      assert_select "[data-controller=modal][data-modal-document-title-value='#{name} · Équipe · Lnclass'] dialog", 1, path
+    end
+  end
+
   test "RE-04: a student, a teacher and a school admin receive 403" do
     [ create_student, create_teacher, create_school_admin ].each do |user|
       sign_in_as user

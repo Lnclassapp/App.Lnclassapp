@@ -12,7 +12,7 @@ Les annonces (V6a, PR #162, [ADR-0078](../../decisions/adr/0078-annonces-trois-a
 4. plus de date de fin à saisir : 30 jours automatiques, et **3 annonces en ligne au plus par auteur** ;
 5. un **thème de couleur** par annonce, au choix parmi 10.
 
-Le chantier de correction [`annonce-audio-mp3`](../annonce-audio-mp3/memo.md), arrêté faute de fichier à reproduire, est repris ici sous forme de spécification (point 3).
+Le chantier de correction [`annonce-audio-mp3`](https://github.com/Lnclassapp/App.Lnclassapp/blob/911068d7ed244cc321fe5602d0b809341a70ff6f/docs/chantiers/annonce-audio-mp3/memo.md), arrêté faute de fichier à reproduire, est repris ici sous forme de spécification (point 3).
 
 ## 2. Acteurs et permissions
 

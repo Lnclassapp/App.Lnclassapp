@@ -9,7 +9,7 @@ problematique: Les leçons de SVT, Physique-Chimie, Histoire-Géographie et EDHC
 |---|---|
 | **Statut** | Accepté |
 | **Date** | 2026-10-30 |
-| **Chantier** | `docs/chantiers/contenus-3e-autres-matieres` |
+| **Chantier** | [`docs/chantiers/contenus-3e-autres-matieres`](https://github.com/Lnclassapp/App.Lnclassapp/tree/911068d7ed244cc321fe5602d0b809341a70ff6f/docs/chantiers/contenus-3e-autres-matieres) |
 | **Remplace** | — ; amende ADR-0116 §4.2 (liste des sortes, formes des éléments) |
 | **Remplacé par** | — |
 

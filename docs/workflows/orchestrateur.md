@@ -1,57 +1,33 @@
 # Orchestrateur court
 
-> Une session d'orchestration découpe, lance, arbitre et fusionne ; elle ne code pas. Ce fichier fixe sa durée, l'état qu'elle laisse et ce qu'elle délègue.
-> Processus maître : [`README.md`](README.md). Contrat des sessions qu'elle lance : [`contrat-de-session.md`](contrat-de-session.md).
-
-## Pourquoi
-
-Mesure du 2026-11-05, sur 123 sessions : un orchestrateur Opus tenu sur tout un programme a coûté 86,76 $ (1,07 M de tokens produits), une vague revient à 30 à 44 $. Une session longue relit tout son passé à chaque tour, se compacte, perd des faits (deux ADR ont pris le même numéro après une reprise), puis passe la main dans l'urgence.
+> Une session d'orchestration découpe, lance, arbitre et fusionne ; elle ne code pas. Processus : [`README.md`](README.md). Contrat des sessions lancées : [`contrat-de-session.md`](contrat-de-session.md).
 
 ## 1. Une session par vague, ou par jour
 
-Une session d'orchestration couvre **une vague** d'un programme, ou **une journée** de travail sur un chantier, la plus courte des deux. Jamais un programme entier.
+La plus courte des deux, jamais un programme entier : une session longue relit tout son passé à chaque tour (86,76 $ mesurés le 2026-11-05 pour un programme). Elle s'arrête aussi à la première compaction du contexte, à 40 commits, ou quand le quota s'épuise.
 
-Elle passe la main dès que l'un de ces signes apparaît :
+## 2. L'état est déjà écrit ailleurs
 
-| Signe | Ce qu'on fait |
-|---|---|
-| La vague est fusionnée, ou la journée finie | `etat.md` à jour, fin de session |
-| Première compaction du contexte | `etat.md` à jour, fin de session, la suivante repart du fichier |
-| 40 commits sur la branche de la session | idem (règle de sobriété de `CLAUDE.md`) |
-| Quota proche de l'épuisement | idem, avant d'être coupé |
+Pas de fichier d'état. Une session qui reprend lit, dans l'ordre :
 
-## 2. L'état écrit : `etat.md`
+1. la fiche du chantier, ou la `feuille-de-route.md` du programme : les lots et leur statut ;
+2. les PR ouvertes et fusionnées sur GitHub : la branche, l'assigné, le dernier commit, le statut `pr`.
 
-L'état vit dans `docs/chantiers/<slug>/etat.md` (le chantier ou le programme orchestré), modèle dans [`_TEMPLATE/etat.md`](../chantiers/_TEMPLATE/etat.md). Il dit :
-
-- **Où on en est** : la vague, en une ligne.
-- **Les lots** : responsable, session, branche, PR de chantier, SHA de tête vérifié, état, y compris la réservation avant dispatch.
-- **Les décisions** : prises (avec leur date et qui), et ouvertes (renvoi à `## À trancher` des journaux, pas de copie).
-- **Le relais** : lot, PR, SHA vérifié, preuve, prochaine action, responsable et blocage éventuel.
-
-Règles :
-
-- **Toute nouvelle session d'orchestration commence par lire `etat.md`**, puis vérifie sur GitHub ce qui a bougé depuis (PR fusionnées, SHA de tête). Elle ne relit pas les transcriptions des sessions précédentes.
-- **Un seul commit d'état par session**, en fin de session : `docs(<slug>): état de fin de session`. Pas de commit d'état à chaque fusion : pendant la session, l'état est dans la conversation.
-- `etat.md` ne contient ni secret, ni identifiant, ni transcription : des faits et des liens.
-
-Distinguer la preuve PR, la recette Staging et la vérification production dans l'état. Avant un transfert, vérifier la PR et la branche sur GitHub. Le responsable sortant termine son exécution et le responsable entrant reprend depuis le SHA vérifié. Voir le [pilote de livraison](pilote-livraison.md).
+Avant de lancer un lot, l'orchestrateur crée sa branche distante : une branche qui existe est un lot réservé.
 
 ## 3. Qui fait quoi
 
 | Travail | Qui | Modèle |
 |---|---|---|
-| Cadrer, découper, trancher, arbitrer une revue, résoudre un conflit, décider une fusion qui n'est pas de routine | l'orchestrateur | **Opus** |
+| Cadrer, découper, trancher, arbitrer une revue, résoudre un conflit | l'orchestrateur | **Opus** |
 | Exécuter un lot | `executant-lot` | **Sonnet** |
-| Vérifier la CI d'une branche | `verificateur-ci` | **Haiku** |
-| **Fusionner une PR de routine** | `fusionneur` | **Sonnet** |
+| Prouver une PR | GitHub, statut `pr` | aucun |
+| Fusionner une PR de routine | `fusionneur` | **Sonnet** |
 
-**Une fusion de routine** remplit toutes ces conditions, vérifiées par l'agent `fusionneur` : PR ouverte vers `Develop`, prête (pas en brouillon), sans conflit, assignée à la session qui la demande ou sans assigné, ligne de preuve `bin/ci-quiet` dans la description sur le SHA de tête actuel, aucune revue « changements demandés » en attente. Une condition manque : l'agent ne fusionne pas et rend la main avec la condition manquante. L'orchestrateur tranche.
+**Une fusion de routine** : PR vers `Develop`, prête, sans conflit, sans assigné ou assignée à la session, statut `pr` vert sur le dernier commit, aucune revue « changements demandés ». Une condition manque : `fusionneur` rend la main.
 
-Ne sont jamais de routine : une PR vers `Staging` ou `main`, une PR qui touche des droits, des données de production ou un secret, une PR dont le porteur a demandé à voir le résultat avant la fusion.
+Jamais de routine : une PR vers `main`, une PR qui touche des droits, des données de production ou un secret, une PR que le porteur a demandé à voir.
 
 ## 4. Fin de session
 
-1. `etat.md` à jour (lots, PR, SHA, décisions, relais).
-2. Un commit, poussé (documentation seule : commit direct sur `Develop` permis par `CLAUDE.md`).
-3. Le dernier message au porteur tient en trois lignes : ce qui est fusionné, ce qui tourne, la prochaine action. Pas de question (contrat de session) : les décisions ouvertes sont dans les journaux, la boîte de 12 h les relève.
+Le dernier message tient en trois lignes : ce qui est fusionné, ce qui tourne, la prochaine action. Pas de question.

@@ -31,24 +31,35 @@ Deux variables apparaissent dans l'aide de l'outil mais **ne sont pas câblées*
 
 ### Déploiement — `deploiement.yml` (ADR-0144)
 
-Ces secrets ne vont **pas** dans *Repository secrets*. Créer trois Environments (*Settings › Environments*), chacun limité à sa branche (*Deployment branches › Selected branches and tags*, une règle de type **Branch**, au nom exact, sans joker ni règle de type *Tag*) :
+Ces secrets ne vont **pas** dans *Repository secrets*. Créer deux Environments (*Settings › Environments*), chacun limité à sa branche (*Deployment branches › Selected branches and tags*, une règle de type **Branch**, au nom exact, sans joker ni règle de type *Tag*) :
 
 | Environment | Branche autorisée |
 |---|---|
 | `develop` | `Develop` seule |
-| `staging` | `Staging` seule |
 | `production` | `main` seule |
 
 | Secret | Environment(s) | Rôle | Si absent |
 |---|---|---|---|
-| `HOSTINGER_API_TOKEN` | les trois (un jeton distinct par Environment, recommandé) | Jeton de l'API Hostinger, accès à tout le VPS | Le workflow échoue avant tout envoi, en nommant le secret |
-| `GH_DEPLOY_TOKEN` | les trois | Jeton GitHub en lecture seule du dépôt (contenu), pour construire l'image | Idem |
+| `HOSTINGER_API_TOKEN` | les deux (un jeton distinct par Environment, recommandé) | Jeton de l'API Hostinger, accès à tout le VPS | Le workflow échoue avant tout envoi, en nommant le secret |
+| `GH_DEPLOY_TOKEN` | les deux | Jeton GitHub en lecture seule du dépôt (contenu), pour construire l'image | Idem |
 | `LNCLASS_RAILS_MASTER_KEY` | `production` seule, facultatif | Clé maîtresse Rails | Le `.env` du VPS la garde ; posée, elle prime |
 | `LNCLASS_R2_ACCESS_KEY_ID` | `production` seule, facultatif | Accès au stockage R2 | Idem |
 | `LNCLASS_R2_SECRET_ACCESS_KEY` | `production` seule, facultatif | Accès au stockage R2 | Idem |
 | `LNCLASS_CLAUDE_AGENTAI_SECRET` | `production` seule, facultatif | Secret du contact Claude AgentAI | Idem |
 
 **Jamais au niveau du dépôt (*Repository secrets*)** : toute branche de chantier pourrait alors lire le jeton Hostinger. Sans Environments (offre GitHub Free, dépôt privé), ne rien poser : le déploiement reste manuel (`script/hostinger/deployer.py`, depuis une session Claude Code).
+
+### Livraison automatique — `promotion.yml`
+
+Suspendue tant que `PROMOTION_SUSPENDUE` vaut `true`. Mise en service, dans l'ordre ; les étapes 1 à 4 et 7 sont des réglages du porteur :
+
+1. **Créer la GitHub App « Lnclass Livraison »** (*Settings › Developer settings › GitHub Apps*, au nom du propriétaire du dépôt) : webhook désactivé, permissions *Contents* et *Workflows* en écriture, rien d'autre. L'installer sur `App.Lnclassapp` seulement, puis générer une clé privée.
+2. **Environment `promotion`** (*Settings › Environments*), limité à la branche `main` : le workflow tourne depuis la branche par défaut. Y poser le secret `LIVRAISON_APP_PRIVATE_KEY`, le contenu entier du fichier `.pem`.
+3. **Variable du dépôt** `LIVRAISON_APP_CLIENT_ID` : le *Client ID* de l'App. Ce n'est pas un secret.
+4. **Statut `pr` obligatoire sur `Develop`** (*Settings › Rules*). Un commit direct de documentation sur `Develop` devient alors impossible : il passe aussi par une PR.
+5. **Refusionner `main` dans `Develop`** par un commit de fusion, jamais en squash : chaque livraison manuelle laisse sur `main` un commit que `Develop` n'a pas, et la promotion s'arrête dessus.
+6. **Répéter à blanc**, une fois cette version du workflow sur `main` : *Actions › Promotion › Run workflow*, depuis `main`, case « Répétition » cochée. Suite complète et fumée jouent, `main` ne bouge pas, même suspendue. La répétition n'utilise pas la clé de l'App : c'est la première vraie livraison qui l'éprouve.
+7. **Retirer `PROMOTION_SUSPENDUE`** (*Settings › Secrets and variables › Actions › Variables*). La remettre à `true` arrête tout.
 
 ---
 
@@ -68,13 +79,13 @@ Ces secrets ne vont **pas** dans *Repository secrets*. Créer trois Environments
 
 | Variable | Rôle |
 |---|---|
-| `CANONICAL_HOST` | Hôte des adresses partagées et indexées du blog : lien `canonical`, `og:url`, `og:image`, `/sitemap.xml` et ligne `Sitemap:` de `/robots.txt` (`config.x.canonical_host`, ADR-0074 §4.6). `lnclass.com` par défaut ; `www.lnclass.com` pour l'autre choix. **Doit aussi figurer dans `APP_HOSTS`**, sinon les adresses partagées répondent 403 ; le démarrage de production le signale alors dans le journal (`[config] WARNING: CANONICAL_HOST … is not in config.hosts`). En changer après indexation demande une nouvelle indexation. **Staging** : `app-staging.lnclass.com` ; **Develop** : `app-develop.lnclass.com` (ADR-0074, amendement du 2026-10-07). L'indexation ne dépend pas de cette variable : hors des hôtes `lnclass.com` et `www.lnclass.com`, `/robots.txt` interdit tout robot et chaque réponse porte `X-Robots-Tag: noindex, nofollow` |
+| `CANONICAL_HOST` | Hôte des adresses partagées et indexées du blog : lien `canonical`, `og:url`, `og:image`, `/sitemap.xml` et ligne `Sitemap:` de `/robots.txt` (`config.x.canonical_host`, ADR-0074 §4.6). `lnclass.com` par défaut ; `www.lnclass.com` pour l'autre choix. **Doit aussi figurer dans `APP_HOSTS`**, sinon les adresses partagées répondent 403 ; le démarrage de production le signale alors dans le journal (`[config] WARNING: CANONICAL_HOST … is not in config.hosts`). En changer après indexation demande une nouvelle indexation. **Develop** : `app-develop.lnclass.com` (ADR-0074, amendement du 2026-10-07). L'indexation ne dépend pas de cette variable : hors des hôtes `lnclass.com` et `www.lnclass.com`, `/robots.txt` interdit tout robot et chaque réponse porte `X-Robots-Tag: noindex, nofollow` |
 | `SCHOOL_SPACE_ENABLED` | Drapeau du pilote : le lien et la fenêtre « Espace établissement » de la page d'accueil publique (`Rails.configuration.x.pilot_flags[:school_space_enabled]`, `config/initializers/pilot_flags.rb`, chantier mvp-teacher-student, CA-A2). **Éteint par défaut**, jusqu'au 2 novembre ; `true`, `1`, `on` ou `yes` l'allume, toute autre valeur ou l'absence de la variable le laisse éteint |
 | `TEACHER_ANNOUNCEMENTS_ENABLED` | Drapeau du pilote : l'enseignant rédige des annonces (« Mes annonces », le formulaire ; `Rails.configuration.x.pilot_flags[:teacher_announcements_enabled]`, chantier mvp-teacher-student, décision du 2026-10-24). **Éteint par défaut** : l'enseignant lit « Reçues » sans onglets, « Mes annonces » et le formulaire le renvoient à « Reçues » ; mêmes valeurs que `SCHOOL_SPACE_ENABLED` pour l'allumer |
-| `ANDROID_PACKAGE_NAME` | Identifiant de l'app Android déclaré dans `/.well-known/assetlinks.json` (`config.x.android`, ADR-0084 §4.7). `com.lnclass.student` par défaut (production) ; **Staging** : `com.lnclass.student.recette` ; **Develop** : `com.lnclass.student.develop` |
-| `ANDROID_TEACHER_PACKAGE_NAME` | Identifiant de l'app « Lnclass Teacher » déclaré dans `/.well-known/assetlinks.json` (ADR-0086 §4.7). `com.lnclass.teacher` par défaut (production) ; **Staging** : `com.lnclass.teacher.recette` ; **Develop** : `com.lnclass.teacher.develop` |
+| `ANDROID_PACKAGE_NAME` | Identifiant de l'app Android déclaré dans `/.well-known/assetlinks.json` (`config.x.android`, ADR-0084 §4.7). `com.lnclass.student` par défaut (production) ; **Develop** : `com.lnclass.student.develop` |
+| `ANDROID_TEACHER_PACKAGE_NAME` | Identifiant de l'app « Lnclass Teacher » déclaré dans `/.well-known/assetlinks.json` (ADR-0086 §4.7). `com.lnclass.teacher` par défaut (production) ; **Develop** : `com.lnclass.teacher.develop` |
 | `ANDROID_STUDENT_STORE_URL`, `ANDROID_TEACHER_STORE_URL` | Fiches Play Store des deux apps (ADR-0086 §4.5) : le refus de l'autre app y envoie. Vides tant que les apps ne sont pas publiées : le refus mène au site |
-| `ANDROID_CERT_FINGERPRINTS` | Empreintes SHA-256 des certificats qui signent l'app Android, séparées par des virgules (`AA:BB:…`). Production : celle de la clé de signature d'app de la Play Console (Intégrité de l'application) ; Staging et Develop : celle de la clé des APK de test, commune aux deux apps (alias `lnclass-test`, gardée par le porteur hors dépôt), `55:E0:B1:98:E5:42:A5:88:D2:17:F1:EB:8E:26:E7:CE:E7:A2:19:42:38:D2:D4:44:74:07:9E:B4:AA:A4:37:B3`, posée le 2026-10-08. Vide : aucun lien ne s'ouvre dans l'app, le navigateur les ouvre |
+| `ANDROID_CERT_FINGERPRINTS` | Empreintes SHA-256 des certificats qui signent l'app Android, séparées par des virgules (`AA:BB:…`). Production : celle de la clé de signature d'app de la Play Console (Intégrité de l'application) ; Develop : celle de la clé des APK de test, commune aux deux apps (alias `lnclass-test`, gardée par le porteur hors dépôt), `55:E0:B1:98:E5:42:A5:88:D2:17:F1:EB:8E:26:E7:CE:E7:A2:19:42:38:D2:D4:44:74:07:9E:B4:AA:A4:37:B3`, posée le 2026-10-08. Vide : aucun lien ne s'ouvre dans l'app, le navigateur les ouvre |
 | `BUCKET_REGION` | Région du bucket, `auto` par défaut |
 | `BUCKET_FORCE_PATH_STYLE` | `true` si le bucket annonce des URL en *path-style* |
 
@@ -84,13 +95,13 @@ Ces secrets ne vont **pas** dans *Repository secrets*. Créer trois Environments
 |---|---|
 | `TEAM_BOOTSTRAP_CONTACT` | Numéro du premier membre de l'équipe (ADR-0034, ADR-0038). Tant qu'aucun compte équipe n'existe, chaque déploiement révoque l'invitation ouverte et imprime **un** nouveau lien dans les logs du pré-déploiement. Absente : aucune invitation |
 
-La commande de préparation est `bin/rails db:prepare db:seed` : `bin/docker-entrypoint` la joue avant Puma quand `PREPARE_DATABASE=1` (production, `deploy/hostinger/compose.yaml`) ; Staging et Develop jouent `db:seed` en tâche de fond (`deploy/hostinger/test.yaml`). En production, `db:prepare` ne sème jamais (`seeds: false` dans `config/database.yml`) : sans cela, sur une base neuve, il semait avant que `db:seed` ne sème à nouveau, et deux liens s'imprimaient par déploiement (amendement du 2026-09-29).
+La commande de préparation est `bin/rails db:prepare db:seed` : `bin/docker-entrypoint` la joue avant Puma quand `PREPARE_DATABASE=1` (production, `deploy/hostinger/compose.yaml`) ; Develop joue `db:seed` en tâche de fond (`deploy/hostinger/test.yaml`). En production, `db:prepare` ne sème jamais (`seeds: false` dans `config/database.yml`) : sans cela, sur une base neuve, il semait avant que `db:seed` ne sème à nouveau, et deux liens s'imprimaient par déploiement (amendement du 2026-09-29).
 
 ### Déploiement automatique
 
-Railway n'existe plus : un push sur `Develop`, `Staging` ou `main` déploie l'environnement de la branche sur le VPS Hostinger (`.github/workflows/deploiement.yml`, ADR-0140 et ADR-0144). Un push qui ne touche que de la documentation (hors `docs/contenus/`) ne déploie pas.
+Railway n'existe plus : un push sur `Develop` ou `main` déploie l'environnement de la branche sur le VPS Hostinger (`.github/workflows/deploiement.yml`, ADR-0140 et ADR-0144). Un push qui ne touche que de la documentation (hors `docs/contenus/`) ne déploie pas.
 
-- **Preuve de l'arbre** : pour `Staging` et `main`, le job vérifie d'abord que l'arbre a eu son `ci` vert (`script/ci/tested_tree`). Sans preuve, il échoue avant tout appel à Hostinger. `Develop` n'a pas cette garde.
+- **Preuve de l'arbre** : pour `main`, le job vérifie d'abord que l'arbre a eu son `ci` vert (`script/ci/tested_tree`). Sans preuve, il échoue avant tout appel à Hostinger. `Develop` n'a pas cette garde.
 - **Où regarder** : onglet *Actions*, workflow *Déploiement*, un run par push. Le dernier pas, `/up`, doit être vert.
 - **Relancer** : *Actions › Déploiement › Run workflow*, depuis la branche de l'environnement, avec le SHA complet à déployer ([`retour-arriere.md`](retour-arriere.md) §2).
 
@@ -98,7 +109,7 @@ Railway n'existe plus : un push sur `Develop`, `Staging` ou `main` déploie l'en
 
 > **Désactivés depuis le 2026-10-28** (décision du porteur), et Railway n'héberge plus Lnclass depuis le 2026-11-17 : cette section n'est qu'un historique. Le code qui reconnaît un environnement de PR (`config/pr_environment.rb`) reste, inactif sans `PR_BASE_ENVIRONMENT`.
 
-Variables posées **sur Develop**, non scellées, que Railway copie dans l'environnement de chaque PR. Staging et production ne les portent pas : rien n'y change (ADR-0108).
+Variables posées **sur Develop**, non scellées, que Railway copie dans l'environnement de chaque PR. La production ne les porte pas : rien n'y change (ADR-0108).
 
 | Variable | Rôle | Si absente |
 |---|---|---|
@@ -153,17 +164,13 @@ Chantier standard-de-test, Lot H. L'environnement Railway nommé `Demo` (casse e
 
 ### Jeu standard sur Develop
 
-Chantier standard-de-test, Lot I (ADR standard-de-test §4 point 5). À chaque déploiement de Develop (reconnu par `RAILWAY_ENVIRONMENT_NAME=Develop`, jamais production, Demo ni une PR ; Staging reçoit le même jeu, sans activité, voir plus bas), le semis **ajoute** ce qui manque du jeu standard : les trois établissements, leurs classes, les élèves, enseignants et directions (PIN de test public `2468`, comme en PR). Puis l'activité simulée du jeu (`standard/activite`, Lot B), sur les seuls comptes du jeu : un vrai testeur qui a rejoint une classe ou un établissement du jeu n'y est ni rejoué ni redaté. Le premier déploiement qui la joue est plus long (quelques minutes). **Rien n'est supprimé ni modifié** : un contact du jeu déjà pris par un autre compte (autre rôle ou autre nom, un vrai testeur par exemple) est laissé tel quel, sans rattachement, et une ligne `[standard] 05******10 déjà pris par un autre compte` le signale dans le journal du déploiement (contact masqué). Un établissement réel qui porterait le nom d'un établissement du jeu n'est jamais repris : le jeu n'est alors pas semé, et le journal le dit. Les leçons du manifeste restent chargées par `contenus:charger`, jamais une seconde fois par le jeu. Un échec du jeu ne fait pas échouer le déploiement : il est imprimé et journalisé (`[standard] semis impossible sur Develop : …`).
+Chantier standard-de-test, Lot I (ADR standard-de-test §4 point 5). À chaque déploiement de Develop (reconnu par `RAILWAY_ENVIRONMENT_NAME=Develop`, jamais production, Demo ni une PR), le semis **ajoute** ce qui manque du jeu standard : les trois établissements, leurs classes, les élèves, enseignants et directions (PIN de test public `2468`, comme en PR). Puis l'activité simulée du jeu (`standard/activite`, Lot B), sur les seuls comptes du jeu : un vrai testeur qui a rejoint une classe ou un établissement du jeu n'y est ni rejoué ni redaté. Le premier déploiement qui la joue est plus long (quelques minutes). **Rien n'est supprimé ni modifié** : un contact du jeu déjà pris par un autre compte (autre rôle ou autre nom, un vrai testeur par exemple) est laissé tel quel, sans rattachement, et une ligne `[standard] 05******10 déjà pris par un autre compte` le signale dans le journal du déploiement (contact masqué). Un établissement réel qui porterait le nom d'un établissement du jeu n'est jamais repris : le jeu n'est alors pas semé, et le journal le dit. Les leçons du manifeste restent chargées par `contenus:charger`, jamais une seconde fois par le jeu. Un échec du jeu ne fait pas échouer le déploiement : il est imprimé et journalisé (`[standard] semis impossible sur Develop : …`).
 
 **Comptes équipe du jeu : seulement si `STANDARD_TEAM_PIN` est posée sur Develop**, en variable **scellée** : app-develop.lnclass.com est un site ouvert, un PIN public sur un compte équipe y donnerait l'administration à tout visiteur. Sans elle, aucun compte équipe du jeu. Avec elle, les trois comptes équipe sont créés une fois à ce PIN, sans second facteur (chacun enrôle le sien à sa première connexion) ; un compte déjà là n'est jamais modifié, une rotation de la variable ne change donc pas leur PIN. Sur Demo, c'est `DEMO_TEAM_PIN` qui compte (`STANDARD_TEAM_PIN` y est ignorée).
 
 | Variable | Valeur |
 |---|---|
-| `STANDARD_TEAM_PIN` | PIN des comptes équipe du jeu sur Develop et sur Staging, **scellée** ; absente : pas de compte équipe du jeu |
-
-### Jeu standard sur Staging
-
-Chantier comptes-de-test-staging (ADR-0124 §9). À chaque déploiement de Staging (`RAILWAY_ENVIRONMENT_NAME=Staging`), le semis ajoute le même jeu que sur Develop (établissements, classes, comptes au PIN public `2468`, rien supprimé ni modifié, contact pris laissé tel quel et signalé masqué) pour que la recette connectée du train ait des comptes. **Pas d'activité simulée** (`standard/activite`) et **pas de leçons du manifeste** : Staging garde son chargement `:create_only` (`contenus:charger`). Comptes équipe seulement si `STANDARD_TEAM_PIN` est posée sur Staging, en variable **scellée** (site ouvert), créés sans second facteur. Un échec du jeu est imprimé et journalisé (`[standard] semis impossible sur Staging : …`), jamais levé. La production ne sème toujours aucun jeu.
+| `STANDARD_TEAM_PIN` | PIN des comptes équipe du jeu sur Develop, **scellée** ; absente : pas de compte équipe du jeu |
 
 ### Facultatives — réglage de charge
 

@@ -10,7 +10,7 @@ problematique: Sur la feuille de cahier, un QCM à plusieurs bonnes réponses ne
 |---|---|
 | **Statut** | Accepté |
 | **Date** | 2026-11-04 |
-| **Chantier** | `docs/chantiers/qcm-plusieurs-reponses` |
+| **Chantier** | [`docs/chantiers/qcm-plusieurs-reponses`](https://github.com/Lnclassapp/App.Lnclassapp/tree/911068d7ed244cc321fe5602d0b809341a70ff6f/docs/chantiers/qcm-plusieurs-reponses) |
 | **ADR lié** | — (ADR-0054 : nombre exact de propositions) |
 | **Remplacé par** | — |
 

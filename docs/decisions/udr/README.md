@@ -1,6 +1,6 @@
 # Registre des décisions d'interface (UDR) — Lnclass
 
-Une **UDR** (*UI Decision Record*) consigne une décision d'expérience ou d'interface. Ce n'est pas un compte-rendu de design : c'est une **consigne exécutable**. Un agent doit pouvoir écrire la vue à partir de la seule section « Règles d'implémentation », sans poser de question.
+Une **UDR** (*UI Decision Record*) énonce **une seule règle** d'interface : où elle s'applique, ses exceptions, sa raison, le composant partagé qui fait foi et ce qui a été refusé. Le détail d'un écran (états, Turbo, accessibilité) vit dans le PRD de son chantier. Les décisions d'avant le 2026-12-23 suivent un format plus long.
 
 Le format de référence est [`TEMPLATE.md`](./TEMPLATE.md). Les décisions d'**architecture** vivent dans [`../adr/`](../adr/README.md).
 
@@ -226,13 +226,13 @@ Le format de référence est [`TEMPLATE.md`](./TEMPLATE.md). Les décisions d'**
 
 ## Ajouter une UDR
 
-1. Relever le dernier numéro pris : `ls docs/decisions/udr/ | tail -3`.
-2. Copier [`TEMPLATE.md`](./TEMPLATE.md) vers `NNNN-titre-en-kebab-case.md` et remplir le bloc de métadonnées (Statut, Date, Chantier, ADR lié, Remplacé par).
-3. Décrire la **friction utilisateur** en section 1 : qui la subit, à quel moment, et ce qu'elle coûte.
-4. Écrire la section **Règles d'implémentation** comme un contrat : composant de référence, tokens (jamais de valeur en dur), comportement Turbo/Stimulus, **états obligatoires** (vide, chargement, erreur, succès) et accessibilité (cibles ≥ 48×48 px, contraste, focus, `aria-*`).
-5. Renseigner les **conséquences** : ce que la décision impose au reste de l'interface, et ce qu'elle interdit désormais.
-6. Remplir le bloc `<!-- index … -->` sous le titre (titre court, statut, problématique). Le tableau d'index ci-dessus est **généré** : `script/docs/build_index` le réécrit, une seule fois, au commit de clôture du chantier ; `--check` dit s'il est périmé. Ne jamais éditer une ligne à la main : en cas de conflit sur ce tableau, relancer le script.
-7. **Si l'UDR en remplace une précédente** : renseigner `Remplacé par : UDR-NNNN` dans l'ancienne et ajouter un encadré d'avertissement en tête. Une UDR périmée n'est jamais supprimée : elle est marquée.
+1. Copier [`TEMPLATE.md`](./TEMPLATE.md) vers `XXXX-titre-en-kebab-case.md` : le numéro se pose à la clôture du chantier, par `script/docs/build_index --number`.
+2. Remplir les sept lignes : **une seule règle, 100 mots au plus**. Deux règles : deux fiches. Forme complète : [`docs/guide/conventions.md` §2](../../guide/conventions.md#adr-et-udr).
+3. **Vérifié par** nomme le composant partagé qui fait foi. Les états (vide, chargement, erreur, succès), la cible Turbo et l'accessibilité d'un écran se décrivent dans le PRD du chantier, §3 « Écrans ».
+4. Remplir le bloc `<!-- index … -->` sous le titre ; `problematique` recopie la règle. Le tableau d'index ci-dessus est **généré** : `script/docs/build_index` le réécrit, une seule fois, au commit de clôture du chantier ; `--check` dit s'il est périmé. Ne jamais éditer une ligne à la main : en cas de conflit sur ce tableau, relancer le script.
+5. **Si la règle change** : écrire une nouvelle fiche, avec l'ancien numéro dans **Remplace**, puis marquer l'ancienne (« Remplacé par », statut du bloc d'index). Une décision remplacée n'est jamais supprimée.
+
+Les décisions écrites avant le 2026-12-23 gardent leur ancien format. On ne les réécrit pas en bloc : quand l'une d'elles change, une fiche courte la remplace.
 
 ## Champs inconnus
 

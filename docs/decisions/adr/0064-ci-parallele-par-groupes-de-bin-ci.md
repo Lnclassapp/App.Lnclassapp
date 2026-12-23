@@ -47,7 +47,7 @@ Précisions qui font partie de la décision :
 2. **Le découpage est déterministe** : les fichiers sont répartis par durée décroissante dans la part la plus légère, à partir de `script/ci/test_timings.yml` (versionné, régénéré par `script/ci/record_timings` depuis la sortie `-v` d'un run). Un fichier absent de la liste pèse la médiane : il tourne quand même.
 3. **La garde `test/guards/ci_plan_test.rb`** lit le workflow et vérifie que ses jobs jouent chaque groupe une fois, chaque part une fois, et chaque fichier de test dans exactement une part. Elle tourne dans le groupe `lint`.
 4. **Un `CI_GROUP` inconnu fait échouer `bin/ci`** : une faute de frappe ne donne jamais un job vert qui n'a rien lancé.
-5. **Le job `ci` garde son nom** : c'est le contexte que la protection des branches exigera le jour où l'offre du dépôt la permettra ([journal d'amorçage §5](../../chantiers/amorcage-depot/journal.md)).
+5. **Le job `ci` garde son nom** : c'est le contexte que la protection des branches exigera le jour où l'offre du dépôt la permettra ([journal d'amorçage §5](https://github.com/Lnclassapp/App.Lnclassapp/blob/911068d7ed244cc321fe5602d0b809341a70ff6f/docs/chantiers/amorcage-depot/journal.md)).
 6. **Une PR qui ne touche que `docs/` ou des fichiers `.md`** saute les jobs de vérification ; `ci` est vert quand même. Un push sur `Develop`, `Staging` ou `main` joue toujours tout.
 
 ## 5. Conséquences

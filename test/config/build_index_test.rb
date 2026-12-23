@@ -128,11 +128,13 @@ class BuildIndexTest < ActiveSupport::TestCase
     end
   end
 
-  test "the chantiers index lists each folder from its memo header, in alphabetical order, the template left out" do
+  test "the chantiers index lists each folder from its fiche or memo header, in alphabetical order, the template left out" do
     in_repository do |repo|
       memo(repo, "zeta", "# Memo — Zêta | bis", "livré ([#483](https://x/483) vers `Develop`, 2026-11-05), clos", "feature", "2026-11-05")
       memo(repo, "alpha", "# Alpha", "**En cours** — lots 1 et 2 livrés", nil, "2026-10-01", type_row: "Type")
-      write(repo, "docs/chantiers/_TEMPLATE/memo.md", "# Memo — Modèle\n")
+      memo(repo, "beta", "# Memo — Ancien", "en cours", "feature", "2026-10-01")
+      write(repo, "docs/chantiers/beta/fiche.md", "# Fiche — Bêta\n\n| | |\n|---|---|\n| **Type de cycle** | bugfix |\n| **Statut** | cadrage |\n| **Ouvert le** | 2026-12-23 |\n")
+      write(repo, "docs/chantiers/_TEMPLATE/fiche.md", "# Fiche — Modèle\n")
       write(repo, "docs/chantiers/sans-memo/journal.md", "# Journal\n")
       assert_not build_index(repo, "--check").last.success?, "un chantier ajouté rend l'index périmé"
 
@@ -143,7 +145,8 @@ class BuildIndexTest < ActiveSupport::TestCase
         | Chantier | Statut | Type | Ouvert le | Sujet |
         |---|---|---|---|---|
         | [`alpha`](alpha/memo.md) | en cours | — | 2026-10-01 | Alpha |
-        | [`sans-memo`](sans-memo/) | pas de memo | — | — | — |
+        | [`beta`](beta/fiche.md) | cadrage | bugfix | 2026-12-23 | Bêta |
+        | [`sans-memo`](sans-memo/) | pas de fiche | — | — | — |
         | [`zeta`](zeta/memo.md) | livré | feature | 2026-11-05 | Zêta \\| bis |
         <!-- chantiers:end -->
       MD

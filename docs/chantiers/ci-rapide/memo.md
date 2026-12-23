@@ -82,7 +82,7 @@ Ce que le tableau dit :
 | `PARALLEL_WORKERS=4` sur des runners à 4 vCPU ? | Les runners d'un dépôt privé ont 2 vCPU ; `number_of_processors` vaut déjà 2. | Aucun changement. |
 | Mettre en cache `yarn`/`node_modules`, bootsnap, les assets compilés ? | `yarn install` : 2 s. `bin/setup` vide `tmp/cache` (`tmp:clear`) : un cache bootsnap serait effacé avant usage. Les assets se compilent en moins de 2 s. | Écartés : rien à gagner. Seul le cache Rubocop (`tmp/rubocop`, non effacé) est ajouté. |
 | Filtrer les chemins au niveau du workflow (`paths-ignore`) ? | Un workflow ignoré ne rapporte **aucun** statut : une vérification requise resterait « en attente » pour toujours. | Un job `changes` décide, et le job final `ci` réussit quand seuls des documents ont changé. |
-| Le statut requis s'appelle-t-il « ci » ? | La protection des branches est impossible sur ce dépôt (privé, offre gratuite, API en 403, [journal d'amorçage §5](../amorcage-depot/journal.md)). Le jour où elle sera posée, la commande prévue exige le contexte `ci`. | Le job final garde le nom `ci`. |
+| Le statut requis s'appelle-t-il « ci » ? | La protection des branches est impossible sur ce dépôt (privé, offre gratuite, API en 403, [journal d'amorçage §5](https://github.com/Lnclassapp/App.Lnclassapp/blob/911068d7ed244cc321fe5602d0b809341a70ff6f/docs/chantiers/amorcage-depot/journal.md)). Le jour où elle sera posée, la commande prévue exige le contexte `ci`. | Le job final garde le nom `ci`. |
 | Plus de jobs, plus de minutes facturées ? | Oui : chaque job est facturé à la minute entamée, avec son propre plancher. 145 runs en 4 jours. | Chiffré dans le journal ; le nombre de parts est un réglage du porteur. |
 
 ## Cas limites identifiés

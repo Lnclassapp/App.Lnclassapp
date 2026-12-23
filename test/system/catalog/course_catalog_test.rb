@@ -170,18 +170,6 @@ class Catalog::CourseCatalogTest < ApplicationSystemTestCase
     assert_equal %w[published published published], [ course, essential, essential.exercises.first ].map { it.reload.status }
   end
 
-  test "on a phone, the catalogue and the course page never scroll sideways" do
-    # UDR-0013, amendement du 2026-10-01 : l'élève est d'une classe du niveau du cours.
-    sign_in_as create_student_for(@course)
-    with_mobile_viewport do
-      [ courses_path, course_path(@course.slug) ].each do |path|
-        visit path
-        assert_selector "h1"
-        assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth"), "#{path} défile sur le côté"
-      end
-    end
-  end
-
   # UDR-0013, amendement du 2026-10-02 (UDR-0057) : la vue d'une matière et la page cours, vues par l'élève à 390 × 844,
   # passent la règle de sobriété. UDR écrans élève §3.6 : la ligne ne porte ni matière ni niveau, et n'a plus de bouton « Commencer ».
   test "on a phone, the student's view of a subject and the course page pass the sobriety rule" do

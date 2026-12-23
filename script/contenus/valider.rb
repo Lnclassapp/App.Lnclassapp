@@ -89,6 +89,7 @@ module Contenus
       @errors = []
       @reasons = [] # [[chemin, code]] : ce que l'import écrirait dans son rapport
       @warnings = []
+      @editorial = [] # règles de rédaction que l'import ne contrôle pas mais qui bloquent : ni code de raison, ni parité
     end
 
     # Comme l'import : si le schéma refuse la leçon, l'adaptateur ne la lit pas, et le rapport ne contient que les erreurs « schema ».
@@ -98,6 +99,7 @@ module Contenus
       found = @schema.empty? ? @adapter : @schema
       @reasons = found.map { |path, code, _| [ path, code ] }
       @errors = found.map { |path, code, detail| "#{path} : #{code} — #{detail}" }
+      @errors += @editorial.map { |path, detail| "#{path} : redaction — #{detail}" } if @schema.empty?
       self
     end
 
@@ -155,7 +157,26 @@ module Contenus
       end
       problems.each_with_index { |problem, i| exercise(problem, "#{path}.exercises[#{i}]", figures, steps: nil) }
       auto_graded_share(course, path)
+      practice_rules(notions, path)
     end
+
+    # « Je m'entraîne » (UDR-0147, ADR-0119) : deux règles de rédaction que l'import ne contrôle pas. Un entraînement sans aucun
+    # indice laisse l'élève seul (ERREUR) ; une question reprise de l'exercice noté de la notion donne sa correction avant la
+    # note, puisque l'entraînement se corrige sans trace (avertissement : 45 leçons de la copie figée le font, 15 déc. 2026).
+    def practice_rules(notions, path)
+      practiced = notions.each_with_index.select { |notion, _| notion.is_a?(Hash) && notion["practice"].is_a?(Hash) && notion["practice"]["questions"].is_a?(Array) }
+      return if practiced.empty?
+
+      questions = practiced.flat_map { |notion, _| notion["practice"]["questions"].grep(Hash) }
+      @editorial << [ path, "entraînement : aucun indice (hint) dans les « Je m'entraîne » de la leçon" ] if questions.none? { !it["hint"].to_s.strip.empty? }
+      practiced.each do |notion, i|
+        graded = notion_exercises(notion["exercise"]).grep(Hash).flat_map { Array(it["questions"]).grep(Hash) }.map { squish(it["content"]) }
+        copied = notion["practice"]["questions"].grep(Hash).map { squish(it["content"]) } & graded
+        warn_at("#{path}.notions[#{i}].practice", "question reprise de l'exercice noté de la notion : #{copied.first[0, 60]}…") if copied.any?
+      end
+    end
+
+    def squish(text) = text.to_s.gsub(/\s+/, " ").strip
 
     # Le niveau et la matière inconnus sont refusés comme à l'import (unknown_level, unknown_material). Le reste du placement
     # (séries, Philosophie, EDHC) dépend de la base : l'import le contrôle, le script le signale seulement.

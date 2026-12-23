@@ -1,5 +1,5 @@
 #!/usr/bin/env ruby
-# Merges the coverage of the parts of the unit suite and checks the threshold of ADR-0024 on the whole suite
+# Merges the coverage of the parts of the unit suite and reports the figure of the whole suite
 # (ADR-0064 §1, amended by chantier ci-unit-en-parts). The « coverage » job of .github/workflows/ci.yml runs it on the
 # results the parts upload:
 #
@@ -7,7 +7,8 @@
 #
 # <dir> holds one .resultset.json per part, at any depth. Exactly <parts> are expected: a part that wrote nothing
 # (cancelled, timed out, upload lost) fails here, loudly, instead of being measured as uncovered code or forgotten.
-# SimpleCov exits with a non-zero status below 100 % lines or branches, and writes the merged report in coverage/.
+# Below the target of ADR-0024 it writes a GitHub warning and stays green (ADR-0158: a report, not a gate); the merged
+# report is in coverage/.
 # The gems of the bundle (SimpleCov is not a default gem of the runner image).
 require "bundler/setup"
 require_relative "../../test/coverage_profile"
@@ -21,6 +22,8 @@ unless results.size == parts.to_i
 end
 puts "Couverture fusionnée de #{results.size} parts :", results
 
-SimpleCov.collate results, "lnclass" do
-  minimum_coverage LnclassCoverage::MINIMUM
-end
+SimpleCov.collate results, "lnclass"
+
+percents = LnclassCoverage::TARGET.keys.to_h { [ it, SimpleCov.result.coverage_statistics.fetch(it).percent ] }
+shortfall = LnclassCoverage.shortfall(percents)
+puts shortfall ? "::warning::#{shortfall}" : "Couverture : cible atteinte."

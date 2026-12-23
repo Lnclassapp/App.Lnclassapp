@@ -109,7 +109,7 @@ class SeedsTest < ActiveSupport::TestCase
 
   test "development and test do not load lessons, and a PR environment is left out of the contenus seed" do
     assert_no_match "[contenus]", run_seeds
-    assert_match(/"contenus" => %w\[production develop staging\]/, Rails.root.join("db/seeds.rb").read)
+    assert_match(/"contenus" => %w\[production develop\]/, Rails.root.join("db/seeds.rb").read)
   end
 
   test "the development and test files refuse to run in production" do
@@ -119,6 +119,25 @@ class SeedsTest < ActiveSupport::TestCase
         assert_match "db/seeds/#{name}.rb est réservé", error.message
       end
     end
+  end
+
+  # The tests of the standard set play once a week (jeux-de-donnees.yml): its refusal of production stays here, in every run.
+  test "the standard set refuses production, under its name or without one, and any environment it does not know" do
+    before = counts
+    previous = ENV["RAILWAY_ENVIRONMENT_NAME"]
+
+    [ nil, "production", "Staging", "preview" ].each do |railway|
+      ENV["RAILWAY_ENVIRONMENT_NAME"] = railway
+      as_production do
+        %w[standard standard/abonnements standard/activite standard/pilotage].each do |name|
+          error = assert_raises(RuntimeError, "#{name} #{railway.inspect}") { load Rails.root.join("db/seeds/#{name}.rb").to_s, true }
+          assert_match "db/seeds/#{name}.rb est réservé", error.message
+        end
+      end
+    end
+    assert_equal before, counts
+  ensure
+    ENV["RAILWAY_ENVIRONMENT_NAME"] = previous
   end
 
   test "the development accounts are never seeded in test" do

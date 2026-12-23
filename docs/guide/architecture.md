@@ -125,7 +125,7 @@ module Ports
 end
 ```
 
-Le port est **la frontière**. C'est un module Ruby dont chaque méthode lève `NotImplementedError`. Il est écrit en premier (le Lot 0 d'un chantier gèle les ports, cf. [`../workflows/README.md`](../workflows/README.md#phase-3--planifier)) et les lots verticaux l'implémentent sans le redéfinir.
+Le port est **la frontière**. C'est un module Ruby dont chaque méthode lève `NotImplementedError`. Il est écrit en premier (le Lot 0 d'un chantier gèle les ports, cf. [`conventions.md` §6](conventions.md#6-format-dun-lot)) et les lots verticaux l'implémentent sans le redéfinir.
 
 ### 2.5 Le repository — `app/infrastructure/repositories/assessment/exercise_execution_repository.rb`
 
@@ -406,6 +406,6 @@ La liste de référence est dans [`conventions.md` §8](conventions.md#8-écarts
 |---|---|
 | Écrire un fichier d'une couche donnée | [`../blueprints/`](../blueprints/) — un patron par couche |
 | Connaître la règle de nommage exacte | [`conventions.md`](conventions.md) |
-| Savoir dans quel ordre coder | [`../workflows/README.md`](../workflows/README.md#phase-4--exécuter) |
+| Savoir dans quel ordre coder | [`../workflows/README.md`](../workflows/README.md#2-coder) |
 | Comprendre pourquoi un choix a été fait | [`../decisions/adr/`](../decisions/adr/) — en particulier 0001, 0006, 0012, 0013, 0021 |
 | Parler le bon vocabulaire | [`glossaire.md`](glossaire.md) |

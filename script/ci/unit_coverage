@@ -21,8 +21,8 @@ abort "Usage : script/ci/unit_coverage <out> <touched file>â€¦ -- [<test file>â€
 touched = rest[0...marker]
 tests = rest[(marker + 1)..]
 RESULTSET = "coverage/.resultset.json"
-# The files of the unit suite, as config/ci.rb plays them in one run (Rails' default exclusion plus the guards).
-WHOLE_SUITE_EXCLUDE = "test/{system/**/*,dummy/**/*,fixtures/**/*,guards/**/*,domain/domain_purity}_test.rb"
+# The files of the unit suite, as config/ci.rb plays them in one run (Rails' default exclusion plus the guards and the data sets).
+WHOLE_SUITE_EXCLUDE = "test/{system/**/*,dummy/**/*,fixtures/**/*,guards/**/*,db/seeds/**/*,domain/domain_purity}_test.rb"
 
 def measure(tests, touched, out, env = {})
   File.delete(RESULTSET) if File.exist?(RESULTSET)
