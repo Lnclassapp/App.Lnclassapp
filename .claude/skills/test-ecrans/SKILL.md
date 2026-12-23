@@ -5,7 +5,7 @@ description: Teste les écrans Lnclass demandés (Develop ou production) par cap
 
 # Test des écrans
 
-Tu constates et tu recommandes. **Tu ne modifies aucun fichier de l'application.** Argument : `<cible> <pages…>` — cible `develop` ou `prod` (défaut `develop`) ; pages : chemins (`/`, `/login`, `/teams/imports`), ou un rôle du jeu standard (`docs/recette/<rôle>.md` donne ses écrans).
+Tu constates et tu recommandes. **Tu ne modifies aucun fichier de l'application.** Argument : `<cible> <pages…>` — cible `develop` ou `prod` (défaut `develop`) ; pages : chemins (`/`, `/login`, `/teams/imports`), ou un rôle (`docs/recette/<rôle>.md` donne ses écrans).
 
 | Cible | Adresse |
 |---|---|
@@ -15,7 +15,7 @@ Tu constates et tu recommandes. **Tu ne modifies aucun fichier de l'application.
 ## 1. Accès
 
 - Pages publiques : aucun compte.
-- Pages connectées : comptes du jeu standard (élève, enseignant, direction : PIN public `2468`, listés dans `docs/recette/README.md`). Compte équipe : `LNCLASS_TEAM_CONTACT` / `LNCLASS_TEAM_PIN` ; variable absente → donne son nom, saute les pages équipe. Le code à six chiffres du compte équipe ne vient que du porteur, envoyé par lui (CLAUDE.md) ; sans lui, saute ces pages.
+- Pages connectées : comptes de recette sur Develop (élève, enseignant, direction : PIN public `2468`, listés dans `docs/recette/README.md`). Compte équipe : `LNCLASS_TEAM_CONTACT` / `LNCLASS_TEAM_PIN` ; variable absente → donne son nom, saute les pages équipe. Le code à six chiffres du compte équipe ne vient que du porteur, envoyé par lui (CLAUDE.md) ; sans lui, saute ces pages.
 - Jamais un contact, PIN ou code dans une capture, un fichier ou le chat : connecte-toi, puis capture. Navigation seule, aucun clic sur une action qui écrit.
 
 ## 2. Captures

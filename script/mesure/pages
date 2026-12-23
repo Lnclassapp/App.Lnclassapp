@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Mesure des pages par rôle en production locale (chantier pages-sous-600ms) : temps serveur p50/p95, requêtes SQL,
-# allocations et poids, sur le grand établissement du jeu standard (bin/jeu-standard d'abord), pour l'élève,
+# allocations et poids, sur l'établissement MESURE_ECOLE, sinon le plus peuplé de la base locale, pour l'élève,
 # l'enseignant et la direction. Lecture seule, hors sessions de connexion.
 #
 #   script/mesure/pages                          # 20 passes par page après 2 de chauffe

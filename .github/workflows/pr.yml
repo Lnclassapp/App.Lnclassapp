@@ -2,8 +2,7 @@
 # bin/ci-quiet gives the change (doc, pr or train, script/ci/scope.rb), with the same steps as on a workstation. No line
 # of proof to paste: the status « pr » is the proof. test/guards/pr_workflow_test.rb holds these rules.
 #   - doc: the guards; pr: guards, style, security, the unit tests of the change with the coverage of the touched files
-#     (ADR-0137 §8), and in jobs of their own the system tests the change reaches (bin/system-changed) and, when it touches
-#     db/seeds, the tests of the data sets (they alone fill the 5 minutes, 2026-12-23);
+#     (ADR-0137 §8), and in a job of its own the system tests the change reaches (bin/system-changed);
 #   - train (a broad change: Gemfile.lock, config…): the whole suite, ci.yml.
 name: PR
 
@@ -31,7 +30,6 @@ jobs:
     timeout-minutes: 5
     outputs:
       niveau: ${{ steps.niveau.outputs.niveau }}
-      jeux: ${{ steps.niveau.outputs.jeux }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -43,12 +41,9 @@ jobs:
         env:
           BASE: origin/Develop
         run: |
-          plan=$(ruby bin/ci-quiet --plan)
-          niveau=$(printf '%s\n' "$plan" | sed -n 's/^Niveau : \([a-z]*\).*/\1/p')
-          jeux=$(printf '%s\n' "$plan" | sed -n 's/^Jeux de données : \([a-z]*\)$/\1/p')
+          niveau=$(ruby bin/ci-quiet --plan | sed -n 's/^Niveau : \([a-z]*\).*/\1/p')
           case "$niveau" in doc|pr|train) ;; *) niveau=train ;; esac
-          case "$jeux" in oui|non) ;; *) jeux=oui ;; esac
-          printf 'niveau=%s\njeux=%s\n' "$niveau" "$jeux" | tee -a "$GITHUB_OUTPUT"
+          echo "niveau=$niveau" | tee -a "$GITHUB_OUTPUT"
 
   # Guards, style, security and the unit tests of the change, as bin/ci-quiet plays them on a workstation.
   controles:
@@ -80,37 +75,12 @@ jobs:
         env:
           BASE: origin/Develop
           CI_QUIET_SANS_SYSTEME: "1"
-          CI_QUIET_SANS_JEUX: "1"
         # The bundle of setup-ruby lives in vendor/bundle: untracked, it would read as an uncommitted change.
         run: |
           echo "/vendor/bundle/" >> .git/info/exclude
           bin/setup --skip-server
           bin/rails test:prepare
           bin/ci-quiet || { echo "--- journal complet"; cat tmp/ci.log; exit 1; }
-
-  # The tests of the data sets (test/db/seeds), only for a change to the sets or to those tests, in two parts.
-  jeux:
-    name: jeux ${{ matrix.part }}/2
-    needs: niveau
-    if: needs.niveau.outputs.niveau == 'pr' && needs.niveau.outputs.jeux == 'oui'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    strategy:
-      fail-fast: false
-      matrix:
-        part: [ 1, 2 ]
-    steps:
-      - uses: actions/checkout@v7
-      - name: PostgreSQL of the image
-        run: |
-          sudo systemctl start postgresql
-          sudo -u postgres psql -v ON_ERROR_STOP=1 -c "CREATE ROLE \"dev-rails\" LOGIN SUPERUSER PASSWORD 'dev-rails'"
-          pg_isready -h 127.0.0.1
-      - uses: ./.github/actions/setup
-      - name: Run bin/ci
-        env:
-          CI_GROUP: datasets:${{ matrix.part }}/2
-        run: bin/ci
 
   # The system tests the change reaches (bin/system-changed, 240 s of recorded tests at most), in a real headless Chrome.
   systeme:
@@ -161,7 +131,7 @@ jobs:
   # The one status a pull request into Develop waits for.
   pr:
     name: pr
-    needs: [ niveau, controles, jeux, systeme, complet ]
+    needs: [ niveau, controles, systeme, complet ]
     if: ${{ !cancelled() && needs.niveau.result != 'skipped' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -171,15 +141,12 @@ jobs:
           NIVEAU_RESULT: ${{ needs.niveau.result }}
           CONTROLES: ${{ needs.controles.result }}
           SYSTEME: ${{ needs.systeme.result }}
-          JEUX_ATTENDUS: ${{ needs.niveau.outputs.jeux }}
-          JEUX: ${{ needs.jeux.result }}
           COMPLET: ${{ needs.complet.result }}
         run: |
-          echo "niveau=$NIVEAU controles=$CONTROLES systeme=$SYSTEME jeux=$JEUX ($JEUX_ATTENDUS) complet=$COMPLET"
+          echo "niveau=$NIVEAU controles=$CONTROLES systeme=$SYSTEME complet=$COMPLET"
           [ "$NIVEAU_RESULT" = success ] || { echo "::error::niveau : $NIVEAU_RESULT"; exit 1; }
           case "$NIVEAU" in
             doc) [ "$CONTROLES" = success ] ;;
-            pr) [ "$CONTROLES" = success ] && [ "$SYSTEME" = success ] &&
-              { [ "$JEUX" = success ] || { [ "$JEUX_ATTENDUS" = non ] && [ "$JEUX" = skipped ]; }; } ;;
+            pr) [ "$CONTROLES" = success ] && [ "$SYSTEME" = success ] ;;
             *) [ "$COMPLET" = success ] ;;
           esac || { echo "::error::la preuve de la PR est rouge"; exit 1; }

@@ -1,6 +1,6 @@
 # Parcours DRENA
 
-Il n'existe pas de compte DRENA (décision du chantier). Le parcours est celui du compte équipe **terrain**, `0700003000`, PIN `2468` et code à six chiffres, rattaché à la DRENA Abidjan 1, sur le tableau de bord filtré par DRENA.
+Il n'existe pas de compte DRENA (décision du chantier). Le parcours est celui du compte équipe **terrain**, rattaché à une DRENA, avec PIN et code à six chiffres, sur le tableau de bord filtré par DRENA.
 
 | # | Étape | Résultat attendu |
 |---|---|---|

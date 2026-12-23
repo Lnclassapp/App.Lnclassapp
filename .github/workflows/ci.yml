@@ -7,8 +7,7 @@
 # « unit » plays every group but the system tests and the import performance, in parts (the unit suite in four parts,
 # the other checks); « coverage » merges the coverage of the four unit parts and reports the threshold; « system »
 # plays the system tests in six parts (script/ci/test_timings.yml); « lecons » renders lessons when lessons or screens
-# change. The import performance (ADR-0039, perf-import.yml) and the tests of the data sets (jeux-de-donnees.yml) run
-# weekly on Develop.
+# change. The import performance (ADR-0039, perf-import.yml) runs weekly on Develop.
 # « plan » decides (a few seconds) and « ci » gives the verdict. test/guards/ci_plan_test.rb holds these rules.
 name: CI
 

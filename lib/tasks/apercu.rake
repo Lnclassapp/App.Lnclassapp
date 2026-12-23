@@ -61,9 +61,9 @@ namespace :contenus do
     ).call(actor:, root: :course, slug: course.slug)
     stop.call("publication refusée (#{published.code}) : la leçon est importée en brouillon.") if published.failure?
 
-    # Un compte élève fictif (plage 0[157]0000xxxx) d'une classe du niveau et de la série de la leçon, si le jeu standard est chargé.
+    # Un compte élève fictif (plage 0[157]0000xxxx) d'une classe du niveau et de la série de la leçon.
     classrooms = Orm::Classroom.where(level_id: course.level_id, series_id: course.series_id, status: "active")
-    student = Orm::User.where(role: "student").where("contact ~ ?", Entities::School::FictitiousIdentity::RANGE.source.delete_prefix("\\A").delete_suffix("\\z"))
+    student = Orm::User.where(role: "student").where("contact ~ ?", "^0[157]0000[0-9]{4}$")
                        .joins("INNER JOIN classroom_students ON classroom_students.student_id = users.id AND classroom_students.left_at IS NULL")
                        .where(classroom_students: { classroom_id: classrooms.select(:id) }).order(:id).first
 
@@ -72,7 +72,7 @@ namespace :contenus do
     if student
       puts "[apercu] Compte élève de la série : #{student.contact}, PIN 2468 (compte fictif)"
     else
-      puts "[apercu] Aucun compte élève fictif de ce niveau : bin/jeu-standard charge le jeu standard."
+      puts "[apercu] Aucun compte élève fictif de ce niveau : bin/rails db:seed crée celui de la Tle D."
     end
   end
 end

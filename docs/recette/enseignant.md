@@ -1,6 +1,6 @@
 # Parcours enseignant
 
-Compte : `0500000011`, PIN `2468` (mathématiques, enseigne au Lycée Modèle Horizon et au Collège Modèle Les Palmiers). Variante un seul établissement : `0500000010` (français, lycée).
+Compte : un enseignant créé à l'écran, qui enseigne dans deux établissements. Variante : un seul établissement.
 
 | # | Étape | Résultat attendu |
 |---|---|---|

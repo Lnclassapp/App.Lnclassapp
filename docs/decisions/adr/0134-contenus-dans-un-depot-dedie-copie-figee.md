@@ -141,4 +141,4 @@ Ce qui change :
 
 - `test/script/contenus/synchroniser_test.rb` : copie, suppression des fichiers retirés, refus d'une leçon invalide (rien n'est copié), empreinte.
 - Depuis le §8 : `test/script/contenus/synchroniser_test.rb` couvre aussi `--telecharger` (version de `VERSION`, dossier remplacé, empreinte refusée) ; `docs/contenus/lecons-traitees/` est dans `.gitignore` ; étape « Guard: Lessons of docs/contenus/VERSION » de `config/ci.rb`.
-- `test/db/seeds/standard_manifest_test.rb` et `test/integration/contenus/` restent stricts : ils échouent si une leçon du jeu standard manque dans la copie.
+- `test/integration/contenus/` reste strict : il échoue si une leçon qu'il lit manque dans la copie. Le test du manifeste du jeu standard est parti avec ce jeu (2026-12-23).

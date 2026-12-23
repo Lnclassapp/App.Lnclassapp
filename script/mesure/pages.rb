@@ -1,6 +1,6 @@
 # Mesure des pages par rôle en production locale (chantier pages-sous-600ms) : temps serveur p50/p95, requêtes SQL,
-# allocations et poids de chaque page de l'élève, de l'enseignant et de la direction du grand établissement du jeu
-# standard. Lancé par script/mesure/pages (qui pose l'environnement de production locale et refuse une base distante).
+# allocations et poids de chaque page de l'élève, de l'enseignant et de la direction de l'établissement MESURE_ECOLE,
+# sinon du plus peuplé de la base. Lancé par script/mesure/pages (qui pose l'environnement de production locale et refuse une base distante).
 #
 # Par page : MESURE_CHAUFFE (2) visites de chauffe, puis MESURE_PASSES (20) visites mesurées par la pile Rack complète
 # (Integration::Session, sans réseau ni navigateur). Comptes et pages : ceux de script/pages_lentes.rb, plus l'entrée
@@ -114,9 +114,8 @@ module MesurePages
   end
 
   def run
-    names = YAML.load_file(Rails.root.join("db/seeds/standard/noms.yml"))
-    name = ENV["MESURE_ECOLE"].presence || Entities::School::FictitiousIdentity.new(names).school_name("grand")
-    school = Orm::School.find_by(name:) or abort("[mesure-pages] établissement introuvable : #{name.inspect} (bin/jeu-standard d'abord).")
+    name = ENV["MESURE_ECOLE"].presence
+    school = PagesLentes.school(name) or abort("[mesure-pages] établissement introuvable : #{name || 'aucun dans la base'} (bin/rails db:seed d'abord).")
     roles = ENV["MESURE_ROLE"].presence&.split(",") || %w[eleve enseignant direction]
     ActiveRecord::Base.connection.execute("ANALYZE")
     # La connexion se fait sans lire de formulaire : la protection CSRF ne mesure rien ici.

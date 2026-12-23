@@ -107,18 +107,16 @@
 - `script/contenus/valider.rb` ne valide pas `subjects`. Seul l'import les contrôle : `SUBJECT_TITLE_MAX` 200, `NOTIONS_MAX` 600, `HINT_MAX` 400, 10 sujets et 10 exercices par sujet au plus.
 - Une figure `geometry` affiche ses longueurs calculées. Une dimension littérale (« x + 5 ») va donc dans l'énoncé, jamais sur la figure.
 - `bin/rails test` sur un seul fichier échoue sur la couverture SimpleCov : il faut `COVERAGE=0`. Le test de rendu demande des assets construits (`yarn build && yarn build:css`).
-- La leçon la plus longue du dépôt (`longue` de `db/seeds/standard/jeu.yml`) est maintenant `3eme/edhc/le-scrutin-electoral.json` (278 740 octets). L'empreinte de `standard_activity_test.rb` passe de `41688b73c9` à `f1defa0fb0`, car les leçons de 3ème du jeu standard ont plus d'exercices.
 
 ## `lecons-4eme`
 
 - `valider.rb` ne contrôle toujours pas `subjects` : un script hors dépôt le relance avec chaque sujet à la place des 4 problèmes.
 - `valider.rb` refuse la clé `blank` sur un `select` d'exercice (« clé inconnue ») alors que des leçons de 3ème en ont ; les rédacteurs écrivent des `select` à un seul trou.
-- La 4ème n'avait aucune leçon : ni Develop ni le jeu standard ne la chargeaient. Le chargement de Develop prend tout `lecons-traitees/*/*/*.json` v3 ; le jeu standard exige qu'un couple v3 soit dans son manifeste.
+- La 4ème n'avait aucune leçon : Develop ne la chargeait pas. Le chargement de Develop prend tout `lecons-traitees/*/*/*.json` v3.
 
 ## `lecons-5eme`
 
 - Develop charge tous les dossiers de `lecons-traitees/` ; `V3ProgrammeLevels` liste déjà `5eme` pour Staging.
-- Le jeu standard exige une entrée `lecons` par couple niveau-matière qui a du v3 (`StandardTestSet#forgotten_couples`) : sans elle, `standard_manifest_test.rb` échoue.
 
 ## `lecons-tle-a1-comme-thales`
 
@@ -131,7 +129,6 @@
 ## `lecons-tle-c-comme-thales`
 
 - `script/contenus/valider.rb` ne valide toujours pas `subjects` ; le script hors dépôt le relance avec chaque sujet à la place des 4 problèmes (dette déjà notée par le chantier de 3ème).
-- Le jeu standard nomme 5 leçons de Tle C, mais `standard_activity_test.rb` ne charge que 27 leçons (1ère et 3ème) : son empreinte reste `f1defa0fb0`. La plus longue leçon de Tle C fait 266 452 octets (Les alcools) : la clé `longue` de `db/seeds/standard/jeu.yml` reste `3eme/edhc/le-scrutin-electoral.json` (278 740 octets).
 - Le contrôle de rang du script ne voit pas « la première », « les deux premières », « le second » : les relecteurs en ont réécrit plus de 150 dans les 45 leçons. Une relecture indépendante trouve aussi ce que l'extrait mot pour mot ne juge pas : fill_blank à plusieurs réponses, appariements à deux lectures, affirmation prêtée à un texte qui ne la contient pas.
 
 ## `lecons-tle-comme-thales`

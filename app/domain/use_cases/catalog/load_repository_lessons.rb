@@ -183,8 +183,8 @@ module UseCases
         ""
       end
 
-      # Fichier inchangé : pas de réimport, mais une publication qui a échoué après un import réussi est reprise (même critère que
-      # db/seeds/demo/lecons_completes.rb : cours publié, aucun brouillon restant). Tout publié : rien.
+      # Fichier inchangé : pas de réimport, mais une publication qui a échoué après un import réussi est reprise (critère :
+      # cours publié, aucun brouillon restant). Tout publié : rien.
       def republish(lesson, actor)
         guarded(lesson) do
           slug = slug_of(lesson)

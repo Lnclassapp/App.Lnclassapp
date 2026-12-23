@@ -42,11 +42,6 @@ class CiScope
   )
   LESSON_RENDERING_TEST = "test/system/catalog/lesson_rendering_test.rb".freeze
 
-  # The tests of the data sets play weekly (jeux-de-donnees.yml, 2026-12-23): they name half the entities, so almost every
-  # pull request would play them. Only a change to the sets themselves does.
-  DATASET_TESTS = "test/db/seeds/".freeze
-  DATASET_FILE = %r{\Adb/seeds(\.rb\z|/)}
-
   def self.doc?(path) = path.end_with?(".md") && !path.match?(CODE_DIRS)
 
   def self.level(branch:, changed:, full: false)
@@ -61,7 +56,7 @@ class CiScope
   # pre-commit), and every test that names what changed: the constant of a Ruby file, the methods of a test helper
   # (test/support/), the fixture set of a fixture (`users(:`), the name of any other file, or one of its folders
   # (`docs/contenus`).
-  # System tests belong to bin/system-changed, the tests of the data sets to the weekly run (DATASET_TESTS).
+  # System tests belong to bin/system-changed.
   def self.tests_for(changed, test_files:, read: ->(path) { File.read(path) if File.exist?(path) })
     unit = test_files.reject { it.start_with?("test/system/") }
     selected = changed.select { unit.include?(it) }
@@ -71,7 +66,6 @@ class CiScope
     end
     names = changed.reject { doc?(it) || unit.include?(it) }.flat_map { names_of(it, read) }.uniq
     selected += unit.select { |test| read.call(test).to_s.then { |text| names.any? { text.include?(it) } } } if names.any?
-    selected = selected.reject { it.start_with?(DATASET_TESTS) && !changed.include?(it) } if changed.none? { it.match?(DATASET_FILE) }
     selected << LESSON_RENDERING_TEST if changed.any? { it.match?(LESSON_RENDER) } && test_files.include?(LESSON_RENDERING_TEST)
     selected.uniq.sort
   end
@@ -79,9 +73,9 @@ class CiScope
   def self.names_of(path, read)
     return [ "#{File.basename(path, '.yml')}(:" ] if path.match?(%r{\Atest/fixtures/[^/]+\.yml\z})
     if path.end_with?(".rb")
-      # A seed script defines no constant: every test that names db/seeds plays, and those that load the script by its path alone
-      # (« standard/activite »). Read as constants, catalog.rb and school.rb drew 567 test files, over the 5 minutes (2026-12-23).
-      return [ "db/seeds", path[%r{\Adb/seeds/(.+/.+)\.rb\z}, 1] ].compact if path.match?(DATASET_FILE)
+      # A seed script defines no constant: every test that names db/seeds plays. Read as constants, catalog.rb and school.rb drew 567 test
+      # files, over the 5 minutes (2026-12-23).
+      return [ "db/seeds" ] if path.match?(%r{\Adb/seeds(\.rb\z|/)})
 
       constant = File.basename(path, ".rb").split("_").map(&:capitalize).join
       return [ constant ] unless path.start_with?("test/support/")

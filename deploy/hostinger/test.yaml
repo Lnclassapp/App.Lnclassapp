@@ -2,8 +2,8 @@
 # projet Docker « lnclass-staging » ou « lnclass-develop ». Sa base et ses fichiers lui sont propres ; seule son
 # application rejoint le réseau « lnclass_web », où le Caddy de la production la sert sous ses noms. Mémoire et CPU
 # plafonnés (les deux environnements ensemble : un cœur sur deux au plus, servis après la production). Le disque, lui,
-# est partagé : voir « À trancher » du journal (accès Cloudflare). Base neuve à la création, remplie du jeu standard
-# par db:seed (RAILWAY_ENVIRONMENT_NAME = Staging ou Develop). Secrets dans le .env du projet, jamais ici.
+# est partagé : voir « À trancher » du journal (accès Cloudflare). Base neuve à la création ; db:seed y charge
+# les leçons dès qu'un membre d'équipe existe (RAILWAY_ENVIRONMENT_NAME = Staging ou Develop). Secrets dans le .env du projet, jamais ici.
 
 x-app-env: &app-env
   env_file:
@@ -68,7 +68,7 @@ services:
     entrypoint:
       - sh
       - -c
-      - 'pw=$$(cat /secrets/db_password) && [ -n "$$pw" ] || { echo "mot de passe de la base illisible" >&2; exit 1; }; export DATABASE_URL="postgres://lnclass:$$pw@db:5432/lnclass_production"; started=$$(date -u +%FT%TZ); echo "[démarrage] conteneur démarré $$started"; ( until curl -fsS -o /dev/null http://localhost:8080/up; do sleep 5; done; up=$$(date -u +%FT%TZ); echo "[démarrage] /up répond $$up, semis en tâche de fond"; if ./bin/rails db:seed; then echo "[démarrage] semis terminé $$(date -u +%FT%TZ) (conteneur démarré $$started, /up répond $$up)"; else echo "[démarrage] semis en échec (code $$?) : leçons et jeu standard non mis à jour" >&2; fi ) & exec /rails/bin/docker-entrypoint "$$@"'
+      - 'pw=$$(cat /secrets/db_password) && [ -n "$$pw" ] || { echo "mot de passe de la base illisible" >&2; exit 1; }; export DATABASE_URL="postgres://lnclass:$$pw@db:5432/lnclass_production"; started=$$(date -u +%FT%TZ); echo "[démarrage] conteneur démarré $$started"; ( until curl -fsS -o /dev/null http://localhost:8080/up; do sleep 5; done; up=$$(date -u +%FT%TZ); echo "[démarrage] /up répond $$up, semis en tâche de fond"; if ./bin/rails db:seed; then echo "[démarrage] semis terminé $$(date -u +%FT%TZ) (conteneur démarré $$started, /up répond $$up)"; else echo "[démarrage] semis en échec (code $$?) : leçons non mises à jour" >&2; fi ) & exec /rails/bin/docker-entrypoint "$$@"'
       - sh
     command: ["./bin/thrust", "./bin/rails", "server"]
     volumes:

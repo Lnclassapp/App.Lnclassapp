@@ -158,3 +158,9 @@ longue: <fichier v3 le plus long>.json
 **Décision (porteur, 2026-12-23).** Ces sites n'existent plus : leurs semis et leurs tests sont supprimés, avec `config/demo_environment.rb` et `DEMO_TEAM_PIN`. Le jeu standard ne sert plus que Develop et le développement local. Remplace le §4 « Tranché » 7 et le §9.
 
 **Comment vérifier.** `test/db/seeds_test.rb` (refus sous tout autre nom, variables de PR comprises).
+
+## 11. Amendement du 2026-12-23 : le jeu standard est retiré
+
+**Décision (porteur, 2026-12-23).** Le jeu standard, sa commande `bin/jeu-standard`, son activité simulée, les anciens jeux de démonstration et leurs tests sont supprimés. Develop ne reçoit plus que ses leçons (`contenus:charger`). En local restent les comptes de `db/seeds/development.rb`. La base de Develop est vidée une fois au déploiement par `db/seeds/vider_develop.rb`, équipe et leçons comprises ; les leçons se rechargent une fois un compte équipe recréé. Remplace le §4, points 1 à 3, 5 (jeu standard) et 7 ; le rendu des leçons et l'aperçu restent.
+
+**Comment vérifier.** `test/db/seeds_test.rb` (Develop : aucun établissement, classe ni compte créé) et `test/db/vider_develop_test.rb` (effacement unique, refus hors Develop, rien d'effacé sans `TEAM_BOOTSTRAP_CONTACT` ni en cas d'échec).
