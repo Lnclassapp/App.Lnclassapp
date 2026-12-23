@@ -6,7 +6,7 @@
 require "date"
 require "yaml"
 
-register = YAML.safe_load_file(ARGV[0] || File.expand_path("yarn_advisories.yml", __dir__), permitted_classes: [ Date ])
+register = YAML.safe_load_file(ARGV[0] || File.expand_path("yarn_advisories.yml", __dir__), permitted_classes: [ Date ]) || {}
 today = ARGV[1] ? Date.iso8601(ARGV[1]) : Date.today
 
 register.each do |id, advisory|

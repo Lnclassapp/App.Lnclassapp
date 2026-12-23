@@ -129,7 +129,7 @@ class RepositoryRulesTest < Minitest::Test
   # opens an issue (chantier audit-yarn-braces, decision of the owner, 2026-12-23).
   def test_every_ignored_yarn_advisory_is_registered_with_a_review_date
     ignored = Array(YAML.safe_load_file(File.join(ROOT, ".yarnrc.yml"))["npmAuditIgnoreAdvisories"]).map(&:to_s)
-    register = YAML.safe_load_file(File.join(ROOT, "script/ci/yarn_advisories.yml"), permitted_classes: [ Date ])
+    register = YAML.safe_load_file(File.join(ROOT, "script/ci/yarn_advisories.yml"), permitted_classes: [ Date ]) || {}
 
     assert_equal register.keys.sort, ignored.sort, "avis Yarn ignorés hors du registre script/ci/yarn_advisories.yml"
     register.each do |id, advisory|

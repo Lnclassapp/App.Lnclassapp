@@ -254,7 +254,7 @@ Trois clauses en font partie :
 
 Où la règle s'applique ([ADR-0158](../decisions/adr/0158-circuit-pr-production.md), [ADR-0137 §8](../decisions/adr/0137-couverture-des-fichiers-touches-au-niveau-pr.md)) :
 
-- **Sur la PR, elle bloque** : chaque ligne et chaque branche des fichiers `app/` et `lib/` touchés est jouée par un test.
+- **Sur la PR, elle bloque** : chaque ligne et chaque branche des fichiers `app/` et `lib/` touchés est jouée par un test. Exception : une PR qui joue la suite entière (`Gemfile.lock`, `package.json`, `test_helper.rb`…) et un hotfix vers `main` n'ont que l'avertissement ci-dessous.
 - **Sur la suite complète, elle informe** : sous 100 %, la tâche `coverage` écrit un avertissement et reste verte.
 
 ### Ne pas charger à la main le code que Zeitwerk autocharge

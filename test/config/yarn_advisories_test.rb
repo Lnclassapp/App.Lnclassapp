@@ -32,6 +32,17 @@ class YarnAdvisoriesTest < ActiveSupport::TestCase
     assert_equal 2, due("2027-03-02").lines.size
   end
 
+  test "a register left with its comments alone has nothing due" do
+    Tempfile.create([ "register", ".yml" ]) do |file|
+      file.write("# plus aucun avis\n")
+      file.flush
+      out, status = Open3.capture2(SCRIPT, file.path)
+
+      assert_predicate status, :success?
+      assert_empty out
+    end
+  end
+
   test "the register of the repository is readable" do
     _, status = Open3.capture2(SCRIPT)
 

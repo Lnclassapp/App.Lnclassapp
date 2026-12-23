@@ -12,7 +12,7 @@ SimpleCov.profiles.define "lnclass" do
   cover "{app,lib}/**/*.rb"
 
   # Rails runs tests in forked workers: each fork writes its own result,
-  # merged by the parent before the threshold is checked.
+  # merged by the parent before the figure is read.
   merge_subprocesses true
 
   group "Domaine",        "app/domain"
