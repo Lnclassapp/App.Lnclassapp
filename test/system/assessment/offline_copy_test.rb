@@ -92,6 +92,12 @@ class Assessment::OfflineCopyTest < ApplicationSystemTestCase
 
       sleep 0.2
     end
-    assert_equal expected, count, "la base locale devait contenir #{expected} ligne(s) dans #{store}"
+    assert_equal expected, count, -> { "la base locale devait contenir #{expected} ligne(s) dans #{store} ; console : #{browser_console}" }
+  end
+
+  # The page asks for the pack once and only warns in the console when that fails (a refusal with its status, a lost
+  # request): without it, a red run on GitHub says « 0 pack » and nothing of the reason.
+  def browser_console
+    page.driver.browser.logs.get(:browser).map(&:message).join(" | ").presence || "vide"
   end
 end
