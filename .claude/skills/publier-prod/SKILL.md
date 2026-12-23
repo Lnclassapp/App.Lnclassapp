@@ -53,7 +53,7 @@ Envoie `RAPPORT.md` au porteur (SendUserFile), et l'archive des fichiers à cré
 
 ## 4. Confirmation du porteur
 
-Seulement s'il y a des leçons écartées « déjà en production » ou « non vérifiées » : pose-les en **un seul** `AskUserQuestion` (au plus 4 par écran, recommandé : ne pas remplacer). Dans une session lancée par une autre (contrat de session), ne pose pas la question : écris-la dans `## À trancher` du chantier concerné et finis sur le rapport. Une confirmation déplace la leçon dans `a-creer/` avec la mention « remplace le brouillon, confirmé le AAAA-MM-JJ ».
+Seulement s'il y a des leçons écartées « déjà en production » ou « non vérifiées » : pose-les en **un seul** `AskUserQuestion` (au plus 4 par écran, recommandé : ne pas remplacer). Dans une session lancée par une autre (contrat de session), ne pose pas la question : écris-la dans le rapport et finis dessus. Une confirmation déplace la leçon dans `a-creer/` avec la mention « remplace le brouillon, confirmé le AAAA-MM-JJ ».
 
 ## Fin
 

@@ -47,6 +47,7 @@ class CircuitWorkflowsTest < Minitest::Test
     assert_includes jobs.dig("candidat", "if"), "github.repository == 'Lnclassapp/App.Lnclassapp'"
     candidat = runs(jobs["candidat"])
     assert_includes candidat, "PROMOTION_SUSPENDUE"
+    assert_includes candidat, 'if [ "$SUSPENDUE" = true ] && [ "$ESSAI" != true ]', "suspendue, seule la répétition part"
     assert_includes candidat, 'if [ "$behind" != 0 ]', "main en avance sur Develop arrête tout"
     assert_equal({ "sha" => "${{ needs.candidat.outputs.sha }}", "complet" => true, "preuve" => true }, jobs.dig("ci", "with"))
     assert_equal %w[candidat ci], jobs.dig("fumee", "needs")

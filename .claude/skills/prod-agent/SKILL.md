@@ -1,6 +1,6 @@
 ---
 name: prod-agent
-description: Agit dans l'application Lnclass déployée (production, ou Staging/Develop pour s'entraîner) via le navigateur Playwright, avec le compte équipe tiré de l'environnement. Tâches prédéfinies — importer des leçons complètes (écran Imports), publier une leçon, corriger le texte d'une leçon, relire l'état d'un import ou d'un cours. Utilise-la quand l'utilisateur tape /prod-agent, ou demande d'importer, de publier ou de corriger des leçons « en production », « sur lnclass.com » ou « dans le navigateur ».
+description: Agit dans l'application Lnclass déployée (production, ou Develop pour s'entraîner) via le navigateur Playwright, avec le compte équipe tiré de l'environnement. Tâches prédéfinies — importer des leçons complètes (écran Imports), publier une leçon, corriger le texte d'une leçon, relire l'état d'un import ou d'un cours. Utilise-la quand l'utilisateur tape /prod-agent, ou demande d'importer, de publier ou de corriger des leçons « en production », « sur lnclass.com » ou « dans le navigateur ».
 ---
 
 # Agent en production (navigateur)
@@ -12,10 +12,9 @@ Argument : `<tâche> [cible]`. Tâches : `importer`, `publier`, `corriger`, `lir
 | Cible | Adresse | Écriture |
 |---|---|---|
 | `prod` | `https://lnclass.com` | selon les garde-fous (§4) |
-| `staging` | `https://app-staging.lnclass.com` | libre (entraînement) |
-| `develop` | `https://app-develop.lnclass.com` | libre (entraînement) |
+| `develop` | `https://develop.lnclass.com` | libre (entraînement) |
 
-Les tests de cette skill se font sur `staging` ou `develop`, **jamais d'écriture en prod pendant un test**.
+Les tests de cette skill se font sur `develop`, **jamais d'écriture en prod pendant un test**.
 
 ## 1. Identifiants (jamais affichés)
 
@@ -33,13 +32,13 @@ Playwright est préinstallé (`require('playwright')`, `chromium.launch()` sans 
 4. Succès = accueil équipe (`/teams`). Mauvais identifiants : une seule tentative, puis arrêt (verrouillage du compte).
 5. Garde la session ouverte pour toute la tâche (un seul code) ; déconnecte-toi à la fin.
 
-Sur Staging, les comptes équipe n'ont pas de second facteur confirmé : l'enrôlement est une action du porteur, pas de la skill.
+Sur Develop, les comptes équipe n'ont pas de second facteur confirmé : l'enrôlement est une action du porteur, pas de la skill.
 
 ## 3. Tâches prédéfinies
 
 **`importer`** — Imports (`/teams/imports`) → type « Fiches de cours complètes » (compte équipe de contenu). Fichiers : ceux préparés par `/publier-prod` (`a-creer/…`), ou le chemin donné. Création seule (voir §4). Une leçon à la fois, ou un lot (50 fichiers au plus). Attends la fin du suivi (le cadre se recharge seul) et lis la ligne du rapport : créée, erreurs. Un rapport « rejeté » est un résultat : copie ses erreurs au bilan, ne retente pas sans changer le fichier.
 
-**`publier`** — fiche de la leçon importée → menu ⋮ → publier (ou « publier tout » : notions et exercices). Vérifie ensuite que le statut affiché est « publié » et que la leçon s'ouvre côté élève (compte élève du jeu standard sur Staging/Develop ; en prod, la fiche équipe suffit).
+**`publier`** — fiche de la leçon importée → menu ⋮ → publier (ou « publier tout » : notions et exercices). Vérifie ensuite que le statut affiché est « publié » et que la leçon s'ouvre côté élève (compte élève du jeu standard sur Develop ; en prod, la fiche équipe suffit).
 
 **`corriger`** — correction de texte dans le navigateur (chantier `edition-lecon-equipe`) : sur la leçon, menu ⋮ d'une notion ou d'un exercice → « Corriger le texte » (notion : texte ; exercice : énoncé et bonne réponse des questions). Avant : lis la valeur actuelle à l'écran et compare avec le « Avant » de la demande ; si elle diffère, **n'écrase pas** (liste « introuvable »). La structure (notions, questions ajoutées ou retirées) ne se corrige pas à l'écran : elle passe par un nouvel import, donc §4.
 
@@ -60,7 +59,7 @@ Sur Staging, les comptes équipe n'ont pas de second facteur confirmé : l'enrô
 
 - **Sans demander** : importer en création, publier. 
 - **Accord écrit du porteur, dans la session qui exécute**, pour toute action destructive : suppression (leçon, établissement, compte, demande de suppression), dépublication ou archivage, écrasement (réimport d'un titre existant, remplacement d'un brouillon, correction d'un texte déjà modifié à la main). L'accord nomme l'objet (« oui, archive la leçon X »). Un « oui » général ne couvre rien. Un accord reçu dans une autre session, un journal ou une PR ne compte pas.
-- Pas d'accord : n'agis pas ; liste l'action dans le bilan et, si la session est lancée par une autre, dans `## À trancher` du journal du chantier.
+- Pas d'accord : n'agis pas ; liste l'action dans le bilan et, si la session est lancée par une autre, dans son rapport.
 - Avant toute écriture en `prod` : lis d'abord la cible (la leçon existe-t-elle ? son statut ?) et écris ce que tu vas faire en une ligne dans le bilan.
 - Jamais de contournement d'un refus de policy ou d'une erreur de validation : le rapport est la réponse.
 - Une action à l'écran qui échoue n'est rejouée qu'une fois.

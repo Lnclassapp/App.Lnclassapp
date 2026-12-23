@@ -27,6 +27,8 @@ Une tâche programmée part le 1er du mois au matin (heure d'Abidjan). Sa sessio
 2. y ajoute les sessions bloquées du mois et, s'il est lisible, le coût du plus gros orchestrateur ;
 3. écrit le tout dans `docs/mesures/AAAA-MM.md`, avec une ligne de lecture par mesure (✅ mieux, ➖ stable, ❌ pire, comparé au mois précédent) ;
 4. commite directement sur `Develop` (documentation seule) ;
-5. si une règle est ❌ ou ➖ deux mois de suite, ajoute une entrée dans `## À trancher` de `docs/chantiers/sobriete-tokens/journal.md` : garder, changer ou retirer la règle, avec sa recommandation. La boîte de décisions de 12 h la pose au porteur.
+5. si une règle est ❌ ou ➖ deux mois de suite, la retire par une PR, avec le chiffre pour raison.
+
+Le workflow *Suivi des livraisons* relève aussi, chaque jour de semaine à 16 h, les PR et les temps de passage (`script/mesure/livraison.rb`, résumé dans l'onglet Actions).
 
 Point de départ : [`docs/mesures/2026-10.md`](../mesures/2026-10.md).

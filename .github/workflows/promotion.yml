@@ -12,7 +12,7 @@ on:
     types: [ completed ]
     branches: [ Develop ]
   # Replays the promotion of the head of Develop (after a fix, or when PROMOTION_SUSPENDUE is lifted). « essai » plays
-  # everything but the move of main: a rehearsal that leaves the production untouched.
+  # everything but the move of main: a rehearsal that leaves the production untouched, allowed while suspended.
   workflow_dispatch:
     inputs:
       essai:
@@ -45,8 +45,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           DEPLOYED_SHA: ${{ github.event.workflow_run.head_sha }}
           SUSPENDUE: ${{ vars.PROMOTION_SUSPENDUE }}
+          ESSAI: ${{ inputs.essai }}
         run: |
-          if [ "$SUSPENDUE" = true ]; then
+          if [ "$SUSPENDUE" = true ] && [ "$ESSAI" != true ]; then
             echo "Promotion suspendue (variable PROMOTION_SUSPENDUE) : rien ne part."
             exit 0
           fi
@@ -110,7 +111,7 @@ jobs:
       - id: jeton
         uses: actions/create-github-app-token@v3
         with:
-          app-id: ${{ vars.LIVRAISON_APP_ID }}
+          client-id: ${{ vars.LIVRAISON_APP_CLIENT_ID }}
           private-key: ${{ secrets.LIVRAISON_APP_PRIVATE_KEY }}
       - name: main avance sur le candidat
         env:

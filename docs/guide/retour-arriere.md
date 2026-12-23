@@ -1,15 +1,15 @@
 # Retour arrière
 
 > Comment revenir à la version précédente de l'application sur le VPS Hostinger, quand c'est sans risque, quand c'est impossible, et que faire quand un déploiement n'est pas parti.
-> Les trois environnements tournent sur le VPS depuis l'[ADR-0140](../decisions/adr/0140-hebergement-hostinger.md) ; GitHub les déploie à chaque push ([ADR-0144](../decisions/adr/0144-deploiement-continu-hostinger.md)). Railway n'existe plus.
+> Les environnements tournent sur le VPS depuis l'[ADR-0140](../decisions/adr/0140-hebergement-hostinger.md) ; GitHub les déploie à chaque push ([ADR-0144](../decisions/adr/0144-deploiement-continu-hostinger.md)). Railway n'existe plus.
 
 ---
 
 ## 1. Ce qui se passe à un déploiement
 
-Chaque push sur `Develop`, `Staging` ou `main` lance le workflow *Déploiement* ([`configuration.md`](configuration.md) §2) : `Develop` → develop, `Staging` → staging, `main` → production. Dans l'ordre :
+Chaque push sur `Develop` ou `main` lance le workflow *Déploiement* ([`configuration.md`](configuration.md) §2) : `Develop` → develop, `main` → production. Dans l'ordre :
 
-1. **Preuve de l'arbre** (`Staging` et `main`) : le `ci` vert de l'arbre, sinon rien n'est envoyé.
+1. **Preuve de l'arbre** (`main`) : le `ci` vert de l'arbre, sinon rien n'est envoyé.
 2. **Construction** de l'image `lnclass-app:<sha>` sur le VPS (`deployer.py construction`). Une image déjà construite pour ce SHA est réutilisée (« déjà là »).
 3. **Démarrage** du projet de l'environnement avec cette image. Au démarrage, le conteneur joue `bin/rails db:prepare db:seed` : les migrations passent sur la base de l'environnement.
 4. **Contrôle** de `/up` sur le site de l'environnement, jusqu'à un 200.
@@ -25,9 +25,9 @@ Il en découle la seule règle à retenir :
 
 L'image `lnclass-app:<sha>` est encore sur le VPS : la construction répond « déjà là » et le démarrage est rapide. Le workflow a toujours le code de déploiement de la tête de la branche ; seule la révision déployée est celle du SHA.
 
-Preuve expirée (arbre testé il y a plus de 30 jours, `Staging` et `main`) : le workflow refuse. Lancer alors `python3 -I script/hostinger/deployer.py …` à la main, depuis une session Claude Code (usage en tête du script).
+Preuve expirée (arbre testé il y a plus de 30 jours, `main`) : le workflow refuse. Lancer alors `python3 -I script/hostinger/deployer.py …` à la main, depuis une session Claude Code (usage en tête du script).
 
-Après un retour arrière, la branche porte toujours le code fautif : **le prochain push la redéploie**. Le correctif suit le chemin normal, `Develop` → `Staging` → `main` ([`conventions.md`](conventions.md) §3).
+Après un retour arrière, la branche porte toujours le code fautif : **le prochain push la redéploie**. Le correctif suit le chemin normal, `Develop` → `main` ([`conventions.md`](conventions.md) §3).
 
 ## 3. Quand c'est sans risque
 
@@ -60,7 +60,7 @@ Historique : Railway n'héberge plus Lnclass depuis le 2026-11-17 ; plus de paus
 
 ## 6. Quand une fusion ne déclenche aucun déploiement
 
-Un push sur `Develop`, `Staging` ou `main` déploie, sauf s'il ne touche que de la documentation hors `docs/contenus/`. Après chaque fusion dans `Staging` ou `main` :
+Un push sur `Develop` ou `main` déploie, sauf s'il ne touche que de la documentation hors `docs/contenus/`. Après chaque livraison sur `main` :
 
 1. **Vérifier le run** *Déploiement* dans l'onglet *Actions* : vert jusqu'au pas `/up`.
 2. **S'il est rouge**, lire l'étape en échec. Sans preuve de l'arbre, la raison est écrite dans le journal et rien n'a été envoyé au VPS. Pour un secret manquant, voir [`configuration.md`](configuration.md) §1.

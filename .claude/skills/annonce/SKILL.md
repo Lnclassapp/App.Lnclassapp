@@ -41,7 +41,7 @@ Trop long : raccourcis le texte parlé (ou `speakingRate` jusqu'à 1.15), on ré
 
 ## 4. Publier (facultatif)
 
-Sur demande du porteur seulement : `/prod-agent` ouvre l'écran Annonces avec le compte équipe de l'environnement, joint `annonce.mp3`, saisit titre et texte, publie. Essai d'abord sur `staging`. Audio absent : publie le texte seul si le porteur l'a demandé.
+Sur demande du porteur seulement : `/prod-agent` ouvre l'écran Annonces avec le compte équipe de l'environnement, joint `annonce.mp3`, saisit titre et texte, publie. Essai d'abord sur `develop`. Audio absent : publie le texte seul si le porteur l'a demandé.
 
 ## Fin
 

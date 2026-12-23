@@ -26,7 +26,7 @@ Puis, **avant d'écrire la moindre ligne de code** : [`../workflows/README.md`](
 
 **1. Le domaine ne connaît rien du monde extérieur.** `app/domain/` est du Ruby pur : ni ActiveRecord, ni `params`, ni `request`. Ce n'est pas une consigne morale, c'est le pre-commit et la CI qui refusent le commit. Voir [`architecture.md`](architecture.md).
 
-**2. Rien ne commence par du code.** Tout travail — une feature comme une correction d'une ligne — passe par les 5 phases du workflow et vit dans un dossier de [`../chantiers/`](../chantiers/). Un chantier sans dossier n'existe pas.
+**2. Rien ne commence par du code.** Tout travail passe par les 3 étapes du workflow et commence par une fiche d'une page dans [`../chantiers/`](../chantiers/). Seule une retouche s'en passe.
 
 **3. Un concept = un seul mot.** Code en anglais, UI en français, zéro synonyme. Un terme absent du [`glossaire.md`](glossaire.md) ne s'invente pas : on l'ajoute, puis on l'utilise.
 

@@ -1,6 +1,6 @@
 # Chantiers
 
-**C'est ici que vit le travail.** Un chantier sans dossier ici n'existe pas : ni pour l'équipe, ni pour les agents.
+**C'est ici que vit le travail** : une fiche d'une page par chantier.
 
 ## Ouvrir un chantier
 
@@ -8,7 +8,7 @@
 /feature <slug>    /bugfix <slug>    /refactor <slug>    /optimize <slug>    /hotfix <slug>
 ```
 
-Un petit changement sans règle métier n'ouvre pas de chantier : `/retouche <slug>` ([`retouche.md`](../workflows/retouche.md)), une ligne dans le journal du chantier parent.
+Un petit changement sans règle métier n'ouvre pas de chantier : `/retouche <slug>` ([`retouche.md`](../workflows/retouche.md)).
 
 Sans Claude Code : `cp -r docs/chantiers/_TEMPLATE docs/chantiers/<slug>`
 
@@ -16,16 +16,11 @@ Le `<slug>` est en kebab-case, court, sans type ni numéro : `messagerie-classe`
 
 ## Contenu d'un chantier
 
-| Fichier | Phase | Rôle |
-|---|---|---|
-| `memo.md` | 1 — Cadrer | Le problème, pour qui, hors périmètre, ce que le grill a révélé |
-| `prd.md` | 2 — Décider | Les specs figées et les critères d'acceptation |
-| `plan.md` | 3 — Planifier | Le graphe de lots et les portes de sortie |
-| `journal.md` | tout du long | Ce qui a dérapé, ce qu'on a appris, la dette laissée |
-| `etat.md` | 4 — Exécuter | **Seulement s'il est orchestré.** Lots, PR, SHA, décisions, prochaine action, prompt de reprise ([`orchestrateur.md`](../workflows/orchestrateur.md)) |
-| `pr-faq.md` | 1 — Cadrer | **Optionnel.** Pour les gros chantiers seulement : on rédige le communiqué de presse et la FAQ *avant* de construire (« working backwards »). Si le communiqué n'enthousiasme personne, la feature ne mérite pas d'être faite. |
+Un seul fichier, `fiche.md` ([modèle](_TEMPLATE/fiche.md)) : problème, critères d'acceptation, hors périmètre, risque. Un programme y ajoute sa `feuille-de-route.md` ([`programme.md`](../workflows/programme.md)).
 
-Les ADR et UDR produits par un chantier ne vivent **pas** ici : ils vont dans [`../decisions/`](../decisions/), parce qu'ils survivent au chantier. Le chantier les référence.
+Les chantiers ouverts avant le 2026-12-23 gardent leurs memo, PRD, plan et journal : ce sont des archives, on ne les complète plus.
+
+Une décision qui survit au chantier (ADR, UDR) va dans [`../decisions/`](../decisions/).
 
 ## Programme ouvert
 
@@ -39,7 +34,7 @@ Un programme suit [`../workflows/programme.md`](../workflows/programme.md) : il 
 
 ## Tous les chantiers
 
-Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, **Statut**, **Type de cycle**, **Ouvert le**), par ordre alphabétique : `script/docs/build_index` le réécrit, et le pre-commit le lance dès qu'un memo est commité. On ne l'édite jamais à la main, on ne le commite jamais seul : clore un chantier, c'est passer son memo en `Statut: livré` dans le commit de clôture.
+Tableau **généré** depuis l'en-tête de la `fiche.md` de chaque dossier (`memo.md` pour les anciens) (titre, **Statut**, **Type de cycle**, **Ouvert le**), par ordre alphabétique : `script/docs/build_index` le réécrit, et le pre-commit le lance dès qu'une fiche est commitée. On ne l'édite jamais à la main, on ne le commite jamais seul : clore un chantier, c'est passer sa fiche en `Statut: livré` dans la PR qui le livre.
 
 <!-- chantiers:start -->
 | Chantier | Statut | Type | Ouvert le | Sujet |
@@ -70,7 +65,7 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`audit-bugs-p2`](audit-bugs-p2/memo.md) | exécution | bugfix | 2026-11-08 | audit-bugs-p2 — B-003, B-004, B-005 |
 | [`audit-decisions-produit`](audit-decisions-produit/memo.md) | en cours | bugfix | 2026-11-08 | Décisions produit de l'audit du 8 novembre 2026 |
 | [`audit-ui-ux-ecrans`](audit-ui-ux-ecrans/memo.md) | livré | audit | 2026-12-10 | Audit UI/UX des écrans (équipe, élève, enseignant, direction) |
-| [`audit-ux-roles`](audit-ux-roles/) | pas de memo | — | — | — |
+| [`audit-ux-roles`](audit-ux-roles/) | pas de fiche | — | — | — |
 | [`audit-yarn-braces`](audit-yarn-braces/memo.md) | livré en PR | bugfix | 2026-10-03 | L'audit Yarn bloque toute la CI sur une faille de braces sans correctif |
 | [`b001-privileges-equipe`](b001-privileges-equipe/memo.md) | livré | bugfix | 2026-11-08 | B-001 : privilèges entre sous-rôles de l'équipe |
 | [`bareme-classes`](bareme-classes/memo.md) | livré | feature | 2026-09-28 | Barème des classes modifiable par l'équipe |
@@ -115,7 +110,7 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`controleurs-stimulus-bornes`](controleurs-stimulus-bornes/memo.md) | en cours | bugfix | 2026-11-15 | Contrôleurs Stimulus bornés |
 | [`copie-refusee-page-bloquee`](copie-refusee-page-bloquee/memo.md) | livré | bugfix | 2026-10-29 | Copie refusée : la page ne répond plus |
 | [`correction-comme-en-classe`](correction-comme-en-classe/memo.md) | livré | feature | 2026-10-28 | Corriger une copie comme en classe |
-| [`corrections-production`](corrections-production/) | pas de memo | — | — | — |
+| [`corrections-production`](corrections-production/) | pas de fiche | — | — | — |
 | [`cours-eleve`](cours-eleve/memo.md) | planification | feature | 2026-10-15 | Page Cours de l'élève aux couleurs Wave et Djamo |
 | [`cours-pleine-largeur`](cours-pleine-largeur/memo.md) | livré | feature | 2026-11-04 | La fiche de cours remplit l'écran du téléphone |
 | [`couverture-branches-visible`](couverture-branches-visible/memo.md) | en revue | optimisation | 2026-11-15 | Voir la couverture de branches avant le train |
@@ -132,7 +127,7 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`develop-rouge-medailles`](develop-rouge-medailles/memo.md) | livré | bugfix | 2026-11-09 | Develop rouge après les médailles |
 | [`dockerfile-docker-hub-429`](dockerfile-docker-hub-429/memo.md) | en cours | bugfix | 2026-10-09 | Dockerfile et limite de Docker Hub (429) |
 | [`ecrans-direction-lents`](ecrans-direction-lents/memo.md) | livré | optimisation | 2026-10-04 | Écrans de la direction dans leur budget |
-| [`ecrans-wave-ma-classe-historique`](ecrans-wave-ma-classe-historique/) | pas de memo | — | — | — |
+| [`ecrans-wave-ma-classe-historique`](ecrans-wave-ma-classe-historique/) | pas de fiche | — | — | — |
 | [`edition-lecon-equipe`](edition-lecon-equipe/memo.md) | livré | bugfix | 2026-11-14 | Édition d'une leçon par l'équipe |
 | [`edition-texte-lecon`](edition-texte-lecon/memo.md) | livré | feature | 2026-11-14 | Corriger le texte d'une leçon à l'écran |
 | [`eleve-sans-prof`](eleve-sans-prof/memo.md) | livré | feature | 2026-11-12 | L'élève sans enseignant a quelque chose à faire dès l'accueil |
@@ -204,7 +199,7 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`parametrage-notifications`](parametrage-notifications/memo.md) | planifié | feature | 2026-11-25 | Paramétrage et confirmation des notifications par l’équipe |
 | [`parcours-matiere-exercice`](parcours-matiere-exercice/memo.md) | livré | optimisation | 2026-10-30 | Parcours matière → exercice |
 | [`partage-classe-k-factor`](partage-classe-k-factor/memo.md) | planifié | feature | 2026-11-20 | Partage de la classe et mesure du k-factor élève |
-| [`pentest-develop`](pentest-develop/) | pas de memo | — | — | — |
+| [`pentest-develop`](pentest-develop/) | pas de fiche | — | — | — |
 | [`pentest-strix`](pentest-strix/memo.md) | cadrage | feature | 2026-09-28 | Pentest automatisé de la recette avant la mise en ligne |
 | [`photo-de-profil`](photo-de-profil/memo.md) | en cours | feature | 2026-09-28 | Photo de profil |
 | [`pilotage-equipe`](pilotage-equipe/memo.md) | livré | feature | 2026-09-28 | Pilotage de l'équipe |
@@ -245,7 +240,7 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`selection-par-carte-de-couverture`](selection-par-carte-de-couverture/memo.md) | cadrage | optimisation | 2026-10-03 | Ne jouer que les tests système que les fichiers touchés concernent (carte de couverture) |
 | [`seuil-remediation`](seuil-remediation/memo.md) | livré | feature | 2026-11-09 | Une seule échelle : la remédiation suit la médaille |
 | [`simplification-ecrans-eleve`](simplification-ecrans-eleve/memo.md) | en cours | feature | 2026-11-14 | simplification-ecrans-eleve |
-| [`skills-operations-prod`](skills-operations-prod/) | pas de memo | — | — | — |
+| [`skills-operations-prod`](skills-operations-prod/) | pas de fiche | — | — | — |
 | [`sobriete-tokens`](sobriete-tokens/memo.md) | en cours | refactoring | 2026-10-09 | Sobriété de tokens |
 | [`sous-roles-equipe`](sous-roles-equipe/memo.md) | cadrage | feature | 2026-10-16 | Sous-rôles de l'équipe appliqués (admin, contenu, terrain) |
 | [`standard-de-test`](standard-de-test/memo.md) | livré | feature | 2026-11-02 | Un standard de test pour Lnclass |
@@ -266,11 +261,12 @@ Tableau **généré** depuis l'en-tête du `memo.md` de chaque dossier (titre, *
 | [`toast-bienvenue-classe-intermittent`](toast-bienvenue-classe-intermittent/memo.md) | preuve | bugfix | 2026-12-03 | Le toast « Bienvenue dans ta classe ! » manque parfois : un préchargement réécrit la session |
 | [`totp-emetteur-par-environnement`](totp-emetteur-par-environnement/memo.md) | livré | bugfix | 2026-09-30 | Émetteur TOTP par environnement |
 | [`travail-eleves-budget`](travail-eleves-budget/memo.md) | livré | optimisation | 2026-10-05 | « Travail des élèves » de la direction sous son budget |
+| [`trois-etapes`](trois-etapes/fiche.md) | livré | refactoring | 2026-12-23 | De cinq phases à trois étapes |
 | [`utilisateurs-et-entretiens`](utilisateurs-et-entretiens/memo.md) | planifié | feature | 2026-12-10 | Utilisateurs et entretiens |
 | [`ux-assignation-enseignant`](ux-assignation-enseignant/memo.md) | — | — | — | ux-assignation-enseignant |
 | [`ux-compte-enseignant`](ux-compte-enseignant/memo.md) | cadrage | feature | 2026-12-05 | UI/UX du compte enseignant |
-| [`ux-pages-eleve`](ux-pages-eleve/) | pas de memo | — | — | — |
-| [`ux-salle-de-revision`](ux-salle-de-revision/) | pas de memo | — | — | — |
+| [`ux-pages-eleve`](ux-pages-eleve/) | pas de fiche | — | — | — |
+| [`ux-salle-de-revision`](ux-salle-de-revision/) | pas de fiche | — | — | — |
 | [`validation-enseignants-en-pause`](validation-enseignants-en-pause/memo.md) | en cours | feature | 2026-10-02 | Validation des enseignants en pause |
 | [`validation-figures-bornee`](validation-figures-bornee/memo.md) | livré | optimisation | 2026-10-30 | Validation des figures bornée |
 | [`validation-pedagogique-agent`](validation-pedagogique-agent/memo.md) | livré | refactoring | 2026-11-14 | Validateur pédagogique des leçons |

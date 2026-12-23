@@ -200,7 +200,7 @@ Ce ne sont pas des détails à corriger en passant : ouvre un chantier si tu veu
 
 ## 6. Déploiement — GitHub + VPS Hostinger
 
-**Le déploiement est assuré par GitHub Actions et le VPS Hostinger** (ADR-0140, ADR-0144). Un push sur `Develop`, `Staging` ou `main` lance `.github/workflows/deploiement.yml`, qui construit l'image sur le VPS et y déploie l'environnement de la branche. Railway n'héberge plus Lnclass depuis le 2026-11-17. Détails : [`configuration.md`](configuration.md) §2.
+**Le déploiement est assuré par GitHub Actions et le VPS Hostinger** (ADR-0140, ADR-0144). Un push sur `Develop` ou `main` lance `.github/workflows/deploiement.yml`, qui construit l'image sur le VPS et y déploie l'environnement de la branche. Railway n'héberge plus Lnclass depuis le 2026-11-17. Détails : [`configuration.md`](configuration.md) §2.
 
 **Kamal n'est pas utilisé.** La gem `kamal` est encore au `Gemfile`, `bin/kamal`, `config/deploy.yml` et `.kamal/` existent encore : **aucun de ces fichiers n'a de rôle opérationnel.** Ne t'appuie pas dessus, ne les modifie pas en croyant agir sur la production. Le point est arbitré dans l'encadré ✅ en tête de l'[ADR-0010](../decisions/adr/0010-stack-ops-solid-suite-postgresql-railway.md), qui corrige un champ Statut contradictoire de la version d'origine.
 

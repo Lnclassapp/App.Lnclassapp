@@ -218,7 +218,7 @@ Ne pas écrire dans un plan de lot qu'un test système couvre un parcours tant q
 - Même namespace de module que la classe testée, pour que les constantes se résolvent sans préfixe.
 - Noms de tests **en français**, descriptifs du comportement : `test "exige un niveau"`, pas `test "validation"`.
 - Un test de domaine qui touche la base est un bug de conception : injecter un fake.
-- Chaque lot déclare son `Test associé` dans `plan.md` (`conventions.md` §6). Un lot sans test associé ne se ferme pas.
+- Chaque critère d'acceptation de la fiche a son test. Un critère sans test n'est pas livré.
 - `bin/rails test` avant de pousser ; les tests concernés bloquent en pre-commit et en CI.
 
 ## Erreurs fréquentes

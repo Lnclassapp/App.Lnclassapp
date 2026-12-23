@@ -56,7 +56,7 @@ La PR fusionnée et la leçon sur `main`, la leçon complète (fiche de révisio
 2. `/prod-agent importer prod` importe ces fichiers par l'écran Imports, puis `/prod-agent publier prod` les publie. Un texte à corriger ensuite : `/prod-agent corriger prod`.
 3. Une correction du fichier source (`/lecon <chemin>`) d'une leçon **déjà en production** est un écrasement : accord écrit du porteur (voir `/prod-agent` §4).
 
-Essai avant la prod : `/prod-agent importer staging` avec le même fichier.
+Essai avant la prod : `/prod-agent importer develop` avec le même fichier.
 
 ## Bilan (une ligne par leçon)
 
