@@ -98,7 +98,6 @@ class SeedsTest < ActiveSupport::TestCase
   # Decision of the owner, 2026-12-23: Develop keeps its lessons and receives no fictitious school or account any more.
   test "named Develop, with its referential, the seed creates no school, classroom nor account" do
     run_seeds
-    Orm::User.connection_pool.internal_metadata["develop_videe"] = "2026-12-23" # already emptied: see vider_develop_test.rb
     before = counts
     previous = ENV["RAILWAY_ENVIRONMENT_NAME"]
     ENV["RAILWAY_ENVIRONMENT_NAME"] = "Develop"
