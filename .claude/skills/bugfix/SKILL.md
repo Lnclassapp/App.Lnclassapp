@@ -108,7 +108,7 @@ Cite-le `ADR-XXXX-<slug>` : le numéro et la ligne d'index se posent au commit d
 
 ### 4.3 UDR — seulement si la correction change ce que l'utilisateur voit
 
-État d'erreur, libellé, parcours. Un bug purement backend n'en produit pas. Template : `docs/decisions/udr/TEMPLATE.md`, copié en `docs/decisions/udr/XXXX-<slug>.md` et cité `UDR-XXXX-<slug>` jusqu'à la clôture.
+État d'erreur, libellé, parcours. Un bug purement backend n'en produit pas. Template : `docs/decisions/udr/TEMPLATE.md`, copié en `docs/decisions/udr/XXXX-<slug>.md` et cité `UDR-XXXX-<slug>` jusqu'à la clôture. Une seule règle, 100 mots au plus ; le détail de l'écran va dans `memo.md`.
 
 ## Étape 5 — PLANIFIER
 

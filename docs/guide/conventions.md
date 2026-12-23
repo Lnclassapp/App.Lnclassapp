@@ -28,6 +28,7 @@ docs/decisions/udr/NNNN-titre-en-kebab-case.md
 
 - **4 chiffres**, séquentiels, jamais réutilisés. `0022`, pas `22` ni `ADR-0022`.
 - **kebab-case en français**, sans accent dans le nom de fichier : `0022-suppression-des-open-struct.md`.
+- **Une fiche, une règle** (porteur, 2026-12-23) : sept lignes (Règle, S'applique à, Exceptions, Pourquoi, Vérifié par, Remplace, Refusé), **100 mots au plus**, sans « si possible » ni « en général ». Modèles : [ADR](../decisions/adr/TEMPLATE.md), [UDR](../decisions/udr/TEMPLATE.md). Une fiche acceptée ne s'amende pas, une nouvelle la remplace. Les décisions antérieures gardent leur format jusqu'à leur remplacement.
 - ⚠️ La convention `NNNN_SCREAMING_SNAKE.md` de la v1 est **abandonnée**. Ne plus jamais l'utiliser.
 - **Le numéro se pose à la fusion, pas à l'ouverture** (chantier [`acceleration-du-flux`](../chantiers/acceleration-du-flux/memo.md)). Pendant le chantier, une décision s'appelle `XXXX-<slug>.md` et se cite `ADR-XXXX-<slug>` ou `UDR-XXXX-<slug>`. Au commit de clôture, `script/docs/build_index --number` lui donne le prochain numéro libre, renomme le fichier et réécrit ses références. Si `Develop` a pris ce numéro entre-temps, il suffit de fusionner `Develop` et de relancer la commande. `script/docs/build_index --check` refuse un `XXXX-` sur `Develop`, `Staging` et `main`.
 

@@ -15,7 +15,7 @@ Le slug du chantier et l'identifiant du lot. Si l'un des deux manque, ou si `doc
 
 1. `CLAUDE.md` : les règles d'or (zéro couplage du domaine, tout namespacé par contexte borné, I18n `t(".key")`, en-tête HITL de 3 lignes sur chaque fichier de `app/`) et la sobriété de tokens.
 2. `docs/chantiers/<slug>/plan.md`, la fiche de **ton** lot seulement, puis `prd.md` pour les critères d'acceptation qu'il couvre.
-3. Les ADR et UDR que la fiche cite. L'UDR est une consigne exécutable : tokens, états, Turbo, accessibilité.
+3. Les ADR et UDR que la fiche cite. L'UDR donne la règle et le composant qui fait foi ; les états, Turbo et l'accessibilité de l'écran sont dans `prd.md` §3 « Écrans » (dans l'UDR elle-même avant le 2026-12-23).
 4. Le blueprint de chaque couche que tu touches : `docs/blueprints/`.
 5. `docs/guide/architecture.md` et `glossaire.md` seulement si le lot l'exige.
 

@@ -46,9 +46,9 @@ C'est le seul cycle où l'ADR est obligatoire même si « on ne fait que déplac
 
 L'ADR ([`TEMPLATE.md`](../decisions/adr/TEMPLATE.md)) doit trancher :
 
-- §3 **Options envisagées** — y compris « ne rien faire », avec son coût.
-- §5 **Coûts consentis** — un ADR sans coût consenti n'a pas été écrit honnêtement.
-- §7 **Comment vérifier** — le test, le cop ou la commande qui échoue si quelqu'un revient en arrière. Un refactoring qui ne laisse pas de garde-fou sera défait.
+- **Pourquoi** — ce que coûte « ne rien faire ».
+- **Refusé** — les options écartées, à ne pas reproposer.
+- **Vérifié par** — le test, le cop ou la commande qui échoue si quelqu'un revient en arrière. Un refactoring qui ne laisse pas de garde-fou sera défait.
 
 Pas de PRD. Pas d'UDR — **si une UDR devient nécessaire, ce n'est pas un refactoring** (voir plus haut).
 
@@ -79,7 +79,7 @@ Ce qu'il fait :
 - Rejoue dans l'application les parcours de la zone touchée, avant / après.
 - Compare les sorties : mêmes libellés, même tri, mêmes erreurs, mêmes permissions, même contenu de réponse.
 - Vérifie que le diff **n'ajoute aucun comportement** : lit le diff en cherchant les `if` nouveaux, les valeurs par défaut nouvelles, les `rescue` nouveaux.
-- Vérifie le garde-fou de l'ADR §7 : il échoue bien si on revient en arrière.
+- Vérifie le garde-fou de l'ADR (« Vérifié par ») : il échoue bien si on revient en arrière.
 
 « Le code est plus lisible » n'est pas une preuve. « Les 41 tests de la zone passent sans avoir été modifiés, et les 3 parcours rejoués donnent le même écran » en est une.
 
@@ -90,7 +90,7 @@ Ce qu'il fait :
 | Rôle | Obligatoire ? | Ce qu'il fait ici |
 |---|---|---|
 | **Explorer « périmètre »** | oui | Recense tous les appelants avant de bouger quoi que ce soit : `grep` des constantes, des routes, des fixtures, des vues |
-| **Rédacteur ADR** | oui | Écrit l'ADR **avant** le code, options + coûts consentis + garde-fou |
+| **Rédacteur ADR** | oui | Écrit l'ADR **avant** le code, règle + options refusées + garde-fou |
 | **Exécutant** | 1 par zone | Characterization tests puis petits pas |
 | **Challenger ISO** | **OUI** | Vérifie que **rien** n'a changé fonctionnellement. Interdit de commenter le style |
 | **Griller** | non | Il n'y a pas de spec à casser |
@@ -102,7 +102,7 @@ Ce qu'il fait :
 ```markdown
 - [ ] `memo.md` : motif chiffré ou nommé, **liste exhaustive des fichiers** du périmètre
 - [ ] Explorer périmètre rendu : tous les appelants recensés (code, vues, fixtures, routes)
-- [ ] ADR écrit **avant** le code, avec §3 options, §5 coûts consentis, §7 garde-fou vérifiable
+- [ ] ADR écrit **avant** le code, avec « Pourquoi », « Refusé » et un garde-fou dans « Vérifié par »
 - [ ] ADR écrit (`XXXX-<slug>.md`, numéro et index posés à la clôture)
 - [ ] Characterization tests écrits et **verts** avant la première modification
 - [ ] Aucune UDR nécessaire — si une vue change, le chantier est requalifié en feature
@@ -110,7 +110,7 @@ Ce qu'il fait :
 - [ ] Characterization tests **non modifiés** à l'arrivée (hors renommage mécanique documenté)
 - [ ] Challenger a rejoué les parcours de la zone : sorties identiques avant/après
 - [ ] Diff relu : aucun `if`, `rescue` ou valeur par défaut ajouté
-- [ ] Garde-fou de l'ADR §7 testé : il échoue bien si on revient en arrière
+- [ ] Garde-fou de l'ADR (« Vérifié par ») testé : il échoue bien si on revient en arrière
 - [ ] Pureté domaine · rubocop · tests · brakeman : au vert
 - [ ] `journal.md` : bizarreries figées, bugs découverts → chantiers bugfix ouverts
 ```
@@ -123,7 +123,7 @@ Ce qu'il fait :
 
 - **Motif** : deux définitions vivantes pour un même concept ; un agent qui suit le code voisin propage le legacy.
 - **Périmètre gelé** : la liste des doublons + tous leurs appelants (use cases, queries, contrôleurs, fixtures).
-- **ADR** : quelle version fait foi, quel ordre de migration, et **§7** — un test qui échoue si un fichier réapparaît à la racine de `entities/`.
+- **ADR** : quelle version fait foi, quel ordre de migration, et **Vérifié par** — un test qui échoue si un fichier réapparaît à la racine de `entities/`.
 - **Characterization tests** : sur les use cases appelants, pas sur les entités elles-mêmes — ce sont les appelants qui doivent rester iso.
 - **Lots** : un lot par contexte borné (`catalog`, puis `classroom`, puis `school`…), chacun mergeable seul.
 - **Iso-comportement** : le fil élève (`student_feed_query`) et le rapport de classe (`classroom_report_query`) rendent exactement le même écran avant et après.
