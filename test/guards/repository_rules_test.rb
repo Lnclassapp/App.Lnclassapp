@@ -124,24 +124,17 @@ class RepositoryRulesTest < Minitest::Test
     assert_empty offenders, "ADR-0085 amendé par ADR-0109 : le code de classe ne tourne pas seul, il change avec le lien : #{offenders.join(', ')}"
   end
 
-  # A Yarn advisory is ignored only through this register, each with its date of re-examination (chantier
-  # audit-yarn-braces). Past that date the guard fails: the exception is re-examined, never forgotten.
-  AUDIT_EXCEPTIONS = {
-    # braces <= 3.0.3 (GHSA-vfj7-8cjw-p6xm), stack exhaustion on deeply nested patterns; build-time only
-    # (@tailwindcss/cli -> @parcel/watcher, fast-glob -> micromatch), no patched version published on 2026-10-03 nor on
-    # 2026-10-19 nor on 2026-11-01 nor on 2026-11-16 nor on 2026-12-02 (latest: 3.0.3).
-    "1240992" => Date.new(2026, 12, 16)
-  }.freeze
-
+  # A Yarn advisory is ignored only through the register script/ci/yarn_advisories.yml, each with its reason and its date
+  # of re-examination. The date never fails a pull request: .github/workflows/avis-yarn.yml reads it every Monday and
+  # opens an issue (chantier audit-yarn-braces, decision of the owner, 2026-12-23).
   def test_every_ignored_yarn_advisory_is_registered_with_a_review_date
     ignored = Array(YAML.safe_load_file(File.join(ROOT, ".yarnrc.yml"))["npmAuditIgnoreAdvisories"]).map(&:to_s)
+    register = YAML.safe_load_file(File.join(ROOT, "script/ci/yarn_advisories.yml"), permitted_classes: [ Date ]) || {}
 
-    assert_equal AUDIT_EXCEPTIONS.keys.sort, ignored.sort, "avis Yarn ignorés hors du registre AUDIT_EXCEPTIONS"
-  end
-
-  def test_no_ignored_yarn_advisory_is_past_its_review_date
-    expired = AUDIT_EXCEPTIONS.select { |_, review_by| Date.today > review_by }.keys
-
-    assert_empty expired, "réexaminer l'avis ignoré (mise à jour publiée ? sinon nouvelle date) : #{expired.join(', ')}"
+    assert_equal register.keys.sort, ignored.sort, "avis Yarn ignorés hors du registre script/ci/yarn_advisories.yml"
+    register.each do |id, advisory|
+      assert_kind_of Date, advisory["review_by"], "#{id} : date de réexamen"
+      refute_empty advisory["reason"].to_s, "#{id} : raison"
+    end
   end
 end

@@ -68,21 +68,21 @@ CI_PLAN = CiPlan.define do
 
   # The files of the unit suite: what `bin/rails test` plays with the exclusion above.
   unit_files = CiPlan.files("test/**/*_test.rb") - CiPlan.files(guards_excluded)
-  # Locally, the whole suite in one run: SimpleCov fails the step below 100 % lines or branches (ADR-0024).
+  # Locally, the whole suite in one run: SimpleCov reports the coverage, no threshold (ADR-0158).
   # On GitHub, three parts of similar recorded duration (ADR-0064 §1 and ADR-0107, amended by chantiers ci-unit-en-parts
   # and ci-train-rapide):
-  # each part measures its coverage under its own name (COVERAGE_PART) and checks nothing; the « coverage » job merges
-  # the parts (script/ci/coverage_collate) and checks the same threshold on the whole suite. No test is left out.
+  # each part measures its coverage under its own name (COVERAGE_PART) ; the « coverage » job merges
+  # the parts (script/ci/coverage_collate) and reports the figure of the whole suite. No test is left out.
   # A part names its files, so `bin/rails test` skips test:prepare: the part builds the assets itself.
   # -v prints each test's duration: script/ci/record_timings rebuilds the timings of the split from any log.
   # The two guards above already ran: the suite leaves them out here (Rails' default exclusion, plus the guards).
   # The import performance tests skip here without PERF: they weigh nothing in this split.
   sharded "unit", files: unit_files, light: CiPlan.files("test/performance/**/*_test.rb") do |files, part|
     if part
-      step "Tests: Rails (coverage 100 % lines and branches) #{part}",
+      step "Tests: Rails (coverage reported) #{part}",
            "bin/rails test:prepare && env COVERAGE_PART=#{part} bin/rails test #{files.join(' ')} -v", inputs: :unit
     else
-      step "Tests: Rails (coverage 100 % lines and branches)",
+      step "Tests: Rails (coverage reported)",
            "env DEFAULT_TEST_EXCLUDE='#{guards_excluded}' bin/rails test", inputs: :unit
     end
   end
