@@ -99,7 +99,7 @@ Obligatoire dès qu'apparaît : un nouveau port, une nouvelle table, une nouvell
 cp docs/decisions/adr/TEMPLATE.md docs/decisions/adr/XXXX-titre-en-kebab-case.md
 ```
 
-Pas de numéro à chercher : `XXXX-`, kebab-case sans accent, cité `ADR-XXXX-<slug>` ; le numéro et la ligne d'index se posent au commit de clôture (`script/docs/build_index --number`, `docs/guide/conventions.md` §2). §5 `Coûts consentis` et §7 `Comment vérifier` ne restent jamais vides.
+Pas de numéro à chercher : `XXXX-`, kebab-case sans accent, cité `ADR-XXXX-<slug>` ; le numéro et la ligne d'index se posent au commit de clôture (`script/docs/build_index --number`, `docs/guide/conventions.md` §2). Une seule règle, 100 mots au plus ; deux règles, deux ADR. `Vérifié par` et `Refusé` ne restent jamais vides.
 
 ### 4.3 UDR — **obligatoire dès qu'une vue est créée ou modifiée**
 
@@ -109,7 +109,7 @@ Sans exception. Une vue « simple » n'existe pas : c'est ce qui produit des int
 cp docs/decisions/udr/TEMPLATE.md docs/decisions/udr/XXXX-titre-en-kebab-case.md
 ```
 
-Test de conformité de l'UDR : **un agent doit pouvoir écrire la vue à partir de la seule §3, sans poser de question.** Relis la §3 et demande-toi si tu y arriverais. Si la réponse est non, elle n'est pas finie. Les quatre états (vide · chargement · erreur · succès), la cible Turbo et les `aria-*` sont nommés, pas suggérés. Cite-la `UDR-XXXX-<slug>` : son numéro et son index viennent à la clôture.
+L'UDR énonce une seule règle, en 100 mots au plus, et pointe vers le composant partagé qui fait foi. Le détail de chaque vue va dans `prd.md` §3 « Écrans ». Test de conformité : **un agent doit pouvoir écrire la vue à partir de l'UDR et de ce tableau, sans poser de question.** Les quatre états (vide · chargement · erreur · succès), la cible Turbo et les `aria-*` sont nommés, pas suggérés. Cite-la `UDR-XXXX-<slug>` : son numéro et son index viennent à la clôture.
 
 Reporte les références produites (`ADR-XXXX-<slug>`, `UDR-XXXX-<slug>`) dans `prd.md` §6, et passe le `Statut` du memo à `planifié`.
 

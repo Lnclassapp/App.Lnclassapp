@@ -31,8 +31,8 @@ On part d'une idée brute et on élimine les zones d'ombre **avant** de parler t
 **Produit** : `prd.md` + un [ADR](../decisions/adr/) si l'architecture bouge + une [UDR](../decisions/udr/) si l'interface bouge
 
 1. **PRD** — figer les specs : contexte, acteurs et permissions, parcours utilisateur, critères d'acceptation vérifiables.
-2. **ADR** — dès qu'un choix technique engage l'avenir (nouveau port, stratégie de persistance, dépendance, changement de contrat). Un ADR se relit dans deux ans : il dit le *contexte* et les *conséquences*, pas seulement la décision.
-3. **UDR** — dès qu'une vue est créée ou modifiée. L'UDR n'est pas un compte-rendu, c'est une **consigne exécutable par un agent** : quels tokens, quels états, quel comportement Turbo, quelle accessibilité.
+2. **ADR** — dès qu'un choix technique engage l'avenir (nouveau port, stratégie de persistance, dépendance, changement de contrat). Un ADR énonce **une seule règle**, en 100 mots au plus ; deux règles, deux ADR.
+3. **UDR** — dès qu'une vue est créée ou modifiée. L'UDR énonce **une seule règle** d'interface et pointe vers le composant partagé qui fait foi. Les états, la cible Turbo et l'accessibilité de l'écran sont dans le PRD, §3 « Écrans ».
 
 Les décisions se prennent **maintenant**, pas après le code. Un ADR écrit une fois le code livré ne décide rien, il justifie.
 

@@ -1,6 +1,6 @@
 # Registre des décisions d'architecture (ADR) — Lnclass
 
-Un **ADR** (*Architecture Decision Record*) consigne le contexte, les moteurs de décision, la décision retenue et ses conséquences — positives comme négatives. C'est la mémoire longue du projet : la décision se devine parfois, le contexte jamais.
+Un **ADR** (*Architecture Decision Record*) énonce **une seule règle** d'architecture : où elle s'applique, ses exceptions, sa raison, ce qui la vérifie et ce qui a été refusé. Les décisions d'avant le 2026-12-23 suivent un format plus long.
 
 Le format de référence est [`TEMPLATE.md`](./TEMPLATE.md). Les décisions d'**interface** vivent dans [`../udr/`](../udr/README.md).
 
@@ -232,13 +232,13 @@ Le format de référence est [`TEMPLATE.md`](./TEMPLATE.md). Les décisions d'**
 
 ## Ajouter un ADR
 
-1. Relever le dernier numéro pris : `ls docs/decisions/adr/ | tail -3`.
-2. Copier [`TEMPLATE.md`](./TEMPLATE.md) vers `NNNN-titre-en-kebab-case.md` et remplir le bloc de métadonnées (Statut, Date, Chantier, Remplace, Remplacé par).
-3. Rédiger le **contexte** en priorité : c'est la partie qu'on ne peut pas reconstituer plus tard.
-4. Inclure du **code réel du projet** (avec son chemin de fichier) dans les notes d'implémentation, jamais du pseudo-code.
-5. Renseigner honnêtement les **coûts consentis** : un ADR sans coût consenti n'a pas été écrit honnêtement.
-6. Remplir le bloc `<!-- index … -->` sous le titre (titre court, statut, problématique). Le tableau d'index ci-dessus est **généré** : `script/docs/build_index` le réécrit, une seule fois, au commit de clôture du chantier ; `--check` dit s'il est périmé. Ne jamais éditer une ligne à la main : en cas de conflit sur ce tableau, relancer le script.
-7. **Si l'ADR en contredit un précédent** : renseigner `Remplace : ADR-NNNN` dans le nouveau, `Remplacé par : ADR-NNNN` dans l'ancien, ajouter un encadré d'avertissement en tête de l'ancien, et une ligne dans la table « Décisions remplacées ». Un ADR périmé n'est jamais supprimé ni réécrit : il est marqué.
+1. Copier [`TEMPLATE.md`](./TEMPLATE.md) vers `XXXX-titre-en-kebab-case.md` : le numéro se pose à la clôture du chantier, par `script/docs/build_index --number`.
+2. Remplir les sept lignes : **une seule règle, 100 mots au plus**. Deux règles : deux fiches. Forme complète : [`docs/guide/conventions.md` §2](../../guide/conventions.md#adr-et-udr).
+3. **Vérifié par** nomme un test, un cop ou une commande qui existe. Si rien ne vérifie la règle, l'écrire.
+4. Remplir le bloc `<!-- index … -->` sous le titre ; `problematique` recopie la règle. Le tableau d'index ci-dessus est **généré** : `script/docs/build_index` le réécrit, une seule fois, au commit de clôture du chantier ; `--check` dit s'il est périmé. Ne jamais éditer une ligne à la main : en cas de conflit sur ce tableau, relancer le script.
+5. **Si la règle change** : écrire une nouvelle fiche, avec l'ancien numéro dans **Remplace**, puis marquer l'ancienne (« Remplacé par », statut du bloc d'index) et ajouter une ligne dans la table « Décisions remplacées ». Une décision remplacée n'est jamais supprimée.
+
+Les décisions écrites avant le 2026-12-23 gardent leur ancien format. On ne les réécrit pas en bloc : quand l'une d'elles change, une fiche courte la remplace.
 
 ## Champs inconnus
 

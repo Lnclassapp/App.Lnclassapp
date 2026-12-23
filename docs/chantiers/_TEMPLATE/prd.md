@@ -28,6 +28,14 @@ Préciser la règle d'autorisation applicable (ex. `ClassroomAccessPolicy`).
 |---|---|
 | | |
 
+### Écrans
+
+*Une ligne par vue créée ou modifiée. Supprimer la section si aucune vue ne bouge.*
+
+| Écran | Composant de référence | États (vide · chargement · erreur · succès) | Turbo / Stimulus | Accessibilité (`aria-*`, focus, cibles ≥ 48 px) |
+|---|---|---|---|---|
+| | | | | |
+
 ## 4. Critères d'acceptation
 
 Formulés de manière vérifiable. Chacun devient un test.
