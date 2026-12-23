@@ -234,8 +234,8 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # ADR-0024 : 100 % lines and branches, measured on the whole unit suite. The four parts of « unit » keep their raw
-  # coverage; this job merges them (script/ci/coverage_collate) and checks the threshold. A missing part fails here.
+  # ADR-0158 : lines and branches, measured on the whole unit suite, a report and not a gate. The four parts of « unit » keep their raw
+  # coverage; this job merges them (script/ci/coverage_collate) and warns below 100 %. A missing part fails here.
   coverage:
     name: coverage
     needs: [ plan, unit ]
@@ -261,7 +261,7 @@ jobs:
           pattern: coverage-unit-*
           path: ${{ runner.temp }}/coverage-parts
 
-      - name: Merge the parts and check 100 % lines and branches
+      - name: Merge the parts and report the coverage
         run: script/ci/coverage_collate 4 "$RUNNER_TEMP/coverage-parts"
 
       - name: Keep the coverage report

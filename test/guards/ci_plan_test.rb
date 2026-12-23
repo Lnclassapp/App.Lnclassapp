@@ -132,10 +132,10 @@ class CiPlanTest < Minitest::Test
     assert postgres && postgres < job["steps"].index(run)
   end
 
-  # ADR-0024, chantier ci-unit-en-parts : the unit suite in parts leaves no test out, and the threshold still measures
-  # the whole suite. The parts play every file the whole run plays, each once; a part measures under its own name and
-  # checks nothing; « coverage » merges exactly UNIT_PARTS results with the threshold, and the verdict waits for it.
-  def test_the_unit_parts_play_the_whole_suite_and_coverage_checks_the_threshold_on_their_merge
+  # ADR-0024, chantier ci-unit-en-parts : the unit suite in parts leaves no test out, and the coverage still measures
+  # the whole suite. The parts play every file the whole run plays, each once; a part measures under its
+  # own name; « coverage » merges exactly UNIT_PARTS results and reports the figure (ADR-0158: no threshold).
+  def test_the_unit_parts_play_the_whole_suite_and_coverage_reports_their_merge
     whole = CI_PLAN.steps_for("unit").last.command
     excluded = whole[/DEFAULT_TEST_EXCLUDE='([^']+)'/, 1]
     suite = (CiPlan.files("test/**/*_test.rb") - CiPlan.files(excluded)).sort
@@ -147,12 +147,12 @@ class CiPlanTest < Minitest::Test
       assert_includes command, "env COVERAGE_PART=#{part}/#{UNIT_PARTS} bin/rails test "
       refute_includes command, "COVERAGE=0"
     end
-    refute_includes whole, "COVERAGE_PART", "en local, la suite entière vérifie elle-même le seuil"
+    refute_includes whole, "COVERAGE_PART", "en local, la suite entière se mesure en une fois"
 
     helper = File.read(File.expand_path("../test_helper.rb", __dir__))
-    assert_match(/if \(part = ENV\["COVERAGE_PART"\]\.to_s\.strip\)\.empty\?\n\s+minimum_coverage LnclassCoverage::MINIMUM\n\s+else\n\s+command_name "unit \#\{part\}"/, helper)
-    profile = File.read(File.expand_path("../coverage_profile.rb", __dir__))
-    assert_includes profile, "MINIMUM = { line: 100, branch: 100 }"
+    assert_includes helper, 'command_name "unit #{part}" unless part.empty?'
+    collate = File.read(File.expand_path("../../script/ci/coverage_collate", __dir__))
+    [ helper, collate ].each { refute_includes it, "minimum_coverage", "la couverture globale est un rapport (ADR-0158)" }
 
     upload = steps("unit").find { it["uses"].to_s.start_with?("actions/upload-artifact") && it.dig("with", "name").to_s.start_with?("coverage-unit-") }
     assert_equal "startsWith(matrix.groups, 'unit:')", upload["if"]
