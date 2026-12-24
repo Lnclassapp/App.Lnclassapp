@@ -125,6 +125,14 @@ module Queries
         assert_equal({ @student.id => { gold: 1 } }, Medals.by_student_in_school(school_id: @school.id, student_ids: [ @student.id ]))
       end
 
+      test "nothing asked for: no medal, and no query" do
+        assert_no_queries do
+          assert_equal({}, Medals.by_assignment(assignment_ids: []))
+          assert_equal({}, Medals.by_classroom(classroom_ids: []))
+          assert_equal({}, Medals.by_student_in_school(school_id: @school.id, student_ids: []))
+        end
+      end
+
       test "by_assignment reads only the students asked for" do
         other = create_student(classroom: @class_a)
         [ @student, other ].each do |student|
