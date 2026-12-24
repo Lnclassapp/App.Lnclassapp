@@ -18,7 +18,9 @@ module Queries
       # réponses rédigées et du cahier, à comparer au corrigé ; weighted : au moins une question n'est pas à 1 point.
       Points = Data.define(:earned, :graded, :manual, :weighted)
       # trend : Comprehension.trend_for ; les trois notes sur 20, du premier, du meilleur et du dernier score (cette session).
-      Progress = Data.define(:trend, :first_grade, :best_grade, :current_grade, :first_medal, :best_medal, :current_medal)
+      # first_medal : la première médaille gagnée ; medal_debut : cette session donne la toute première.
+      Progress = Data.define(:trend, :first_grade, :best_grade, :current_grade, :first_medal, :best_medal, :current_medal,
+                             :medal_debut)
       # statement_blocks : le sujet en blocs de l'exercice (ADR-0115), nil sans blocs.
       ExerciseRow = Data.define(:public_id, :title, :statement_blocks)
       GapFacts = Data.define(:id, :status, :source_session_id, :resolved_by_session_id)
@@ -135,8 +137,9 @@ module Queries
         medals = scores.map { |score, earned| grading.session_medal(score, earned:) }
         scores = scores.map(&:first)
         Progress.new(trend: Entities::Assessment::Comprehension.trend_for(scores), first_grade: grade.(scores.first),
-                     best_grade: grade.(scores.max), current_grade: grade.(scores.last), first_medal: medals.first,
-                     best_medal: medals.compact.max_by { grading::BADGE_ORDER.index(it) }, current_medal: medals.last)
+                     best_grade: grade.(scores.max), current_grade: grade.(scores.last), first_medal: medals.compact.first,
+                     best_medal: medals.compact.max_by { grading::BADGE_ORDER.index(it) }, current_medal: medals.last,
+                     medal_debut: medals.last.present? && medals[0...-1].none?)
       end
 
       # Une requête : la lacune que la session a ouverte, sinon levée, sinon ciblée (ADR-0101 §6). Le résultat suit

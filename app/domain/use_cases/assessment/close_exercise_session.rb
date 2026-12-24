@@ -4,7 +4,7 @@
 module UseCases
   module Assessment
     class CloseExerciseSession
-      # badge_level : médaille enregistrée par cette session (Bronze dès une réponse, nil pour une copie vide) ; earned_now : le badge de l'élève vient de monter.
+      # badge_level : médaille enregistrée par cette session (Grading.medal_earned?, nil pour une copie vide ou presque vide) ; earned_now : le badge de l'élève vient de monter.
       Row = Data.define(:score_percent, :badge_level, :earned_now)
 
       # push_pass : PushPassPort, demandé quand la médaille de l'élève monte : elle part tout de suite (ADR-0147, amendement II).

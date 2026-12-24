@@ -4,7 +4,8 @@
 <%# locals: (progress:) -%>
 <%# Une copie sans médaille n'a pas de palier à nommer : la phrase rappelle la meilleure médaille, ou fête la première. %>
 <% key = if progress.current_medal.nil? then :decline
-         elsif progress.trend == :progress && progress.first_medal.nil? then :first_medal
+         elsif progress.medal_debut then :first_medal
+         elsif progress.trend == :progress && progress.first_medal == progress.current_medal then :stable
          else progress.trend
          end %>
 <% icon, tone = { progress: %w[arrow-trending-up text-success], first_medal: %w[arrow-trending-up text-success], stable: %w[check-circle text-success] }

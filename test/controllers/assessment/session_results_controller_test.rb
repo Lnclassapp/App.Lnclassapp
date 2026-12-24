@@ -594,7 +594,7 @@ class Assessment::SessionResultsControllerTest < ActionDispatch::IntegrationTest
       end
     end
     copy.(1, 0, 3.hours.ago)
-    sparse, gold, again = copy.(1, 20, 2.hours.ago), copy.(5, 80, 1.hour.ago), copy.(1, 20, 1.minute.ago)
+    sparse, gold, same, again = copy.(1, 20, 2.hours.ago), copy.(5, 80, 1.hour.ago), copy.(5, 80, 30.minutes.ago), copy.(1, 20, 1.minute.ago)
     sign_in_as @student
 
     show sparse
@@ -605,6 +605,9 @@ class Assessment::SessionResultsControllerTest < ActionDispatch::IntegrationTest
     show gold
     assert_select "#session_no_medal", 0
     assert_select "#session_progress", text: "Tu gagnes ta première médaille : Or. Bravo !"
+
+    show same
+    assert_select "#session_progress", text: "Tu confirmes ta médaille Or."
 
     show again
     assert_select "#session_progress", text: "Ta meilleure médaille reste Or. Relis la correction, tu peux la retrouver."
