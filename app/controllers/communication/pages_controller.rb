@@ -8,7 +8,8 @@ module Communication
     # Ordre des liens du pied de page, de /aide et de la carte d'aide.
     PAGES = %i[mission privacy terms sales_terms].freeze
     # Liste fermée des pages en ligne (lot Z). Le porteur les met toutes en ligne le 2026-10-02, avant la relecture des
-    # juristes : leurs passages « ‹ … à compléter par les juristes › » restent visibles jusqu'à sa mise à jour.
+    # juristes. Depuis le 2026-12-24, aucun passage à compléter n'y est montré : la liste de ce qu'un juriste doit fournir est dans
+    # docs/chantiers/retraits-sans-valeur/fiche.md.
     ONLINE = %i[mission privacy terms sales_terms].freeze
 
     before_action :require_online_page

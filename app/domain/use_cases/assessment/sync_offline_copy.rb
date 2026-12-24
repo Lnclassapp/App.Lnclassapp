@@ -151,10 +151,11 @@ module UseCases
       def settle(session, exercise, now)
         score = session.score_percent
         attempts = @sessions.attempts(session_id: session.id)
-        treated = attempts.any? { !it.unanswered } || exercise.questions.any? { it.kind::INPUT == :none }
-        medal = Entities::Assessment::Grading.session_medal(score, treated:)
+        answered = attempts.count { !it.unanswered } + exercise.questions.count { it.kind::INPUT == :none }
+        earned = Entities::Assessment::Grading.medal_earned?(score, answered:, question_count: exercise.questions.size)
+        medal = Entities::Assessment::Grading.session_medal(score, earned:)
         award(session, medal, now)
-        settle_gap(session, exercise.essential_id, score, now, treated:)
+        settle_gap(session, exercise.essential_id, score, now, treated: answered.positive?)
         medal
       end
 

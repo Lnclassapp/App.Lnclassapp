@@ -34,7 +34,7 @@ module Queries
       # due_on : l'échéance de l'assignation (ADR-0072), nil sans jours de séance ; material_slug : la pastille illustrée ; exercise_type : « fixation » ou « evaluation » (carte d'exercice).
       ExerciseRow = Data.define(:public_id, :title, :material_name, :material_category, :material_slug, :badge_level,
                                 :best_score_percent, :completed_count, :started_session_public_id, :due_on, :exercise_type, :question_count, :answered_count)
-      # medal : la médaille de la session (Grading.session_medal), nil pour une copie vide ou en cours. Activation-eleve : status
+      # medal : la médaille de la session (Grading.session_medal), nil pour une copie vide, presque vide ou en cours. Activation-eleve : status
       # « started » ou « completed » ; last_at : la dernière activité (la fin, ou le début d'une copie en cours) ; answered_count
       # sur question_count : « 2/5 » d'une copie en cours.
       SessionRow = Data.define(:public_id, :exercise_id, :exercise_public_id, :exercise_title, :material_name, :material_slug, :score_percent,
@@ -122,14 +122,14 @@ module Queries
                             .where(RESUMABLE).merge(own_level(student_id))
                             .order(LAST_ACTIVITY.desc, id: :desc).limit(RECENT_SESSIONS)
                             .pluck(:public_id, :exercise_id, "exercises.public_id", "exercises.title", "materials.name", "materials.slug", :score_percent,
-                                   LAST_ACTIVITY, Arel.sql(Queries::Assessment::Medals::TREATED_SQL), :status, :answered_count, :question_count)
-                            .map { |*values, treated, status, answered_count, question_count| session_row(values, treated, status, answered_count, question_count) }
+                                   LAST_ACTIVITY, Arel.sql(Queries::Assessment::Medals::EARNED_SQL), :status, :answered_count, :question_count)
+                            .map { |*values, earned, status, answered_count, question_count| session_row(values, earned, status, answered_count, question_count) }
       end
 
       private
 
-      def session_row(values, treated, status, answered_count, question_count)
-        medal = (Entities::Assessment::Grading.session_medal(values[6], treated:) if status == "completed")
+      def session_row(values, earned, status, answered_count, question_count)
+        medal = (Entities::Assessment::Grading.session_medal(values[6], earned:) if status == "completed")
         SessionRow.new(*values, medal, status, answered_count, question_count)
       end
 

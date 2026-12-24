@@ -82,15 +82,12 @@ fr:
           team: "Configuration"
           # UDR accueil-eleve-grille-plus §3 : 2e carte de l'élève (STUDENT_MORE)
           student: "Plus"
-      # UDR accueil-eleve-grille-plus §3 : feuille « Plus » de l'élève et entrées de STUDENT_MORE ; `soon` est lu pour une entrée sans écran.
+      # UDR accueil-eleve-grille-plus §3 : feuille « Plus » de l'élève et entrées de STUDENT_MORE ; `soon` n'est plus lu que par Analytics::FeatureInterestsController.
       more:
         title: "Plus"
         soon: "Bientôt disponible"
         entries:
           subscribe: "S'abonner"
-          littera: "Littera"
-          composa: "Composa"
-          homework_ci: "Devoirs CI"
           revision_sheets: "Fiches de révision"
       bottom_bar:
         label: "Navigation principale"

@@ -75,6 +75,8 @@
         <% upcoming = next_medal(result.badge_level) %>
         <% if upcoming %>
           <p id="session_next_medal" class="mt-4 text-sm text-mute"><%= t(".next_medal", medal: badge_label(upcoming)) %></p>
+        <% elsif result.badge_level.nil? %>
+          <p id="session_no_medal" class="mt-4 text-sm text-mute text-balance"><%= t(".no_medal") %></p>
         <% end %>
       <% else %>
         <%# medailles-enseignant : l'enseignant et l'équipe lisent aussi la médaille de la copie (ci-dessus), plus la note, le score ni la maîtrise ; reste « x sur y justes », un compte de réponses. %>
@@ -119,9 +121,9 @@
       </section>
     <% end %>
 
-    <%# UDR-0073 : la phrase de progrès parle à l'élève seul, à partir de sa deuxième session. %>
+    <%# UDR-0073 : la phrase de progrès parle à l'élève seul, à partir de sa deuxième session, dès qu'il a une médaille à nommer. %>
     <%# UDR écrans élève §3.5 : « Tu restes autour de… » n'est plus dit, la correction le dit déjà. %>
-    <% if @owner && result.progress && result.progress.trend != :stagnant %>
+    <% if @owner && result.progress && result.progress.trend != :stagnant && result.progress.best_medal %>
       <%= render "assessment/session_results/progress", progress: result.progress %>
     <% end %>
     <%# UDR-0120 : l'effet de la session sur sa fiche, à l'élève seul, sous son progrès. %>

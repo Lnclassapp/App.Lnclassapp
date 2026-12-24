@@ -22,8 +22,8 @@ module Assessment
       assert_no_match(%r{\d+\s*/\s*20|%}, Nokogiri::HTML.fragment(medal_tag(:gold)).text)
     end
 
-    test "medal_tag sans médaille (copie vide ou rien de fait) : « Pas encore », sans trophée" do
-      assert_equal "Pas encore", Nokogiri::HTML.fragment(medal_tag(nil)).text.squish
+    test "medal_tag sans médaille (copie vide ou presque vide) : « À refaire », sans trophée" do
+      assert_equal "À refaire", Nokogiri::HTML.fragment(medal_tag(nil)).text.squish
       assert_no_match(/<svg/, medal_tag(nil))
     end
 
@@ -44,7 +44,7 @@ module Assessment
 
     # UDR médailles : l'infobulle des médailles est en mots ; celle de la maîtrise (enseignant) se lit encore sur 20 (UDR-0131).
     test "l'infobulle des médailles est en mots, celle de la maîtrise cite des notes sur 20" do
-      assert_equal "Bronze : tout exercice terminé. Argent : environ deux réponses justes sur trois. Or : plus de trois sur quatre. Diamant : toutes les réponses justes.", badges_tip
+      assert_equal "Bronze : au moins la moitié des questions répondues. Argent : environ deux réponses justes sur trois. Or : plus de trois sur quatre. Diamant : toutes les réponses justes.", badges_tip
       assert_equal "Acquis : 14/20 et plus. Fragile : de 10 à 13/20. En difficulté : moins de 10/20.", mastery_tip
       assert_no_match(%r{%|/20}, badges_tip)
       assert_no_match(/%/, mastery_tip)

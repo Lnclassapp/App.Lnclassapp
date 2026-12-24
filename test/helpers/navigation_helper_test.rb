@@ -315,35 +315,30 @@ class NavigationHelperTest < ActionView::TestCase
   end
 
   # UDR accueil-eleve-grille-plus §3 : la liste des entrées de « Plus », lue par la feuille (téléphone) et le menu de gauche (lg).
-  test "the student more list keeps its five entries, in order, with the available routes" do
+  test "the student more list only names entries that have a screen, in order" do
     more = NavigationHelper::STUDENT_MORE
 
     assert_predicate more, :frozen?
-    assert_equal %i[subscribe littera composa homework_ci revision_sheets], more.map(&:key)
-    assert_equal :billing_subscription_path, more.first.route
-    assert_equal [ nil, nil, nil, :student_revision_sheets_path ], more.drop(1).map(&:route)
-    assert_equal %w[credit-card language pencil-square clipboard-document-check book-open], more.map(&:icon)
-    assert_equal %w[bg-tint-indigo bg-tint-lilac bg-tint-green bg-tint-lavender bg-tint-indigo], more.map(&:tint)
+    assert_equal({ subscribe: :billing_subscription_path, revision_sheets: :student_revision_sheets_path }, more.to_h { [ it.key, it.route ] })
+    assert_equal %w[credit-card book-open], more.map(&:icon)
+    assert_equal %w[bg-tint-indigo bg-tint-indigo], more.map(&:tint)
   end
 
-  # UDR-0169 acces-beta : pendant la bêta, l'entrée « S'abonner » n'a pas de destination (« Bientôt disponible »).
-  test "more_entry_route hides the subscription route while the beta is open" do
-    subscribe = NavigationHelper::STUDENT_MORE.first
+  # UDR-0169 acces-beta : pendant la bêta, « S'abonner » n'est pas montré.
+  test "student_more_entries leaves the subscription out while the beta is open" do
+    entries = -> { student_more_entries.map(&:key) }
 
-    stub_const(Entities::Billing::Offer, :BETA_ENDS_ON, nil) { assert_nil more_entry_route(subscribe) }
-    stub_const(Entities::Billing::Offer, :BETA_ENDS_ON, Date.current + 1) { assert_nil more_entry_route(subscribe) }
-    stub_const(Entities::Billing::Offer, :BETA_ENDS_ON, Date.current) do
-      assert_equal :billing_subscription_path, more_entry_route(subscribe)
-    end
+    stub_const(Entities::Billing::Offer, :BETA_ENDS_ON, nil) { assert_equal %i[revision_sheets], entries.call }
+    stub_const(Entities::Billing::Offer, :BETA_ENDS_ON, Date.current + 1) { assert_equal %i[revision_sheets], entries.call }
+    stub_const(Entities::Billing::Offer, :BETA_ENDS_ON, Date.current) { assert_equal %i[subscribe revision_sheets], entries.call }
   end
 
   test "every more entry has an existing route, an existing icon and a french label" do
     NavigationHelper::STUDENT_MORE.each do |entry|
-      assert Rails.application.routes.url_helpers.respond_to?(entry.route), entry.key.to_s if entry.route
+      assert Rails.application.routes.url_helpers.respond_to?(entry.route), entry.key.to_s
       assert Rails.root.join("vendor/heroicons/24/outline/#{entry.icon}.svg").exist?, entry.icon
       assert I18n.exists?("shared.navigation.more.entries.#{entry.key}", :fr), entry.key.to_s
     end
-    assert_equal "Bientôt disponible", I18n.t("shared.navigation.more.soon")
     assert_equal "Plus", I18n.t("shared.navigation.more.title")
     assert_equal "Plus", I18n.t("shared.navigation.sidebar.secondary_label.student")
   end

@@ -23,17 +23,23 @@ module Entities
       # réponses sont justes. 98 % s'affiche 20/20 mais n'est pas un sans-faute.
       def self.perfect?(score_percent) = score_percent >= PERFECT_THRESHOLD
 
-      # Palier le plus haut atteint. Tout exercice traité donne au moins Bronze (UDR médailles, décision du porteur du 2026-11-08) :
-      # le seul « Pas encore » est l'absence d'exercice fait, que l'appelant porte en ne l'appelant pas.
+      # Palier le plus haut atteint, Bronze au moins : l'appelant ne le demande que pour une copie qui gagne une médaille (medal_earned?).
       def self.badge_for(score_percent)
         return :diamond if perfect?(score_percent)
 
         GRADED_LEVELS.find { |level| reaches?(score_percent, BADGE_THRESHOLDS[level]) } || :bronze
       end
 
+      # UDR-0205 : sous 10/20, une copie gagne le Bronze seulement si au moins la moitié des questions ont une réponse ;
+      # une copie vide ne gagne jamais rien. answered : les réponses données, plus les questions du cahier (sans champ, elles comptent
+      # comme répondues). La même règle que Queries::Assessment::Medals::EARNED_SQL, qui la relit pour les écrans.
+      def self.medal_earned?(score_percent, answered:, question_count:)
+        answered.positive? && (reaches?(score_percent, PASS_THRESHOLD) || answered * 2 >= question_count)
+      end
+
       # ADR médailles lues à la clôture : la médaille que donne une session terminée, celle que la clôture enregistre si elle monte.
-      # treated : au moins une réponse donnée (ou une question du cahier) ; une copie vide n'en donne aucune (nil).
-      def self.session_medal(score_percent, treated:) = (badge_for(score_percent) if treated)
+      # earned : medal_earned? ; sans médaille gagnée, nil (« À refaire »).
+      def self.session_medal(score_percent, earned:) = (badge_for(score_percent) if earned)
 
       # UDR enseignant §3.2 : le badge qui range un élève dans une classe, une seule règle. `scores` : les notes retenues (sur 100)
       # de ses exercices assignés faits ; `all_perfect` : chacun est un sans-faute. Diamant : au moins un exercice fait et tous

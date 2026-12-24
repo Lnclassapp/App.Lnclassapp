@@ -234,6 +234,7 @@ Tableau **généré** depuis l'en-tête de la `fiche.md` de chaque dossier (`mem
 | [`retouches`](retouches/memo.md) | permanent | retouche | 2026-11-06 | Retouches sans chantier parent |
 | [`retours-terrain-tiassale`](retours-terrain-tiassale/memo.md) | cadré | programme | 2026-11-20 | Retours de terrain de Tiassalé (programme) |
 | [`retrait-debugbar`](retrait-debugbar/memo.md) | livré | bugfix | 2026-10-03 | Retrait de debugbar |
+| [`retraits-sans-valeur`](retraits-sans-valeur/fiche.md) | livré | feature | 2026-12-24 | Retirer ce qui n'apporte pas de valeur |
 | [`revision-eleve`](revision-eleve/memo.md) | en pause | feature | 2026-10-15 | Révision de l'élève (fiche de révision) aux couleurs Wave et Djamo |
 | [`routage-modeles`](routage-modeles/memo.md) | livré | refactoring | 2026-10-19 | Routage des modèles par rôle |
 | [`salle-de-revision`](salle-de-revision/memo.md) | planifié | feature | 2026-12-07 | Salle de révision |

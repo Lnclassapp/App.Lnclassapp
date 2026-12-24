@@ -6,7 +6,7 @@ require "test_helper"
 class Communication::TermsPageTest < ActionDispatch::IntegrationTest
   SECTIONS = %w[
     objet-et-editeur comptes pin contenu engagements exercices-et-dates-limites suspension-et-fin vos-donnees
-    responsabilite eleves-mineurs droit-applicable modification
+    droit-applicable modification
   ].freeze
 
   test "the page is online: a visitor gets it without signing in" do
@@ -23,7 +23,7 @@ class Communication::TermsPageTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1", count: 1, text: "Conditions générales d'utilisation"
     assert_select "a[href='#{root_path}']", text: /Accueil/
-    assert_select "body", text: /Mis à jour le\s+2 octobre 2026/
+    assert_select "body", text: /Mis à jour le\s+24 décembre 2026/
   end
 
   test "each section of the text has its own h2, anchored by a stable id" do
@@ -39,7 +39,7 @@ class Communication::TermsPageTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-labelledby] h2", count: SECTIONS.size
   end
 
-  test "twelve sections: the table of contents links to every h2, in order" do
+  test "ten sections: the table of contents links to every h2, in order" do
     get terms_path
 
     assert_select "nav[aria-label='Sommaire'] ol li a", count: SECTIONS.size do |links|
