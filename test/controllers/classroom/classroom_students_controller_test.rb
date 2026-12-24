@@ -302,7 +302,7 @@ class Classroom::ClassroomStudentsControllerTest < ActionDispatch::IntegrationTe
     assert_select "section#student_file_self_practice h2", text: ft("self_practice.title", days: 30)
     assert_select "section#student_file_self_practice a[href='#{exercise_session_result_path(alone.public_id)}']"
     assert_select "section#student_file_self_practice li", text: %r{\d+ ?%}, count: 0
-    assert_select "section#student_file_self_practice li", text: /Pas encore|Bronze|Argent|Or|Diamant/
+    assert_select "section#student_file_self_practice li", text: /À refaire|Bronze|Argent|Or|Diamant/
     assert_select "section#student_file_manage" do
       assert_select "form[action='#{account_pin_recovery_codes_path(@koffi.public_id)}'][method=post][data-turbo-frame=_top] button",
                     text: ft("manage.issue_code")
@@ -339,7 +339,7 @@ class Classroom::ClassroomStudentsControllerTest < ActionDispatch::IntegrationTe
 
     show_file
 
-    assert_select "#assignment_#{assignment.public_id} a", text: /Pas encore/
+    assert_select "#assignment_#{assignment.public_id} a", text: /À refaire/
     assert_select "#assignment_#{assignment.public_id}", text: %r{/20}, count: 0
     assert_select "#assignment_#{assignment.public_id} a svg", 0
     assert_select "#student_file_summary p", 1

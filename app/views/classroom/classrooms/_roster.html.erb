@@ -12,7 +12,7 @@
 <% if late_total %>
   <% chips << [ "late", t(".late"), late_total, { state: "late" } ] << [ "up_to_date", t(".up_to_date"), up_to_date_total, { state: "up_to_date" } ] %>
 <% end %>
-<% chips << [ overview::NO_BADGE, comprehension_box_label(:none), not_yet_total, { badge: overview::NO_BADGE } ] %>
+<% chips << [ overview::NO_BADGE, badge_label(nil), not_yet_total, { badge: overview::NO_BADGE } ] %>
 <% Entities::Assessment::Grading::BADGE_ORDER.each { chips << [ it.to_s, comprehension_box_label(it), nil, { badge: it.to_s } ] } %>
 <% current_key = badge_filter || state_filter || "all" %>
 <% filter_params = { badge: badge_filter, state: state_filter }.compact %>

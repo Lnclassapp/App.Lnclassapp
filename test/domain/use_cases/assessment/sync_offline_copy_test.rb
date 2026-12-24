@@ -105,6 +105,21 @@ module UseCases
         assert Orm::ExerciseBadge.exists?(student_id: @student.id, exercise_id: @exercise.id)
       end
 
+      # UDR-0205 : la même règle qu'en ligne. Une réponse sur trois : faite (la lacune s'ouvre), sans médaille ; deux sur trois : Bronze.
+      test "une copie presque vide ne gagne pas de médaille ; à la moitié répondue, Bronze" do
+        third = @second.dup.tap { it.update!(position: 3) }
+        4.times { |rank| third.answers.create!(position: rank + 1, content: "Proposition #{rank + 1}", correct: rank.zero?) }
+        one = { @first.id.to_s => pick(@first, wrong(@first)) }
+
+        assert_predicate sync(payload(answers: one)), :success?
+        assert_empty Orm::ExerciseBadge.where(student_id: @student.id)
+        assert_equal 1, Orm::KnowledgeGap.where(student_id: @student.id, status: "pending").count
+
+        two = one.merge(@second.id.to_s => pick(@second, wrong(@second)))
+        assert_predicate sync(payload(answers: two, client_copy_id: UUID.sub("3f", "4f"))), :success?
+        assert_equal [ "bronze" ], Orm::ExerciseBadge.where(student_id: @student.id).pluck(:level)
+      end
+
       # ADR-0147, amendement du 2026-11-27 (II) : la copie corrigée part tout de suite.
       test "une copie rangée demande un passage de notifications ; un rejeu ou un refus, aucun" do
         sync

@@ -31,10 +31,10 @@ module Assessment
       assert_equal [ "Maths", "maths", "Évaluation" ], [ card.material_name, card.material_slug, card.type_label ]
     end
 
-    test "traité sous 10/20 : la note et la médaille enregistrée, Bronze ; copies vides seulement : « Pas encore », sans note" do
+    test "traité sous 10/20 : la note et la médaille enregistrée, Bronze ; copies vides seulement : « À refaire », sans note" do
       assert_equal "4/20 Bronze Médaille Bronze", text(exercise_card_for_treated(treated(20, :bronze)).status)
       assert_equal "14/20 Argent Médaille Argent", text(exercise_card_for_treated(treated(70, :silver)).status)
-      assert_equal "Pas encore", text(exercise_card_for_treated(treated(0, nil)).status)
+      assert_equal "À refaire", text(exercise_card_for_treated(treated(0, nil)).status)
     end
 
     test "assignation suivie, en retard : date absolue, N en retard, progression, Voir le suivi (CA-6)" do

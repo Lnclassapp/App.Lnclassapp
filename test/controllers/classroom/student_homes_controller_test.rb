@@ -349,14 +349,14 @@ class Classroom::StudentHomesControllerTest < ActionDispatch::IntegrationTest
                   text: tl("history.redo"), count: 3
   end
 
-  # ADR médailles lues à la clôture : une copie vide n'a pas de médaille ; l'historique le dit, « Pas encore », comme le résultat.
-  test "the history: a blank copy shows « Pas encore », never Bronze" do
+  # ADR médailles lues à la clôture : une copie vide n'a pas de médaille ; l'historique le dit, « À refaire », comme le résultat.
+  test "the history: a blank copy shows « À refaire », never Bronze" do
     complete(create_exercise(essential: @essential, title: "Méiose"), score: 0, blank: true)
     sign_in_as @student
 
     get student_home_path, headers: { "Turbo-Frame" => "student_home_recent_activity" }
 
-    assert_equal [ "Pas encore" ], css_select("turbo-frame#student_home_recent_activity li [data-medal]").map { it.text.squish }
+    assert_equal [ "À refaire" ], css_select("turbo-frame#student_home_recent_activity li [data-medal]").map { it.text.squish }
   end
 
   test "pause: 3 copies rendered within 30 minutes hide « Refaire » for that exercise only, and it returns once the pause is over" do
@@ -792,7 +792,7 @@ class Classroom::StudentHomesControllerTest < ActionDispatch::IntegrationTest
     assert_select MORE_SHEET
   end
 
-  test "CA-3: the « Plus » sheet is a phone sheet named « Plus », rendered once, with the five entries in four columns, at least a quarter high" do
+  test "CA-3: the « Plus » sheet is a phone sheet named « Plus », rendered once, with its entries in four columns, at least a quarter high" do
     sign_in_as @student
 
     get student_home_path
@@ -800,7 +800,7 @@ class Classroom::StudentHomesControllerTest < ActionDispatch::IntegrationTest
     assert_select MORE_SHEET, 1
     assert_select "#{MORE_SHEET}.dialog-phone-sheet[aria-labelledby=student_more_sheet-title]"
     assert_select "#student_more_sheet-title", text: I18n.t("shared.navigation.more.title")
-    assert_select "#{MORE_SHEET} .min-h-sheet-quarter.max-h-sheet-half.overflow-y-auto ul.grid.grid-cols-4.gap-y-4 > li", NavigationHelper::STUDENT_MORE.size
+    assert_select "#{MORE_SHEET} .min-h-sheet-quarter.max-h-sheet-half.overflow-y-auto ul.grid.grid-cols-4.gap-y-4 > li", 1
     assert_select "#{MORE_SHEET} ul.grid li span.size-14.rounded-full svg"
   end
 
@@ -814,43 +814,25 @@ class Classroom::StudentHomesControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  # UDR-0169 acces-beta : pendant la bêta, aucun lien vers l'abonnement sur l'accueil.
-  test "CA-4: during the beta, « S'abonner » says « Bientôt disponible »; no link to the subscription page" do
+  # UDR-0169 acces-beta : pendant la bêta, l'abonnement n'est pas sur l'accueil ; UDR-0206 : rien n'est annoncé.
+  test "CA-4, CA-5: during the beta, the sheet holds the revision sheets only, as a link; nothing is « Bientôt disponible »" do
     sign_in_as @student
 
     get student_home_path
 
-    assert_select "#{MORE_SHEET} a[href=?]", billing_subscription_path, 0
-    assert_select "#{MORE_SHEET} button[type=button][data-action='soon#say']", text: /#{Regexp.escape(I18n.t("shared.navigation.more.entries.subscribe"))}/
+    assert_equal [ [ "Fiches de révision", student_revision_sheets_path ] ], css_select("#{MORE_SHEET} ul.grid > li a").map { [ it.text.squish, it["href"] ] }
+    assert_select "#{MORE_SHEET} ul.grid button", 0
+    assert_no_match(/Bientôt disponible|Littera|Composa|Devoirs CI/, response.body)
   end
 
-  test "CA-5: the entries without a screen are buttons that say « Bientôt disponible » in a polite status; no link" do
+  test "CA-8: once the beta is over, the sheet lists the entries of NavigationHelper::STUDENT_MORE, in that order" do
     stub_const(Entities::Billing::Offer, :BETA_ENDS_ON, Date.new(2026, 1, 1)) do
       sign_in_as @student
       get student_home_path
     end
 
-    soon = NavigationHelper::STUDENT_MORE.reject(&:route)
-    assert_equal 3, soon.size
-    assert_select "#{MORE_SHEET} [data-controller=soon][data-soon-message-value=?]", I18n.t("shared.navigation.more.soon") do
-      assert_select "button[type=button][data-action='soon#say']", 3
-      assert_select "a", 2
-      assert_select "a[href=?]", student_revision_sheets_path, text: "Fiches de révision"
-      assert_select "p#student_more_status[role=status][aria-live=polite][data-soon-target=status]", text: ""
-    end
-    soon.each do |entry|
-      assert_select "#{MORE_SHEET} button[data-action='soon#say']", text: /#{Regexp.escape(I18n.t("shared.navigation.more.entries.#{entry.key}"))}/
-    end
-  end
-
-  test "CA-8: the sheet lists the entries of NavigationHelper::STUDENT_MORE, in that order" do
-    sign_in_as @student
-
-    get student_home_path
-
     expected = NavigationHelper::STUDENT_MORE.map { I18n.t("shared.navigation.more.entries.#{it.key}") }
-    labels = css_select("#{MORE_SHEET} ul.grid > li").map { it.text.squish }
-    assert_equal expected, labels
+    assert_equal expected, css_select("#{MORE_SHEET} ul.grid > li").map { it.text.squish }
   end
 
   test "activation CA-9: whoever the student, the nearest assignment is the card and the others stay in « À faire »" do

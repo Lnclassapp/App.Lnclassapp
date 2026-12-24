@@ -78,12 +78,12 @@ module Assessment
       count.zero? ? "text-line" : BADGE_ICON_CLASSES.fetch(level)
     end
 
-    # UDR enseignant §3.8 : une des cinq cases du rapport. badge : :none (« Pas encore ») ou un palier.
+    # UDR enseignant §3.8 : une des cinq cases du rapport. badge : :none (« À refaire » : fait, sans médaille gagnée) ou un palier.
     def comprehension_box_label(badge)
       badge == :none ? t("assessment.comprehension.badge_none") : badge_label(badge)
     end
 
-    # UDR médailles : la pastille d'un élève qui a fait l'exercice, sa médaille seule (trophée du palier + nom, « Pas encore » sans
+    # UDR médailles : la pastille d'un élève qui a fait l'exercice, sa médaille seule (trophée du palier + nom, « À refaire » sans
     # médaille dans la classe) ; jamais la note sur 20. student : répond à badge (:none ou un palier).
     def comprehension_grade_badge(student)
       level = student.badge unless student.badge == :none

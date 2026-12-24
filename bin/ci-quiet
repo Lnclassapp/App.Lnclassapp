@@ -128,7 +128,7 @@ fingerprint = CiScope.fingerprint(ls_tree)
 verdicts = CiScope::Verdicts.new("tmp/ci-verdicts")
 inputs_of = ->(name) { name.is_a?(Symbol) ? CiScope::INPUTS.fetch(name) : name }
 key = ->(step, inputs, extra = step.extra) { CiScope.step_key(ls_tree, command: step.command, env: step.env, inputs: inputs_of.(inputs), extra:) }
-unit_tests = Dir["test/**/*_test.rb"].reject { it.match?(%r{\Atest/(system|guards|performance|dummy|fixtures|db/seeds)/}) || it == "test/domain/domain_purity_test.rb" }
+unit_tests = Dir["test/**/*_test.rb"].reject { it.match?(%r{\Atest/(system|guards|performance|dummy|fixtures)/}) || it == "test/domain/domain_purity_test.rb" }
 
 # What each step owes: nothing when it is green for its inputs; for the unit tests green without the browser's files,
 # the tests that read those files alone. Each run carries the keys its green verdict records.

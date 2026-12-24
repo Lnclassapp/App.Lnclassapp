@@ -60,8 +60,8 @@ class Assessment::ExerciseCopiesControllerTest < ActionDispatch::IntegrationTest
   end
 
   # ADR médailles lues à la clôture, trajet complet : la vraie clôture d'une copie vide n'écrit aucune médaille, le résultat dit
-  # « Pas encore », sans « Nouvelle médaille ! » ni prochaine médaille ; une seule réponse, même fausse, donne Bronze.
-  test "copie vide : aucune ligne de médaille, « Pas encore » au résultat ; une réponse fausse donne Bronze" do
+  # « À refaire », sans « Nouvelle médaille ! » ni prochaine médaille ; la moitié répondue (une sur deux), même faux, donne Bronze.
+  test "copie vide : aucune ligne de médaille, « À refaire » au résultat ; une réponse fausse donne Bronze" do
     sign_in_as @student
 
     post exercise_session_copy_path(@session.public_id)
@@ -71,6 +71,7 @@ class Assessment::ExerciseCopiesControllerTest < ActionDispatch::IntegrationTest
     assert_select "#session_badge[aria-label=?]", I18n.t("assessment.session_results.badge.none")
     assert_select "#session_badge", text: /#{I18n.t("assessment.session_results.badge.new")}/, count: 0
     assert_select "#session_next_medal", 0
+    assert_select "#session_no_medal", text: "Réponds à au moins la moitié des questions pour gagner une médaille."
 
     again = create_exercise_session(student: @student, exercise: @exercise)
     copy pick(@first, wrong(@first), session: again), session: again

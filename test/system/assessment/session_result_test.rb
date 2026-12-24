@@ -104,7 +104,7 @@ class Assessment::SessionResultTest < ApplicationSystemTestCase
     assert_no_button I18n.t("components.reveal.more")
   end
 
-  test "sous le seuil : « À retravailler », « Pas encore », aucun confetti" do
+  test "sous le seuil : « À retravailler », Bronze, aucun confetti" do
     session = completed_session(correct: 4)
 
     visit exercise_session_result_path(session.public_id)

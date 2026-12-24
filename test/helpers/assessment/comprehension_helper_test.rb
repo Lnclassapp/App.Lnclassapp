@@ -53,14 +53,14 @@ module Assessment
       assert_equal [ 3, 1, 4 ], comprehension_weakest_questions([ row.(1, 50), row.(2, nil), row.(3, 20), row.(4, 50) ]).map(&:number).then { |n| [ n[0], n[1], n[2] ] }
     end
 
-    test "the pill of a student who did it: the medal alone (trophy and name, « Pas encore » without), never the grade; the late pill only once overdue" do
+    test "the pill of a student who did it: the medal alone (trophy and name, « À refaire » without), never the grade; the late pill only once overdue" do
       gold = Struct.new(:badge, :grade).new(:gold, 16)
       none = Struct.new(:badge, :grade).new(:none, 8)
 
       assert_match(%r{<svg[^>]*text-gold.*Or}m, comprehension_grade_badge(gold))
       assert_no_match(%r{/20}, comprehension_grade_badge(gold))
       assert_no_match(/<svg/, comprehension_grade_badge(none))
-      assert_match(/Pas encore/, comprehension_grade_badge(none))
+      assert_match(/À refaire/, comprehension_grade_badge(none))
       assert_no_match(%r{/20}, comprehension_grade_badge(none))
       assert_match(/En retard/, comprehension_late_badge(true))
       assert_nil comprehension_late_badge(false)

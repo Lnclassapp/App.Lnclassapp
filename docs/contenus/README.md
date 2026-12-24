@@ -1,6 +1,6 @@
 # Contenus pédagogiques — version figée
 
-Les leçons de Lnclass vivent dans le dépôt public [`Lnclassapp/App.Lnclassapp-contenus`](https://github.com/Lnclassapp/App.Lnclassapp-contenus) (ADR-0134, chantier `contenus-depot-dedie`) : leçons, leçons à reprendre, progressions DPFC, prompts de rédaction et leur mode d'emploi. L'application ne versionne que **la version** des leçons relues qu'elle lit (`VERSION`). Depuis le 2026-12-15 (ADR-0134 §8), les leçons elles-mêmes sont **téléchargées** à cette version, sans jeton, dans `lecons-traitees/`, qui n'est plus suivi par Git. Elles sont lues par Develop et les environnements de PR au déploiement, le jeu standard, la démo, la CI et `bin/apercu-lecon`.
+Les leçons de Lnclass vivent dans le dépôt public [`Lnclassapp/App.Lnclassapp-contenus`](https://github.com/Lnclassapp/App.Lnclassapp-contenus) (ADR-0134, chantier `contenus-depot-dedie`) : leçons, leçons à reprendre, progressions DPFC, prompts de rédaction et leur mode d'emploi. L'application ne versionne que **la version** des leçons relues qu'elle lit (`VERSION`). Depuis le 2026-12-15 (ADR-0134 §8), les leçons elles-mêmes sont **téléchargées** à cette version, sans jeton, dans `lecons-traitees/`, qui n'est plus suivi par Git. Elles sont lues par Develop au déploiement, la CI et `bin/apercu-lecon`.
 
 | Fichier | Rôle |
 |---|---|

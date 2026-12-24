@@ -7,8 +7,7 @@ module PrEnvironment
   def self.active?(env = ENV)
     base = env["PR_BASE_ENVIRONMENT"].to_s.strip
     name = env["RAILWAY_ENVIRONMENT_NAME"].to_s.strip
-    # Demo (DemoEnvironment, chantier standard-de-test) is a stage of its own, whatever PR_BASE_ENVIRONMENT it was copied.
-    !base.empty? && !name.empty? && name != base && name.downcase != "demo"
+    !base.empty? && !name.empty? && name != base
   end
 
   # What production logs at boot: a PR environment says so, and says why it refuses every password when
@@ -17,7 +16,7 @@ module PrEnvironment
     return unless active?(env)
 
     said = "[config] PR environment (base #{env['PR_BASE_ENVIRONMENT'].strip}, name #{env['RAILWAY_ENVIRONMENT_NAME'].strip})"
-    return "#{said}: password required, test data seeded, jobs in the web process." unless env["PR_ACCESS_PASSWORD"].to_s.strip.empty?
+    return "#{said}: password required, jobs in the web process." unless env["PR_ACCESS_PASSWORD"].to_s.strip.empty?
 
     "#{said} WARNING: PR_ACCESS_PASSWORD is missing: every page but /up answers 401. Set it, unsealed, on the base environment."
   end

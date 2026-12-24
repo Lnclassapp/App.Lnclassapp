@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
-# CA-3, CA-5, CA-6 (accueil-eleve-grille-plus, UDR accueil-eleve-grille-plus §3), at 390 px: the « Plus » sheet of the student home opens from the
-# last tile of the grid, says « Bientôt disponible » for an entry without a screen, and hands the focus back on Escape. Its markup is proved in
+# CA-3, CA-4, CA-6 (accueil-eleve-grille-plus, UDR accueil-eleve-grille-plus §3), at 390 px: the « Plus » sheet of the student home opens from the
+# last tile of the grid, lists only entries that have a screen, and hands the focus back on Escape. Its markup is proved in
 # test/controllers/classroom/student_homes_controller_test.rb.
 class Classroom::StudentHomeMoreTest < ApplicationSystemTestCase
   setup do
@@ -21,25 +21,13 @@ class Classroom::StudentHomeMoreTest < ApplicationSystemTestCase
 
       assert_selector "dialog#student_more_sheet[open]"
       assert_selector "#student_more_sheet-title", text: more("title")
-      NavigationHelper::STUDENT_MORE.each { assert_text more("entries.#{it.key}") }
+      assert_link more("entries.revision_sheets")
+      assert_no_text(/Bientôt disponible/)
       dialog = find("dialog#student_more_sheet").rect
       viewport_height = page.evaluate_script("window.innerHeight")
       assert_operator dialog.height, :>=, viewport_height * 0.25 - 1
       assert_in_delta viewport_height, dialog.y + dialog.height, 2, "la feuille touche le bas de l'écran"
       assert_equal 4, page.evaluate_script("getComputedStyle(document.querySelector('#student_more_sheet ul')).gridTemplateColumns.split(' ').length")
-    end
-  end
-
-  test "CA-5: an entry without a screen says « Bientôt disponible » in the status, and the address does not change" do
-    with_mobile_viewport do
-      visit student_home_path
-      path = page.current_path
-      find("#student_more_button").click
-      click_button more("entries.littera")
-
-      assert_selector "#student_more_status[role=status]", text: more("soon")
-      assert_equal path, page.current_path
-      assert_selector "dialog#student_more_sheet[open]"
     end
   end
 

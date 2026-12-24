@@ -34,51 +34,35 @@ module Shared
       end
 
       # UDR accueil-eleve-grille-plus §3 : la 2e carte « Plus » du menu de gauche de l'élève.
-      test "CA-7: after the beta, both available features are links and the three placeholders are buttons" do
+      test "CA-7: after the beta, « Plus » holds two links: the subscription and the revision sheets" do
         stub_const(Entities::Billing::Offer, :BETA_ENDS_ON, Date.new(2026, 1, 1)) do
           render partial: "shared/navigation/sidebar", locals: { user: student }
         end
 
-        assert_select "nav#sidebar_secondary" do
-          assert_select "a", 2
-          assert_select "a[href=?]", student_revision_sheets_path, text: t("shared.navigation.more.entries.revision_sheets")
-          assert_select "a[href='#{billing_subscription_path}']", text: t("shared.navigation.more.entries.subscribe")
-          assert_select "button[type=button][data-action='soon#say'].min-h-tap", 3
-        end
+        assert_equal [ [ "S'abonner", billing_subscription_path ], [ "Fiches de révision", student_revision_sheets_path ] ],
+                     css_select("nav#sidebar_secondary li a").map { |a| [ a.text.squish, a["href"] ] }
       end
 
-      test "CA-7: during the beta, revision sheets remain available and four entries are placeholders" do
+      test "CA-7: during the beta, « Plus » holds the revision sheets only; nothing is announced without a screen" do
         render partial: "shared/navigation/sidebar", locals: { user: student }
 
         assert_select "nav#sidebar_secondary[aria-labelledby=sidebar_secondary_title]" do
           assert_select "#sidebar_secondary_title", text: t("shared.navigation.sidebar.secondary_label.student")
-          assert_select "a", 1
-          assert_select "a[href=?]", student_revision_sheets_path, text: t("shared.navigation.more.entries.revision_sheets")
-          assert_select "button[type=button][data-action='soon#say'].min-h-tap", 4
+          assert_select "li", 1
+          assert_select "a[href=?].min-h-tap", student_revision_sheets_path, text: t("shared.navigation.more.entries.revision_sheets")
+          assert_select "button", 0
         end
-        assert_select "[data-controller=soon][data-soon-message-value='#{t('shared.navigation.more.soon')}']" do
-          assert_select "nav#sidebar_secondary"
-          assert_select "p[role=status][aria-live=polite][data-soon-target=status].text-sm.text-mute"
-        end
+        assert_no_match(/Bientôt|Littera|Composa|Devoirs CI/, rendered)
       end
 
-      test "CA-8: the entries follow STUDENT_MORE, in order" do
-        render partial: "shared/navigation/sidebar", locals: { user: student }
-
-        expected = NavigationHelper::STUDENT_MORE.map { |entry| t("shared.navigation.more.entries.#{entry.key}") }
-        assert_equal expected, css_select("nav#sidebar_secondary li").map { |li| li.text.squish }
-      end
-
-      test "the teacher and the team keep their sidebar: no « Plus » buttons, no soon controller" do
+      test "the teacher and the team keep their sidebar: no « Plus » card" do
         view.define_singleton_method(:teacher_schools) { [] }
         render partial: "shared/navigation/sidebar", locals: { user: NavigationHelper::ShellUser.new(name: "Ali", role: :teacher) }
         assert_select "nav#sidebar_secondary", 0
-        assert_select "[data-controller=soon]", 0
 
         render partial: "shared/navigation/sidebar", locals: { user: NavigationHelper::ShellUser.new(name: "Ali", role: :team) }
         assert_select "nav#sidebar_secondary a", minimum: 1
         assert_select "nav#sidebar_secondary button", 0
-        assert_select "[data-controller=soon]", 0
       end
 
       test "CA-2: a student without a classroom reads « Pas encore de classe », never an empty line" do

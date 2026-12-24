@@ -92,9 +92,9 @@ class Classroom::StudentArchivesControllerTest < ActionDispatch::IntegrationTest
     assert_select "#student_archive_results li img[alt='']", 3
   end
 
-  # La ligne montre la note sur 20 et la médaille de la session (Bronze dès une réponse) ; une copie vide : « Pas encore », sans
+  # La ligne montre la note sur 20 et la médaille de la session (Bronze dès une réponse) ; une copie vide : « À refaire », sans
   # note (porteur, 2026-11-24) ; aucune ligne n'est un lien (UDR-0013).
-  test "a row shows its grade and medal, a blank copy « Pas encore » alone, never red, and no row is a link" do
+  test "a row shows its grade and medal, a blank copy « À refaire » alone, never red, and no row is a link" do
     { 70 => 14, 60 => 13, 68 => 11, 100 => 10, 30 => 9 }.each do |score, day|
       create_exercise_session(student: @student, exercise: @exercise, status: "completed", score_percent: score,
                               completed_at: Time.zone.local(2026, 3, day, 9)).tap { create_attempt(session: it) }
@@ -107,7 +107,7 @@ class Classroom::StudentArchivesControllerTest < ActionDispatch::IntegrationTest
 
     medals = css_select("#student_archive_results [data-medal]").map { it.text.squish }
     assert_equal({ "14/20 Argent Médaille Argent" => 2, "15/20 Argent Médaille Argent" => 1, "20/20 Diamant Médaille Diamant" => 1,
-                   "12/20 Bronze Médaille Bronze" => 1, "6/20 Bronze Médaille Bronze" => 1, "Pas encore" => 1 }, medals.tally)
+                   "12/20 Bronze Médaille Bronze" => 1, "6/20 Bronze Médaille Bronze" => 1, "À refaire" => 1 }, medals.tally)
     assert_select "#student_archive_results", text: %r{%|sur 20}, count: 0
     assert_select "#student_archive_results [class*=error], #student_archive_results [class*=danger]", 0
     assert_select "#student_archive_results a", 0

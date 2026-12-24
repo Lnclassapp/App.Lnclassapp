@@ -38,7 +38,7 @@ Sur Develop, les comptes équipe n'ont pas de second facteur confirmé : l'enrô
 
 **`importer`** — Imports (`/teams/imports`) → type « Fiches de cours complètes » (compte équipe de contenu). Fichiers : ceux préparés par `/publier-prod` (`a-creer/…`), ou le chemin donné. Création seule (voir §4). Une leçon à la fois, ou un lot (50 fichiers au plus). Attends la fin du suivi (le cadre se recharge seul) et lis la ligne du rapport : créée, erreurs. Un rapport « rejeté » est un résultat : copie ses erreurs au bilan, ne retente pas sans changer le fichier.
 
-**`publier`** — fiche de la leçon importée → menu ⋮ → publier (ou « publier tout » : notions et exercices). Vérifie ensuite que le statut affiché est « publié » et que la leçon s'ouvre côté élève (compte élève du jeu standard sur Develop ; en prod, la fiche équipe suffit).
+**`publier`** — fiche de la leçon importée → menu ⋮ → publier (ou « publier tout » : notions et exercices). Vérifie ensuite que le statut affiché est « publié » et que la leçon s'ouvre côté élève (compte élève de `docs/recette/README.md` sur Develop ; en prod, la fiche équipe suffit).
 
 **`corriger`** — correction de texte dans le navigateur (chantier `edition-lecon-equipe`) : sur la leçon, menu ⋮ d'une notion ou d'un exercice → « Corriger le texte » (notion : texte ; exercice : énoncé et bonne réponse des questions). Avant : lis la valeur actuelle à l'écran et compare avec le « Avant » de la demande ; si elle diffère, **n'écrase pas** (liste « introuvable »). La structure (notions, questions ajoutées ou retirées) ne se corrige pas à l'écran : elle passe par un nouvel import, donc §4.
 

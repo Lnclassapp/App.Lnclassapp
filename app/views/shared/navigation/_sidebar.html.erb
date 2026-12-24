@@ -37,33 +37,21 @@
     </nav>
   <% end %>
   <% if student %>
-    <%# UDR accueil-eleve-grille-plus §3 : « Plus » — une entrée avec écran est un lien, sans écran un bouton « Bientôt disponible » (contrôleur soon). %>
-    <% base = NavigationHelper::NAV_STYLES.dig(:sidebar, :base) %>
-    <div data-controller="soon" data-soon-message-value="<%= t("shared.navigation.more.soon") %>">
-      <nav id="sidebar_secondary" aria-labelledby="sidebar_secondary_title" class="mt-4 rounded-card border border-line bg-white p-2 shadow-card">
-        <p id="sidebar_secondary_title" class="px-4 pt-2 pb-1 text-xs font-medium tracking-wider text-mute uppercase"><%= t(".secondary_label.student") %></p>
-        <ul class="space-y-1">
-          <% NavigationHelper::STUDENT_MORE.each do |entry| %>
-            <% label = t("shared.navigation.more.entries.#{entry.key}") %>
-            <li>
-              <% if (route = more_entry_route(entry)) %>
-                <% path = public_send(route) %>
-                <% active = current_page?(path) %>
-                <%= link_to path, "aria-current": ("page" if active), class: class_names(base, active ? NavigationHelper::NAV_STYLES.dig(:sidebar, :active) : NavigationHelper::NAV_STYLES.dig(:sidebar, :idle)) do %>
-                  <span class="<%= "text-brand-strong" if active %>"><%= ui_icon entry.icon, variant: (active ? :solid : :outline) %></span>
-                  <span><%= label %></span>
-                <% end %>
-              <% else %>
-                <button type="button" data-action="soon#say" class="<%= base %> w-full text-left <%= NavigationHelper::NAV_STYLES.dig(:sidebar, :idle) %>">
-                  <span><%= ui_icon entry.icon, variant: :outline %></span>
-                  <span><%= label %></span>
-                </button>
-              <% end %>
-            </li>
-          <% end %>
-        </ul>
-      </nav>
-      <p role="status" aria-live="polite" data-soon-target="status" class="mt-2 px-4 text-sm text-mute"></p>
-    </div>
+    <%# UDR accueil-eleve-grille-plus §3 : « Plus », chaque entrée est un lien vers son écran. %>
+    <nav id="sidebar_secondary" aria-labelledby="sidebar_secondary_title" class="mt-4 rounded-card border border-line bg-white p-2 shadow-card">
+      <p id="sidebar_secondary_title" class="px-4 pt-2 pb-1 text-xs font-medium tracking-wider text-mute uppercase"><%= t(".secondary_label.student") %></p>
+      <ul class="space-y-1">
+        <% student_more_entries.each do |entry| %>
+          <% path = public_send(entry.route) %>
+          <% active = current_page?(path) %>
+          <li>
+            <%= link_to path, "aria-current": ("page" if active), class: class_names(NavigationHelper::NAV_STYLES.dig(:sidebar, :base), NavigationHelper::NAV_STYLES.dig(:sidebar, active ? :active : :idle)) do %>
+              <span class="<%= "text-brand-strong" if active %>"><%= ui_icon entry.icon, variant: (active ? :solid : :outline) %></span>
+              <span><%= t("shared.navigation.more.entries.#{entry.key}") %></span>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    </nav>
   <% end %>
 </aside>

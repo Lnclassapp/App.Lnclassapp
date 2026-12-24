@@ -47,6 +47,34 @@ module Queries
         assert_equal({}, Medals.by_assignment(assignment_ids: [ @assignment_a.id ]))
       end
 
+      # UDR-0205 : la règle SQL dit la même chose que Grading.medal_earned?.
+      test "an almost empty copy gives no medal; half answered, or 10/20 displayed, gives one" do
+        exercise = create_exercise(questions: 5)
+        assignment = create_assignment(classroom: @class_a, assignable: exercise)
+        medal = lambda do |answered, score|
+          Orm::QuestionAttempt.delete_all
+          Orm::ExerciseSession.delete_all
+          session = create_exercise_session(student: @student, exercise:, status: "completed", score_percent: score, classroom_assignment: assignment)
+          exercise.questions.first(answered).each { create_attempt(session:, question: it) }
+          expected = Entities::Assessment::Grading.medal_earned?(score, answered:, question_count: 5)
+          found = Medals.by_assignment(assignment_ids: [ assignment.id ]).dig(assignment.id, @student.id)
+          assert_equal expected, !found.nil?, "#{answered} réponses, #{score} %"
+          found
+        end
+
+        assert_equal [ nil, nil, nil, :bronze ], (0..3).map { medal.(it, 20) }
+        assert_equal [ nil, :bronze ], [ 47, 48 ].map { medal.(1, it) }
+      end
+
+      test "a notebook question counts as answered" do
+        exercise = create_exercise(questions: 1)
+        create_kind_question(exercise:, question_type: "notebook", answers: [])
+        assignment = create_assignment(classroom: @class_a, assignable: exercise)
+        create_exercise_session(student: @student, exercise:, status: "completed", score_percent: 0, classroom_assignment: assignment)
+
+        assert_equal :bronze, Medals.by_assignment(assignment_ids: [ assignment.id ]).dig(assignment.id, @student.id)
+      end
+
       test "a departed or anonymized student's treated copy is read from no classroom distribution" do
         gone = create_student(classroom: @class_a)
         anonymous = create_student(classroom: @class_a)
@@ -95,6 +123,14 @@ module Queries
         assert_equal [ :gold, :bronze ], [ by_assignment.dig(@assignment_a.id, @student.id), by_assignment.dig(again.id, @student.id) ]
         assert_equal({ @student.id => { gold: 1 } }, Medals.by_classroom(classroom_ids: [ @class_a.id ])[@class_a.id])
         assert_equal({ @student.id => { gold: 1 } }, Medals.by_student_in_school(school_id: @school.id, student_ids: [ @student.id ]))
+      end
+
+      test "nothing asked for: no medal, and no query" do
+        assert_no_queries do
+          assert_equal({}, Medals.by_assignment(assignment_ids: []))
+          assert_equal({}, Medals.by_classroom(classroom_ids: []))
+          assert_equal({}, Medals.by_student_in_school(school_id: @school.id, student_ids: []))
+        end
       end
 
       test "by_assignment reads only the students asked for" do

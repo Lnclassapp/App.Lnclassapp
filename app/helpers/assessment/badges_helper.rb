@@ -12,6 +12,9 @@ module Assessment
       t("assessment.badges.levels.#{level || :none}")
     end
 
+    # Une copie terminée qui ne gagne aucune médaille (vide ou presque vide).
+    def redo_label = t("assessment.badges.redo")
+
     def badge_tone(level)
       BADGE_LEVEL_TONES.fetch(level.to_s.to_sym, :neutral)
     end
@@ -30,11 +33,12 @@ module Assessment
     end
 
     # UDR médailles : la médaille remplace la note à l'écran de l'élève. level : la médaille lue par la query (enregistrée, ou celle de
-    # la session, Grading.session_medal), jamais recalculée du score ici : une copie vide n'en a pas ; nil → « Pas encore ».
+    # la session, Grading.session_medal), jamais recalculée du score ici. Ces lignes sont celles d'un exercice terminé : nil, une copie
+    # sans médaille gagnée, se lit donc « À refaire » (UDR-0205).
     # Trophée coloré + nom du palier, « Médaille Or » pour les lecteurs d'écran.
     def medal_tag(level, size: "size-5")
       level = level&.to_sym
-      return tag.span(badge_label(nil), class: "text-mute") unless level
+      return tag.span(redo_label, class: "text-mute") unless level
 
       icon = comprehension_trophy(ComprehensionHelper::BADGE_ICON_CLASSES.fetch(level), size:)
       tag.span(safe_join([ icon, tag.span(badge_label(level), "aria-hidden": "true"), tag.span(t("assessment.session_results.badge.label", level: badge_label(level)), class: "sr-only") ], " "),
@@ -42,12 +46,12 @@ module Assessment
     end
 
     # Écrans de l'élève (porteur, 2026-11-24) : la médaille se montre comme une récompense, pastille teintée à sa couleur,
-    # trophée sur un rond blanc ; nil → « Pas encore », sans pastille.
+    # trophée sur un rond blanc ; nil → « À refaire », sans pastille.
     MEDAL_REWARD_TINTS = { bronze: "bg-gold/10", silver: "bg-mist ring-1 ring-line", gold: "bg-gold/25", diamond: "bg-info-soft" }.freeze
 
     def medal_reward_tag(level)
       level = level&.to_sym
-      return tag.span(badge_label(nil), class: "text-sm text-mute") unless level
+      return tag.span(redo_label, class: "text-sm text-mute") unless level
 
       trophy = tag.span(comprehension_trophy(ComprehensionHelper::BADGE_ICON_CLASSES.fetch(level), size: "size-4"),
                         class: "grid size-6 place-items-center rounded-full bg-white", "aria-hidden": "true")
@@ -57,8 +61,8 @@ module Assessment
                                   MEDAL_REWARD_TINTS.fetch(level)))
     end
 
-    # La note sur 20 au-dessus de la médaille-récompense, alignées à droite d'une ligne. Une copie vide (sans médaille) n'a pas
-    # de note : « Pas encore » seul, jamais « 0/20 ».
+    # La note sur 20 au-dessus de la médaille-récompense, alignées à droite d'une ligne. Une copie sans médaille n'a pas
+    # de note : « À refaire » seul, jamais « 0/20 ».
     def grade_and_medal(score, level)
       grade = tag.span(grade_label(score), class: "text-base font-medium text-ink tabular-nums", data: { grade: true }) if score && level
       tag.span(safe_join([ grade, medal_reward_tag(level) ].compact, " "), class: "flex flex-col items-end gap-1")

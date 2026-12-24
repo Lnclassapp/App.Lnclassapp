@@ -536,9 +536,9 @@ module UseCases
         assert_equal [ :info, "[contenus] référentiel complété : niveaux Tle ; séries D ; couples Tle D ; matières SVT" ], @logs.first
       end
 
-      test "production, Demo, a PR environment and an unknown name never touch the referential" do
+      test "production, a PR environment and an unknown name never touch the referential" do
         referential = Referential.new
-        [ [ "production", false ], [ "Demo", false ], [ "Develop", true ], [ "Staging", true ], [ "Recette", false ] ].each do |name, pr|
+        [ [ "production", false ], [ "Develop", true ], [ "Staging", true ], [ "Recette", false ] ].each do |name, pr|
           call(use_case(referential:), name:, pr:)
         end
 

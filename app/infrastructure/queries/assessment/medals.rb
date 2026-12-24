@@ -4,12 +4,19 @@
 module Queries
   module Assessment
     module Medals
-      # Une session est traitée (elle donne une médaille, Grading.session_medal) si au moins une tentative a une réponse, ou si
-      # son exercice a une question du cahier : le cahier n'a aucun champ, il compte comme traité (journal du chantier, À trancher).
-      # Une question « remettre dans l'ordre » laissée telle quelle envoie un ordre : elle compte comme une réponse (UDR-0138).
-      TREATED_SQL = "(EXISTS (SELECT 1 FROM question_attempts WHERE question_attempts.exercise_session_id = exercise_sessions.id " \
-                    "AND question_attempts.unanswered = FALSE) OR EXISTS (SELECT 1 FROM questions " \
-                    "WHERE questions.exercise_id = exercise_sessions.exercise_id AND questions.question_type = 'notebook'))".freeze
+      # Les réponses données d'une session, plus les questions du cahier de son exercice : le cahier n'a aucun champ, il compte comme
+      # répondu (journal du chantier, À trancher). Une question « remettre dans l'ordre » laissée telle quelle envoie un ordre : elle
+      # compte comme une réponse (UDR-0138).
+      ANSWERED_SQL = "((SELECT COUNT(*) FROM question_attempts WHERE question_attempts.exercise_session_id = exercise_sessions.id " \
+                     "AND question_attempts.unanswered = FALSE) + (SELECT COUNT(*) FROM questions " \
+                     "WHERE questions.exercise_id = exercise_sessions.exercise_id AND questions.question_type = 'notebook'))".freeze
+      # Une session est traitée (elle est faite) dès une réponse.
+      TREATED_SQL = "(#{ANSWERED_SQL} > 0)".freeze
+      # Le plus petit score qui s'affiche 10/20 : l'arrondi reste dans Grading.
+      PASS_SCORE = (0..100).find { Entities::Assessment::Grading.reaches?(it, Entities::Assessment::Grading::PASS_THRESHOLD) }
+      # Une session gagne une médaille : Grading.medal_earned?, relue en SQL (UDR-0205).
+      EARNED_SQL = "(#{TREATED_SQL} AND (exercise_sessions.score_percent >= #{PASS_SCORE} " \
+                   "OR #{ANSWERED_SQL} * 2 >= exercise_sessions.question_count))".freeze
 
       LEVEL_RANK = Entities::Assessment::Grading::BADGE_ORDER.each_with_index.to_h.freeze
       PRESENT_SQL = "JOIN classroom_students ON classroom_students.classroom_id = classroom_assignments.classroom_id " \
@@ -17,7 +24,7 @@ module Queries
                     "JOIN users ON users.id = classroom_students.student_id AND users.anonymized_at IS NULL".freeze
       ASSIGNMENT_SQL = "JOIN classroom_assignments ON classroom_assignments.id = exercise_sessions.classroom_assignment_id".freeze
 
-      # La médaille d'un élève dans une classe est celle de sa meilleure copie traitée d'une assignation de la classe
+      # La médaille d'un élève dans une classe est celle de sa meilleure copie qui en gagne une (EARNED_SQL) d'une assignation de la classe
       # (Grading.session_medal), ou à défaut la médaille enregistrée dont la session en est une (ADR-0097 §4.5). Une médaille montée
       # ailleurs (fait seul, autre classe) réécrit exercise_badges.exercise_session_id : seules les sessions la gardent ici.
       # → { assignment_id => { student_id => :bronze … } }
@@ -67,10 +74,10 @@ module Queries
         levels.group_by { |(student_id, _exercise_id), _level| student_id }.transform_values { |rows| rows.map(&:last).tally }
       end
 
-      # Le palier de la meilleure copie traitée de chaque groupe (le palier monte avec la note : la meilleure note donne la meilleure
-      # médaille). Les copies vides n'en donnent aucune. → { clé de groupe => :bronze … }
+      # Le palier de la meilleure copie médaillée de chaque groupe (le palier monte avec la note : la meilleure note donne la meilleure
+      # médaille). Les copies vides ou presque vides n'en donnent aucune. → { clé de groupe => :bronze … }
       def self.best_levels(sessions, *group)
-        sessions.where(status: "completed").where(TREATED_SQL).group(*group).maximum("exercise_sessions.score_percent")
+        sessions.where(status: "completed").where(EARNED_SQL).group(*group).maximum("exercise_sessions.score_percent")
                 .transform_values { |score| Entities::Assessment::Grading.badge_for(score) }
       end
 

@@ -95,6 +95,20 @@ class SeedsTest < ActiveSupport::TestCase
     ENV["RAILWAY_ENVIRONMENT_NAME"] = previous
   end
 
+  # Decision of the owner, 2026-12-23: Develop keeps its lessons and receives no fictitious school or account any more.
+  test "named Develop, with its referential, the seed creates no school, classroom nor account" do
+    run_seeds
+    before = counts
+    previous = ENV["RAILWAY_ENVIRONMENT_NAME"]
+    ENV["RAILWAY_ENVIRONMENT_NAME"] = "Develop"
+
+    as_production { run_seeds }
+
+    assert_equal before, counts
+  ensure
+    ENV["RAILWAY_ENVIRONMENT_NAME"] = previous
+  end
+
   test "the contenus seed never fails the pre-deploy: an error of the task is logged and printed" do
     Rails.application.load_tasks unless Rake::Task.task_defined?("contenus:charger")
     logged = []
@@ -107,9 +121,9 @@ class SeedsTest < ActiveSupport::TestCase
     assert_equal [ "[contenus] chargement automatique impossible : RuntimeError : boom" ], logged
   end
 
-  test "development and test do not load lessons, and a PR environment is left out of the contenus seed" do
+  test "development and test do not load lessons: the contenus seed is for production and Develop" do
     assert_no_match "[contenus]", run_seeds
-    assert_match(/"contenus" => %w\[production develop\]/, Rails.root.join("db/seeds.rb").read)
+    assert_match(/"contenus" => %w\[production\]/, Rails.root.join("db/seeds.rb").read)
   end
 
   test "the development and test files refuse to run in production" do
@@ -121,23 +135,23 @@ class SeedsTest < ActiveSupport::TestCase
     end
   end
 
-  # The tests of the standard set play once a week (jeux-de-donnees.yml): its refusal of production stays here, in every run.
-  test "the standard set refuses production, under its name or without one, and any environment it does not know" do
+  # ADR-0108, amended on 2026-12-23: a former PR environment is a production like another for the seeds, no fictitious account.
+  test "an environment that carries the PR variables receives no fictitious data, and every such file refuses it" do
     before = counts
-    previous = ENV["RAILWAY_ENVIRONMENT_NAME"]
+    variables = { "PR_BASE_ENVIRONMENT" => "Develop", "RAILWAY_ENVIRONMENT_NAME" => "lnclass-pr-276" }
+    previous = ENV.values_at(*variables.keys)
+    ENV.update(variables)
 
-    [ nil, "production", "Staging", "preview" ].each do |railway|
-      ENV["RAILWAY_ENVIRONMENT_NAME"] = railway
-      as_production do
-        %w[standard standard/abonnements standard/activite standard/pilotage].each do |name|
-          error = assert_raises(RuntimeError, "#{name} #{railway.inspect}") { load Rails.root.join("db/seeds/#{name}.rb").to_s, true }
-          assert_match "db/seeds/#{name}.rb est réservé", error.message
-        end
+    as_production do
+      run_seeds
+      %w[catalog school development].each do |name|
+        error = assert_raises(RuntimeError, name) { load Rails.root.join("db/seeds/#{name}.rb").to_s, true }
+        assert_match "db/seeds/#{name}.rb est réservé", error.message
       end
     end
     assert_equal before, counts
   ensure
-    ENV["RAILWAY_ENVIRONMENT_NAME"] = previous
+    variables.keys.zip(previous) { |key, value| ENV[key] = value }
   end
 
   test "the development accounts are never seeded in test" do

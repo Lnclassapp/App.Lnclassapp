@@ -4,7 +4,7 @@
 module Queries
   module Assessment
     class StudentSheetResultsQuery
-      # tier : :gold | :silver | :bronze (le Diamant se compte avec l'Or, comme sur la carte de l'enseignant) ; session_public_id : la page de résultat de cette copie.
+      # tier : :gold | :silver | :bronze (le Diamant se compte avec l'Or, comme sur la carte de l'enseignant), nil sans médaille gagnée (« À refaire ») ; session_public_id : la page de résultat de cette copie.
       Done = Data.define(:session_public_id, :tier, :grade_on_20)
       # done : { exercise public_id => Done } (absent : pas encore fait) ; due : { exercise public_id => Date | nil } pour les devoirs à rendre.
       Result = Data.define(:done, :due)
@@ -20,18 +20,19 @@ module Queries
 
       private
 
-      # La meilleure copie traitée par exercice (la plus récente à égalité).
+      # Une copie par exercice parmi les traitées : d'abord celles qui gagnent une médaille, puis la meilleure note, puis la plus récente.
       def done(student_id, exercise_public_ids)
         Orm::ExerciseSession.joins(:exercise)
                             .where(student_id:, status: "completed", exercises: { public_id: exercise_public_ids })
                             .where(Queries::Assessment::Medals::TREATED_SQL)
-                            .order(Arel.sql("exercises.public_id"), score_percent: :desc, completed_at: :desc, id: :desc)
-                            .pluck(Arel.sql("DISTINCT ON (exercises.public_id) exercises.public_id"), :public_id, :score_percent)
-                            .to_h { |exercise_id, session_id, score| [ exercise_id, build(session_id, score) ] }
+                            .order(Arel.sql("exercises.public_id"), Arel.sql("#{Medals::EARNED_SQL} DESC"), score_percent: :desc, completed_at: :desc, id: :desc)
+                            .pluck(Arel.sql("DISTINCT ON (exercises.public_id) exercises.public_id"), :public_id, :score_percent, Arel.sql(Medals::EARNED_SQL))
+                            .to_h { |exercise_id, session_id, score, earned| [ exercise_id, build(session_id, score, earned) ] }
       end
 
-      def build(session_public_id, score_percent)
-        Done.new(session_public_id:, tier: ClassExerciseMedalsQuery::TIER.fetch(Entities::Assessment::Grading.badge_for(score_percent)),
+      def build(session_public_id, score_percent, earned)
+        medal = Entities::Assessment::Grading.session_medal(score_percent, earned:)
+        Done.new(session_public_id:, tier: (ClassExerciseMedalsQuery::TIER.fetch(medal) if medal),
                  grade_on_20: Entities::Assessment::Grading.grade_on_20(score_percent))
       end
 

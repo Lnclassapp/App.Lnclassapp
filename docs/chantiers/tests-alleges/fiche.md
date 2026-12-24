@@ -16,7 +16,7 @@ La suite complète a échoué presque une fois sur deux depuis novembre, et la p
 1. Une PR qui ne touche pas aux jeux de données ne joue aucun de leurs tests ; la suite complète non plus.
 2. Chaque lundi, tous ces tests jouent sur `Develop` ; un échec ouvre une issue.
 3. Le refus de la production par les jeux de données reste contrôlé à chaque passage.
-4. Plus aucun jeu de données ni test de Staging.
+4. Plus aucun jeu de données ni test de Staging, de Demo ni des environnements de PR, sites disparus.
 5. Les tests d'écran qui ont échoué puis réussi sans changement passent sur une machine surchargée.
 6. Le tri des tests d'écran montre ce qui perdrait sa couverture, avant tout retrait.
 7. Les 64 tests d'écran choisis par le porteur (groupes A, B et C du [tri](https://claude.ai/artifact/6ogUk2VgdET8BjJj7iusRi)) sont retirés ; chaque vérification du groupe B est d'abord entrée dans un test plus rapide.

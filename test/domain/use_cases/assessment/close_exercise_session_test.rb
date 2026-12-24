@@ -221,11 +221,24 @@ module UseCases
         assert_empty @badges.upserts
       end
 
-      test "copie partiellement vide : une réponse donnée parmi des questions laissées vides donne Bronze" do
-        given = [ Attempt.new(session_id: 5, question_id: 0, selected_answer_ids: [ 1 ], correct: false, answered_at: NOW) ] +
-                Array.new(2) { |index| Attempt.new(session_id: 5, question_id: index + 1, selected_answer_ids: [], correct: false, answered_at: NOW, unanswered: true) }
+      def partial(answered:, total:)
+        Array.new(total) do |index|
+          given = index < answered
+          Attempt.new(session_id: 5, question_id: index, selected_answer_ids: given ? [ 1 ] : [], correct: false, answered_at: NOW, unanswered: !given)
+        end
+      end
 
-        row = close(correct: 0, total: 3, attempts: given).value
+      # UDR-0205 : la copie presque vide reste faite (la lacune s'ouvre), sans médaille.
+      test "copie presque vide : moins de la moitié répondue, aucune médaille, mais la lacune s'ouvre" do
+        row = close(correct: 0, total: 3, attempts: partial(answered: 1, total: 3)).value
+
+        assert_equal [ 0, nil, false ], [ row.score_percent, row.badge_level, row.earned_now ]
+        assert_empty @badges.upserts
+        assert_equal [ :open ], @gaps.calls.map(&:first)
+      end
+
+      test "la moitié des questions répondues, même faux : Bronze" do
+        row = close(correct: 0, total: 4, attempts: partial(answered: 2, total: 4)).value
 
         assert_equal [ 0, :bronze, true ], [ row.score_percent, row.badge_level, row.earned_now ]
         assert_equal [ :bronze ], @badges.upserts.map(&:level)

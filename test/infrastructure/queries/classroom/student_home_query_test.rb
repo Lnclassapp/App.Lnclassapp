@@ -54,6 +54,14 @@ module Queries
         assert_nil home(left)
       end
 
+      test "active_classroom: the open primary classroom with its link, nil once it is left" do
+        found = StudentHomeQuery.new.active_classroom(student_id: @student.id)
+        assert_equal [ "Tle D 1", "Lycée Classique", @classroom.link_token ], found.to_h.values_at(:name, :school_name, :link_token)
+
+        Orm::ClassroomStudent.where(student: @student).update_all(left_at: Time.current)
+        assert_nil StudentHomeQuery.new.active_classroom(student_id: @student.id)
+      end
+
       # UDR-0013, amendement du 2026-10-01 : l'accueil ne liste que ce que l'élève peut ouvrir. Une assignation, une session
       # terminée ou une lacune hors de son niveau, antérieures à la règle, n'y apparaissent plus.
       test "an exercise, a completed session and a sheet to review of another level are left out" do

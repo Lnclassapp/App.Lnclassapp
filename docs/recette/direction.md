@@ -1,6 +1,6 @@
 # Parcours direction
 
-Compte : `0700000010`, PIN `2468` (Lycée Modèle Horizon, public, 6ème à Tle, séries de Tle A1, A2, C et D). Variantes : `0700000011` (collège privé, 5ème vide), `0700000012` (grand établissement mixte, 1 500 élèves, sans activité ; le cas « sans activité » du lycée est la Tle A1).
+Compte : la direction d'un établissement créé à l'écran, avec des classes, un enseignant et des élèves actifs. Variantes : une classe vide, une classe d'élèves sans activité, un établissement de nombreux élèves.
 
 | # | Étape | Résultat attendu |
 |---|---|---|
@@ -9,9 +9,9 @@ Compte : `0700000010`, PIN `2468` (Lycée Modèle Horizon, public, 6ème à Tle,
 | 3 | Ouvrir un niveau (ex. Tle) | Classes du niveau, séries A1, A2, C et D distinguées |
 | 4 | Ouvrir la Tle D | Élèves, enseignants de la classe, indicateurs |
 | 5 | Chercher un élève par son nom | Résultat limité à cet établissement |
-| 6 | Liste des enseignants | `0500000011` apparaît avec ses classes du lycée |
-| 7 | Avec `0700000011` : ouvrir la 5ème | Classe vide : état vide explicite |
-| 8 | Avec `0700000012` : parcourir niveaux et classes | Pages rapides malgré 1 500 élèves ; pagination ou recherche, pas de liste interminable |
+| 6 | Liste des enseignants | L'enseignant apparaît avec ses classes du lycée |
+| 7 | Ouvrir une classe vide | Classe vide : état vide explicite |
+| 8 | Dans un établissement de nombreux élèves : parcourir niveaux et classes | Pages rapides malgré le nombre d'élèves ; pagination ou recherche, pas de liste interminable |
 | 9 | Se déconnecter | Retour à l'accueil public |
 
 **Chemin d'erreur** : ouvrir l'adresse d'une classe d'un autre établissement. Résultat attendu : refus ou page introuvable ; la direction ne voit que son établissement.

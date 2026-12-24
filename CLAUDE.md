@@ -19,7 +19,7 @@ Lnclass est une plateforme éducative (LMS) en Rails 8, construite en **architec
 
 **Zéro question en fin de session.** Une session lancée par une autre surveille d'office sa PR et ne finit jamais sur une question. Une décision réversible non tranchée : appliquer l'option prudente et l'écrire dans la PR, sous « Choix faits ». Une décision non réversible (droits, données, sécurité) : s'arrêter sur ce seul point, l'écrire dans `## Questions ouvertes` de la fiche. L'orchestrateur regroupe les décisions bloquantes en un seul `AskUserQuestion` avant le lancement des lots concernés ; la boîte de décisions de 12 h relève le reste. Règle complète : [`docs/workflows/contrat-de-session.md`](docs/workflows/contrat-de-session.md).
 
-**Secrets.** Jamais dans le chat : ni token, ni PIN, ni code. Les secrets sont dans les variables de l'environnement Claude Code (`LNCLASS_TEAM_CONTACT`, `LNCLASS_TEAM_PIN`) ; s'il en manque une, la session donne son nom et ne la demande pas. **Seule exception** (décision du porteur, 2026-11-14) : le code de vérification à usage unique (double facteur, 6 chiffres) que le porteur envoie lui-même pour une action qu'il vient de demander, avec le compte « Agent Claude ». Il est utilisé tout de suite, jamais recopié ni écrit dans un fichier, un commit, une PR ou un journal, et jamais redemandé de la propre initiative de la session. Les comptes de recette élève, enseignant et direction sont ceux du jeu standard (PIN `2468`).
+**Secrets.** Jamais dans le chat : ni token, ni PIN, ni code. Les secrets sont dans les variables de l'environnement Claude Code (`LNCLASS_TEAM_CONTACT`, `LNCLASS_TEAM_PIN`) ; s'il en manque une, la session donne son nom et ne la demande pas. **Seule exception** (décision du porteur, 2026-11-14) : le code de vérification à usage unique (double facteur, 6 chiffres) que le porteur envoie lui-même pour une action qu'il vient de demander, avec le compte « Agent Claude ». Il est utilisé tout de suite, jamais recopié ni écrit dans un fichier, un commit, une PR ou un journal, et jamais redemandé de la propre initiative de la session. Develop n'a plus de compte de recette prêt : les comptes élève, enseignant et direction se créent à l'écran ([`docs/recette/`](docs/recette/README.md)).
 
 ---
 
@@ -80,7 +80,7 @@ Le travail vit dans [`docs/chantiers/<slug>/`](docs/chantiers/). Un seul documen
 |---|---|
 | `bin/setup` | Setup complet de l'environnement (idempotent) |
 | `bin/dev` | Serveur de développement (Rails + watch assets) |
-| `bin/tester-pr <PR>` | Une PR sur la machine du porteur : code, migrations, comptes fictifs, `bin/dev` (`--telephone`, `--demo`) |
+| `bin/tester-pr <PR>` | Une PR sur la machine du porteur : code, migrations, comptes fictifs, `bin/dev` (`--telephone`) |
 | `bin/rails test` | Lance les tests |
 | `bin/ci` | Pipeline complet en local, comme la CI |
 | `bin/rubocop` | Vérifie le style Ruby (`-A` pour corriger) |

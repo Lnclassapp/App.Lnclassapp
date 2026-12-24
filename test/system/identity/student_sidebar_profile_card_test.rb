@@ -28,7 +28,7 @@ class Identity::StudentSidebarProfileCardTest < ApplicationSystemTestCase
       end
       card = find(CARD).rect
       assert_equal [ teacher_card.x, teacher_card.y, teacher_card.width, teacher_card.height ], [ card.x, card.y, card.width, card.height ]
-      assert_operator find("aside > nav").rect.y, :>, card.y + card.height, "la navigation suit la carte"
+      assert_operator find("aside > nav:not(#sidebar_secondary)").rect.y, :>, card.y + card.height, "la navigation suit la carte"
     end
   end
 
