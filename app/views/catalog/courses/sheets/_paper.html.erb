@@ -172,8 +172,12 @@
               <%= link_to t("catalog.courses.sheets.see_correction"), exercise_session_result_path(done.session_public_id, return_to: "sheet", sheet: sheet_id),
                           class: "ps-xcard-go ps-xcard-correction", data: { turbo_prefetch: false } %>
               <span class="ps-xcard-mine">
-                <span class="ps-xcard-medal" data-medal="<%= done.tier %>" role="img" aria-label="<%= badge_label(done.tier) %>"><%= ui_icon "medal", variant: :solid, class: "ps-xcard-medal-icon" %></span>
-                <span><%= badge_label(done.tier) %></span> <small><%= t("#{scope}.card.grade", grade: done.grade_on_20) %></small>
+                <% if done.tier %>
+                  <span class="ps-xcard-medal" data-medal="<%= done.tier %>" role="img" aria-label="<%= badge_label(done.tier) %>"><%= ui_icon "medal", variant: :solid, class: "ps-xcard-medal-icon" %></span>
+                  <span><%= badge_label(done.tier) %></span> <small><%= t("#{scope}.card.grade", grade: done.grade_on_20) %></small>
+                <% else %>
+                  <span><%= redo_label %></span>
+                <% end %>
               </span>
             <% else %>
               <%= link_to "#{student[:fill_path]}##{dom_id}", class: "ps-xcard-go", data: { turbo_prefetch: false } do %>

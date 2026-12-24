@@ -303,7 +303,7 @@ class Classroom::StudentClassroomsControllerTest < ActionDispatch::IntegrationTe
   end
 
   # CA-6 (UDR-0086 §3.4, amendé par l'UDR médailles) : la médaille enregistrée de chaque exercice traité, Bronze dès une réponse,
-  # « Pas encore » pour des copies vides seulement, sans note ; la note sur 20 au-dessus de la médaille (porteur, 2026-11-24) ; jamais de rouge.
+  # « À refaire » pour des copies vides seulement, sans note ; la note sur 20 au-dessus de la médaille (porteur, 2026-11-24) ; jamais de rouge.
   test "each treated exercise shows its grade and medal, Bronze at least, never red" do
     genetics = course_named("Génétique")
     complete(create_exercise(essential: create_essential(course: genetics), title: "Réussi"), 75, at: 2.hours.ago)
@@ -322,8 +322,8 @@ class Classroom::StudentClassroomsControllerTest < ActionDispatch::IntegrationTe
       assert_select "li", text: including("14/20 Argent"), count: 1
       assert_select "li", text: including("13/20 Bronze"), count: 1
       assert_select "li", text: including("Bronze Médaille Bronze"), count: 2
-      # Une copie vide n'a pas de médaille : « Pas encore », comme son résultat.
-      assert_select "li", text: including("Pas encore"), count: 1
+      # Une copie vide n'a pas de médaille : « À refaire », comme son résultat.
+      assert_select "li", text: including("À refaire"), count: 1
       assert_select "li", text: including("0/20"), count: 0
       assert_select "li", text: %r{%|Acquis|Fragile|difficulté}, count: 0
     end

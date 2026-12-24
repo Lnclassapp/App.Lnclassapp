@@ -213,6 +213,8 @@ Le format de référence est [`TEMPLATE.md`](./TEMPLATE.md). Les décisions d'**
 | [0202](./0202-cockpit-onglet-activite.md) | Cockpit, onglet Activité | Accepté | 2026-12-10 | 0156 | l'équipe ne voit ni le jour en cours, ni DAU/WAU/MAU, ni une période choisie, ni la rétention à J+n |
 | [0203](./0203-installation-proposee-a-tous.md) | Installation proposée dès l'inscription, à chaque rôle | Accepté | 2026-12-09 | [0082](../adr/0082-application-installable-sans-page-de-compte-sur-le-telephone.md) | Les nouveaux inscrits ne se voyaient jamais proposer l'installation de l'application. |
 | [0204](./0204-onglet-utilisateurs-du-cockpit.md) | Onglet Utilisateurs du Cockpit | Accepté | 2026-12-10 | [0157](../adr/0157-temps-passe-et-suivi-des-entretiens.md) | l'équipe ne sait pas qui appeler pour ses entretiens ni comment chacun utilise l'application |
+| [0205](./0205-bronze-a-la-moitie.md) | Bronze à partir de la moitié des questions répondues | Accepté | 2026-12-24 | — | Sous 10/20, une copie gagne toujours le Bronze si au moins la moitié des questions ont une réponse, jamais sinon : elle se lit « À refaire ». |
+| [0206](./0206-rien-d-annonce-sans-ecran.md) | Aucune entrée sans écran | Accepté | 2026-12-24 | — | Un menu ne montre jamais une entrée qui n'a pas d'écran ouvert à la personne. |
 <!-- index:end -->
 
 ---

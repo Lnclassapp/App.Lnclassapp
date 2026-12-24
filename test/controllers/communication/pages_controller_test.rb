@@ -150,8 +150,8 @@ class Communication::PagesControllerTest < ActionDispatch::IntegrationTest
     (1..6).each { assert_select "h2#section-#{it}", "Section #{it}" }
   end
 
-  # UDR-0130 §3 : le 1er paragraphe de « 4. Le contenu » nomme les nouveaux objets ; pas de nouvelle version des CGU.
-  test "les CGU nomment les nouveaux objets sans nouvelle version" do
+  # UDR-0130 §3 : le 1er paragraphe de « 4. Le contenu » nomme les nouveaux objets.
+  test "les CGU nomment les nouveaux objets" do
     CONTROLLER.view_paths = @view_paths
 
     get "/conditions-utilisation"
@@ -160,8 +160,19 @@ class Communication::PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-labelledby='contenu'] p",
                   text: /\ALes fiches de cours, fiches de révision et exercices sont publiés par Lnclass et lui appartiennent\./
     assert_no_match(/essentielle/i, response.body)
-    assert_equal "2 octobre 2026", I18n.t("communication.pages.terms.updated_on", locale: :fr)
-    assert_select "p", text: "Mis à jour le 2 octobre 2026"
+    assert_equal "24 décembre 2026", I18n.t("communication.pages.terms.updated_on", locale: :fr)
+    assert_select "p", text: "Mis à jour le 24 décembre 2026"
+  end
+
+  # Chantier retraits-sans-valeur : ce qu'un juriste doit encore fournir vit dans la fiche, jamais sur la page publique.
+  test "no public page shows a passage to be completed, nor an empty section" do
+    CONTROLLER::PAGES.each do |page|
+      I18n.t("communication.pages.#{page}.sections", locale: :fr).each do |id, section|
+        texts = [ *section[:paragraphs], *section[:items] ]
+        assert_predicate texts, :any?, "#{page}/#{id} est vide"
+        texts.each { assert_no_match(/‹|›|juriste|à compléter|à valider/i, it, "#{page}/#{id}") }
+      end
+    end
   end
 
   test "/aide carries « Vos données » only when one of its pages is online" do

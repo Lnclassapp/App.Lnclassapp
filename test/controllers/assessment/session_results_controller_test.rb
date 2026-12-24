@@ -585,6 +585,31 @@ class Assessment::SessionResultsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#session_progress svg.text-success[aria-hidden=true]", 1
   end
 
+  # UDR-0205 : une copie sans médaille n'est jamais nommée comme un palier dans la phrase.
+  test "progrès : sans médaille avant, la première est fêtée ; sans médaille aujourd'hui, la meilleure est rappelée ; sans aucune, rien" do
+    exercise = create_exercise(questions: 5, essential: @exercise.essential)
+    copy = lambda do |answered, score, at|
+      create_exercise_session(student: @student, exercise:, status: "completed", score_percent: score, completed_at: at).tap do |session|
+        exercise.questions.first(answered).each { create_attempt(session:, question: it) }
+      end
+    end
+    copy.(1, 0, 3.hours.ago)
+    sparse, gold, again = copy.(1, 20, 2.hours.ago), copy.(5, 80, 1.hour.ago), copy.(1, 20, 1.minute.ago)
+    sign_in_as @student
+
+    show sparse
+    assert_select "#session_badge[aria-label=?]", "À refaire"
+    assert_select "#session_no_medal", 1
+    assert_select "#session_progress", 0
+
+    show gold
+    assert_select "#session_no_medal", 0
+    assert_select "#session_progress", text: "Tu gagnes ta première médaille : Or. Bravo !"
+
+    show again
+    assert_select "#session_progress", text: "Ta meilleure médaille reste Or. Relis la correction, tu peux la retrouver."
+  end
+
   test "progrès : 60 puis 60, il reste autour de 12/20 et relit la correction, sans « stagne » ni « baisse »" do
     current = sessions(60, 60).last
     sign_in_as @student

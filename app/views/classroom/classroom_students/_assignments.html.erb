@@ -25,7 +25,7 @@
             <div class="shrink-0 text-right">
               <% case assignment.status %>
               <% when :done, :late %>
-                <%# UDR médailles : la médaille gagnée dans la classe (trophée et nom du palier), « Pas encore » pour une copie vide ; jamais la note. %>
+                <%# UDR médailles : la médaille gagnée dans la classe (trophée et nom du palier), « À refaire » pour une copie vide ou presque vide ; jamais la note. %>
                 <p class="<%= Assessment::BadgesHelper::BADGE_PILL %>"><%= medal_tag(assignment.medal, size: "size-4") %></p>
                 <p class="mt-1 text-xs text-mute"><%= t(assignment.status == :late ? ".late_on" : ".done_on", date: l(assignment.done_on, format: :due_short)) %></p>
               <% when :overdue %>

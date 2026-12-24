@@ -33,6 +33,17 @@ class Queries::Assessment::StudentSheetResultsQueryTest < ActiveSupport::TestCas
     assert_equal [ perfect.public_id, :gold, 20 ], done[@other.public_id].to_h.values
   end
 
+  test "an almost empty copy is done without a medal; a copy that earned one goes first, even with a lower grade" do
+    exercise = create_exercise(questions: 5)
+    read = -> { Queries::Assessment::StudentSheetResultsQuery.new.call(student_id: @student.id, exercise_public_ids: [ exercise.public_id ]).done[exercise.public_id] }
+    sparse = treated(@student, exercise, 20)
+    assert_equal [ sparse.public_id, nil ], [ read.call.session_public_id, read.call.tier ]
+
+    half = create_exercise_session(student: @student, exercise:, status: "completed", score_percent: 10)
+    exercise.questions.first(3).each { create_attempt(session: half, question: it) }
+    assert_equal [ half.public_id, :bronze ], [ read.call.session_public_id, read.call.tier ]
+  end
+
   test "a blank copy, a copy in progress and another student's copy are not done" do
     create_exercise_session(student: @student, exercise: @ex, status: "completed", score_percent: 90)
     create_exercise_session(student: @student, exercise: @other, status: "started")

@@ -94,11 +94,11 @@ class Assessment::ExercisesControllerTest < ActionDispatch::IntegrationTest
   end
 
   # ADR médailles lues à la clôture : la médaille enregistrée, jamais recalculée du score ; une copie vide n'en enregistre aucune.
-  test "la meilleure médaille est celle enregistrée : copie vide « Pas encore », 40 % répondu Bronze, puis 68 % Argent" do
+  test "la meilleure médaille est celle enregistrée : copie vide « À refaire », 40 % répondu Bronze, puis 68 % Argent" do
     sign_in_as @student
     create_exercise_session(student: @student, exercise: @exercise, status: "completed", score_percent: 0)
     get exercise_path(@exercise.public_id)
-    assert_select "#exercise_best", text: /Ta médaille :\s*Pas encore/
+    assert_select "#exercise_best", text: /Ta médaille :\s*À refaire/
 
     record_medal(create_exercise_session(student: @student, exercise: @exercise, status: "completed", score_percent: 40))
     get exercise_path(@exercise.public_id)

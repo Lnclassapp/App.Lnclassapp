@@ -7,7 +7,7 @@ require "test_helper"
 class Communication::SalesTermsPageTest < ActionDispatch::IntegrationTest
   SECTIONS = %w[
     vendeur offre-et-prix periode-gratuite paiement duree-et-renouvellement sans-abonnement
-    retractation-et-remboursement reclamation responsabilite droit-applicable
+    retractation-et-remboursement reclamation droit-applicable
   ].freeze
 
   test "the page is online: a visitor gets it without signing in" do
@@ -25,7 +25,7 @@ class Communication::SalesTermsPageTest < ActionDispatch::IntegrationTest
     assert_select "title", text: /\AConditions de vente · /
     assert_select "h1", count: 1, text: "Conditions générales de vente"
     assert_select "a[href='#{root_path}']", text: /Accueil/
-    assert_select "body", text: /Mis à jour le\s+2 octobre 2026/
+    assert_select "body", text: /Mis à jour le\s+24 décembre 2026/
   end
 
   test "each section of the text has its own h2, anchored by a stable id" do
@@ -41,7 +41,7 @@ class Communication::SalesTermsPageTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-labelledby] h2", count: SECTIONS.size
   end
 
-  test "ten sections: the table of contents links to every h2, in order" do
+  test "nine sections: the table of contents links to every h2, in order" do
     get sales_terms_path
 
     assert_select "nav[aria-label='Sommaire'] ol li a", count: SECTIONS.size do |links|
@@ -51,10 +51,12 @@ class Communication::SalesTermsPageTest < ActionDispatch::IntegrationTest
   end
 
   test "the page names the seller, the price, the free days, the 7-day refund and Wave" do
+    # Un seul prix partout : celui de l'offre.
+    price = ActiveSupport::NumberHelper.number_to_delimited(Entities::Billing::Offer::PRICE_XOF, delimiter: " ")
     get sales_terms_path
 
     assert_select "section[aria-labelledby='vendeur']", text: /Lnclass Côte d'Ivoire SARL/
-    assert_select "section[aria-labelledby='offre-et-prix']", text: /16 000 F CFA pour l'année scolaire/
+    assert_select "section[aria-labelledby='offre-et-prix']", text: /#{price} F CFA pour l'année scolaire/
     assert_select "section[aria-labelledby='offre-et-prix']", text: /plein tarif, sans prorata/
     free_days = "section[aria-labelledby='periode-gratuite']"
     assert_select "#{free_days} li", count: 3

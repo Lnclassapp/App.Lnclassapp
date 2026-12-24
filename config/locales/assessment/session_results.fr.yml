@@ -32,6 +32,7 @@ fr:
         student: "Session de %{name}"
         exercise: "Exercice : %{title}"
         next_medal: "Prochaine médaille : %{medal}"
+        no_medal: "Réponds à au moins la moitié des questions pour gagner une médaille."
         grade: "Note"
         score: "Score"
         score_value: "%{score} %"
@@ -93,12 +94,13 @@ fr:
         hint_opened: "Indice ouvert"
       progress:
         progress: "Tu passes de %{first} à %{current}. Bravo !"
+        first_medal: "Tu gagnes ta première médaille : %{current}. Bravo !"
         stable: "Tu confirmes ta médaille %{current}."
         decline: "Ta meilleure médaille reste %{best}. Relis la correction, tu peux la retrouver."
       badge:
         label: "Médaille %{level}"
         new: "Nouvelle médaille !"
-        none: "Pas encore"
+        none: "À refaire"
         help: "Médailles"
       # UDR-0120 : l'effet de la session sur sa fiche (ADR-0101 §4.3), à l'élève seul ; la consigne se dit en médaille (l'Or lève). Aucun pourcentage.
       gap_outcome:

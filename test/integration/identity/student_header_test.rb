@@ -45,7 +45,7 @@ class Identity::StudentHeaderTest < ActionDispatch::IntegrationTest
     # carte-profil-eleve (UDR-0132 §3.1, amended): the left menu (lg and wider) opens on the profile card, the initials in the
     # header's colour, then the navigation.
     assert_select "aside > div.rounded-card [role=img][aria-label='Awa Koné'][class*='#{tone}']", text: "AK"
-    assert_select "aside > nav.bg-white a", 3
+    assert_select "aside > nav.bg-white:not(#sidebar_secondary) a", 3
     # The name is never written in the header, outside the menu; no role badge, no account panel, no old account menu.
     assert_select "header > div.flex > div > span", text: "Awa Koné", count: 0
     assert_select "header .ui-badge", 0

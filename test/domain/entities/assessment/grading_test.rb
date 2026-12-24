@@ -64,12 +64,22 @@ module Entities
         assert_equal :diamond, Grading.class_badge_for(scores: [ 100 ], all_perfect: true, has_medal: true)
       end
 
-      test "session_medal : le palier du score si la copie est traitée, rien pour une copie vide" do
-        assert_nil Grading.session_medal(0, treated: false)
-        assert_nil Grading.session_medal(100, treated: false)
-        assert_equal :bronze, Grading.session_medal(0, treated: true)
-        assert_equal :bronze, Grading.session_medal(47, treated: true)
-        assert_equal :gold, Grading.session_medal(80, treated: true)
+      test "session_medal : le palier du score si la copie gagne une médaille, rien sinon" do
+        assert_nil Grading.session_medal(0, earned: false)
+        assert_nil Grading.session_medal(100, earned: false)
+        assert_equal :bronze, Grading.session_medal(0, earned: true)
+        assert_equal :bronze, Grading.session_medal(47, earned: true)
+        assert_equal :gold, Grading.session_medal(80, earned: true)
+      end
+
+      # UDR-0205 : sous 10/20, au moins la moitié des questions répondues ; dès 10/20 affiché, une réponse suffit.
+      test "medal_earned? : une copie presque vide ne gagne rien, sauf si elle atteint 10/20" do
+        earned = ->(score, answered, count) { Grading.medal_earned?(score, answered:, question_count: count) }
+
+        assert_equal [ false, false, true, true ], [ 0, 4, 5, 10 ].map { earned.(0, it, 10) }
+        assert_equal [ false, true ], [ 2, 3 ].map { earned.(0, it, 5) }, "un nombre impair : plus de la moitié"
+        assert_equal [ false, true ], [ 47, 48 ].map { earned.(it, 1, 10) }, "47 % s'affiche 9/20, 48 % 10/20"
+        assert_not earned.(100, 0, 10), "une copie vide ne gagne jamais rien"
       end
 
       test "le score est une division entière, arrondie vers le bas" do

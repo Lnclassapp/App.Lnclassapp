@@ -44,24 +44,18 @@ module NavigationHelper
             [ :announcements, :my_announcements_path, "megaphone" ] ]
   }.freeze
   # UDR accueil-eleve-grille-plus §3 : les entrées de « Plus » de l'élève, dans cet ordre, lues par la feuille « Plus » du téléphone
-  # et par le menu de gauche (lg). route : nom de route, ou nil tant que l'écran n'existe pas (l'entrée dit « Bientôt disponible »).
-  # Ajouter une entrée = une ligne ici + une clé `shared.navigation.more.entries.<clé>` ; donner un écran = remplacer nil par la route.
+  # et par le menu de gauche (lg). route : nom de route, toujours donnée : une entrée sans écran n'est pas
+  # montrée (UDR-0206). Ajouter une entrée = une ligne ici + une clé `shared.navigation.more.entries.<clé>`.
   MoreEntry = Data.define(:key, :route, :icon, :tint)
   STUDENT_MORE = [
     MoreEntry.new(key: :subscribe, route: :billing_subscription_path, icon: "credit-card", tint: "bg-tint-indigo"),
-    MoreEntry.new(key: :littera, route: nil, icon: "language", tint: "bg-tint-lilac"),
-    MoreEntry.new(key: :composa, route: nil, icon: "pencil-square", tint: "bg-tint-green"),
-    MoreEntry.new(key: :homework_ci, route: nil, icon: "clipboard-document-check", tint: "bg-tint-lavender"),
     MoreEntry.new(key: :revision_sheets, route: :student_revision_sheets_path, icon: "book-open", tint: "bg-tint-indigo")
   ].freeze
 
-  # La route d'une entrée de « Plus », ou nil (« Bientôt disponible »). UDR-0169 acces-beta §3 : pendant la bêta, aucun lien
-  # vers Mon abonnement sur l'accueil ; « S'abonner » dit donc « Bientôt disponible » jusqu'à la fin de la bêta.
-  def more_entry_route(entry)
-    return nil if entry.route == :billing_subscription_path && billing_beta_open?
-
-
-    entry.route
+  # Les entrées de « Plus » que l'élève peut ouvrir aujourd'hui. UDR-0169 acces-beta §3 : pendant la bêta, aucun lien vers
+  # Mon abonnement sur l'accueil ; « S'abonner » n'apparaît donc qu'à la fin de la bêta.
+  def student_more_entries
+    STUDENT_MORE.reject { it.route == :billing_subscription_path && billing_beta_open? }
   end
 
   def study_room_enabled?

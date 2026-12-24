@@ -24,7 +24,7 @@ class Communication::PrivacyPageTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1", count: 1, text: "Protection de vos données personnelles"
     assert_select "a[href='#{root_path}']", text: /Accueil/
-    assert_select "body", text: /Mis à jour le\s+2 octobre 2026/
+    assert_select "body", text: /Mis à jour le\s+24 décembre 2026/
   end
 
   test "each section of the text has its own h2, anchored by a stable id" do

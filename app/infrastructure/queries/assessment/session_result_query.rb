@@ -67,17 +67,17 @@ module Queries
       def call(public_id:, reveal:)
         id, public_id, student_id, first_name, last_name, score_percent, correct_count, question_count, exercise_id,
           exercise_public_id, title, statement_blocks, essential_slug, essential_name, course_slug, completed_at, kind, knowledge_gap_id,
-          hinted_question_ids, received_at, treated, pack_delivered_at =
+          hinted_question_ids, received_at, earned, pack_delivered_at =
           Orm::ExerciseSession.joins(:student, exercise: :course)
                               .joins("LEFT OUTER JOIN essentials ON essentials.id = exercises.essential_id")
-                              .where(public_id:).pick(*SESSION_COLUMNS, Arel.sql(Medals::TREATED_SQL), Arel.sql(OfflinePackMark::SESSION_COLUMN))
+                              .where(public_id:).pick(*SESSION_COLUMNS, Arel.sql(Medals::EARNED_SQL), Arel.sql(OfflinePackMark::SESSION_COLUMN))
         return if id.nil?
 
         review = review(id, exercise_id, reveal, hinted_question_ids)
         Row.new(session_public_id: public_id, student_id:, student_name: "#{first_name} #{last_name}",
                 exercise: ExerciseRow.new(public_id: exercise_public_id, title:, statement_blocks:),
                 essential: (EssentialRow.new(slug: essential_slug, name: essential_name, course_slug:) if essential_slug), course_slug:,
-                correct_count:, question_count:, **grading(score_percent, Entities::Assessment::Grading.session_medal(score_percent, treated:)),
+                correct_count:, question_count:, **grading(score_percent, Entities::Assessment::Grading.session_medal(score_percent, earned:)),
                 earned_now: earned_now?(id, score_percent),
                 progress: progress(id, student_id, exercise_id, completed_at), review:,
                 gap_outcome: gap_outcome(id, kind, knowledge_gap_id),
@@ -126,13 +126,13 @@ module Queries
       def progress(session_id, student_id, exercise_id, completed_at)
         scores = Orm::ExerciseSession.where(student_id:, exercise_id:, status: "completed")
                                      .where("(exercise_sessions.completed_at, exercise_sessions.id) <= (?, ?)", completed_at, session_id)
-                                     .order(:completed_at, :id).pluck(:score_percent, Arel.sql(Medals::TREATED_SQL))
+                                     .order(:completed_at, :id).pluck(:score_percent, Arel.sql(Medals::EARNED_SQL))
         return if scores.size < 2
 
         grading = Entities::Assessment::Grading
         grade = grading.method(:grade_on_20)
-        # La médaille de chaque session, comme badge_level : une copie vide n'en a aucune.
-        medals = scores.map { |score, treated| grading.session_medal(score, treated:) }
+        # La médaille de chaque session, comme badge_level : une copie vide ou presque vide n'en a aucune.
+        medals = scores.map { |score, earned| grading.session_medal(score, earned:) }
         scores = scores.map(&:first)
         Progress.new(trend: Entities::Assessment::Comprehension.trend_for(scores), first_grade: grade.(scores.first),
                      best_grade: grade.(scores.max), current_grade: grade.(scores.last), first_medal: medals.first,

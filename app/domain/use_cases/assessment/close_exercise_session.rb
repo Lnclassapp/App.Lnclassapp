@@ -41,9 +41,11 @@ module UseCases
         attempts = @sessions.attempts(session_id: session.id)
         score_percent = Entities::Assessment::Grading.points_percent(graded(questions, attempts))
         @sessions.complete(id: session.id, score_percent:, at: now)
-        badge_level = Entities::Assessment::Grading.session_medal(score_percent, treated: treated?(questions, attempts))
+        answered = answered_count(questions, attempts)
+        earned = Entities::Assessment::Grading.medal_earned?(score_percent, answered:, question_count: questions.size)
+        badge_level = Entities::Assessment::Grading.session_medal(score_percent, earned:)
         earned_now = award(session, badge_level, now)
-        settle_gap(session, essential_id, score_percent, now, treated: treated?(questions, attempts))
+        settle_gap(session, essential_id, score_percent, now, treated: answered.positive?)
         log_completion(actor, session, score_percent, badge_level, now)
         Row.new(score_percent:, badge_level:, earned_now:)
       end
@@ -64,11 +66,10 @@ module UseCases
                                                                        classroom_id:, at: now))
       end
 
-      # ADR médailles lues à la clôture : la copie est traitée si au moins une réponse a été donnée (tentative non unanswered) ;
-      # une question du cahier, qui n'a aucun champ, la rend traitée aussi (journal du chantier, À trancher). La même règle que
-      # Queries::Assessment::Medals::TREATED_SQL, qui la relit pour les écrans.
-      def treated?(questions, attempts)
-        attempts.any? { !it.unanswered } || questions.any? { it.kind::INPUT == :none }
+      # Les réponses données (tentatives non unanswered), plus les questions du cahier, qui n'ont aucun champ. Au moins une : la copie est
+      # traitée. Le même compte que Queries::Assessment::Medals::ANSWERED_SQL, qui le relit pour les écrans.
+      def answered_count(questions, attempts)
+        attempts.count { !it.unanswered } + questions.count { it.kind::INPUT == :none }
       end
 
       # [[points, part juste]] des seules questions corrigées automatiquement de l'exercice : une réponse rédigée ou un cahier ne compte
