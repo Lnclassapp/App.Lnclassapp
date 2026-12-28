@@ -184,6 +184,7 @@ Tableau **généré** depuis l'en-tête de la `fiche.md` de chaque dossier (`mem
 | [`medailles-par-sessions`](medailles-par-sessions/memo.md) | terminé | feature | 2026-11-09 | Médailles de classe lues par sessions |
 | [`medailles-vocabulaire`](medailles-vocabulaire/memo.md) | en cours | refactoring | 2026-11-08 | Médailles : vocabulaire et garde-fous |
 | [`menu-enseignants-masque`](menu-enseignants-masque/memo.md) | livré | bugfix | 2026-10-04 | Menu ⋮ des enseignants masqué par la ligne suivante |
+| [`migration-typescript`](migration-typescript/fiche.md) | cadrage | refactoring | 2026-12-28 | Passer Lnclass de Rails à TypeScript |
 | [`mise-a-jour-en-direct`](mise-a-jour-en-direct/memo.md) | cadrage | feature | 2026-09-30 | Mise à jour en direct |
 | [`mode-sombre`](mode-sombre/memo.md) | livré | feature | 2026-10-03 | Mode sombre de l'application |
 | [`mp-fiches-invitees`](mp-fiches-invitees/memo.md) | en revue | feature | 2026-12-03 | Fiches de révision en invité |
