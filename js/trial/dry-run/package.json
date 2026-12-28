@@ -1,0 +1,18 @@
+{
+  "name": "@lnclass/trial-dry-run",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "types": "tsc -p .",
+    "test": "vitest run",
+    "build": "rolldown src/main.ts --platform node --format esm --file dist/dry-run.mjs"
+  },
+  "dependencies": {
+    "@lnclass/rails-compat": "workspace:*",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/pg": "8.23.1",
+    "rolldown": "1.6.0"
+  }
+}

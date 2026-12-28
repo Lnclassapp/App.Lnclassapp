@@ -63,8 +63,10 @@ export const DEFAULTS: Partial<Record<keyof DB, (given: Attributes) => Attribute
   question_attempts: (given) => (given.selected_answer_ids || given.response_text ? {} : { unanswered: true }),
   materials: () => ({ shortname: `M${nextNumber()}` }),
   levels: () => ({ position: nextNumber() }),
-  classroom_assignments: async (given) =>
-    given.assignable_id ? {} : { assignable_type: "Exercise", assignable_id: (await create("exercises")).id },
+  classroom_assignments: async (given) => ({
+    assignable_type: "Exercise",
+    ...(given.assignable_id ? {} : { assignable_id: (await create("exercises")).id }),
+  }),
   classroom_session_days: async (given) => {
     if (given.teacher_id && given.classroom_id) return {}
     const { teacher_id, classroom_id } = await create("teacher_classrooms")

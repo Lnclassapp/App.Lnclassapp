@@ -1,0 +1,23 @@
+import { z } from "zod"
+import { someField } from "./some-field.ts"
+
+/** Une classe archivée n'a pas de saisie : sa fenêtre dit de la restaurer d'abord. */
+export type ClassroomSettingsModel =
+  | { archived: true }
+  | {
+      archived: false
+      settings: {
+        name: string
+        prefix: string
+        suffix: string
+        suffixMax: number
+        freeName: boolean
+        maxStudents: number
+        maxStudentsLimit: number
+        headcount: number
+      }
+    }
+
+export const ClassroomSettingsBody = someField(
+  z.object({ suffix: z.string().optional(), max_students: z.union([z.string(), z.number()]).optional() }),
+)

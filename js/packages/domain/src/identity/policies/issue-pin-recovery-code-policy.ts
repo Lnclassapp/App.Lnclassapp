@@ -2,7 +2,8 @@ import { failure, type Result, success } from "../../shared/result.ts"
 import type { Actor } from "../entities/actor.ts"
 import type { User } from "../entities/user.ts"
 
-type Target = Pick<User, "id" | "isStudent" | "isTeam">
+/** Un compte seulement décrit (l'affichage du geste) n'a pas d'id. */
+type Target = Pick<User, "isStudent" | "isTeam"> & { readonly id: number | null }
 
 // Matrice de l'ADR-0038 : admin et field émettent, content jamais. Le code d'un membre de l'équipe ouvre un compte
 // privilégié : seul l'admin l'émet, comme lui seul réinitialise le second facteur (B-001).

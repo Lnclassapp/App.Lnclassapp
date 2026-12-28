@@ -4,17 +4,17 @@ Le but : porter Lnclass de Rails à TypeScript **sans rien changer** pour l'util
 
 ## Où va quoi
 
-| Couche | Emplacement | Règle |
-|---|---|---|
-| Domaine | `packages/domain/src/<contexte>/` : `entities/`, `use-cases/`, `ports/`, `policies/`, `dtos/` | TypeScript pur. N'importe que `packages/domain`. Un test le vérifie |
-| Base | `packages/db` | Types Kysely et `schema.sql` générés depuis Rails, jamais édités |
-| Compatibilité Rails, correcteur | `packages/rails-compat`, `packages/grader` | Seuls endroits qui connaissent les formats de Rails et la correction |
-| Adaptateurs | `apps/lnclass/src/server/infrastructure/<contexte>/` : `repositories/`, `queries/`, `gateways/` | Implémentent les ports. Seul endroit avec du SQL |
-| API | `apps/lnclass/src/server/api/<contexte>/<sujet>.routes.ts` | Lit la requête (zod), appelle le use case ou la query, choisit le statut. Aucune règle métier |
-| Tâches de fond | `apps/lnclass/src/server/jobs/<contexte>/<sujet>.job.ts` | pg-boss, idempotentes. **Éteintes par défaut** : Rails en reste propriétaire |
-| Écrans | `apps/lnclass/src/web/screens/<contexte>/`, adresses dans `src/web/routes/` | Un fichier d'adresse ne fait que charger et afficher un écran |
-| Composants communs | `apps/lnclass/src/web/components/` | Les 19 de Rails, mêmes noms, même rendu |
-| Textes | `apps/lnclass/src/web/i18n/` | Générés depuis `config/locales`. Mêmes clés que Rails. Jamais de texte en dur |
+| Couche                          | Emplacement                                                                                     | Règle                                                                                         |
+| ------------------------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Domaine                         | `packages/domain/src/<contexte>/` : `entities/`, `use-cases/`, `ports/`, `policies/`, `dtos/`   | TypeScript pur. N'importe que `packages/domain`. Un test le vérifie                           |
+| Base                            | `packages/db`                                                                                   | Types Kysely et `schema.sql` générés depuis Rails, jamais édités                              |
+| Compatibilité Rails, correcteur | `packages/rails-compat`, `packages/grader`                                                      | Seuls endroits qui connaissent les formats de Rails et la correction                          |
+| Adaptateurs                     | `apps/lnclass/src/server/infrastructure/<contexte>/` : `repositories/`, `queries/`, `gateways/` | Implémentent les ports. Seul endroit avec du SQL                                              |
+| API                             | `apps/lnclass/src/server/api/<contexte>/<sujet>.routes.ts`                                      | Lit la requête (zod), appelle le use case ou la query, choisit le statut. Aucune règle métier |
+| Tâches de fond                  | `apps/lnclass/src/server/jobs/<contexte>/<sujet>.job.ts`                                        | pg-boss, idempotentes. **Éteintes par défaut** : Rails en reste propriétaire                  |
+| Écrans                          | `apps/lnclass/src/web/screens/<contexte>/`, adresses dans `src/web/routes/`                     | Un fichier d'adresse ne fait que charger et afficher un écran                                 |
+| Composants communs              | `apps/lnclass/src/web/components/`                                                              | Les 19 de Rails, mêmes noms, même rendu                                                       |
+| Textes                          | `apps/lnclass/src/web/i18n/`                                                                    | Générés depuis `config/locales`. Mêmes clés que Rails. Jamais de texte en dur                 |
 
 Les fichiers `*.routes.ts` et `*.job.ts` sont trouvés tout seuls : aucun index commun à éditer.
 
@@ -36,14 +36,14 @@ Les fichiers `*.routes.ts` et `*.job.ts` sont trouvés tout seuls : aucun index 
 
 La même règle partout : un fichier se retrouve, et s'importe, sans l'avoir vu.
 
-| Ruby | TypeScript |
-|---|---|
-| `app/domain/use_cases/classroom/assign_resource.rb` | `packages/domain/src/classroom/use-cases/assign-resource.ts` |
-| `Entities::Classroom::JoinCode` | l'export `JoinCode` de `packages/domain/src/classroom/entities/join-code.ts` |
-| `Entities::Assessment::QuestionKinds::Choice` | `packages/domain/src/assessment/entities/question-kinds/choice.ts` |
-| `Shared::Result`, `NaturalKey`, `ImageHeader`… | `packages/domain/src/shared/*.ts` |
-| `Repositories::School::SchoolRepository` | `apps/lnclass/src/server/infrastructure/school/repositories/school-repository.ts` |
-| `Queries::School::SchoolsQuery` | `apps/lnclass/src/server/infrastructure/school/queries/schools-query.ts` |
+| Ruby                                                | TypeScript                                                                        |
+| --------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `app/domain/use_cases/classroom/assign_resource.rb` | `packages/domain/src/classroom/use-cases/assign-resource.ts`                      |
+| `Entities::Classroom::JoinCode`                     | l'export `JoinCode` de `packages/domain/src/classroom/entities/join-code.ts`      |
+| `Entities::Assessment::QuestionKinds::Choice`       | `packages/domain/src/assessment/entities/question-kinds/choice.ts`                |
+| `Shared::Result`, `NaturalKey`, `ImageHeader`…      | `packages/domain/src/shared/*.ts`                                                 |
+| `Repositories::School::SchoolRepository`            | `apps/lnclass/src/server/infrastructure/school/repositories/school-repository.ts` |
+| `Queries::School::SchoolsQuery`                     | `apps/lnclass/src/server/infrastructure/school/queries/schools-query.ts`          |
 
 - **Un fichier exporte la constante de Ruby, sous le même nom** : une classe pour un objet, `export const JoinCode = { … }` pour un module de fonctions, une interface pour un port. Les types internes (`Assigned`, `Row`) s'exportent aussi, préfixés s'ils sont ambigus (`AssignResourceResult`).
 - **Import** : depuis un autre paquet, `@lnclass/domain/classroom/entities/join-code` ; dans le domaine, un chemin relatif en `.ts` ; dans l'app, `#server/…`, `#web/…`, `#contracts/…`, `#i18n/…`, avec `.ts` ou `.tsx`.
@@ -66,3 +66,8 @@ La même règle partout : un fichier se retrouve, et s'importe, sans l'avoir vu.
 - **Redirection décidée par le serveur** (y compris en lecture) : `200` et `{ redirect, flash? }`.
 - **Refus** : `401 { redirect: "/login" }`, `403`, `404`, `422 { errors: { champ: ["message en français"] } }`, `429`, `503` : le statut que Rails rend.
 - **Contrat** : `src/contracts/<contexte>/<sujet>.ts` porte les types des réponses et les schémas zod des saisies. L'API et l'écran importent le même.
+
+## Qui écrit quoi en ce moment (à retirer à la fin du portage)
+
+- Les lots `connexion` (avec `GET /api/shell`), `accueil-eleve`, `accueil-enseignant`, `accueil-equipe` et `site-public` ont chacun leur agent depuis le 2026-12-28 à 22 h 28 : routes, contrats, écrans, adresses et tests. Le lot « première tranche » **ne les écrit pas** : il assemble (construction, serveur, rendu, comparateur, READMEs), lit leurs fichiers à mesure qu'ils arrivent, et corrige le socle ou un défaut local constaté dans le navigateur.
+- Un lot de la file qui trouve ses fichiers déjà écrits les vérifie et les complète ; il ne les refait pas.

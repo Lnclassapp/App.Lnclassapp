@@ -33,6 +33,17 @@ async function template(client: pg.Client): Promise<string> {
   return name
 }
 
+/** Un nettoyage automatique de PostgreSQL peut occuper la base un instant : lui seul ne se laisse pas interrompre, on réessaie. */
+async function dropDatabase(name: string, attempts = 20): Promise<void> {
+  try {
+    await admin((client) => client.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`))
+  } catch (error) {
+    if (attempts <= 1 || !/permission denied to terminate process|being accessed/.test(String(error))) throw error
+    await new Promise((resolve) => setTimeout(resolve, 250))
+    await dropDatabase(name, attempts - 1)
+  }
+}
+
 /** Base neuve et vide pour un fichier de test. À appeler dans beforeAll ; la fonction rendue s'appelle dans afterAll. */
 export async function useTestDatabase(): Promise<{ url: string; drop: () => Promise<void> }> {
   const name = `lnclass_js_test_${randomBytes(6).toString("hex")}`
@@ -46,7 +57,7 @@ export async function useTestDatabase(): Promise<{ url: string; drop: () => Prom
     url,
     drop: async () => {
       await closeDatabase()
-      await admin((client) => client.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`))
+      await dropDatabase(name)
     },
   }
 }

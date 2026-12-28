@@ -1,0 +1,91 @@
+import { type FormEvent, useEffect, useRef, useState } from "react"
+import { flushSync } from "react-dom"
+import messages from "#i18n/generated/assessment/exercise_sessions.ts"
+import { scope } from "#i18n/index.ts"
+import { closeDialog, openDialog } from "#web/lib/dialog.ts"
+import { readStored, store } from "#web/lib/storage.ts"
+import { toast } from "#web/lib/toasts.ts"
+import { useAction } from "#web/lib/use-action.ts"
+import { answersIn, type Draft, draftOf, emptyQuestions, fieldsOf, parseDraft } from "./copy-sheet.ts"
+
+const t = scope(messages, "assessment.exercise_sessions.show")
+export const CONFIRM_DIALOG = "copy-confirm"
+
+/** La copie de l'élève : brouillon dans le navigateur, compteur des questions répondues, confirmation des questions vides, envoi. */
+export function useCopy({ sessionPublicId, total }: { sessionPublicId: string; total: number }) {
+  const key = `lnclass:copy:${sessionPublicId}`
+  const form = useRef<HTMLFormElement>(null)
+  const alert = useRef<HTMLDivElement>(null)
+  const confirmed = useRef(false)
+  const [draft, setDraft] = useState<Draft | null>(null)
+  const [answered, setAnswered] = useState(0)
+  const [missing, setMissing] = useState(0)
+
+  const count = () => {
+    if (form.current) setAnswered(total - emptyQuestions(form.current).length)
+  }
+  useEffect(() => setDraft(parseDraft(readStored("local", key))), [key])
+  // biome-ignore lint/correctness/useExhaustiveDependencies: recompte une fois les réponses du brouillon remises dans les champs
+  useEffect(count, [draft])
+
+  const { run, errors, pending, accepted } = useAction({
+    onSuccess: () => store("local", key, null),
+    onFailure: ({ status }) => {
+      if (status !== 0) return closeDialog(CONFIRM_DIALOG)
+      confirmed.current = false
+      toast(t(".offline"), { type: "error" })
+    },
+  })
+  useEffect(() => {
+    if (Object.keys(errors).length > 0) alert.current?.focus()
+  }, [errors])
+
+  const save = () => {
+    count()
+    if (form.current) store("local", key, JSON.stringify(draftOf(form.current)))
+  }
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const sheet = event.currentTarget
+    // Une saisie illisible d'abord : checkValidity() envoie « invalid » au champ, qui écrit son message ; l'élève y est ramené.
+    const invalid = fieldsOf(sheet).find((field) => !field.validity.valid)
+    if (invalid) {
+      confirmed.current = false
+      invalid.checkValidity()
+      invalid.scrollIntoView({ block: "center" })
+      invalid.focus({ preventScroll: true })
+      return
+    }
+    const empty = emptyQuestions(sheet).length
+    if (empty > 0 && !confirmed.current) {
+      flushSync(() => setMissing(empty))
+      openDialog(CONFIRM_DIALOG)
+      return
+    }
+    void run(`/sessions/${sessionPublicId}/copy`, { body: { answers: answersIn(draftOf(sheet)) } })
+  }
+
+  /** « Continuer ma copie » ou Échap : le focus va à la première question vide. Fermée par le serveur, il va au message. */
+  const closed = () => {
+    if (!confirmed.current && form.current)
+      emptyQuestions(form.current)[0]?.querySelector<HTMLElement>("input:not([type=hidden]), select, button")?.focus()
+    confirmed.current = false
+  }
+
+  return {
+    form,
+    alert,
+    draft,
+    answered,
+    missing,
+    errors,
+    isSending: pending || accepted,
+    save,
+    submit,
+    confirm: () => {
+      confirmed.current = true
+    },
+    closed,
+  }
+}

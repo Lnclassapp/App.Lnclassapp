@@ -1,0 +1,1315 @@
+{
+  "secret": "secret-fictif-de-test-pour-les-vecteurs-d-assainissement-0123456789",
+  "imageIds": [12, 13],
+  "cases": [
+    {
+      "input": "<p onclick=\"x()\">A<script>alert(1)</script></p><style>p{}</style><iframe src=\"https://x.test\"></iframe><a href=\"javascript:alert(1)\">lien</a><action-text-attachment sgid=\"x\"></action-text-attachment>",
+      "output": "<p>A</p><a>lien</a>"
+    },
+    {
+      "input": "<h1>Titre</h1><div><strong>gras</strong> <em>italique</em> $x^2$<br></div><ul><li>un</li></ul><ol><li>deux</li></ol><blockquote>cite</blockquote><pre>code</pre><a href=\"https://lnclass.test\">lien</a>",
+      "output": "<h1>Titre</h1><div><strong>gras</strong> <em>italique</em> $x^2$<br></div><ul><li>un</li></ul><ol><li>deux</li></ol><blockquote>cite</blockquote><pre>code</pre><a href=\"https://lnclass.test\">lien</a>"
+    },
+    { "input": "", "output": "" },
+    { "input": " ", "output": " ", "body": "" },
+    { "input": "<p>non fermé <b>gras", "output": "<p>non fermé <b>gras</b></p>" },
+    {
+      "input": "<p>a &amp; b &lt; c &nbsp;é “q” 😀 $\\frac{1}{2}$</p>\n<pre>\ncode\tici</pre>",
+      "output": "<p>a &amp; b &lt; c &nbsp;é “q” 😀 $\\frac{1}{2}$</p>\n<pre>code\tici</pre>"
+    },
+    { "input": "\n  <p>Espaces autour</p>\n\n", "output": "\n  <p>Espaces autour</p>\n\n", "body": "<p>Espaces autour</p>" },
+    { "input": "<pre>\n\nx</pre>", "output": "<pre>\nx</pre>", "body": "<pre>x</pre>" },
+    { "input": "<textarea>\n\nx</textarea>", "output": "\nx", "body": "x" },
+    { "input": "<listing>\n\nx</listing>", "output": "" },
+    { "input": "<a href=\"javascript:alert(1)\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\"JaVaScRiPt:alert(1)\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\" javascript:alert(1)\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\"java\tscript:alert(1)\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\"java\">l</a>", "output": "<a href=\"java\">l</a>" },
+    { "input": "<a href=\"script:alert(1)\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\"java&#x0A;script:alert(1)\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\"&#14; javascript:alert(1)\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\"javascript&colon;alert(1)\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\"javascript&amp;colon;alert(1)\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\"javascript&amp;#58;alert(1)\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\"javascript&amp;#58alert(1)\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\"javascript&amp;#x3a;alert(1)\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\"javascript&amp;#x3Aalert(1)\">l</a>", "output": "<a href=\"javascript&amp;#x3Aalert(1)\">l</a>" },
+    { "input": "<a href=\"javascript&amp;#0000058alert(1)\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\"javascript%3Aalert(1)\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\"javascript&amp;#37;3Aalert(1)\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\"java&amp;Tab;script:alert(1)\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\"java&amp;NewLine;script:alert(1)\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\"&amp;#38;#58;x\">l</a>", "output": "<a href=\"&amp;#38;#58;x\">l</a>" },
+    { "input": "<a href=\"javascript&amp;#38;#58;x\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\"javascript&amp;amp;#58;x\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\"&amp;#106;avascript:alert(1)\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\"&amp;#x6A&amp;#x61vascript:alert(1)\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\"vbscript:msgbox(1)\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\"livescript:x\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\"data:text/html,<script>alert(1)</script>\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\"data:text/html;base64,PHNjcmlwdD4=\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\"data:image/png;base64,iVBORw0KGgo=\">l</a>", "output": "<a href=\"data:image/png;base64,iVBORw0KGgo=\">l</a>" },
+    { "input": "<a href=\"data:image/svg+xml;base64,PHN2Zz4=\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\"data:,x\">l</a>", "output": "<a href=\"data:,x\">l</a>" },
+    { "input": "<a href=\"data:x\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\"data:image/png\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\"data:text/plain;charset=utf-8,x\">l</a>", "output": "<a href=\"data:text/plain;charset=utf-8,x\">l</a>" },
+    { "input": "<a href=\"data:&amp;sol;,x\">l</a>", "output": "<a href=\"data:&amp;sol;,x\">l</a>" },
+    { "input": "<a href=\"data:text&amp;sol;html,x\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\"data:text/ html,x\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\"DATA:IMAGE/PNG,x\">l</a>", "output": "<a href=\"DATA:IMAGE/PNG,x\">l</a>" },
+    { "input": "<a href=\"data:;base64,x\">l</a>", "output": "<a href=\"data:;base64,x\">l</a>" },
+    { "input": "<a href=\"data:text/css;base64;base64,x\">l</a>", "output": "<a href=\"data:text/css;base64;base64,x\">l</a>" },
+    {
+      "input": "<a href=\"https://a.test/a b?q=&quot;x&quot;&amp;y=é\">l</a>",
+      "output": "<a href=\"https://a.test/a%20b?q=%22x%22&amp;y=é\">l</a>"
+    },
+    { "input": "<a href=\"//a.test/x\">l</a>", "output": "<a href=\"//a.test/x\">l</a>" },
+    { "input": "<a href=\"/chemin:x\">l</a>", "output": "<a href=\"/chemin:x\">l</a>" },
+    { "input": "<a href=\"#ancre\">l</a>", "output": "<a href=\"#ancre\">l</a>" },
+    { "input": "<a href=\"mailto:a@b.test\">l</a>", "output": "<a href=\"mailto:a@b.test\">l</a>" },
+    { "input": "<a href=\"tel:+2250700000000\">l</a>", "output": "<a href=\"tel:+2250700000000\">l</a>" },
+    { "input": "<a href=\"sms:x\">l</a>", "output": "<a href=\"sms:x\">l</a>" },
+    { "input": "<a href=\"feed:javascript:x\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\"mocha:x\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\"ftp://x\">l</a>", "output": "<a href=\"ftp://x\">l</a>" },
+    { "input": "<a href=\"a1+.-:x\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\"1javascript:x\">l</a>", "output": "<a href=\"1javascript:x\">l</a>" },
+    { "input": "<a href=\"ȷavascript:x\">l</a>", "output": "<a href=\"ȷavascript:x\">l</a>" },
+    { "input": "<a href=\"javaſcript:x\">l</a>", "output": "<a href=\"javaſcript:x\">l</a>" },
+    { "input": "<a href=\"javasKript:x\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\"İjavascript:x\">l</a>", "output": "<a href=\"İjavascript:x\">l</a>" },
+    { "input": "<a href=\"jav​ascript:x\">l</a>", "output": "<a href=\"jav​ascript:x\">l</a>" },
+    { "input": "<a href=\"﻿javascript:x\">l</a>", "output": "<a href=\"﻿javascript:x\">l</a>" },
+    { "input": "<a href=\" javascript:x\">l</a>", "output": "<a href=\" javascript:x\">l</a>" },
+    { "input": "<a href=\"java script:x\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\"`javascript:x\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\"&amp;#xD800;javascript:x\">l</a>", "raises": true },
+    { "input": "<a href=\"&amp;#1114112;javascript:x\">l</a>", "output": "<a href=\"&amp;#1114112;javascript:x\">l</a>" },
+    { "input": "<a href=\"&amp;#99999999999;javascript:x\">l</a>", "output": "<a href=\"&amp;#99999999999;javascript:x\">l</a>" },
+    { "input": "<a href=\"&amp;#x110000javascript:x\">l</a>", "output": "<a href=\"&amp;#x110000javascript:x\">l</a>" },
+    { "input": "<a href=\"&amp;#0;javascript:x\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\"javascript&amp;#x0000000000000003a;x\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\"about:blank\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\"blob:x\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\"file:///etc/passwd\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\"view-source:x\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\"javascript\">l</a>", "output": "<a href=\"javascript\">l</a>" },
+    { "input": "<a href=\":x\">l</a>", "output": "<a href=\":x\">l</a>" },
+    { "input": "<a href=\"a:\">l</a>", "output": "<a>l</a>" },
+    { "input": "<a href=\"http&amp;#58;//x\">l</a>", "output": "<a href=\"http&amp;#58;//x\">l</a>" },
+    { "input": "<a href=\"&amp;lt;x&amp;gt;:y\">l</a>", "output": "<a href=\"&amp;lt;x&amp;gt;:y\">l</a>" },
+    { "input": "<a href=\"&amp;LT;x:y\">l</a>", "output": "<a href=\"&amp;LT;x:y\">l</a>" },
+    { "input": "<a href=\"x&amp;quot;y:z\">l</a>", "output": "<a href=\"x&amp;quot;y:z\">l</a>" },
+    {
+      "input": "<img src=\"javascript:alert(1)\" alt=\"i\"><blockquote cite=\"javascript:alert(1)\">c</blockquote>",
+      "output": "<img alt=\"i\"><blockquote>c</blockquote>"
+    },
+    {
+      "input": "<img src=\"java\tscript:alert(1)\" alt=\"i\"><blockquote cite=\"java\tscript:alert(1)\">c</blockquote>",
+      "output": "<img alt=\"i\"><blockquote>c</blockquote>"
+    },
+    {
+      "input": "<img src=\"java&#x0A;script:alert(1)\" alt=\"i\"><blockquote cite=\"java&#x0A;script:alert(1)\">c</blockquote>",
+      "output": "<img alt=\"i\"><blockquote>c</blockquote>"
+    },
+    {
+      "input": "<img src=\"javascript&amp;colon;alert(1)\" alt=\"i\"><blockquote cite=\"javascript&amp;colon;alert(1)\">c</blockquote>",
+      "output": "<img alt=\"i\"><blockquote>c</blockquote>"
+    },
+    {
+      "input": "<img src=\"javascript&amp;#x3a;alert(1)\" alt=\"i\"><blockquote cite=\"javascript&amp;#x3a;alert(1)\">c</blockquote>",
+      "output": "<img alt=\"i\"><blockquote>c</blockquote>"
+    },
+    {
+      "input": "<img src=\"javascript%3Aalert(1)\" alt=\"i\"><blockquote cite=\"javascript%3Aalert(1)\">c</blockquote>",
+      "output": "<img alt=\"i\"><blockquote>c</blockquote>"
+    },
+    {
+      "input": "<img src=\"java&amp;NewLine;script:alert(1)\" alt=\"i\"><blockquote cite=\"java&amp;NewLine;script:alert(1)\">c</blockquote>",
+      "output": "<img alt=\"i\"><blockquote>c</blockquote>"
+    },
+    {
+      "input": "<img src=\"javascript&amp;amp;#58;x\" alt=\"i\"><blockquote cite=\"javascript&amp;amp;#58;x\">c</blockquote>",
+      "output": "<img alt=\"i\"><blockquote>c</blockquote>"
+    },
+    {
+      "input": "<img src=\"vbscript:msgbox(1)\" alt=\"i\"><blockquote cite=\"vbscript:msgbox(1)\">c</blockquote>",
+      "output": "<img alt=\"i\"><blockquote>c</blockquote>"
+    },
+    {
+      "input": "<img src=\"data:text/html;base64,PHNjcmlwdD4=\" alt=\"i\"><blockquote cite=\"data:text/html;base64,PHNjcmlwdD4=\">c</blockquote>",
+      "output": "<img alt=\"i\"><blockquote>c</blockquote>"
+    },
+    {
+      "input": "<img src=\"data:,x\" alt=\"i\"><blockquote cite=\"data:,x\">c</blockquote>",
+      "output": "<img src=\"data:,x\" alt=\"i\"><blockquote cite=\"data:,x\">c</blockquote>"
+    },
+    {
+      "input": "<img src=\"data:text/plain;charset=utf-8,x\" alt=\"i\"><blockquote cite=\"data:text/plain;charset=utf-8,x\">c</blockquote>",
+      "output": "<img src=\"data:text/plain;charset=utf-8,x\" alt=\"i\"><blockquote cite=\"data:text/plain;charset=utf-8,x\">c</blockquote>"
+    },
+    {
+      "input": "<img src=\"data:text/ html,x\" alt=\"i\"><blockquote cite=\"data:text/ html,x\">c</blockquote>",
+      "output": "<img alt=\"i\"><blockquote>c</blockquote>"
+    },
+    {
+      "input": "<img src=\"data:text/css;base64;base64,x\" alt=\"i\"><blockquote cite=\"data:text/css;base64;base64,x\">c</blockquote>",
+      "output": "<img src=\"data:text/css;base64;base64,x\" alt=\"i\"><blockquote cite=\"data:text/css;base64;base64,x\">c</blockquote>"
+    },
+    {
+      "input": "<img src=\"/chemin:x\" alt=\"i\"><blockquote cite=\"/chemin:x\">c</blockquote>",
+      "output": "<img src=\"/chemin:x\" alt=\"i\"><blockquote cite=\"/chemin:x\">c</blockquote>"
+    },
+    {
+      "input": "<img src=\"tel:+2250700000000\" alt=\"i\"><blockquote cite=\"tel:+2250700000000\">c</blockquote>",
+      "output": "<img src=\"tel:+2250700000000\" alt=\"i\"><blockquote cite=\"tel:+2250700000000\">c</blockquote>"
+    },
+    {
+      "input": "<img src=\"mocha:x\" alt=\"i\"><blockquote cite=\"mocha:x\">c</blockquote>",
+      "output": "<img alt=\"i\"><blockquote>c</blockquote>"
+    },
+    {
+      "input": "<img src=\"1javascript:x\" alt=\"i\"><blockquote cite=\"1javascript:x\">c</blockquote>",
+      "output": "<img src=\"1javascript:x\" alt=\"i\"><blockquote cite=\"1javascript:x\">c</blockquote>"
+    },
+    {
+      "input": "<img src=\"javasKript:x\" alt=\"i\"><blockquote cite=\"javasKript:x\">c</blockquote>",
+      "output": "<img alt=\"i\"><blockquote>c</blockquote>"
+    },
+    {
+      "input": "<img src=\"﻿javascript:x\" alt=\"i\"><blockquote cite=\"﻿javascript:x\">c</blockquote>",
+      "output": "<img src=\"﻿javascript:x\" alt=\"i\"><blockquote cite=\"﻿javascript:x\">c</blockquote>"
+    },
+    {
+      "input": "<img src=\"`javascript:x\" alt=\"i\"><blockquote cite=\"`javascript:x\">c</blockquote>",
+      "output": "<img alt=\"i\"><blockquote>c</blockquote>"
+    },
+    {
+      "input": "<img src=\"&amp;#99999999999;javascript:x\" alt=\"i\"><blockquote cite=\"&amp;#99999999999;javascript:x\">c</blockquote>",
+      "output": "<img src=\"&amp;#99999999999;javascript:x\" alt=\"i\"><blockquote cite=\"&amp;#99999999999;javascript:x\">c</blockquote>"
+    },
+    {
+      "input": "<img src=\"javascript&amp;#x0000000000000003a;x\" alt=\"i\"><blockquote cite=\"javascript&amp;#x0000000000000003a;x\">c</blockquote>",
+      "output": "<img alt=\"i\"><blockquote>c</blockquote>"
+    },
+    {
+      "input": "<img src=\"file:///etc/passwd\" alt=\"i\"><blockquote cite=\"file:///etc/passwd\">c</blockquote>",
+      "output": "<img alt=\"i\"><blockquote>c</blockquote>"
+    },
+    {
+      "input": "<img src=\":x\" alt=\"i\"><blockquote cite=\":x\">c</blockquote>",
+      "output": "<img src=\":x\" alt=\"i\"><blockquote cite=\":x\">c</blockquote>"
+    },
+    {
+      "input": "<img src=\"&amp;lt;x&amp;gt;:y\" alt=\"i\"><blockquote cite=\"&amp;lt;x&amp;gt;:y\">c</blockquote>",
+      "output": "<img src=\"&amp;lt;x&amp;gt;:y\" alt=\"i\"><blockquote cite=\"&amp;lt;x&amp;gt;:y\">c</blockquote>"
+    },
+    {
+      "input": "<a href=\"\">v</a><a href=\" \">v</a><img src=\"\"><img src=\" \"><img alt=\"\">",
+      "output": "<a>v</a><a>v</a><img><img><img>"
+    },
+    {
+      "input": "<a name=\"a b&quot;c\">n</a><p name=\"a b\">n</p><img name=\"a b\" src=\"a b.png\">",
+      "output": "<a name=\"a%20b%22c\">n</a><p name=\"a b\">n</p><img name=\"a b\" src=\"a%20b.png\">"
+    },
+    {
+      "input": "<p class=\"\" lang title='a\"b' xml:lang=\"fr\" xml:space=\"preserve\" xmlns=\"x\">p</p>",
+      "output": "<p title=\"a&quot;b\" xml:lang=\"fr\">p</p>"
+    },
+    { "input": "<p title=\"<b>&amp;nbsp; &lt;/p&gt;\">t</p>", "output": "<p title=\"&lt;b&gt;&amp;nbsp;&nbsp;&lt;/p&gt;\">t</p>" },
+    {
+      "input": "<p data-x=\"1\" data-trix-attachment=\"{}\" aria-label=\"x\" role=\"x\" style=\"color:red\" id=\"i\">d</p>",
+      "output": "<p>d</p>"
+    },
+    {
+      "input": "<a href=\"x\" href=\"javascript:y\">dup</a><a HREF=\"X\" Class=Y>maj</a>",
+      "output": "<a href=\"x\">dup</a><a href=\"X\" class=\"Y\">maj</a>"
+    },
+    { "input": "<svg><a href=\"x\"><p>dans</p></a><script>x</script></svg>après", "output": "<p>dans</p>après" },
+    { "input": "<svg><style><img src=x onerror=alert(1)></style></svg>", "output": "<img src=\"x\">" },
+    { "input": "<math><mtext><table><mglyph><style><!--</style><img title=\"--&gt;&lt;img src=1 onerror=alert(1)&gt;\">", "output": "" },
+    { "input": "<math><mi><p>x</p></mi></math><svg><foreignObject><p>x</p></foreignObject></svg><p>y</p>", "output": "<p>y</p>" },
+    { "input": "<svg></p><style><a id=\"</style><img src=1 onerror=alert(1)>\">", "output": "<p></p><img src=\"1\">\"&gt;" },
+    { "input": "<noscript><p title=\"</noscript><img src=x onerror=alert(1)>\">", "output": "" },
+    { "input": "<noscript><p>x</p></noscript>y", "output": "y" },
+    { "input": "<template><p>x</p><script>y</script></template>z", "output": "z" },
+    { "input": "<select><option>a</option><option><b>b</b></option></select>", "output": "ab" },
+    { "input": "<select><style></select><img src=x onerror=alert(1)></style>", "output": "<img src=\"x\">" },
+    { "input": "<select><p>a</p><img src=x></select>", "output": "a" },
+    { "input": "<select><hr><input><a href=x>l</a></select>", "output": "<hr><a href=\"x\">l</a>" },
+    { "input": "<table><tr><td>a</td></tr></table><table><p>f</p><tr><td>b", "output": "a<p>f</p>b" },
+    { "input": "<table><a href=\"x\">1<tr><td>2</td></tr></a></table>", "output": "<a href=\"x\">1</a>2" },
+    { "input": "<p><table><tr><td></p>x", "output": "<p></p><p></p>x" },
+    { "input": "<b><p>x</b>y</p>z", "output": "<b></b><p><b>x</b>y</p>z" },
+    { "input": "<b><i><u>x</b>y</i>z</u>", "output": "<b><i>x</i></b><i>y</i>z" },
+    { "input": "<a href=1>a<a href=2>b</a>c</a>", "output": "<a href=\"1\">a</a><a href=\"2\">b</a>c" },
+    { "input": "<p>a<p>b<div>c</p>d", "output": "<p>a</p><p>b</p><div>c<p></p>d</div>" },
+    { "input": "<ul><li>a<li>b<ul><li>c</ul><li>d</ul>", "output": "<ul><li>a</li><li>b<ul><li>c</li></ul></li><li>d</li></ul>" },
+    { "input": "<dl><dt>a<dd>b<dt>c</dl>", "output": "<dl><dt>a</dt><dd>b</dd><dt>c</dt></dl>" },
+    { "input": "<h1>a<h2>b</h1>c</h2>", "output": "<h1>a</h1><h2>b</h2>c" },
+    { "input": "<form><form>a</form>b</form><button>c<button>d</button>", "output": "abcd" },
+    {
+      "input": "<textarea><script>x</script></textarea><title><b>t</b></title>",
+      "output": "&lt;script&gt;x&lt;/script&gt;&lt;b&gt;t&lt;/b&gt;"
+    },
+    { "input": "<xmp><b>x</b></xmp>y<plaintext><b>z", "output": "y" },
+    { "input": "<noembed><b>x</b></noembed><noframes>y</noframes><iframe><b>z</b></iframe>", "output": "" },
+    {
+      "input": "<object><p>o</p></object><embed src=x><applet>p</applet><video src=x><source src=y>v</video><audio>w</audio>",
+      "output": "vw"
+    },
+    {
+      "input": "<marquee>m</marquee><blink>b</blink><center>c</center><font color=red>f</font><u>u</u><s>s</s><strike>k</strike>",
+      "output": "cfusk"
+    },
+    { "input": "<ruby>r<rt>t</rt></ruby><bdo dir=rtl>b</bdo><wbr>w<nobr>n</nobr>", "output": "bw" },
+    {
+      "input": "<section>s</section><article>a</article><details><summary>s</summary>d</details><figure><figcaption>f</figcaption></figure>",
+      "output": "sasdf"
+    },
+    { "input": "<!-- c --><p>x<!-- y --></p><!--><b>z</b>--><![CDATA[ q ]]><?php r ?></ x><!x>", "output": "<p>x</p><b>z</b>--&gt;" },
+    {
+      "input": "<!--[if IE]><script>x</script><![endif]-->y<!---><img src=x>--><!--a--!><b>c</b>",
+      "output": "y<img src=\"x\">--&gt;<b>c</b>"
+    },
+    { "input": "<html><head><title>t</title></head><body class=x><p>b</p></body></html>", "output": "t<p>b</p>" },
+    { "input": "<body onload=x><p>b</p><frameset><frame src=x></frameset>", "output": "<p>b</p>" },
+    {
+      "input": "<br/><hr class=x><img src=x/><p/>a<br></br></p></p>b",
+      "output": "<br><hr class=\"x\"><img src=\"x/\"><p>a<br><br></p><p></p>b"
+    },
+    {
+      "input": "<img src=\"x\" width=\"100%\" height=\"10\" alt=\"a\" class=\"c\" srcset=\"x\" loading=\"lazy\" title=\"t\">",
+      "output": "<img src=\"x\" width=\"100%\" height=\"10\" alt=\"a\" class=\"c\" title=\"t\">"
+    },
+    {
+      "input": "<time datetime=\"2026-01-01\">t</time><del cite=\"x\" datetime=\"y\">d</del><ins cite=\"javascript:x\">i</ins><abbr title=\"t\">a</abbr>",
+      "output": "<time datetime=\"2026-01-01\">t</time><del cite=\"x\" datetime=\"y\">d</del><ins>i</ins><abbr title=\"t\">a</abbr>"
+    },
+    {
+      "input": "<image src=x><isindex><keygen><param name=x><base href=x><link rel=x href=y><meta http-equiv=refresh content=x>",
+      "output": "<img src=\"x\">"
+    },
+    {
+      "input": "<p>&#0;&#x80;&#xD800;&notin;&notit;&copy&copy;&amp;amp;&#x1F600;&unknown;</p>",
+      "output": "<p>�€�∉¬it;©©&amp;amp;😀&amp;unknown;</p>"
+    },
+    { "input": "<p>a\u0000b\u0001c\fde﻿f g</p>", "output": "<p>ab\u0001c\fde﻿f g</p>" },
+    { "input": "﻿<p>bom</p>", "output": "<p>bom</p>" },
+    {
+      "input": "<<b>x</b>>< p>y</ p><3 & &x; <a<b>c",
+      "output": "&lt;<b>x</b>&gt;&lt; p&gt;y&lt;3 &amp; &amp;x; ",
+      "body": "&lt;<b>x</b>&gt;&lt; p&gt;y&lt;3 &amp; &amp;x;"
+    },
+    { "input": "<p<b>x</p<i>y", "output": "" },
+    {
+      "input": "<a href='x' / title=\"t\"/ class=c>l</a><a href=x\"y>m</a><a \"href\"=x>n</a><a =x>o</a>",
+      "output": "<a href=\"x\" title=\"t\" class=\"c\">l</a><a href=\"x%22y\">m</a><a>n</a><a>o</a>"
+    },
+    {
+      "input": "<listing>a\nb</listing><tt>x</tt><var>v</var><samp>s</samp><kbd>k</kbd><mark>m</mark><small>s</small><big>b</big>",
+      "output": "<tt>x</tt><var>v</var><samp>s</samp><kbd>k</kbd><mark>m</mark><small>s</small><big>b</big>"
+    },
+    { "input": "<x-y>c<b>d</b></x-y><o:p>e</o:p><custom href=javascript:x>f</custom>", "output": "" },
+    {
+      "input": "<nav><menu><li>x</menu></nav><label>l</label><fieldset><legend>g</legend></fieldset><output>o</output><meter>m</meter>",
+      "output": "<li>x</li>lgom"
+    },
+    { "input": "<animate attributeName=href values=javascript:x><set to=x><use href=x>u</use><path d=x>p</path>", "output": "up" },
+    {
+      "input": "<input type=text value=x><canvas>c</canvas><map><area href=x></map><col><caption>c</caption><tbody><tr><td>cell",
+      "output": "cccell"
+    },
+    {
+      "input": "<svg><title><p>x</p></title><desc><b>y</b></desc></svg><math><annotation-xml encoding=\"text/html\"><p>x</p></annotation-xml></math>z",
+      "output": "z"
+    },
+    { "input": "<svg><p>sort</p></svg><math><b>sort</b></math><svg/><p>x</p>", "output": "<p>sort</p><b>sort</b><p>x</p>" },
+    { "input": "<p>a<svg><circle/></svg>b<math><mi>x</mi></math>c</p>", "output": "<p>abc</p>" },
+    { "input": "<template><svg><a></template><b>x</b>", "output": "<b>x</b>" },
+    { "input": "<div><template>t</template><script/>x</script>y</div>", "output": "<div>y</div>" },
+    { "input": "<strong></strong><p></p><ul></ul><span> </span>", "output": "<strong></strong><p></p><ul></ul><span> </span>" },
+    { "input": "<pre>\n</pre><pre>  a  b </pre><p>  a \n b </p>", "output": "<pre></pre><pre>  a  b </pre><p>  a \n b </p>" },
+    {
+      "input": "<div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div>x",
+      "output": "<div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div>x</div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div>"
+    },
+    {
+      "input": "<p><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b>x</p><p>y</p>",
+      "output": "<p><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b><b>x</b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></b></p><p><b><b><b>y</b></b></b></p>"
+    },
+    {
+      "input": "<div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div>x",
+      "raises": true
+    },
+    {
+      "input": "<div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div>x",
+      "output": "<div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div>x</div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div>"
+    },
+    {
+      "input": "<div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div>x",
+      "output": "<div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div>x</div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div>"
+    },
+    {
+      "input": "<div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div>x",
+      "output": "<div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div>x</div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div>"
+    },
+    {
+      "input": "<div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div>x",
+      "output": "<div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div>x</div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div>"
+    },
+    {
+      "input": "<div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div>x",
+      "output": "<div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div>x</div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div></div>"
+    },
+    {
+      "input": "<div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div><div>x",
+      "raises": true
+    },
+    {
+      "input": "<p a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17 a18 a19 a20 a21 a22 a23 a24 a25 a26 a27 a28 a29 a30 a31 a32 a33 a34 a35 a36 a37 a38 a39 a40 a41 a42 a43 a44 a45 a46 a47 a48 a49 a50 a51 a52 a53 a54 a55 a56 a57 a58 a59 a60 a61 a62 a63 a64 a65 a66 a67 a68 a69 a70 a71 a72 a73 a74 a75 a76 a77 a78 a79 a80 a81 a82 a83 a84 a85 a86 a87 a88 a89 a90 a91 a92 a93 a94 a95 a96 a97 a98 a99 a100 a101 a102 a103 a104 a105 a106 a107 a108 a109 a110 a111 a112 a113 a114 a115 a116 a117 a118 a119 a120 a121 a122 a123 a124 a125 a126 a127 a128 a129 a130 a131 a132 a133 a134 a135 a136 a137 a138 a139 a140 a141 a142 a143 a144 a145 a146 a147 a148 a149 a150 a151 a152 a153 a154 a155 a156 a157 a158 a159 a160 a161 a162 a163 a164 a165 a166 a167 a168 a169 a170 a171 a172 a173 a174 a175 a176 a177 a178 a179 a180 a181 a182 a183 a184 a185 a186 a187 a188 a189 a190 a191 a192 a193 a194 a195 a196 a197 a198 a199 a200 a201 a202 a203 a204 a205 a206 a207 a208 a209 a210 a211 a212 a213 a214 a215 a216 a217 a218 a219 a220 a221 a222 a223 a224 a225 a226 a227 a228 a229 a230 a231 a232 a233 a234 a235 a236 a237 a238 a239 a240 a241 a242 a243 a244 a245 a246 a247 a248 a249 a250 a251 a252 a253 a254 a255 a256 a257 a258 a259 a260 a261 a262 a263 a264 a265 a266 a267 a268 a269 a270 a271 a272 a273 a274 a275 a276 a277 a278 a279 a280 a281 a282 a283 a284 a285 a286 a287 a288 a289 a290 a291 a292 a293 a294 a295 a296 a297 a298 a299 a300 a301 a302 a303 a304 a305 a306 a307 a308 a309 a310 a311 a312 a313 a314 a315 a316 a317 a318 a319 a320 a321 a322 a323 a324 a325 a326 a327 a328 a329 a330 a331 a332 a333 a334 a335 a336 a337 a338 a339 a340 a341 a342 a343 a344 a345 a346 a347 a348 a349 a350 a351 a352 a353 a354 a355 a356 a357 a358 a359 a360 a361 a362 a363 a364 a365 a366 a367 a368 a369 a370 a371 a372 a373 a374 a375 a376 a377 a378 a379 a380 a381 a382 a383 a384 a385 a386 a387 a388 a389 a390 a391 a392 a393 a394 a395 a396 a397 a398 a399>x</p>",
+      "output": "<p>x</p>"
+    },
+    {
+      "input": "<p a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17 a18 a19 a20 a21 a22 a23 a24 a25 a26 a27 a28 a29 a30 a31 a32 a33 a34 a35 a36 a37 a38 a39 a40 a41 a42 a43 a44 a45 a46 a47 a48 a49 a50 a51 a52 a53 a54 a55 a56 a57 a58 a59 a60 a61 a62 a63 a64 a65 a66 a67 a68 a69 a70 a71 a72 a73 a74 a75 a76 a77 a78 a79 a80 a81 a82 a83 a84 a85 a86 a87 a88 a89 a90 a91 a92 a93 a94 a95 a96 a97 a98 a99 a100 a101 a102 a103 a104 a105 a106 a107 a108 a109 a110 a111 a112 a113 a114 a115 a116 a117 a118 a119 a120 a121 a122 a123 a124 a125 a126 a127 a128 a129 a130 a131 a132 a133 a134 a135 a136 a137 a138 a139 a140 a141 a142 a143 a144 a145 a146 a147 a148 a149 a150 a151 a152 a153 a154 a155 a156 a157 a158 a159 a160 a161 a162 a163 a164 a165 a166 a167 a168 a169 a170 a171 a172 a173 a174 a175 a176 a177 a178 a179 a180 a181 a182 a183 a184 a185 a186 a187 a188 a189 a190 a191 a192 a193 a194 a195 a196 a197 a198 a199 a200 a201 a202 a203 a204 a205 a206 a207 a208 a209 a210 a211 a212 a213 a214 a215 a216 a217 a218 a219 a220 a221 a222 a223 a224 a225 a226 a227 a228 a229 a230 a231 a232 a233 a234 a235 a236 a237 a238 a239 a240 a241 a242 a243 a244 a245 a246 a247 a248 a249 a250 a251 a252 a253 a254 a255 a256 a257 a258 a259 a260 a261 a262 a263 a264 a265 a266 a267 a268 a269 a270 a271 a272 a273 a274 a275 a276 a277 a278 a279 a280 a281 a282 a283 a284 a285 a286 a287 a288 a289 a290 a291 a292 a293 a294 a295 a296 a297 a298 a299 a300 a301 a302 a303 a304 a305 a306 a307 a308 a309 a310 a311 a312 a313 a314 a315 a316 a317 a318 a319 a320 a321 a322 a323 a324 a325 a326 a327 a328 a329 a330 a331 a332 a333 a334 a335 a336 a337 a338 a339 a340 a341 a342 a343 a344 a345 a346 a347 a348 a349 a350 a351 a352 a353 a354 a355 a356 a357 a358 a359 a360 a361 a362 a363 a364 a365 a366 a367 a368 a369 a370 a371 a372 a373 a374 a375 a376 a377 a378 a379 a380 a381 a382 a383 a384 a385 a386 a387 a388 a389 a390 a391 a392 a393 a394 a395 a396 a397 a398 a399 a400>x</p>",
+      "raises": true
+    },
+    {
+      "input": "<action-text-attachment sgid=\"eyJfcmFpbHMiOnsiZGF0YSI6ImdpZDovL2FwcC1sbmNsYXNzYXBwL09ybTo6QXJ0aWNsZUltYWdlLzEyIiwicHVyIjoiYXR0YWNoYWJsZSJ9fQ==--bca2de5b62f3920b89f2c15f8438ee87057f7e93\" content-type=\"image/webp\" width=\"1600\" height=\"900\"></action-text-attachment>",
+      "article": true,
+      "output": "<action-text-attachment sgid=\"eyJfcmFpbHMiOnsiZGF0YSI6ImdpZDovL2FwcC1sbmNsYXNzYXBwL09ybTo6QXJ0aWNsZUltYWdlLzEyIiwicHVyIjoiYXR0YWNoYWJsZSJ9fQ==--bca2de5b62f3920b89f2c15f8438ee87057f7e93\" content-type=\"image/webp\" width=\"1600\" height=\"900\"></action-text-attachment>"
+    },
+    {
+      "input": "<action-text-attachment sgid=\"eyJfcmFpbHMiOnsiZGF0YSI6ImdpZDovL2FwcC1sbmNsYXNzYXBwL09ybTo6QXJ0aWNsZUltYWdlLzk5IiwicHVyIjoiYXR0YWNoYWJsZSJ9fQ==--1438e341c6d80a894e8ff0a6458d1ee5a495d51d\" content-type=\"image/webp\" width=\"1600\" height=\"900\"></action-text-attachment>",
+      "article": true,
+      "output": ""
+    },
+    {
+      "input": "<action-text-attachment sgid=\"eyJfcmFpbHMiOnsiZGF0YSI6ImdpZDovL2FwcC1sbmNsYXNzYXBwL09ybTo6VXNlci8xMiIsInB1ciI6ImF0dGFjaGFibGUifX0=--b89f69a6de99143dd7b9e204456dd8733c68cb33\" content-type=\"image/webp\" width=\"1600\" height=\"900\"></action-text-attachment>",
+      "article": true,
+      "output": ""
+    },
+    {
+      "input": "<action-text-attachment sgid=\"eyJfcmFpbHMiOnsiZGF0YSI6ImdpZDovL2FwcC1sbmNsYXNzYXBwL09ybTo6QXJ0aWNsZUltYWdlLzEyIiwicHVyIjoiYXV0cmUifX0=--498252d4c8c911dc77327878f856c38d665a4bfa\" content-type=\"image/webp\" width=\"1600\" height=\"900\"></action-text-attachment>",
+      "article": true,
+      "output": ""
+    },
+    {
+      "input": "<action-text-attachment sgid=\"faux\" content-type=\"image/webp\" width=\"1600\" height=\"900\"></action-text-attachment>",
+      "article": true,
+      "output": ""
+    },
+    {
+      "input": "<action-text-attachment sgid=\"eyJfcmFpbHMiOnsiZGF0YSI6ImdpZDovL2FwcC1sbmNsYXNzYXBwL09ybTo6QXJ0aWNsZUltYWdlLzEyIiwicHVyIjoiYXR0YWNoYWJsZSJ9fQ==--bca2de5b62f3920b89f2c15f8438ee87057f7e93\" content-type=\"image/webp\" width=\"1600\" height=\"900\" url=\"https://x.test/a\" href=\"https://x.test\" onclick=\"x()\" caption=\"Au tableau <b>\" presentation=\"gallery\"></action-text-attachment>",
+      "article": true,
+      "output": "<action-text-attachment sgid=\"eyJfcmFpbHMiOnsiZGF0YSI6ImdpZDovL2FwcC1sbmNsYXNzYXBwL09ybTo6QXJ0aWNsZUltYWdlLzEyIiwicHVyIjoiYXR0YWNoYWJsZSJ9fQ==--bca2de5b62f3920b89f2c15f8438ee87057f7e93\" content-type=\"image/webp\" width=\"1600\" height=\"900\" caption=\"Au tableau &lt;b&gt;\" presentation=\"gallery\"></action-text-attachment>"
+    },
+    {
+      "input": "<action-text-attachment sgid=\"eyJfcmFpbHMiOnsiZGF0YSI6ImdpZDovL2FwcC1sbmNsYXNzYXBwL09ybTo6QXJ0aWNsZUltYWdlLzEyIiwicHVyIjoiYXR0YWNoYWJsZSJ9fQ==--bca2de5b62f3920b89f2c15f8438ee87057f7e93\" content-type=\"image/webp\" width=\"1600\" height=\"900\"><script>alert(2)</script><b>b</b></action-text-attachment>",
+      "article": true,
+      "output": "<action-text-attachment sgid=\"eyJfcmFpbHMiOnsiZGF0YSI6ImdpZDovL2FwcC1sbmNsYXNzYXBwL09ybTo6QXJ0aWNsZUltYWdlLzEyIiwicHVyIjoiYXR0YWNoYWJsZSJ9fQ==--bca2de5b62f3920b89f2c15f8438ee87057f7e93\" content-type=\"image/webp\" width=\"1600\" height=\"900\"></action-text-attachment>"
+    },
+    {
+      "input": "<action-text-attachment sgid=\"eyJfcmFpbHMiOnsiZGF0YSI6ImdpZDovL2FwcC1sbmNsYXNzYXBwL09ybTo6QXJ0aWNsZUltYWdlLzk5IiwicHVyIjoiYXR0YWNoYWJsZSJ9fQ==--1438e341c6d80a894e8ff0a6458d1ee5a495d51d\" content-type=\"image/webp\" width=\"1600\" height=\"900\"><script>alert(2)</script><b>b</b></action-text-attachment>",
+      "article": true,
+      "output": "<b>b</b>"
+    },
+    {
+      "input": "<h1 class=\"a\" onclick=\"x\">T</h1><img src=\"https://x.test/b.png\"><p>a<img src=x>b</p>",
+      "article": true,
+      "output": "<h2 class=\"a\">T</h2><p>ab</p>"
+    },
+    {
+      "input": "<svg><action-text-attachment sgid=\"eyJfcmFpbHMiOnsiZGF0YSI6ImdpZDovL2FwcC1sbmNsYXNzYXBwL09ybTo6QXJ0aWNsZUltYWdlLzEyIiwicHVyIjoiYXR0YWNoYWJsZSJ9fQ==--bca2de5b62f3920b89f2c15f8438ee87057f7e93\" content-type=\"image/webp\" width=\"1600\" height=\"900\"></action-text-attachment></svg>",
+      "article": true,
+      "output": ""
+    },
+    {
+      "input": "<p><action-text-attachment sgid=\"eyJfcmFpbHMiOnsiZGF0YSI6ImdpZDovL2FwcC1sbmNsYXNzYXBwL09ybTo6QXJ0aWNsZUltYWdlLzEyIiwicHVyIjoiYXR0YWNoYWJsZSJ9fQ==--bca2de5b62f3920b89f2c15f8438ee87057f7e93\" content-type=\"image/webp\" width=\"1600\" height=\"900\"></action-text-attachment> texte</p>",
+      "article": true,
+      "output": "<p><action-text-attachment sgid=\"eyJfcmFpbHMiOnsiZGF0YSI6ImdpZDovL2FwcC1sbmNsYXNzYXBwL09ybTo6QXJ0aWNsZUltYWdlLzEyIiwicHVyIjoiYXR0YWNoYWJsZSJ9fQ==--bca2de5b62f3920b89f2c15f8438ee87057f7e93\" content-type=\"image/webp\" width=\"1600\" height=\"900\"></action-text-attachment> texte</p>"
+    },
+    {
+      "input": "<div class=\"attachment-gallery attachment-gallery--2\"><action-text-attachment sgid=\"eyJfcmFpbHMiOnsiZGF0YSI6ImdpZDovL2FwcC1sbmNsYXNzYXBwL09ybTo6QXJ0aWNsZUltYWdlLzEyIiwicHVyIjoiYXR0YWNoYWJsZSJ9fQ==--bca2de5b62f3920b89f2c15f8438ee87057f7e93\" content-type=\"image/webp\" width=\"1600\" height=\"900\" presentation=\"gallery\"></action-text-attachment> <action-text-attachment sgid=\"eyJfcmFpbHMiOnsiZGF0YSI6ImdpZDovL2FwcC1sbmNsYXNzYXBwL09ybTo6QXJ0aWNsZUltYWdlLzEyIiwicHVyIjoiYXR0YWNoYWJsZSJ9fQ==--bca2de5b62f3920b89f2c15f8438ee87057f7e93\" content-type=\"image/webp\" width=\"1600\" height=\"900\" presentation=\"gallery\"></action-text-attachment></div>",
+      "article": true,
+      "output": "<div class=\"attachment-gallery attachment-gallery--2\"><action-text-attachment sgid=\"eyJfcmFpbHMiOnsiZGF0YSI6ImdpZDovL2FwcC1sbmNsYXNzYXBwL09ybTo6QXJ0aWNsZUltYWdlLzEyIiwicHVyIjoiYXR0YWNoYWJsZSJ9fQ==--bca2de5b62f3920b89f2c15f8438ee87057f7e93\" content-type=\"image/webp\" width=\"1600\" height=\"900\" presentation=\"gallery\"></action-text-attachment> <action-text-attachment sgid=\"eyJfcmFpbHMiOnsiZGF0YSI6ImdpZDovL2FwcC1sbmNsYXNzYXBwL09ybTo6QXJ0aWNsZUltYWdlLzEyIiwicHVyIjoiYXR0YWNoYWJsZSJ9fQ==--bca2de5b62f3920b89f2c15f8438ee87057f7e93\" content-type=\"image/webp\" width=\"1600\" height=\"900\" presentation=\"gallery\"></action-text-attachment></div>",
+      "body": "<div><action-text-attachment sgid=\"eyJfcmFpbHMiOnsiZGF0YSI6ImdpZDovL2FwcC1sbmNsYXNzYXBwL09ybTo6QXJ0aWNsZUltYWdlLzEyIiwicHVyIjoiYXR0YWNoYWJsZSJ9fQ==--bca2de5b62f3920b89f2c15f8438ee87057f7e93\" content-type=\"image/webp\" width=\"1600\" height=\"900\" presentation=\"gallery\"></action-text-attachment> <action-text-attachment sgid=\"eyJfcmFpbHMiOnsiZGF0YSI6ImdpZDovL2FwcC1sbmNsYXNzYXBwL09ybTo6QXJ0aWNsZUltYWdlLzEyIiwicHVyIjoiYXR0YWNoYWJsZSJ9fQ==--bca2de5b62f3920b89f2c15f8438ee87057f7e93\" content-type=\"image/webp\" width=\"1600\" height=\"900\" presentation=\"gallery\"></action-text-attachment></div>"
+    },
+    {
+      "input": "<div class=\"g\"><action-text-attachment sgid=\"eyJfcmFpbHMiOnsiZGF0YSI6ImdpZDovL2FwcC1sbmNsYXNzYXBwL09ybTo6QXJ0aWNsZUltYWdlLzEyIiwicHVyIjoiYXR0YWNoYWJsZSJ9fQ==--bca2de5b62f3920b89f2c15f8438ee87057f7e93\" content-type=\"image/webp\" width=\"1600\" height=\"900\" presentation=\"gallery\"></action-text-attachment>texte<action-text-attachment sgid=\"eyJfcmFpbHMiOnsiZGF0YSI6ImdpZDovL2FwcC1sbmNsYXNzYXBwL09ybTo6QXJ0aWNsZUltYWdlLzEyIiwicHVyIjoiYXR0YWNoYWJsZSJ9fQ==--bca2de5b62f3920b89f2c15f8438ee87057f7e93\" content-type=\"image/webp\" width=\"1600\" height=\"900\" presentation=\"gallery\"></action-text-attachment></div>",
+      "article": true,
+      "output": "<div class=\"g\"><action-text-attachment sgid=\"eyJfcmFpbHMiOnsiZGF0YSI6ImdpZDovL2FwcC1sbmNsYXNzYXBwL09ybTo6QXJ0aWNsZUltYWdlLzEyIiwicHVyIjoiYXR0YWNoYWJsZSJ9fQ==--bca2de5b62f3920b89f2c15f8438ee87057f7e93\" content-type=\"image/webp\" width=\"1600\" height=\"900\" presentation=\"gallery\"></action-text-attachment>texte<action-text-attachment sgid=\"eyJfcmFpbHMiOnsiZGF0YSI6ImdpZDovL2FwcC1sbmNsYXNzYXBwL09ybTo6QXJ0aWNsZUltYWdlLzEyIiwicHVyIjoiYXR0YWNoYWJsZSJ9fQ==--bca2de5b62f3920b89f2c15f8438ee87057f7e93\" content-type=\"image/webp\" width=\"1600\" height=\"900\" presentation=\"gallery\"></action-text-attachment></div>"
+    },
+    {
+      "input": "<div class=\"g\"><action-text-attachment sgid=\"eyJfcmFpbHMiOnsiZGF0YSI6ImdpZDovL2FwcC1sbmNsYXNzYXBwL09ybTo6QXJ0aWNsZUltYWdlLzEyIiwicHVyIjoiYXR0YWNoYWJsZSJ9fQ==--bca2de5b62f3920b89f2c15f8438ee87057f7e93\" content-type=\"image/webp\" width=\"1600\" height=\"900\" presentation=\"gallery\"></action-text-attachment></div>",
+      "article": true,
+      "output": "<div class=\"g\"><action-text-attachment sgid=\"eyJfcmFpbHMiOnsiZGF0YSI6ImdpZDovL2FwcC1sbmNsYXNzYXBwL09ybTo6QXJ0aWNsZUltYWdlLzEyIiwicHVyIjoiYXR0YWNoYWJsZSJ9fQ==--bca2de5b62f3920b89f2c15f8438ee87057f7e93\" content-type=\"image/webp\" width=\"1600\" height=\"900\" presentation=\"gallery\"></action-text-attachment></div>"
+    },
+    {
+      "input": "<div class=\"g\"><action-text-attachment sgid=\"eyJfcmFpbHMiOnsiZGF0YSI6ImdpZDovL2FwcC1sbmNsYXNzYXBwL09ybTo6QXJ0aWNsZUltYWdlLzEyIiwicHVyIjoiYXR0YWNoYWJsZSJ9fQ==--bca2de5b62f3920b89f2c15f8438ee87057f7e93\" content-type=\"image/webp\" width=\"1600\" height=\"900\" presentation=\"gallery\"></action-text-attachment><action-text-attachment sgid=\"eyJfcmFpbHMiOnsiZGF0YSI6ImdpZDovL2FwcC1sbmNsYXNzYXBwL09ybTo6QXJ0aWNsZUltYWdlLzEyIiwicHVyIjoiYXR0YWNoYWJsZSJ9fQ==--bca2de5b62f3920b89f2c15f8438ee87057f7e93\" content-type=\"image/webp\" width=\"1600\" height=\"900\"></action-text-attachment></div>",
+      "article": true,
+      "output": "<div class=\"g\"><action-text-attachment sgid=\"eyJfcmFpbHMiOnsiZGF0YSI6ImdpZDovL2FwcC1sbmNsYXNzYXBwL09ybTo6QXJ0aWNsZUltYWdlLzEyIiwicHVyIjoiYXR0YWNoYWJsZSJ9fQ==--bca2de5b62f3920b89f2c15f8438ee87057f7e93\" content-type=\"image/webp\" width=\"1600\" height=\"900\" presentation=\"gallery\"></action-text-attachment><action-text-attachment sgid=\"eyJfcmFpbHMiOnsiZGF0YSI6ImdpZDovL2FwcC1sbmNsYXNzYXBwL09ybTo6QXJ0aWNsZUltYWdlLzEyIiwicHVyIjoiYXR0YWNoYWJsZSJ9fQ==--bca2de5b62f3920b89f2c15f8438ee87057f7e93\" content-type=\"image/webp\" width=\"1600\" height=\"900\"></action-text-attachment></div>"
+    },
+    {
+      "input": "<div class=\"x\"><div class=\"g\"><action-text-attachment sgid=\"eyJfcmFpbHMiOnsiZGF0YSI6ImdpZDovL2FwcC1sbmNsYXNzYXBwL09ybTo6QXJ0aWNsZUltYWdlLzEyIiwicHVyIjoiYXR0YWNoYWJsZSJ9fQ==--bca2de5b62f3920b89f2c15f8438ee87057f7e93\" content-type=\"image/webp\" width=\"1600\" height=\"900\" presentation=\"gallery\"></action-text-attachment><action-text-attachment sgid=\"eyJfcmFpbHMiOnsiZGF0YSI6ImdpZDovL2FwcC1sbmNsYXNzYXBwL09ybTo6QXJ0aWNsZUltYWdlLzEyIiwicHVyIjoiYXR0YWNoYWJsZSJ9fQ==--bca2de5b62f3920b89f2c15f8438ee87057f7e93\" content-type=\"image/webp\" width=\"1600\" height=\"900\" presentation=\"gallery\"></action-text-attachment></div></div>",
+      "article": true,
+      "output": "<div class=\"x\"><div class=\"g\"><action-text-attachment sgid=\"eyJfcmFpbHMiOnsiZGF0YSI6ImdpZDovL2FwcC1sbmNsYXNzYXBwL09ybTo6QXJ0aWNsZUltYWdlLzEyIiwicHVyIjoiYXR0YWNoYWJsZSJ9fQ==--bca2de5b62f3920b89f2c15f8438ee87057f7e93\" content-type=\"image/webp\" width=\"1600\" height=\"900\" presentation=\"gallery\"></action-text-attachment><action-text-attachment sgid=\"eyJfcmFpbHMiOnsiZGF0YSI6ImdpZDovL2FwcC1sbmNsYXNzYXBwL09ybTo6QXJ0aWNsZUltYWdlLzEyIiwicHVyIjoiYXR0YWNoYWJsZSJ9fQ==--bca2de5b62f3920b89f2c15f8438ee87057f7e93\" content-type=\"image/webp\" width=\"1600\" height=\"900\" presentation=\"gallery\"></action-text-attachment></div></div>",
+      "body": "<div class=\"x\"><div><action-text-attachment sgid=\"eyJfcmFpbHMiOnsiZGF0YSI6ImdpZDovL2FwcC1sbmNsYXNzYXBwL09ybTo6QXJ0aWNsZUltYWdlLzEyIiwicHVyIjoiYXR0YWNoYWJsZSJ9fQ==--bca2de5b62f3920b89f2c15f8438ee87057f7e93\" content-type=\"image/webp\" width=\"1600\" height=\"900\" presentation=\"gallery\"></action-text-attachment><action-text-attachment sgid=\"eyJfcmFpbHMiOnsiZGF0YSI6ImdpZDovL2FwcC1sbmNsYXNzYXBwL09ybTo6QXJ0aWNsZUltYWdlLzEyIiwicHVyIjoiYXR0YWNoYWJsZSJ9fQ==--bca2de5b62f3920b89f2c15f8438ee87057f7e93\" content-type=\"image/webp\" width=\"1600\" height=\"900\" presentation=\"gallery\"></action-text-attachment></div></div>"
+    },
+    {
+      "input": "<action-text-attachment url=\"https://x.test/a.png\" content-type=\"image/png\"></action-text-attachment>",
+      "article": true,
+      "output": ""
+    },
+    {
+      "input": "<p onclick=\"x()\">A<script>alert(1)</script></p><style>p{}</style><iframe src=\"https://x.test\"></iframe><a href=\"javascript:alert(1)\">lien</a><action-text-attachment sgid=\"x\"></action-text-attachment>",
+      "article": true,
+      "output": "<p>A</p><a>lien</a>"
+    },
+    {
+      "input": "<h1>Titre</h1><div><strong>gras</strong> <em>italique</em> $x^2$<br></div><ul><li>un</li></ul><ol><li>deux</li></ol><blockquote>cite</blockquote><pre>code</pre><a href=\"https://lnclass.test\">lien</a>",
+      "article": true,
+      "output": "<h2>Titre</h2><div><strong>gras</strong> <em>italique</em> $x^2$<br></div><ul><li>un</li></ul><ol><li>deux</li></ol><blockquote>cite</blockquote><pre>code</pre><a href=\"https://lnclass.test\">lien</a>"
+    },
+    { "input": "", "article": true, "output": "" },
+    { "input": " ", "article": true, "output": " ", "body": "" },
+    { "input": "<p>non fermé <b>gras", "article": true, "output": "<p>non fermé <b>gras</b></p>" },
+    {
+      "input": "<p>a &amp; b &lt; c &nbsp;é “q” 😀 $\\frac{1}{2}$</p>\n<pre>\ncode\tici</pre>",
+      "article": true,
+      "output": "<p>a &amp; b &lt; c &nbsp;é “q” 😀 $\\frac{1}{2}$</p>\n<pre>code\tici</pre>"
+    },
+    {
+      "input": "\n  <p>Espaces autour</p>\n\n",
+      "article": true,
+      "output": "\n  <p>Espaces autour</p>\n\n",
+      "body": "<p>Espaces autour</p>"
+    },
+    { "input": "<pre>\n\nx</pre>", "article": true, "output": "<pre>\nx</pre>", "body": "<pre>x</pre>" },
+    { "input": "<textarea>\n\nx</textarea>", "article": true, "output": "\nx", "body": "x" },
+    { "input": "<listing>\n\nx</listing>", "article": true, "output": "" },
+    { "input": "<a href=\"javascript:alert(1)\">l</a>", "article": true, "output": "<a>l</a>" },
+    { "input": "<a href=\"JaVaScRiPt:alert(1)\">l</a>", "article": true, "output": "<a>l</a>" },
+    { "input": "<a href=\" javascript:alert(1)\">l</a>", "article": true, "output": "<a>l</a>" },
+    { "input": "<a href=\"java\tscript:alert(1)\">l</a>", "article": true, "output": "<a>l</a>" },
+    { "input": "<a href=\"java\">l</a>", "article": true, "output": "<a href=\"java\">l</a>" },
+    { "input": "<a href=\"script:alert(1)\">l</a>", "article": true, "output": "<a>l</a>" },
+    { "input": "<a href=\"java&#x0A;script:alert(1)\">l</a>", "article": true, "output": "<a>l</a>" },
+    { "input": "<a href=\"&#14; javascript:alert(1)\">l</a>", "article": true, "output": "<a>l</a>" },
+    { "input": "<a href=\"javascript&colon;alert(1)\">l</a>", "article": true, "output": "<a>l</a>" },
+    { "input": "<a href=\"javascript&amp;colon;alert(1)\">l</a>", "article": true, "output": "<a>l</a>" },
+    { "input": "<a href=\"javascript&amp;#58;alert(1)\">l</a>", "article": true, "output": "<a>l</a>" },
+    { "input": "<a href=\"javascript&amp;#58alert(1)\">l</a>", "article": true, "output": "<a>l</a>" },
+    { "input": "<a href=\"javascript&amp;#x3a;alert(1)\">l</a>", "article": true, "output": "<a>l</a>" },
+    {
+      "input": "<a href=\"javascript&amp;#x3Aalert(1)\">l</a>",
+      "article": true,
+      "output": "<a href=\"javascript&amp;#x3Aalert(1)\">l</a>"
+    },
+    { "input": "<a href=\"javascript&amp;#0000058alert(1)\">l</a>", "article": true, "output": "<a>l</a>" },
+    { "input": "<a href=\"javascript%3Aalert(1)\">l</a>", "article": true, "output": "<a>l</a>" },
+    { "input": "<a href=\"javascript&amp;#37;3Aalert(1)\">l</a>", "article": true, "output": "<a>l</a>" },
+    { "input": "<a href=\"java&amp;Tab;script:alert(1)\">l</a>", "article": true, "output": "<a>l</a>" },
+    { "input": "<a href=\"java&amp;NewLine;script:alert(1)\">l</a>", "article": true, "output": "<a>l</a>" },
+    { "input": "<a href=\"&amp;#38;#58;x\">l</a>", "article": true, "output": "<a href=\"&amp;#38;#58;x\">l</a>" },
+    { "input": "<a href=\"javascript&amp;#38;#58;x\">l</a>", "article": true, "output": "<a>l</a>" },
+    { "input": "<a href=\"javascript&amp;amp;#58;x\">l</a>", "article": true, "output": "<a>l</a>" },
+    { "input": "<a href=\"&amp;#106;avascript:alert(1)\">l</a>", "article": true, "output": "<a>l</a>" },
+    { "input": "<a href=\"&amp;#x6A&amp;#x61vascript:alert(1)\">l</a>", "article": true, "output": "<a>l</a>" },
+    { "input": "<a href=\"vbscript:msgbox(1)\">l</a>", "article": true, "output": "<a>l</a>" },
+    { "input": "<a href=\"livescript:x\">l</a>", "article": true, "output": "<a>l</a>" },
+    { "input": "<a href=\"data:text/html,<script>alert(1)</script>\">l</a>", "article": true, "output": "<a>l</a>" },
+    { "input": "<a href=\"data:text/html;base64,PHNjcmlwdD4=\">l</a>", "article": true, "output": "<a>l</a>" },
+    {
+      "input": "<a href=\"data:image/png;base64,iVBORw0KGgo=\">l</a>",
+      "article": true,
+      "output": "<a href=\"data:image/png;base64,iVBORw0KGgo=\">l</a>"
+    },
+    { "input": "<a href=\"data:image/svg+xml;base64,PHN2Zz4=\">l</a>", "article": true, "output": "<a>l</a>" },
+    { "input": "</nav><article type=hidden/><x-y cite=\"java\tscript:x\"></dir><menu lang=fr><", "output": "" },
+    {
+      "input": "<?php x ?></pre><pre><tr datetime=2><form width=100%></mtext><video></audio><option>\"'</html><noframes encoding=\"text/html\" class=\"a  b\">",
+      "output": "<pre>\"'</pre>"
+    },
+    {
+      "input": "<a href=\"amp&#37;\t% 6acolon\\ufeff3a\" title=\"amp&#37;\t% 6acolon\\ufeff3a\">l</a><img src=\"amp&#37;\t% 6acolon\\ufeff3a\">",
+      "output": "<a href=\"amp%\t%%206acolon\\ufeff3a\" title=\"amp%\t% 6acolon\\ufeff3a\">l</a><img src=\"amp%\t%%206acolon\\ufeff3a\">"
+    },
+    {
+      "input": "<p HREF=//x>&amp;<script src=\"data:image/png;base64,AA==\" href=\"javascript:alert(1)\"></big>]]></em> </input><embed alt=\"\" href=\"javascript:alert(1)\">&#x27;&lt;b&gt;\t$\\frac{1}{2}$",
+      "article": true,
+      "output": "<p href=\"//x\">&amp;</p>"
+    },
+    {
+      "input": "]]><foreignObject><strike cite=\"java\tscript:x\"></h2><em type=hidden xml:lang=fr></pre>",
+      "output": "]]&gt;<em xml:lang=\"fr\"></em>"
+    },
+    {
+      "input": "</table><option name=\"a b\" definitionurl=x><address type=hidden title='\"'><![CDATA[ y ]]><foreignObject></ul><strong style=\"color:red\" src=\" \"/>",
+      "output": "<address title=\"&quot;\"><strong></strong></address>"
+    },
+    { "input": "\r\n<nobr href=\"https://a.test/é ?q=1&amp;b=2\" lang=fr>", "output": "\n", "body": "" },
+    {
+      "input": "<a href=\"\\u212a41\" title=\"\\u212a41\">l</a><img src=\"\\u212a41\">",
+      "article": true,
+      "output": "<a href=\"\\u212a41\" title=\"\\u212a41\">l</a>"
+    },
+    {
+      "input": "<article encoding=\"text/html\" id=x></action-text-attachment><form title='\"'><action-text-attachment id=x><thead href=\"javascript:alert(1)\"/>&#x27;</code>&#128;&#x27;</rt><mi><annotation-xml><option width=100% id=x>",
+      "output": ""
+    },
+    {
+      "input": "<dl cite=\"java\tscript:x\" encoding=\"text/html\">\"'<option/>&#0;<big cite=\"java\tscript:x\" src=\"data:image/png;base64,AA==\"></h2> <?php x ?>",
+      "output": "<dl>\"'�<big src=\"data:image/png;base64,AA==\"> </big></dl>"
+    },
+    { "input": "<noscript>--></mtext><nobr xml:lang=fr></summary>", "output": "" },
+    { "input": "<math><ol><desc data-x=1 src=\"data:image/png;base64,AA==\">", "article": true, "output": "<ol></ol>" },
+    {
+      "input": "<a href=\"data:image/pngtext\t\" title=\"data:image/pngtext\t\">l</a><img src=\"data:image/pngtext\t\">",
+      "output": "<a title=\"data:image/pngtext\t\">l</a><img>"
+    },
+    { "input": "<keygen>\r\n", "output": "\n", "body": "" },
+    {
+      "input": "<image encoding=\"text/html\" name=\"a b\"></mglyph></video><a><u class=\"a  b\"></s><noframes HREF=//x href=\"https://a.test/é ?q=1&amp;b=2\"><div width=100%><br src=\" \"></marquee><script>",
+      "output": "<img name=\"a b\"><a></a>"
+    },
+    { "input": "<blockquote>$\\frac{1}{2}$<\"'", "article": true, "output": "<blockquote>$\\frac{1}{2}$&lt;\"'</blockquote>" },
+    { "input": "<mtext abbr>", "output": "" },
+    { "input": "<a href=\"&Tab;&NewLine;\" title=\"&Tab;&NewLine;\">l</a><img src=\"&Tab;&NewLine;\">", "output": "<a>l</a><img>" },
+    {
+      "input": "<frame name=\"a b\" href=&#106avascript&colon;x/></center>\r\n]]>&#128;<noembed definitionurl=x title='\"'> <nav style=\"color:red\" alt=\"&lt;x&gt; &amp;nbsp; &nbsp;\"></source></span>\n<script cite=\"java\tscript:x\" type=hidden>",
+      "output": "\n]]&gt;€",
+      "body": "]]&gt;€"
+    },
+    {
+      "input": "<mglyph HREF=//x id=x></u><center href=&#106avascript&colon;x><body><ruby><applet href='a\"b c' onclick=x></em><li xlink:href=\"#a\" href=\"https://a.test/é ?q=1&amp;b=2\"><h1 alt=\"&lt;x&gt; &amp;nbsp; &nbsp;\"> </thead>",
+      "article": true,
+      "output": ""
+    },
+    { "input": "<big src=\" \"></title>", "output": "<big></big>" },
+    { "input": "<plaintext><hr><i title='\"' xml:lang=fr><center definitionurl=x><!doctype html><mi/></main>", "output": "" },
+    {
+      "input": "<a href=\"javascript&sol;plain38mailto&amp;00#.\" title=\"javascript&sol;plain38mailto&amp;00#.\">l</a><img src=\"javascript&sol;plain38mailto&amp;00#.\">",
+      "output": "<a href=\"javascript/plain38mailto&amp;00#.\" title=\"javascript/plain38mailto&amp;00#.\">l</a><img src=\"javascript/plain38mailto&amp;00#.\">"
+    },
+    {
+      "input": "<noembed alt=\"\" src=\"data:text/html,x\"><dialog xlink:href=\"#a\" alt=\"&lt;x&gt; &amp;nbsp; &nbsp;\"><u abbr href=\"https://a.test/é ?q=1&amp;b=2\">-->&",
+      "article": true,
+      "output": ""
+    },
+    { "input": "<object cite=\"java\tscript:x\" href='a\"b c'>", "output": "" },
+    {
+      "input": "<svg type=hidden cite=\"java\tscript:x\"><!-- c --></center>&#0;&amp;<a href=&#106avascript&colon;x><td></video><ol alt=\"&lt;x&gt; &amp;nbsp; &nbsp;\" HREF=//x><tbody src=\"data:text/html,x\">\"'<mtext><frame href=\"javascript:alert(1)\"><code xml:lang=fr>",
+      "output": "<ol alt=\"&lt;x&gt; &amp;nbsp; &nbsp;\" href=\"//x\">\"'<code xml:lang=\"fr\"></code></ol>"
+    },
+    { "input": "<mglyph/><wbr HREF=//x>&#128;$\\frac{1}{2}$<style class=\"a  b\"></section><form>", "output": "" },
+    {
+      "input": "<a href=\"106&sol;\" title=\"106&sol;\">l</a><img src=\"106&sol;\">",
+      "article": true,
+      "output": "<a href=\"106/\" title=\"106/\">l</a>"
+    },
+    { "input": "<object href='a\"b c'>", "output": "" },
+    { "input": " <br data-x=1 xlink:href=\"#a\">", "output": "&nbsp;<br>" },
+    {
+      "input": "<thead/><rp type=hidden><strike> <svg xlink:href=\"#a\"><ul></main></caption><annotation-xml width=100% name=\"a b\"></dl> <strike></thead></",
+      "output": ""
+    },
+    {
+      "input": "&#xD;<thead src=\"data:text/html,x\" cite=\"java\tscript:x\"></th><details HREF=//x type=hidden><track name=\"a b\"></code>$\\frac{1}{2}$ <frame><label name=\"a b\" src=\" \">",
+      "article": true,
+      "output": "\r$\\frac{1}{2}$ ",
+      "body": "$\\frac{1}{2}$ "
+    },
+    {
+      "input": "<a href=\"httpsaapos/java\\u212a\\u212aD800\" title=\"httpsaapos/java\\u212a\\u212aD800\">l</a><img src=\"httpsaapos/java\\u212a\\u212aD800\">",
+      "output": "<a href=\"httpsaapos/java\\u212a\\u212aD800\" title=\"httpsaapos/java\\u212a\\u212aD800\">l</a><img src=\"httpsaapos/java\\u212a\\u212aD800\">"
+    },
+    {
+      "input": "<select id=x xml:lang=fr><embed src=\"data:text/html,x\">&&#x27;</style> <small abbr src=\"data:text/html,x\"></listing>",
+      "output": "&amp;' "
+    },
+    {
+      "input": "<mi xlink:href=\"#a\"><strong href='a\"b c' style=\"color:red\"></option><menu href=&#106avascript&colon;x src=\"data:text/html,x\"><embed HREF=//x><col>",
+      "output": "<strong href=\"a%22b%20c\"></strong>"
+    },
+    { "input": "<em src=\" \">\n<xmp><noembed></desc>x", "article": true, "output": "<em>\n</em>" },
+    {
+      "input": "]]></summary><!-- c --></col><big><applet href='a\"b c' data-x=1><!--<ul HREF=//x></math>&#128;<pre abbr/>",
+      "output": "]]&gt;<big></big>"
+    },
+    {
+      "input": "<a href=\"javascript java\" title=\"javascript java\">l</a><img src=\"javascript java\">",
+      "output": "<a href=\"javascript%20java\" title=\"javascript java\">l</a><img src=\"javascript%20java\">"
+    },
+    { "input": "<main cite=\"java\tscript:x\" onclick=x><article>", "output": "" },
+    { "input": "&#128;</param>", "article": true, "output": "€" },
+    {
+      "input": "<desc title='\"' cite=\"java\tscript:x\">&#x27;<h2/>&#xD;<!doctype html> ",
+      "output": "'<h2>\r </h2>",
+      "body": "'<h2>\n </h2>"
+    },
+    { "input": "&#xD;<input datetime=2></listing></caption>", "output": "\r", "body": "" },
+    {
+      "input": "<a href=\"javascript,3amailtoquot41script\" title=\"javascript,3amailtoquot41script\">l</a><img src=\"javascript,3amailtoquot41script\">",
+      "output": "<a href=\"javascript,3amailtoquot41script\" title=\"javascript,3amailtoquot41script\">l</a><img src=\"javascript,3amailtoquot41script\">"
+    },
+    { "input": "</big>", "article": true, "output": "" },
+    {
+      "input": "<summary title='\"' alt=\"\">&notit;<!doctype html></u></table></input></action-text-attachment><blockquote type=hidden>",
+      "output": "¬it;<blockquote></blockquote>"
+    },
+    {
+      "input": "<video href=\"https://a.test/é ?q=1&amp;b=2\" style=\"color:red\"></tt>\n&amp;</style><big style=\"color:red\" data-x=1><rp title='\"'><math lang=fr datetime=2><center xml:lang=fr/></desc><image> </ul>",
+      "output": "\n&amp;<big></big>",
+      "body": "&amp;<big></big>"
+    },
+    {
+      "input": "</</b></col><object alt=\"\" src=\"data:text/html,x\"><ruby><em name=\"a b\"><br HREF=//x name=\"a b\"></dt><svg></h1></marquee>",
+      "output": ""
+    },
+    { "input": "<a href=\"#+\" title=\"#+\">l</a><img src=\"#+\">", "article": true, "output": "<a href=\"#+\" title=\"#+\">l</a>" },
+    {
+      "input": "<malignmark xlink:href=\"#a\"/><param href=\"https://a.test/é ?q=1&amp;b=2\" encoding=\"text/html\"><noembed src=\"data:image/png;base64,AA==\"><dt xlink:href=\"#a\" href=&#106avascript&colon;x><math alt=\"&lt;x&gt; &amp;nbsp; &nbsp;\" cite=\"java\tscript:x\"><tt></td><![CDATA[ y ]]><button data-x=1><table> <dir lang=fr>",
+      "output": ""
+    },
+    {
+      "input": "<dl name=\"a b\" lang=fr><tbody><li onclick=x lang=fr>",
+      "output": "<dl name=\"a b\" lang=\"fr\"><li lang=\"fr\"></li></dl>"
+    },
+    { "input": "</menu><ruby xlink:href=\"#a\"><marquee href=\"https://a.test/é ?q=1&amp;b=2\">", "output": "" },
+    { "input": "<mtext style=\"color:red\"/>", "article": true, "output": "" },
+    {
+      "input": "<a href=\"data:image/png%3Agt\" title=\"data:image/png%3Agt\">l</a><img src=\"data:image/png%3Agt\">",
+      "output": "<a title=\"data:image/png%3Agt\">l</a><img>"
+    },
+    { "input": "<applet xml:lang=fr><table HREF=//x title='\"'><svg data-x=1 data-x=1/>", "output": "" },
+    { "input": "x<dd class=\"a  b\">]]>", "output": "x<dd class=\"a  b\">]]&gt;</dd>" },
+    { "input": "<video>", "article": true, "output": "" },
+    {
+      "input": "<frameset width=100% data-x=1><nobr HREF=//x HREF=//x><rp alt=\"&lt;x&gt; &amp;nbsp; &nbsp;\"/><details><address lang=fr href=\"javascript:alert(1)\">",
+      "output": ""
+    },
+    {
+      "input": "<a href=\"gtx6a#tel38&quot;6a\" title=\"gtx6a#tel38&quot;6a\">l</a><img src=\"gtx6a#tel38&quot;6a\">",
+      "output": "<a href=\"gtx6a#tel38%226a\" title=\"gtx6a#tel38&quot;6a\">l</a><img src=\"gtx6a#tel38%226a\">"
+    },
+    {
+      "input": "<applet type=hidden>--><select alt=\"\">&nbsp;<xmp datetime=2><textarea style=\"color:red\" datetime=2></tr><col data-x=1></s><isindex alt=\"\" abbr>&nbsp;<option href='a\"b c' type=hidden>&lt;b&gt;<desc src=\"data:text/html,x\">",
+      "output": ""
+    },
+    { "input": "<!--x<button>", "article": true, "output": "" },
+    { "input": "</caption>&amp;<col HREF=//x><!-- c --></iframe>\n</tbody>x</rp>", "output": "&amp;\nx" },
+    { "input": "<desc><small>&amp;&#x27;&notit;", "output": "<small>&amp;'¬it;</small>" },
+    {
+      "input": "<a href=\"gtsol&#58;\n\" title=\"gtsol&#58;\n\">l</a><img src=\"gtsol&#58;\n\">",
+      "output": "<a title=\"gtsol:\n\">l</a><img>"
+    },
+    {
+      "input": "<mi href=\"javascript:alert(1)\" HREF=//x><!doctype html><big id=x href='a\"b c'><foreignObject abbr definitionurl=x><frame definitionurl=x>\"'&lt;b&gt;<tbody HREF=//x>&#0;</listing><h2>",
+      "article": true,
+      "output": "<big href=\"a%22b%20c\">\"'&lt;b&gt;�<h2></h2></big>"
+    },
+    { "input": "<form width=100% href=\"https://a.test/é ?q=1&amp;b=2\"/><svg src=\"data:text/html,x\">x</h2><", "output": "" },
+    {
+      "input": "<article alt=\"\"><!doctype html><</dl></body><nav name=\"a b\" href='a\"b c'><big>&#128;<optgroup>é😀&lt;b&gt;<plaintext>",
+      "output": "&lt;<big>€é😀&lt;b&gt;</big>"
+    },
+    {
+      "input": "&#0;--><mtext encoding=\"text/html\"><em abbr><action-text-attachment alt=\"\" href=\"https://a.test/é ?q=1&amp;b=2\">",
+      "output": "�--&gt;<em></em>"
+    },
+    { "input": "<a href=\"&#x3a\" title=\"&#x3a\">l</a><img src=\"&#x3a\">", "article": true, "output": "<a href=\":\" title=\":\">l</a>" },
+    { "input": "<address>", "output": "<address></address>" },
+    { "input": "&#0;<noembed name=\"a b\"><desc xml:lang=fr type=hidden><dd href=\"javascript:alert(1)\" data-x=1>", "output": "�" },
+    {
+      "input": "<title width=100%><plaintext><source href=\"javascript:alert(1)\"><![CDATA[ y ]]><dialog></label>&nbsp;<td>\n<![CDATA[ y ]]><em href='a\"b c'><template>",
+      "output": "&lt;plaintext&gt;&lt;source href=\"javascript:alert(1)\"&gt;&lt;![CDATA[ y ]]&gt;&lt;dialog&gt;&lt;/label&gt;&nbsp;&lt;td&gt;\n&lt;![CDATA[ y ]]&gt;&lt;em href='a\"b c'&gt;&lt;template&gt;"
+    },
+    {
+      "input": "<html lang=fr><title src=\"data:image/png;base64,AA==\" src=\"data:text/html,x\"><small href=&#106avascript&colon;x><details><!-- c --><dir onclick=x src=\"data:image/png;base64,AA==\"></body></tbody></wbr><img style=\"color:red\" src=\" \"/>&<style HREF=//x src=\"data:text/html,x\">",
+      "article": true,
+      "output": "&lt;small href=javascript:x&gt;&lt;details&gt;&lt;!-- c --&gt;&lt;dir onclick=x src=\"data:image/png;base64,AA==\"&gt;&lt;/body&gt;&lt;/tbody&gt;&lt;/wbr&gt;&lt;img style=\"color:red\" src=\" \"/&gt;&amp;&lt;style HREF=//x src=\"data:text/html,x\"&gt;"
+    },
+    {
+      "input": "<a href=\"image;apos\\u212a \" title=\"image;apos\\u212a \">l</a><img src=\"image;apos\\u212a \">",
+      "output": "<a href=\"image;apos\\u212a%20\" title=\"image;apos\\u212a \">l</a><img src=\"image;apos\\u212a%20\">"
+    },
+    {
+      "input": "  </template><plaintext><iframe></b><rp name=\"a b\"></center></audio> \n<svg src=\"data:image/png;base64,AA==\" onclick=x>",
+      "output": "  ",
+      "body": " "
+    },
+    { "input": "<embed alt=\"&lt;x&gt; &amp;nbsp; &nbsp;\">&<dt>", "output": "&amp;<dt></dt>" },
+    { "input": "<summary lang=fr><iframe id=x> ", "article": true, "output": "" },
+    {
+      "input": "<dir src=\" \" id=x><!--<!doctype html><span style=\"color:red\" HREF=//x></dialog><menu HREF=//x xlink:href=\"#a\"> </<isindex><br style=\"color:red\">",
+      "output": ""
+    },
+    {
+      "input": "<a href=\"data:base64\" title=\"data:base64\">l</a><img src=\"data:base64\">",
+      "output": "<a title=\"data:base64\">l</a><img>"
+    },
+    { "input": "x", "output": "x" },
+    { "input": "--></colgroup></wbr>&#0; <?php x ?>", "article": true, "output": "--&gt;� " },
+    {
+      "input": "&#x27;<span href=\"javascript:alert(1)\" width=100%/></title></<summary alt=\"\" datetime=2><track>&<plaintext abbr alt=\"\">&#128;</strike>x <param HREF=//x>",
+      "output": "'<span width=\"100%/\">&amp;</span>"
+    },
+    {
+      "input": "<desc>\t&&#0;<address src=\"data:text/html,x\">",
+      "output": "\t&amp;�<address></address>",
+      "body": "&amp;�<address></address>"
+    },
+    {
+      "input": "<a href=\"javascript\\u0130 &NewLine;&#x80;text telpngscript\" title=\"javascript\\u0130 &NewLine;&#x80;text telpngscript\">l</a><img src=\"javascript\\u0130 &NewLine;&#x80;text telpngscript\">",
+      "output": "<a href=\"javascript\\u0130%20\n€text%20telpngscript\" title=\"javascript\\u0130 \n€text telpngscript\">l</a><img src=\"javascript\\u0130%20\n€text%20telpngscript\">"
+    },
+    {
+      "input": "<code lang=fr><!--</keygen></option>&amp;</plaintext><dir>&amp;</template><article src=\"data:image/png;base64,AA==\"><textarea style=\"color:red\"><math width=100%></big>",
+      "article": true,
+      "output": "<code lang=\"fr\"></code>"
+    },
+    { "input": "</font><code>", "output": "<code></code>" },
+    {
+      "input": "<label><main src=\"data:text/html,x\" name=\"a b\"></embed></foreignObject></summary><nav><audio encoding=\"text/html\" HREF=//x>é😀<h1>",
+      "output": "é😀<h1></h1>"
+    },
+    { "input": "<html>", "output": "" },
+    {
+      "input": "<a href=\"`quot58xaposx\" title=\"`quot58xaposx\">l</a><img src=\"`quot58xaposx\">",
+      "article": true,
+      "output": "<a href=\"`quot58xaposx\" title=\"`quot58xaposx\">l</a>"
+    },
+    {
+      "input": "<br><p alt=\"&lt;x&gt; &amp;nbsp; &nbsp;\"><body>< <x-y title='\"' id=x><malignmark data-x=1><option definitionurl=x style=\"color:red\"><b data-x=1 type=hidden>",
+      "output": "<br><p alt=\"&lt;x&gt; &amp;nbsp; &nbsp;\">&lt; </p>"
+    },
+    { "input": "<rt>&lt;b&gt;<mtext/>", "output": "" },
+    { "input": "</em><![CDATA[ y ]]>\r\n--><ol data-x=1>", "output": "\n--&gt;<ol></ol>", "body": "--&gt;<ol></ol>" },
+    {
+      "input": "<div>]]>$\\frac{1}{2}$<mtext encoding=\"text/html\"></title></label>&notit;</font><center>&notit;<font id=x href=\"javascript:alert(1)\"><nav definitionurl=x HREF=//x>",
+      "article": true,
+      "output": "<div>]]&gt;$\\frac{1}{2}$¬it;¬it;</div>"
+    },
+    {
+      "input": "<a href=\"data:-\nquot` &#x3ascriptplain58\" title=\"data:-\nquot` &#x3ascriptplain58\">l</a><img src=\"data:-\nquot` &#x3ascriptplain58\">",
+      "output": "<a title=\"data:-\nquot` :scriptplain58\">l</a><img>"
+    },
+    {
+      "input": "&#128;<keygen src=\"data:image/png;base64,AA==\"><li src=\"data:image/png;base64,AA==\" datetime=2>",
+      "output": "€<li src=\"data:image/png;base64,AA==\" datetime=\"2\"></li>"
+    },
+    { "input": "&#x27;</td><font src=\" \">", "output": "'" },
+    {
+      "input": "</strike><tt abbr cite=\"java\tscript:x\"></dd> <main type=hidden><template datetime=2></svg>\r\n<audio></section><dd><iframe>",
+      "article": true,
+      "output": "<tt> </tt>"
+    },
+    {
+      "input": "<isindex href=\"javascript:alert(1)\" href=\"javascript:alert(1)\"></tr><menu xlink:href=\"#a\"><b definitionurl=x xlink:href=\"#a\">\n",
+      "output": ""
+    },
+    {
+      "input": "<a href=\"data:amp%3Atel \" title=\"data:amp%3Atel \">l</a><img src=\"data:amp%3Atel \">",
+      "output": "<a title=\"data:amp%3Atel \">l</a><img>"
+    },
+    {
+      "input": "<xmp><nav HREF=//x alt=\"&lt;x&gt; &amp;nbsp; &nbsp;\"><![CDATA[ y ]]><track xml:lang=fr></video>&#xD;</th></\r\n<br data-x=1>&amp;<label>",
+      "output": ""
+    },
+    {
+      "input": "\n<math><dir href=\"https://a.test/é ?q=1&amp;b=2\" width=100%><tt lang=fr type=hidden>x",
+      "article": true,
+      "output": "\n<tt lang=\"fr\">x</tt>",
+      "body": "<tt lang=\"fr\">x</tt>"
+    },
+    { "input": "<br>x<td href=&#106avascript&colon;x>$\\frac{1}{2}$-->", "output": "<br>x$\\frac{1}{2}$--&gt;" },
+    {
+      "input": "<option href=\"javascript:alert(1)\" href='a\"b c'><foreignObject><code src=\"data:image/png;base64,AA==\" type=hidden></noscript></th>&#0;<<html name=\"a b\">-->\n<template name=\"a b\"><tbody href='a\"b c' name=\"a b\">",
+      "output": "<code src=\"data:image/png;base64,AA==\">�&lt;--&gt;\n</code>"
+    },
+    {
+      "input": "<a href=\"data:image/pngD800amphtml3avbscriptlt/37x\" title=\"data:image/pngD800amphtml3avbscriptlt/37x\">l</a><img src=\"data:image/pngD800amphtml3avbscriptlt/37x\">",
+      "output": "<a title=\"data:image/pngD800amphtml3avbscriptlt/37x\">l</a><img>"
+    },
+    { "input": "&notit;x&&nbsp;<dt id=x>&#x27; <a></s><embed>é😀", "article": true, "output": "¬it;x&amp;&nbsp;<dt>' <a>é😀</a></dt>" },
+    {
+      "input": "<big xlink:href=\"#a\" name=\"a b\">&#x27;<div HREF=//x><!--<frameset><thead title='\"'><dir name=\"a b\" xlink:href=\"#a\"><applet xml:lang=fr/> \t</image>",
+      "output": "<big name=\"a b\">'<div href=\"//x\"></div></big>"
+    },
+    {
+      "input": "<tt alt=\"\" alt=\"&lt;x&gt; &amp;nbsp; &nbsp;\"><noframes><details></applet> </input>&#0;<iframe HREF=//x src=\"data:text/html,x\"><dialog src=\"data:image/png;base64,AA==\" lang=fr>é😀]]> ",
+      "output": "<tt></tt>"
+    },
+    { "input": "</strike></summary>", "output": "" },
+    {
+      "input": "<a href=\"`mailto\\u200b/\t%3Adata\" title=\"`mailto\\u200b/\t%3Adata\">l</a><img src=\"`mailto\\u200b/\t%3Adata\">",
+      "article": true,
+      "output": "<a href=\"`mailto\\u200b/\t%3Adata\" title=\"`mailto\\u200b/\t%3Adata\">l</a>"
+    },
+    {
+      "input": "<mglyph><frame href=\"https://a.test/é ?q=1&amp;b=2\"><br><!-- c --></i><![CDATA[ y ]]><h1><head id=x data-x=1></span>",
+      "output": ""
+    },
+    { "input": "<frame/><select src=\"data:image/png;base64,AA==\">", "output": "" },
+    { "input": "\n", "output": "\n", "body": "" },
+    {
+      "input": "--><nav class=\"a  b\" onclick=x><template onclick=x><noscript data-x=1/><tbody><main/><form><video alt=\"\" type=hidden> <ul href=\"javascript:alert(1)\">",
+      "article": true,
+      "output": "--&gt;"
+    },
+    { "input": "<a href=\"data:&#x80;\" title=\"data:&#x80;\">l</a><img src=\"data:&#x80;\">", "output": "<a title=\"data:€\">l</a><img>" },
+    {
+      "input": "<?php x ?></center><hr style=\"color:red\" width=100%><pre src=\" \" definitionurl=x></s><![CDATA[ y ]]><frame xlink:href=\"#a\"><address lang=fr alt=\"&lt;x&gt; &amp;nbsp; &nbsp;\"><script cite=\"java\tscript:x\">",
+      "output": "<hr width=\"100%\"><pre><address lang=\"fr\" alt=\"&lt;x&gt; &amp;nbsp; &nbsp;\"></address></pre>"
+    },
+    {
+      "input": "<hr href=\"https://a.test/é ?q=1&amp;b=2\"><applet data-x=1></wbr><b src=\"data:image/png;base64,AA==\" src=\" \"/>&#xD;<label href='a\"b c' href='a\"b c'><noframes onclick=x definitionurl=x>--><table abbr encoding=\"text/html\">",
+      "output": "<hr href=\"https://a.test/é%20?q=1&amp;b=2\">"
+    },
+    {
+      "input": "<noembed lang=fr alt=\"&lt;x&gt; &amp;nbsp; &nbsp;\"><dir onclick=x><td><isindex abbr title='\"'><iframe alt=\"&lt;x&gt; &amp;nbsp; &nbsp;\" src=\"data:text/html,x\"></dl><s definitionurl=x></noframes><h1 alt=\"\" type=hidden></thead><tt>&#128;</iframe>&nbsp;",
+      "article": true,
+      "output": ""
+    },
+    {
+      "input": "</thead><mtext encoding=\"text/html\" alt=\"&lt;x&gt; &amp;nbsp; &nbsp;\"/><!--<body href=\"https://a.test/é ?q=1&amp;b=2\">",
+      "output": ""
+    },
+    {
+      "input": "<a href=\"data:image/png&quot;\\u200bb106b&colon;&#37;38\" title=\"data:image/png&quot;\\u200bb106b&colon;&#37;38\">l</a><img src=\"data:image/png&quot;\\u200bb106b&colon;&#37;38\">",
+      "output": "<a title=\"data:image/png&quot;\\u200bb106b:%38\">l</a><img>"
+    },
+    {
+      "input": "<form href=\"https://a.test/é ?q=1&amp;b=2\" alt=\"&lt;x&gt; &amp;nbsp; &nbsp;\"><!doctype html><desc style=\"color:red\" alt=\"\">-->é😀</svg>",
+      "output": "--&gt;é😀"
+    },
+    {
+      "input": "<small type=hidden xlink:href=\"#a\"/><menu></plaintext></caption><!--<foreignObject src=\"data:image/png;base64,AA==\" xlink:href=\"#a\"><param abbr abbr></wbr></",
+      "article": true,
+      "output": "<small></small>"
+    },
+    {
+      "input": "</h2>\n]]></dialog><![CDATA[ y ]]><i style=\"color:red\"><math alt=\"&lt;x&gt; &amp;nbsp; &nbsp;\"></article><h2 src=\"data:text/html,x\">&#0;",
+      "output": "\n]]&gt;<i><h2>�</h2></i>",
+      "body": "]]&gt;<i><h2>�</h2></i>"
+    },
+    {
+      "input": "\t<video><isindex xml:lang=fr alt=\"&lt;x&gt; &amp;nbsp; &nbsp;\"><audio><frame xml:lang=fr name=\"a b\"><form data-x=1>&lt;b&gt;",
+      "output": "\t",
+      "body": ""
+    },
+    {
+      "input": "<a href=\"110000gt%3Aplain&#37;\" title=\"110000gt%3Aplain&#37;\">l</a><img src=\"110000gt%3Aplain&#37;\">",
+      "output": "<a href=\"110000gt%3Aplain%\" title=\"110000gt%3Aplain%\">l</a><img src=\"110000gt%3Aplain%\">"
+    },
+    { "input": "<center></strong>\"'</tr><xmp type=hidden alt=\"\">&#xD;", "article": true, "output": "\"'" },
+    {
+      "input": "<tt><b style=\"color:red\" src=\"data:image/png;base64,AA==\"><object> -->\t<svg id=x title='\"'><plaintext name=\"a b\"><mi>&notit;&#xD;<!-- c -->",
+      "output": "<tt><b src=\"data:image/png;base64,AA==\"></b></tt>"
+    },
+    {
+      "input": "</tbody><select href='a\"b c'><strike><strike onclick=x onclick=x><tr><svg abbr> </pre><mi type=hidden definitionurl=x>",
+      "output": " "
+    },
+    { "input": "</main><p href=\"javascript:alert(1)\" alt=\"\"></title></annotation-xml><frame onclick=x><!--", "output": "<p></p>" },
+    {
+      "input": "<a href=\"vbscript58:html,apos\" title=\"vbscript58:html,apos\">l</a><img src=\"vbscript58:html,apos\">",
+      "article": true,
+      "output": "<a title=\"vbscript58:html,apos\">l</a>"
+    },
+    {
+      "input": "</textarea>x<summary><h1 datetime=2 abbr><mglyph src=\" \" data-x=1><listing src=\" \">",
+      "output": "x<h1 datetime=\"2\"></h1>"
+    },
+    {
+      "input": "</math>x<action-text-attachment class=\"a  b\" xml:lang=fr><object encoding=\"text/html\" xlink:href=\"#a\"><h1 href='a\"b c' title='\"'>",
+      "output": "x"
+    },
+    { "input": "<tt>", "output": "<tt></tt>" },
+    {
+      "input": "<marquee width=100% onclick=x>&nbsp;<object class=\"a  b\" definitionurl=x>\r\n<dl><frame></button><rt></tbody>",
+      "article": true,
+      "output": ""
+    },
+    {
+      "input": "<a href=\"#\\u212a&#x3a3acolonhtml\" title=\"#\\u212a&#x3a3acolonhtml\">l</a><img src=\"#\\u212a&#x3a3acolonhtml\">",
+      "output": "<a href=\"#\\u212a𺎬olonhtml\" title=\"#\\u212a𺎬olonhtml\">l</a><img src=\"#\\u212a𺎬olonhtml\">"
+    },
+    {
+      "input": "</math>&#xD;x$\\frac{1}{2}$<dialog definitionurl=x><template onclick=x><article lang=fr name=\"a b\"><marquee width=100% onclick=x><pre onclick=x><h2>&nbsp;<!doctype html><label href=&#106avascript&colon;x definitionurl=x>",
+      "output": "\rx$\\frac{1}{2}$",
+      "body": "x$\\frac{1}{2}$"
+    },
+    {
+      "input": "<desc encoding=\"text/html\" alt=\"&lt;x&gt; &amp;nbsp; &nbsp;\"></address></math><optgroup onclick=x></embed>\n<table><marquee><dir><strike href=\"javascript:alert(1)\"><mi id=x definitionurl=x/>",
+      "output": "\n",
+      "body": ""
+    },
+    { "input": "<!-- c --><foreignObject HREF=//x href=\"javascript:alert(1)\"></ul></td>", "article": true, "output": "" },
+    {
+      "input": "<p definitionurl=x><template HREF=//x src=\"data:image/png;base64,AA==\">--><center lang=fr abbr><label href='a\"b c' title='\"'><u datetime=2><nav class=\"a  b\"></dt>&notit;<x-y datetime=2>&amp;</br></address>",
+      "output": "<p></p>"
+    },
+    {
+      "input": "<a href=\"data:image/pnggt3a\nquot&colon;\" title=\"data:image/pnggt3a\nquot&colon;\">l</a><img src=\"data:image/pnggt3a\nquot&colon;\">",
+      "output": "<a title=\"data:image/pnggt3a\nquot:\">l</a><img>"
+    },
+    { "input": "&nbsp;x</dialog></dir><th definitionurl=x id=x></center><mtext cite=\"java\tscript:x\" onclick=x>", "output": "&nbsp;x" },
+    { "input": "</img></small>", "article": true, "output": "" },
+    { "input": "<embed alt=\"\" data-x=1></marquee>", "output": "" },
+    {
+      "input": "</input>\t</center><annotation-xml><script alt=\"\">&amp;<font HREF=//x alt=\"\"></label></template><source datetime=2><details definitionurl=x>",
+      "output": "\t",
+      "body": ""
+    },
+    {
+      "input": "<a href=\"data:0/D800vbscripthttpmailto\\ufeff:\" title=\"data:0/D800vbscripthttpmailto\\ufeff:\">l</a><img src=\"data:0/D800vbscripthttpmailto\\ufeff:\">",
+      "output": "<a title=\"data:0/D800vbscripthttpmailto\\ufeff:\">l</a><img>"
+    },
+    { "input": "<form datetime=2><frame>", "article": true, "output": "" },
+    {
+      "input": "<a><mi href=\"https://a.test/é ?q=1&amp;b=2\" href=&#106avascript&colon;x>\n<title alt=\"\"><malignmark>&nbsp;</img><tbody><font>",
+      "output": "<a>\n&lt;malignmark&gt;&nbsp;&lt;/img&gt;&lt;tbody&gt;&lt;font&gt;</a>"
+    },
+    {
+      "input": "</li>é😀&lt;b&gt;</source><applet href=\"javascript:alert(1)\"><track class=\"a  b\"/><span title='\"' href='a\"b c'><img abbr>&#xD;<td>é😀<li cite=\"java\tscript:x\"></select></rt>",
+      "output": "é😀&lt;b&gt;"
+    },
+    { "input": "<dd></nav>\"'<ruby alt=\"\" href=\"https://a.test/é ?q=1&amp;b=2\"> &lt;b&gt;", "output": "<dd>\"'</dd>" },
+    {
+      "input": "<a href=\"b\\u013038 00D800\" title=\"b\\u013038 00D800\">l</a><img src=\"b\\u013038 00D800\">",
+      "article": true,
+      "output": "<a href=\"b\\u013038%2000D800\" title=\"b\\u013038 00D800\">l</a>"
+    },
+    { "input": "<svg></script><blockquote><![CDATA[ y ]]><track definitionurl=x><tbody></b>", "output": "<blockquote></blockquote>" },
+    {
+      "input": "<b onclick=x definitionurl=x><foreignObject><mi datetime=2 cite=\"java\tscript:x\">$\\frac{1}{2}$</div><marquee>\t</param>é😀<colgroup src=\"data:image/png;base64,AA==\">",
+      "output": "<b>$\\frac{1}{2}$</b>"
+    },
+    { "input": "</wbr><strike name=\"a b\"></p><tbody href=\"javascript:alert(1)\">&notit;</blockquote>", "output": "<p></p>¬it;" },
+    {
+      "input": "<button src=\"data:image/png;base64,AA==\" onclick=x><template><s/><object width=100%><param>",
+      "article": true,
+      "output": ""
+    },
+    {
+      "input": "<a href=\"&#58;3a\" title=\"&#58;3a\">l</a><img src=\"&#58;3a\">",
+      "output": "<a href=\":3a\" title=\":3a\">l</a><img src=\":3a\">"
+    },
+    {
+      "input": "<center><td HREF=//x class=\"a  b\"><marquee abbr title='\"'><table name=\"a b\" class=\"a  b\"><<dir href='a\"b c'><div type=hidden><script><big href=\"javascript:alert(1)\" encoding=\"text/html\">",
+      "output": ""
+    },
+    {
+      "input": "</object>\r\n<tbody alt=\"\" xml:lang=fr><strike><html width=100%></html><pre width=100% href=\"https://a.test/é ?q=1&amp;b=2\"><![CDATA[ y ]]><math></menu><main xml:lang=fr><wbr><h2 lang=fr title='\"'><noembed/>",
+      "output": "\n<pre width=\"100%\" href=\"https://a.test/é%20?q=1&amp;b=2\"><h2 lang=\"fr\" title=\"&quot;\"></h2></pre>",
+      "body": "<pre width=\"100%\" href=\"https://a.test/é%20?q=1&amp;b=2\"><h2 lang=\"fr\" title=\"&quot;\"></h2></pre>"
+    },
+    {
+      "input": "<summary src=\" \" onclick=x><ol src=\" \" HREF=//x><details cite=\"java\tscript:x\" alt=\"\"></audio><section>&notit;<hr datetime=2></td></em><noembed abbr abbr>\t</u><em width=100% type=hidden/><desc href=\"https://a.test/é ?q=1&amp;b=2\">",
+      "article": true,
+      "output": "<ol href=\"//x\">¬it;<hr datetime=\"2\"></ol>"
+    },
+    { "input": "</mglyph>", "output": "" },
+    {
+      "input": "<a href=\"text:html38;a3a\" title=\"text:html38;a3a\">l</a><img src=\"text:html38;a3a\">",
+      "output": "<a title=\"text:html38;a3a\">l</a><img>"
+    },
+    {
+      "input": "<noframes><!--<math href=&#106avascript&colon;x><blockquote definitionurl=x>&amp;<!doctype html>\t<b name=\"a b\" href='a\"b c'><hr href=\"https://a.test/é ?q=1&amp;b=2\" title='\"'><address xml:lang=fr><!doctype html><!doctype html> <article lang=fr>",
+      "output": ""
+    },
+    {
+      "input": "&notit;<annotation-xml width=100% xlink:href=\"#a\"><tt encoding=\"text/html\"></body><param src=\"data:image/png;base64,AA==\">]]><noframes/><param><plaintext xlink:href=\"#a\" type=hidden><dt datetime=2>",
+      "article": true,
+      "output": "¬it;<tt>]]&gt;</tt>"
+    },
+    {
+      "input": "</strike><font>&notit;</dl><</br></foreignObject></malignmark><i><script xlink:href=\"#a\" src=\"data:text/html,x\">$\\frac{1}{2}$<isindex type=hidden href=\"javascript:alert(1)\">",
+      "output": "¬it;&lt;<br><i></i>"
+    },
+    {
+      "input": "&#0;</b><u><button href='a\"b c'>--></em></label><!doctype html><br id=x><xmp title='\"' title='\"'><![CDATA[ y ]]><caption src=\"data:text/html,x\" class=\"a  b\">",
+      "output": "�--&gt;<br>"
+    },
+    {
+      "input": "<a href=\"data:httpssol\n\t\" title=\"data:httpssol\n\t\">l</a><img src=\"data:httpssol\n\t\">",
+      "output": "<a title=\"data:httpssol\n\t\">l</a><img>"
+    },
+    {
+      "input": "</p>\n<?php x ?><listing lang=fr datetime=2> ]]><annotation-xml encoding=\"text/html\"></colgroup><tr><dialog>&#0;",
+      "article": true,
+      "output": "<p></p>\n",
+      "body": "<p></p>"
+    },
+    {
+      "input": "<tr><i src=\"data:text/html,x\" title='\"'><thead href=\"javascript:alert(1)\">\"'&<listing></style>",
+      "output": "<i title=\"&quot;\">\"'&amp;</i>"
+    },
+    { "input": "<</isindex>", "output": "&lt;" },
+    {
+      "input": "<u href=\"javascript:alert(1)\" src=\"data:text/html,x\"></span><strong title='\"' HREF=//x><dl><colgroup cite=\"java\tscript:x\"><optgroup name=\"a b\">&lt;b&gt;</noembed><br>\"'",
+      "output": "<strong title=\"&quot;\" href=\"//x\"><dl>&lt;b&gt;<br>\"'</dl></strong>"
+    },
+    {
+      "input": "<a href=\"data:image/pngcss-\\u0130\" title=\"data:image/pngcss-\\u0130\">l</a><img src=\"data:image/pngcss-\\u0130\">",
+      "article": true,
+      "output": "<a title=\"data:image/pngcss-\\u0130\">l</a>"
+    },
+    {
+      "input": "-->&#xD;<template src=\" \" datetime=2/><br src=\"data:text/html,x\">&#x27; </param>&amp;",
+      "output": "--&gt;\r",
+      "body": "--&gt;"
+    },
+    {
+      "input": "&</summary><dialog cite=\"java\tscript:x\"><!doctype html><dialog><p><small xlink:href=\"#a\" xml:lang=fr><details><blockquote HREF=//x><wbr HREF=//x class=\"a  b\"><!-- c --></desc>",
+      "output": "&amp;"
+    },
+    {
+      "input": "&#xD;<<!-- c --><mglyph definitionurl=x> <noembed xml:lang=fr style=\"color:red\"></big>",
+      "output": "\r&lt;",
+      "body": "&lt;"
+    },
+    {
+      "input": "<input abbr name=\"a b\"> é😀</annotation-xml></button><h2 onclick=x name=\"a b\"><!-- c --><xmp></font><param></th><ruby width=100%>",
+      "article": true,
+      "output": "&nbsp;é😀<h2 name=\"a b\"></h2>"
+    },
+    {
+      "input": "<a href=\".+106110000\" title=\".+106110000\">l</a><img src=\".+106110000\">",
+      "output": "<a href=\".+106110000\" title=\".+106110000\">l</a><img src=\".+106110000\">"
+    },
+    {
+      "input": "<article href='a\"b c' src=\"data:text/html,x\"><script href='a\"b c' cite=\"java\tscript:x\"><x-y title='\"'><wbr>&#0;<embed>&#128;<form><tt xlink:href=\"#a\" cite=\"java\tscript:x\">",
+      "output": ""
+    },
+    {
+      "input": "</svg><textarea datetime=2 alt=\"&lt;x&gt; &amp;nbsp; &nbsp;\"><!--<frame><iframe width=100%>$\\frac{1}{2}$]]></image></hr></tt><td src=\"data:text/html,x\" name=\"a b\">",
+      "output": "&lt;!--&lt;frame&gt;&lt;iframe width=100%&gt;$\\frac{1}{2}$]]&gt;&lt;/image&gt;&lt;/hr&gt;&lt;/tt&gt;&lt;td src=\"data:text/html,x\" name=\"a b\"&gt;"
+    },
+    { "input": "é😀&#0;<![CDATA[ y ]]></blockquote><mi title='\"' xlink:href=\"#a\"></image>", "article": true, "output": "é😀�" },
+    {
+      "input": "<em data-x=1 alt=\"&lt;x&gt; &amp;nbsp; &nbsp;\"> \"'<![CDATA[ y ]]>",
+      "output": "<em alt=\"&lt;x&gt; &amp;nbsp; &nbsp;\"> \"'</em>"
+    },
+    {
+      "input": "<a href=\"\ncolon&#x80;data1060\" title=\"\ncolon&#x80;data1060\">l</a><img src=\"\ncolon&#x80;data1060\">",
+      "output": "<a href=\"\ncolon€data1060\" title=\"\ncolon€data1060\">l</a><img src=\"\ncolon€data1060\">"
+    },
+    {
+      "input": "<span name=\"a b\">&<details name=\"a b\" onclick=x>--><embed id=x><image xlink:href=\"#a\">$\\frac{1}{2}$&#0;</nobr></\t<a href=&#106avascript&colon;x>]]></",
+      "output": "<span name=\"a b\">&amp;--&gt;<img>$\\frac{1}{2}$�]]&gt;&lt;/</span>"
+    },
+    {
+      "input": "<table style=\"color:red\" type=hidden>\t</svg></main>&nbsp;<param id=x width=100%><nav abbr title='\"'>\"'</image><ruby definitionurl=x><applet encoding=\"text/html\" src=\"data:image/png;base64,AA==\"><foreignObject abbr type=hidden>",
+      "article": true,
+      "output": "&nbsp;\"'\t",
+      "body": "&nbsp;\"'"
+    },
+    { "input": "</img><noscript type=hidden><dir abbr alt=\"\">", "output": "" },
+    { "input": "<label src=\"data:image/png;base64,AA==\" href=&#106avascript&colon;x>&#0;", "output": "�" },
+    {
+      "input": "<a href=\"htmlbase64imageplain&#x101;coloncolon\" title=\"htmlbase64imageplain&#x101;coloncolon\">l</a><img src=\"htmlbase64imageplain&#x101;coloncolon\">",
+      "output": "<a href=\"htmlbase64imageplainācoloncolon\" title=\"htmlbase64imageplainācoloncolon\">l</a><img src=\"htmlbase64imageplainācoloncolon\">"
+    },
+    { "input": "<dd>", "article": true, "output": "<dd></dd>" },
+    {
+      "input": "<?php x ?> <plaintext abbr alt=\"\"><dd><image></small></plaintext></code></select><optgroup href=\"javascript:alert(1)\" lang=fr>",
+      "output": " ",
+      "body": ""
+    },
+    { "input": "\"'</html><template abbr>", "output": "\"'" },
+    {
+      "input": "\n<video href=\"javascript:alert(1)\" id=x><![CDATA[ y ]]>\t<!-- c -->é😀<math type=hidden><tr datetime=2 onclick=x><dir type=hidden></label>",
+      "output": "\n\té😀",
+      "body": "é😀"
+    },
+    {
+      "input": "<a href=\"&NewLine;58+6a 41tel\" title=\"&NewLine;58+6a 41tel\">l</a><img src=\"&NewLine;58+6a 41tel\">",
+      "article": true,
+      "output": "<a href=\"\n58+6a%2041tel\" title=\"\n58+6a 41tel\">l</a>"
+    },
+    {
+      "input": "</label><foreignObject></keygen><input><!-- c --><noembed data-x=1 HREF=//x><noembed><frame abbr style=\"color:red\"><optgroup abbr href=&#106avascript&colon;x>",
+      "output": ""
+    },
+    {
+      "input": "<embed></mtext><math encoding=\"text/html\"><rp class=\"a  b\"><select href=\"javascript:alert(1)\" src=\"data:text/html,x\">é😀<!doctype html></pre><xmp/><dt href='a\"b c'><mtext src=\" \" href=\"https://a.test/é ?q=1&amp;b=2\"><td></button><script/>",
+      "output": "<dt href=\"a%22b%20c\"></dt>"
+    },
+    {
+      "input": "</dl><ol><![CDATA[ y ]]><em lang=fr alt=\"\"><i href=\"javascript:alert(1)\" type=hidden/></applet>&",
+      "output": "<ol><em lang=\"fr\"><i>&amp;</i></em></ol>"
+    },
+    {
+      "input": "<ol encoding=\"text/html\" id=x><iframe src=\"data:text/html,x\" abbr><frameset id=x><label href='a\"b c' href=\"https://a.test/é ?q=1&amp;b=2\"></frame>",
+      "article": true,
+      "output": "<ol></ol>"
+    },
+    {
+      "input": "<a href=\"gt&#1;x\" title=\"gt&#1;x\">l</a><img src=\"gt&#1;x\">",
+      "output": "<a href=\"gtx\" title=\"gt\u0001x\">l</a><img src=\"gtx\">"
+    },
+    { "input": "</nav>\r\n", "output": "\n", "body": "" },
+    {
+      "input": "--><embed><dt><colgroup lang=fr><marquee HREF=//x title='\"'></main></noembed>&amp;&notit;&#128;",
+      "output": "--&gt;<dt></dt>"
+    },
+    {
+      "input": "<pre type=hidden></mtext>&nbsp;<h1 style=\"color:red\"></style>&lt;b&gt;<wbr>&amp;<html></svg><tr alt=\"\" HREF=//x><track href=&#106avascript&colon;x/>&lt;b&gt;<optgroup class=\"a  b\">",
+      "article": true,
+      "output": "<pre>&nbsp;<h2>&lt;b&gt;&amp;&lt;b&gt;</h2></pre>"
+    },
+    { "input": "<<?php x ?> <b/>", "output": "&lt;&nbsp;<b></b>" },
+    {
+      "input": "<a href=\"11000041/colongtdata&NewLine;\\u200b\" title=\"11000041/colongtdata&NewLine;\\u200b\">l</a><img src=\"11000041/colongtdata&NewLine;\\u200b\">",
+      "output": "<a href=\"11000041/colongtdata\n\\u200b\" title=\"11000041/colongtdata\n\\u200b\">l</a><img src=\"11000041/colongtdata\n\\u200b\">"
+    },
+    { "input": "</col><article id=x type=hidden></strike>\"'<annotation-xml>", "output": "\"'" },
+    {
+      "input": "<section style=\"color:red\"><frameset>&lt;b&gt;&amp;<span href=\"javascript:alert(1)\" style=\"color:red\"><td style=\"color:red\" href=&#106avascript&colon;x></template>",
+      "article": true,
+      "output": "&lt;b&gt;&amp;<span></span>"
+    },
+    { "input": "<tbody xml:lang=fr datetime=2><listing xlink:href=\"#a\"><tbody><br></track></mtext>é😀</rt>", "output": "" },
+    { "input": " </<dt><option cite=\"java\tscript:x\"><col/><input id=x>]]><frameset></button>", "output": " ]]&gt;", "body": "]]&gt;" },
+    { "input": "<a href=\"-\" title=\"-\">l</a><img src=\"-\">", "output": "<a href=\"-\" title=\"-\">l</a><img src=\"-\">" },
+    {
+      "input": "</rt><dialog cite=\"java\tscript:x\"></span><dd HREF=//x>&#x27;&amp;</iframe>&lt;b&gt;<math data-x=1>--><<<video><noembed>",
+      "article": true,
+      "output": ""
+    },
+    {
+      "input": "\"'<strike definitionurl=x><tr href=\"javascript:alert(1)\"><em style=\"color:red\" alt=\"\">x<ul onclick=x>&amp;<span><dt encoding=\"text/html\">",
+      "output": "\"'<em>x<ul>&amp;<span><dt></dt></span></ul></em>"
+    },
+    {
+      "input": "\"'<blockquote></details>--><u xml:lang=fr/><![CDATA[ y ]]><table></div><optgroup><dt alt=\"&lt;x&gt; &amp;nbsp; &nbsp;\" xlink:href=\"#a\">&nbsp;<svg src=\"data:image/png;base64,AA==\">",
+      "output": "\"'<blockquote>--&gt;<dt alt=\"&lt;x&gt; &amp;nbsp; &nbsp;\">&nbsp;</dt></blockquote>"
+    },
+    {
+      "input": "<em><caption definitionurl=x datetime=2></code><label title='\"'>&#x27;<thead xlink:href=\"#a\" alt=\"\"><i href=\"javascript:alert(1)\">--><caption>&amp;",
+      "output": "<em>'<i>--&gt;&amp;</i></em>"
+    },
+    {
+      "input": "<a href=\"&#58;css\" title=\"&#58;css\">l</a><img src=\"&#58;css\">",
+      "article": true,
+      "output": "<a href=\":css\" title=\":css\">l</a>"
+    },
+    { "input": "&nbsp;<action-text-attachment></nav><strong></noscript>", "output": "&nbsp;" },
+    {
+      "input": "<select href=\"https://a.test/é ?q=1&amp;b=2\"></u><listing><colgroup>&notit;</wbr>é😀</br></button><applet name=\"a b\"/></rt><tt href=&#106avascript&colon;x href=\"https://a.test/é ?q=1&amp;b=2\"><body>",
+      "output": "¬it;é😀"
+    },
+    { "input": "</audio></col>&notit;$\\frac{1}{2}$", "output": "¬it;$\\frac{1}{2}$" },
+    {
+      "input": "<blockquote src=\" \"></action-text-attachment>x<iframe type=hidden><image alt=\"\" src=\"data:image/png;base64,AA==\"></math> <h1>",
+      "article": true,
+      "output": "<blockquote>x</blockquote>"
+    },
+    {
+      "input": "<a href=\"data:image/png\\u212a\" title=\"data:image/png\\u212a\">l</a><img src=\"data:image/png\\u212a\">",
+      "output": "<a title=\"data:image/png\\u212a\">l</a><img>"
+    },
+    {
+      "input": "&#xD;<iframe href=\"javascript:alert(1)\"><tt datetime=2>é😀<article datetime=2/>&lt;b&gt;<td><ul src=\"data:image/png;base64,AA==\" href=\"https://a.test/é ?q=1&amp;b=2\"><h1/><<summary>&#128;&notit;</dir>",
+      "output": "\r",
+      "body": ""
+    },
+    {
+      "input": "<form><keygen xlink:href=\"#a\"></object>$\\frac{1}{2}$<main src=\" \" data-x=1></big><label src=\" \"><foreignObject href=&#106avascript&colon;x cite=\"java\tscript:x\"> <x-y datetime=2></applet>",
+      "output": "$\\frac{1}{2}$ "
+    },
+    { "input": "--><table>", "article": true, "output": "--&gt;" },
+    { "input": "<desc width=100%></\t<marquee HREF=//x><section cite=\"java\tscript:x\" class=\"a  b\"></address>&", "output": "&amp;" },
+    {
+      "input": "<a href=\"/html\\ufeff:quot&Tab;\" title=\"/html\\ufeff:quot&Tab;\">l</a><img src=\"/html\\ufeff:quot&Tab;\">",
+      "output": "<a href=\"/html\\ufeff:quot\t\" title=\"/html\\ufeff:quot\t\">l</a><img src=\"/html\\ufeff:quot\t\">"
+    },
+    { "input": "$\\frac{1}{2}$", "output": "$\\frac{1}{2}$" },
+    {
+      "input": "<input><strong><isindex href='a\"b c'>xé😀<span></form><input>&#128;\r\n</xmp>",
+      "article": true,
+      "output": "<strong></strong>"
+    },
+    { "input": "</isindex><input><hr src=\"data:text/html,x\"><keygen alt=\"\" href='a\"b c'><!--", "output": "<hr>" },
+    {
+      "input": "<span encoding=\"text/html\">&amp;$\\frac{1}{2}$<thead name=\"a b\"><center datetime=2>",
+      "output": "<span>&amp;$\\frac{1}{2}$</span>"
+    },
+    {
+      "input": "<a href=\"javascript&colon;106\" title=\"javascript&colon;106\">l</a><img src=\"javascript&colon;106\">",
+      "output": "<a title=\"javascript:106\">l</a><img>"
+    },
+    {
+      "input": "\n<dt src=\" \" href='a\"b c'><noembed src=\" \"><code href=\"https://a.test/é ?q=1&amp;b=2\"><address href=\"https://a.test/é ?q=1&amp;b=2\" type=hidden><image xml:lang=fr href='a\"b c'></ol><summary xml:lang=fr HREF=//x><isindex alt=\"&lt;x&gt; &amp;nbsp; &nbsp;\"/><img alt=\"&lt;x&gt; &amp;nbsp; &nbsp;\"> <a datetime=2 src=\" \">",
+      "article": true,
+      "output": "\n<dt href=\"a%22b%20c\"></dt>",
+      "body": "<dt href=\"a%22b%20c\"></dt>"
+    },
+    {
+      "input": "<tr type=hidden href=\"https://a.test/é ?q=1&amp;b=2\"><desc encoding=\"text/html\">&<img></audio>]]></td><textarea></mglyph> ",
+      "output": "&amp;<img>]]&gt;&lt;/mglyph&gt;&nbsp;"
+    },
+    {
+      "input": "<strong></body>&notit;</mtext><mtext onclick=x><b id=x><dt HREF=//x><!--</pre>&#xD;<!doctype html><details class=\"a  b\">",
+      "output": "<strong>¬it;<b><dt href=\"//x\"></dt></b></strong>"
+    },
+    { "input": "<section xlink:href=\"#a\"></wbr>", "output": "" },
+    {
+      "input": "<a href=\"/38gt38&#1;\" title=\"/38gt38&#1;\">l</a><img src=\"/38gt38&#1;\">",
+      "article": true,
+      "output": "<a href=\"/38gt38\" title=\"/38gt38\u0001\">l</a>"
+    },
+    { "input": " <dialog definitionurl=x cite=\"java\tscript:x\">&#128;<!doctype html>", "output": "&nbsp;" },
+    {
+      "input": "--></strong>--></u>x<xmp xlink:href=\"#a\"><center> <small alt=\"&lt;x&gt; &amp;nbsp; &nbsp;\" lang=fr><x-y alt=\"&lt;x&gt; &amp;nbsp; &nbsp;\"><!doctype html><strike><video src=\"data:image/png;base64,AA==\">",
+      "output": "--&gt;--&gt;x"
+    },
+    {
+      "input": "<menu data-x=1></ul><marquee></x-y></dl>&#x27;</section><col onclick=x></br><u><noscript><?php x ?>&#0;<malignmark alt=\"&lt;x&gt; &amp;nbsp; &nbsp;\">",
+      "output": ""
+    },
+    {
+      "input": "<hr></iframe></mi><code class=\"a  b\" src=\"data:text/html,x\">$\\frac{1}{2}$&#xD;&notit;<s><xmp onclick=x>",
+      "article": true,
+      "output": "<hr><code class=\"a  b\">$\\frac{1}{2}$\r¬it;</code>",
+      "body": "<hr><code class=\"a  b\">$\\frac{1}{2}$\n¬it;</code>"
+    },
+    {
+      "input": "<a href=\"26amppngamp\" title=\"26amppngamp\">l</a><img src=\"26amppngamp\">",
+      "output": "<a href=\"26amppngamp\" title=\"26amppngamp\">l</a><img src=\"26amppngamp\">"
+    },
+    {
+      "input": "<th type=hidden class=\"a  b\">$\\frac{1}{2}$</isindex><strike></u><div id=x><small name=\"a b\" href='a\"b c'/><optgroup alt=\"&lt;x&gt; &amp;nbsp; &nbsp;\" datetime=2>",
+      "output": "$\\frac{1}{2}$<div><small name=\"a b\" href=\"a%22b%20c\"></small></div>"
+    },
+    {
+      "input": "</p></svg><source src=\"data:image/png;base64,AA==\"><li cite=\"java\tscript:x\" definitionurl=x></html><xmp>",
+      "output": "<p></p><li></li>"
+    },
+    {
+      "input": "<tbody abbr><?php x ?><rp src=\" \"><ruby xml:lang=fr width=100%><u><!-- c -->&notit;<video src=\"data:image/png;base64,AA==\" type=hidden></dt><strong HREF=//x><mtext>-->\"'$\\frac{1}{2}$",
+      "article": true,
+      "output": ""
+    },
+    { "input": "</thead><mtext><keygen id=x class=\"a  b\"><center xml:lang=fr alt=\"&lt;x&gt; &amp;nbsp; &nbsp;\">", "output": "" },
+    {
+      "input": "<a href=\"javascripthttpsvbscriptamp&#1;D800106,0colon\" title=\"javascripthttpsvbscriptamp&#1;D800106,0colon\">l</a><img src=\"javascripthttpsvbscriptamp&#1;D800106,0colon\">",
+      "output": "<a href=\"javascripthttpsvbscriptampD800106,0colon\" title=\"javascripthttpsvbscriptamp\u0001D800106,0colon\">l</a><img src=\"javascripthttpsvbscriptampD800106,0colon\">"
+    },
+    {
+      "input": " <frameset><font>&#xD;\t<iframe class=\"a  b\" href=\"javascript:alert(1)\"></mglyph><caption>&lt;b&gt;<noscript href=&#106avascript&colon;x href=\"https://a.test/é ?q=1&amp;b=2\"><math class=\"a  b\" cite=\"java\tscript:x\">&lt;b&gt;",
+      "output": " \r\t",
+      "body": " "
+    },
+    {
+      "input": "<p><option HREF=//x>]]><iframe definitionurl=x name=\"a b\"><table data-x=1 href=&#106avascript&colon;x></pre>\t",
+      "article": true,
+      "output": "<p>]]&gt;</p>"
+    }
+  ]
+}

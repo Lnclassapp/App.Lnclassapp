@@ -1,0 +1,10 @@
+@import "./generated/app.css";
+
+/* Une carte coupée en deux par un saut de page serait inutilisable : A4, marges réduites (layouts/print de Rails). */
+@page print-sheet {
+  size: A4;
+  margin: 8mm;
+}
+.print-sheet {
+  page: print-sheet;
+}

@@ -1,0 +1,11 @@
+{
+  "name": "@lnclass/rails-compat",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "types": "tsc -p .",
+    "test": "vitest run",
+    "live": "node test/live/run.ts && node test/live/values.ts"
+  }
+}

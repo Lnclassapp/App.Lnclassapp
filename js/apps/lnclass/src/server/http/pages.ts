@@ -1,0 +1,108 @@
+import { isWriteFailure } from "@lnclass/db"
+import { RecordAppOpenPolicy } from "@lnclass/domain/identity/policies/record-app-open-policy"
+import { RecordAppOpen } from "@lnclass/domain/identity/use-cases/record-app-open"
+import { systemClock } from "@lnclass/domain/shared/clock"
+import type { MiddlewareHandler } from "hono"
+import { EventLogRepository } from "#server/infrastructure/analytics/repositories/event-log-repository.ts"
+import { errorReporter } from "#server/infrastructure/health/error-reporter.ts"
+import { UserRepository } from "#server/infrastructure/identity/repositories/user-repository.ts"
+import { lnclassApp, userAgent } from "./client.ts"
+import type { AppContext, AppEnv, PageVisit, Router } from "./env.ts"
+import { arrive } from "./growth.ts"
+import { markSecret } from "./protection.ts"
+import { railsAction } from "./rails-routes.ts"
+
+/** Ce que reçoit le rendu serveur d'une page (TanStack Start : `fetch(request, { context })`). */
+export type PageContext = {
+  readonly nonce: string
+  /** Appelle l'API dans le même processus : mêmes cookies, même appareil, même droits. Chemin complet, « /api/… ». */
+  readonly apiFetch: (path: string, init?: RequestInit) => Promise<Response>
+}
+export type Pages = (request: Request, context: PageContext) => Response | Promise<Response>
+
+/** keep_offline : les pages qu'un téléphone garde pour les relire sans réseau. */
+const KEPT_OFFLINE = new Set([
+  "catalog/courses#show",
+  "assessment/offline_copies#new",
+  "assessment/exercises#show",
+  "classroom/student_homes#show",
+  "classroom/teacher_homes#show",
+])
+/** En-têtes de la page qui décrivent son corps ou sa mise en cache : ils ne valent pas pour un appel interne. */
+const NOT_FORWARDED = [
+  // La réponse est lue dans le même processus : la compresser la rendrait illisible.
+  "accept-encoding",
+  "content-length",
+  "content-type",
+  "transfer-encoding",
+  "connection",
+  "if-none-match",
+  "if-modified-since",
+  "range",
+  "cookie",
+]
+/** Ce qu'une API décide aussi pour sa page : ni moteur de recherche, ni adresse transmise. */
+const HIDING = [
+  ["X-Robots-Tag", "noindex, nofollow"],
+  ["Referrer-Policy", "no-referrer"],
+] as const
+
+const isHtmlRequest = (c: AppContext): boolean => /^$|\*\/\*|text\/html|application\/xhtml\+xml/.test(c.req.header("accept") ?? "")
+
+export const servePage =
+  (app: Router, pages: Pages): MiddlewareHandler<AppEnv> =>
+  async (c) => {
+    if (!isHtmlRequest(c)) return c.notFound()
+    const action = railsAction(c.req.method, c.req.path)
+    c.set("route", action)
+    const arrival = await arrive(c)
+    await recordAppOpen(c)
+
+    const { actor, session } = c.var
+    const visit: PageVisit = { actor, session, throttled: arrival.throttled }
+    let holdsSecret = false
+    const hidden = new Map<string, string>()
+    const apiFetch: PageContext["apiFetch"] = async (path, init = {}) => {
+      const headers = new Headers(c.req.raw.headers)
+      for (const name of NOT_FORWARDED) headers.delete(name)
+      for (const [name, value] of new Headers(init.headers)) headers.set(name, value)
+      headers.set("cookie", c.var.cookies.requestHeader())
+      const response = await app.request(new URL(path, c.req.url).href, { ...init, headers }, { ...c.env, page: visit })
+      holdsSecret ||= response.headers.get("cache-control")?.includes("no-store") ?? false
+      for (const [name, value] of HIDING) if (response.headers.get(name) === value) hidden.set(name, value)
+      return response
+    }
+
+    const response = await pages(c.req.raw, { nonce: c.var.nonce, apiFetch })
+    c.res = new Response(response.body, response)
+    // Une page qui montre une réponse secrète (code, lien d'invitation) ne reste pas non plus dans un cache.
+    if (holdsSecret) markSecret(c)
+    for (const [name, value] of hidden) c.header(name, value)
+    const isHtml = response.headers.get("content-type")?.startsWith("text/html") ?? false
+    if (isHtml && !session) c.header("Lnclass-Offline", "forget")
+    else if (
+      isHtml &&
+      response.status === 200 &&
+      action &&
+      KEPT_OFFLINE.has(action) &&
+      !c.res.headers.get("cache-control")?.includes("no-store")
+    )
+      c.header("Lnclass-Offline", "keep")
+    if (response.ok) await arrival.landed(action)
+    return c.res
+  }
+
+/** ADR-0082 : ?source=app (application installée) ou ?source=android (coque Lnclass) date l'ouverture du compte connecté. */
+async function recordAppOpen(c: AppContext): Promise<void> {
+  const source = c.req.query("source")
+  const channel = source === "app" ? "pwa" : source === "android" && lnclassApp(userAgent(c)) ? "android" : null
+  if (c.req.method !== "GET" || !channel || !c.var.session) return
+  await new RecordAppOpen({
+    users: new UserRepository(),
+    policy: new RecordAppOpenPolicy(),
+    clock: systemClock,
+    reporter: errorReporter,
+    isRecoverable: isWriteFailure,
+    eventLog: new EventLogRepository(),
+  }).call({ actor: c.var.actor, channel })
+}

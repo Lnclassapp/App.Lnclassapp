@@ -1,0 +1,44 @@
+@import "tailwindcss" source(none);
+@import "../.generated/theme.css";
+@source ".";
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-mist font-sans text-ink antialiased;
+  }
+
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+}
+
+/* La leçon arrive en HTML du serveur : la typographie suit les jetons de la charte, comme .trix-content chez Rails. */
+.lesson-html {
+  @apply text-base leading-relaxed text-ink;
+
+  & > :not(:first-child) {
+    @apply mt-3;
+  }
+  & h2 {
+    @apply mt-6 text-lg font-medium;
+  }
+  & h3 {
+    @apply mt-4 text-base font-medium;
+  }
+  & strong {
+    @apply font-medium;
+  }
+  & ul {
+    @apply list-disc pl-6;
+  }
+  & ol {
+    @apply list-decimal pl-6;
+  }
+  & table {
+    @apply block overflow-x-auto;
+  }
+}

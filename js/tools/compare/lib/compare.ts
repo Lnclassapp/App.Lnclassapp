@@ -1,0 +1,209 @@
+import { createHash } from "node:crypto"
+import { readFlash, readSession, SESSION_COOKIE } from "@lnclass/rails-compat"
+import { jsonBody } from "./body.ts"
+import { address, contentDifferences, type Difference, readContent } from "./content.ts"
+import type { Copy } from "./databases.ts"
+import { effectDifferences, hideFresh, type Json, type Tables, valueDifferences } from "./effects.ts"
+import { cookieHeader, header, type Reply, send } from "./request.ts"
+import { cookiesOf, jar, type Role } from "./roles.ts"
+import type { Route } from "./routes.ts"
+
+/** Prouve à l'app Node que l'écriture vient de son code (server/http/protection.ts). */
+const REQUEST_HEADER = "x-lnclass-request"
+
+export type Call = {
+  route: Route
+  path: string
+  role: Role
+  /** Corps d'une écriture : les champs du formulaire Rails (« session[pin] »). json : seulement si l'API Node attend autre chose. */
+  form?: Readonly<Record<string, string | readonly string[]>>
+  json?: unknown
+  action?: string
+}
+/** Une écriture réelle, la même des deux côtés : actions/<lot>.ts. */
+export type Action = Omit<Call, "route" | "action"> & { name: string; method: "POST" | "PATCH" | "DELETE" }
+/** Une réponse, dite de la même façon des deux côtés. */
+export type Answer = {
+  status: string
+  /** Node : ce que rend l'adresse de la page elle-même, en plus de son API. */
+  page: string | null
+  html: string | null
+  /** Fichier, JSON, XML : comparé octet à octet. */
+  raw: string | null
+  messages: string[]
+  effects: Tables
+  jobs: string[]
+}
+export interface Side {
+  readonly name: string
+  readonly port: number
+  readonly copy: Copy
+  /** Côté volontairement faussé : le même changement dans le navigateur. */
+  readonly alter?: (html: string) => string
+  ask(call: Call): Promise<Answer>
+}
+
+const statusOf = (status: number, location: string): string => {
+  if (status === 401) return "connexion"
+  if (status >= 300 && status < 400) return redirectionTo(location)
+  return status < 300 ? "ok" : String(status)
+}
+const redirectionTo = (location: string): string => {
+  const path = address(location)
+  return path === "/login" || path.startsWith("/login?") ? "connexion" : `→ ${path}`
+}
+const isHtml = (reply: Reply): boolean => /text\/(html|vnd\.turbo-stream\.html)/.test(header(reply, "content-type"))
+const digest = (reply: Reply): string => {
+  const type = header(reply, "content-type").split(";")[0] ?? ""
+  const isText = /json|xml|text|javascript/.test(type)
+  return `${type}\n${isText ? reply.body.toString("utf8").trim() : createHash("sha256").update(reply.body).digest("hex")}`
+}
+
+/** Les effets se lisent, puis la base revient à la graine : chaque appel est indépendant du précédent. */
+async function settled(copy: Copy, answer: Omit<Answer, "effects" | "jobs">): Promise<Answer> {
+  const touched = await copy.touched()
+  const [effects, jobs] = [await copy.changes(touched), await copy.jobs(touched)]
+  await copy.restore(touched)
+  const hide = hideFresh(effects)
+  const shown = (text: string | null): string | null => text && hide(text)
+  const { status, page, html, raw, messages } = answer
+  return { status: hide(status), page: shown(page), html: shown(html), raw: shown(raw), messages: messages.map(hide), effects, jobs }
+}
+
+export const railsHeaders = (copy: Copy): Record<string, string> => ({ "x-reference-database": copy.name })
+
+export const railsSide = (name: string, port: number, copy: Copy): Side => ({
+  name,
+  port,
+  copy,
+  ask: async ({ route, path, role, form }) => {
+    const { cookies, csrf } = cookiesOf(role)
+    const isWrite = route.kind === "write"
+    const reply = await send({
+      method: route.method,
+      port,
+      path,
+      headers: {
+        ...railsHeaders(copy),
+        cookie: cookieHeader(cookies),
+        accept: isWrite ? "text/vnd.turbo-stream.html, text/html, application/xhtml+xml" : "text/html,application/xhtml+xml,*/*;q=0.8",
+        ...(isWrite && { "x-csrf-token": csrf, "content-type": "application/x-www-form-urlencoded" }),
+      },
+      ...(isWrite && { body: encodeForm(form ?? {}) }),
+    })
+    const html = isHtml(reply) ? reply.body.toString("utf8") : null
+    return settled(copy, {
+      status: statusOf(reply.status, header(reply, "location")),
+      page: null,
+      html,
+      raw: html === null && reply.status < 300 ? digest(reply) : null,
+      messages: flashOf(reply),
+    })
+  },
+})
+
+const encodeForm = (form: NonNullable<Call["form"]>): string =>
+  new URLSearchParams(
+    Object.entries(form).flatMap(([name, value]) => [value].flat().map((one): [string, string] => [name, String(one)])),
+  ).toString()
+
+/** Le message posé dans la session pour la page suivante. */
+function flashOf(reply: Reply): string[] {
+  const raw = new RegExp(`^${SESSION_COOKIE}=([^;]+)`, "m").exec(header(reply, "set-cookie"))?.[1]
+  const session = raw ? readSession(jar, raw) : null
+  return session
+    ? [...readFlash(session)].filter(([kind]) => ["notice", "alert", "info"].includes(kind)).map(([, text]) => String(text))
+    : []
+}
+
+export const nodeSide = (port: number, copy: Copy): Side => ({
+  name: "Node",
+  port,
+  copy,
+  ask: async ({ route, path, role, form, json }) => {
+    const headers = { cookie: cookieHeader(cookiesOf(role).cookies) }
+    if (route.kind === "write") {
+      const body = JSON.stringify(json ?? jsonBody(form ?? {}))
+      const reply = await send({
+        method: route.method,
+        port,
+        path: `/api${path}`,
+        headers: { ...headers, "content-type": "application/json", accept: "application/json", [REQUEST_HEADER]: "1" },
+        body,
+      })
+      return settled(copy, { ...fromApi(reply), page: null, html: null, raw: null })
+    }
+    if (route.kind === "raw") {
+      const reply = await send({ method: "GET", port, path, headers })
+      return settled(copy, {
+        status: statusOf(reply.status, header(reply, "location")),
+        page: null,
+        html: null,
+        raw: reply.status < 300 ? digest(reply) : null,
+        messages: [],
+      })
+    }
+    const api = await settled(copy, {
+      ...fromApi(await send({ method: "GET", port, path: `/api${path}`, headers })),
+      page: null,
+      html: null,
+      raw: null,
+    })
+    if (route.kind === "frame" || route.kind === "json") return api
+    const reply = await send({ method: "GET", port, path, headers: { ...headers, accept: "text/html" } })
+    // Les effets de la page se lisent seuls : ouvrir l'adresse passe déjà par l'API.
+    const page = await settled(copy, {
+      status: "",
+      page: statusOf(reply.status, header(reply, "location")),
+      html: isHtml(reply) ? reply.body.toString("utf8") : null,
+      raw: null,
+      messages: [],
+    })
+    return { ...page, status: api.status, messages: api.messages }
+  },
+})
+
+type ApiBody = { redirect?: unknown; flash?: { message?: unknown }; errors?: Record<string, unknown> }
+function fromApi(reply: Reply): Pick<Answer, "status" | "messages"> {
+  const body = header(reply, "content-type").includes("json") ? (JSON.parse(reply.body.toString("utf8")) as ApiBody | null) : null
+  const errors = Object.values(body?.errors ?? {}).flat()
+  const messages = [body?.flash?.message, ...errors].filter((text) => typeof text === "string")
+  const redirect = reply.status < 300 && typeof body?.redirect === "string" ? body.redirect : null
+  return { status: redirect === null ? statusOf(reply.status, header(reply, "location")) : redirectionTo(redirect), messages }
+}
+
+export function answerDifferences(call: Call, left: Answer, right: Answer, names: readonly [string, string]): Difference[] {
+  const found: Difference[] = []
+  if (left.status !== right.status) found.push({ kind: "statut", lines: [`${names[0]} ${left.status}, ${names[1]} ${right.status}`] })
+  if (right.page !== null && right.page !== left.status)
+    found.push({ kind: "page", lines: [`${names[0]} ${left.status}, page ${names[1]} ${right.page}`] })
+  const base = effectDifferences(left.effects, right.effects, names)
+  if (base.length > 0) found.push({ kind: "base", lines: base })
+  const isSameOutcome = left.status === right.status && (right.page === null || right.page === left.status)
+  if (!isSameOutcome) return found
+  const bytes = left.raw === null || right.raw === null ? [] : rawDifferences(left.raw, right.raw, names)
+  if (bytes.length > 0) found.push({ kind: "octets", lines: bytes })
+  if (call.route.kind === "write") found.push(...messageDifferences(left, right))
+  else if (left.status === "ok" && left.html !== null && right.html !== null)
+    found.push(...contentDifferences(readContent(left.html), readContent(right.html)))
+  return found
+}
+/** « type, puis contenu » : du JSON se compare clé par clé. */
+function rawDifferences(left: string, right: string, names: readonly [string, string]): string[] {
+  if (left === right) return []
+  const [a, b] = [left, right].map((raw) =>
+    raw.startsWith("application/json\n") ? (JSON.parse(raw.slice(raw.indexOf("\n"))) as Json) : null,
+  )
+  return a && b ? valueDifferences("json", "", a, b, names) : [brief(left), brief(right)]
+}
+const brief = (raw: string): string => (raw.length > 300 ? `${raw.slice(0, 300)}…` : raw)
+
+/** Rails dit ses messages dans la session ou dans la page rendue ; Node, dans son JSON. */
+function messageDifferences(left: Answer, right: Answer): Difference[] {
+  const page = left.html === null ? "" : squeeze(readContent(left.html).text.join(" "))
+  const unknown = right.messages.filter((text) => !left.messages.includes(text) && !page.includes(squeeze(text)))
+  const missing = left.messages.filter((text) => !right.messages.includes(text))
+  const lines = [...missing.map((text) => `- ${text}`), ...unknown.map((text) => `+ ${text}`)]
+  return lines.length > 0 ? [{ kind: "message", lines }] : []
+}
+const squeeze = (text: string): string => text.replace(/\s+/g, "")

@@ -1,0 +1,51 @@
+// Généré par `pnpm i18n` depuis config/locales : ne pas modifier.
+export default {
+  communication: {
+    illustrations: {
+      info: "Information",
+      calendar: "Date",
+      homework: "Devoirs",
+      sheets: "Fiches",
+      exam: "Examen",
+      meeting: "Réunion",
+      celebration: "Félicitations",
+      holidays: "Congés",
+    },
+    themes: {
+      ciel: "Ciel",
+      lagune: "Lagune",
+      menthe: "Menthe",
+      citron: "Citron",
+      mangue: "Mangue",
+      corail: "Corail",
+      hibiscus: "Hibiscus",
+      lavande: "Lavande",
+      indigo: "Indigo",
+      nuit: "Nuit",
+    },
+    statuses: {
+      draft: "Brouillon",
+      scheduled: "Programmée",
+      published: "Publiée",
+      archived: "Archivée",
+      withdrawn: "Retirée",
+      ended: "Terminée",
+    },
+    audiences: { all: "Tous", students: "Élèves", teachers: "Enseignants", school_admins: "Directions", classrooms: "Classes" },
+    scopes: { national: "Tout le pays" },
+    signature: { team: "Lnclass", school_admin: "Direction", male: "M.", female: "Mme" },
+    tabs: { label: "Annonces", received: "Reçues", mine: "Mes annonces", school: "Enseignants", all: "Toutes" },
+    card: { official: ", annonce officielle", dismissed: "Masquée", restore: "Réafficher", dismiss: "Masquer l'annonce « %{title} »" },
+    audio: {
+      labels: { "new": "Écouter le message", playing: "Arrêter la lecture", played: "Réécouter le message" },
+      unavailable: "Audio indisponible sur ce téléphone.",
+      fallback: "Écouter",
+    },
+    dismissal: {
+      title: "Annonce masquée",
+      message: "Elle n'apparaît plus sur ton accueil.",
+      undo: "Annuler",
+      refused: "Cette annonce ne peut pas être masquée.",
+    },
+  },
+}

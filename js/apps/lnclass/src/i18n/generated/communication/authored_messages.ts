@@ -1,0 +1,126 @@
+// Généré par `pnpm i18n` depuis config/locales : ne pas modifier.
+export default {
+  activemodel: {
+    attributes: {
+      "dtos/communication/message_input": {
+        title: "Titre",
+        body: "Texte",
+        scope: "Portée",
+        audience: "Destinataires",
+        classroom_public_ids: "Classes",
+        theme: "Thème",
+        illustration: "Illustration",
+        image: "Image (facultative)",
+        audio: "Audio (facultatif)",
+        remove_image: "Retirer l'image",
+        remove_audio: "Retirer l'audio",
+        published_at: "Publier le",
+        push_requested: "Prévenir les élèves",
+      },
+    },
+    errors: {
+      models: {
+        "dtos/communication/message_input": {
+          attributes: {
+            title: { blank: "Saisissez un titre.", too_long: "Le titre compte %{count} caractères au plus." },
+            body: {
+              blank: "Saisissez le texte de l'annonce.",
+              too_long: "Le texte compte %{count} caractères au plus.",
+              too_many_words: "Le texte compte %{count} mots au plus.",
+            },
+            theme: { inclusion: "Choisissez un thème de la liste." },
+            illustration: { inclusion: "Choisissez une illustration de la bibliothèque." },
+            image: {
+              unsupported: "Ce fichier n'est pas accepté.",
+              too_large: "Ce fichier est trop lourd (%{count} Mo au plus).",
+              too_wide: "L'image mesure %{count} pixels de côté au plus.",
+            },
+            audio: {
+              unsupported: "Ce fichier n'est pas accepté. Exportez l'enregistrement en MP3 ou M4A.",
+              too_large: "Ce fichier est trop lourd (%{count} Mo au plus).",
+              too_long: "Cet audio dure %{duration} s : %{count} secondes au plus. Raccourcissez l'enregistrement.",
+              unreadable: "La durée de cet audio ne se lit pas. Exportez l'enregistrement en MP3 ou M4A.",
+            },
+            published_at: {
+              invalid: "Saisissez une date valide.",
+              past: "Choisissez une date à venir, ou laissez vide pour publier dès l'envoi.",
+            },
+            classroom_public_ids: { no_classroom: "Choisis au moins une de tes classes." },
+          },
+        },
+      },
+    },
+  },
+  communication: {
+    authored_messages: {
+      formats: { day: "%-d %b", first_day: "1ᵉʳ %b", time: "%H:%M", day_and_time: "%{day} à %{time}" },
+      school_entry: "Publier une annonce",
+      frozen: "Cette annonce est archivée ou retirée : elle ne peut plus être modifiée.",
+      saved: {
+        published: "Annonce publiée.",
+        scheduled: "Annonce programmée pour le %{date}.",
+        draft: "Brouillon enregistré.",
+        edited: "Annonce modifiée.",
+        quoted: "« %{title} »",
+        archived: { one: "%{titles} est archivée.", other: "%{titles} sont archivées." },
+      },
+      index: {
+        page_title: "Mes annonces · Annonces",
+        back: "Accueil",
+        "new": "Nouvelle annonce",
+        empty: "Vous n'avez encore publié aucune annonce.",
+      },
+      row: {
+        actions: "Actions pour « %{title} »",
+        edit: "Modifier",
+        archive: "Archiver",
+        archive_title: "Archiver cette annonce ?",
+        archive_text: "Elle disparaîtra pour tous ses destinataires et ne pourra plus être publiée.",
+        cancel: "Annuler",
+        theme: "Thème : %{theme}",
+        push_requested: "Élèves prévenus par notification",
+        recipients: "%{place} · %{audience}",
+        line: "%{recipients} · %{dates}",
+        dates: {
+          scheduled: "Programmée le %{date}",
+          published: "Publiée le %{date} · jusqu'au %{last_day}",
+          ended: "Terminée le %{date}",
+          archived: "Archivée le %{date}",
+          withdrawn: "Retirée le %{date}",
+        },
+      },
+      "new": { page_title: "Nouvelle annonce · Annonces", title: "Nouvelle annonce" },
+      edit: { page_title: "Modifier l'annonce · Annonces", title: "Modifier l'annonce" },
+      form: {
+        published_notice: "Cette annonce est publiée : la modifier la fera réapparaître chez les élèves qui l'avaient masquée.",
+        one_school: "Pour un seul établissement, partez de sa fiche.",
+        for_school: "Pour %{school}",
+        reselect: "Après une erreur, choisissez de nouveau vos fichiers.",
+        hints: {
+          title: "60 caractères au plus.",
+          body: "10 mots au plus. Les détails peuvent aller dans l'audio.",
+          classrooms: "Les élèves de ces classes la verront.",
+          image: "PNG, JPEG ou WebP, 2 Mo au plus. Elle remplace l'illustration.",
+          audio: "MP3 ou M4A, 10 secondes et 1 Mo au plus. Un enregistrement de téléphone convient.",
+          published_at: "Laissez vide pour publier dès l'envoi.",
+        },
+        lasts: "L'annonce reste visible 30 jours.",
+        push_requested: {
+          label: "Prévenir les élèves par notification",
+          hint: "Une notification part dans la prochaine fenêtre, dans la limite de dix par élève et par jour.",
+          frozen_hint: "Choisi à la publication : il ne change plus.",
+        },
+        counter: { count: "%{count} / %{max}", near: "Il reste %{count} caractères.", full: "Limite atteinte : %{max} caractères." },
+        cap: {
+          notice: "Tu as déjà %{count} annonces en ligne. En publiant, « %{title} » sera archivée.",
+          several: "Tu as déjà %{count} annonces en ligne. En publiant, %{titles} seront archivées.",
+          quoted: "« %{title} »",
+          scheduled: "Programmée, elle archivera à sa parution la plus ancienne alors en ligne.",
+        },
+        cancel: "Annuler",
+        save_draft: "Enregistrer le brouillon",
+        publish: "Publier",
+      },
+    },
+  },
+}

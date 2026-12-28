@@ -1,0 +1,106 @@
+import { randomBytes, randomUUID } from "node:crypto"
+import { cookieJar } from "@lnclass/rails-compat"
+import { Hono, type MiddlewareHandler } from "hono"
+import { compress } from "hono/compress"
+import { etag } from "hono/etag"
+import { HTTPException } from "hono/http-exception"
+import type { ContentfulStatusCode } from "hono/utils/http-status"
+import { NoResultError } from "kysely"
+import { config, keys } from "./config.ts"
+import { authentication } from "./http/authentication.ts"
+import { limitBody, MAX_BODY_BYTES } from "./http/body.ts"
+import { isPrefetch } from "./http/client.ts"
+import { Cookies } from "./http/cookies.ts"
+import type { AppContext, AppEnv, Router, RoutesFile } from "./http/env.ts"
+import { describeError, log } from "./http/log.ts"
+import { type Pages, servePage } from "./http/pages.ts"
+import { forgeryProtection, hostAuthorization, pullRequestGate, REVALIDATE, securityHeaders } from "./http/protection.ts"
+import { railsAction } from "./http/rails-routes.ts"
+import { collectRoutes, loadRouteFiles, mountRoutes } from "./http/routes.ts"
+import { Collector } from "./infrastructure/health/collector.ts"
+import { errorReporter } from "./infrastructure/health/error-reporter.ts"
+
+type AppOptions = {
+  /** Les routes à servir ; par défaut, tous les fichiers *.routes.ts. Un test donne les siennes. */
+  routes?: Readonly<Record<string, RoutesFile>>
+  /** Le rendu serveur des pages ; sans lui, l'application ne sert que l'API. */
+  pages?: Pages | null
+  /** Les fichiers publics (main.ts) : servis avant toute lecture de session. */
+  assets?: MiddlewareHandler<AppEnv> | null
+}
+
+/** L'application HTTP entière. La configuration vient de config() ; la base doit être configurée par l'appelant. */
+export async function createApp({ routes, pages = null, assets = null }: AppOptions = {}): Promise<Router> {
+  const app: Router = new Hono<AppEnv>()
+  app.onError(renderError)
+  app.notFound((c) => c.json({ error: "not_found" }, 404))
+
+  app.use(observe)
+  app.use(compress())
+  app.use(securityHeaders)
+  app.use(hostAuthorization)
+  app.use(pullRequestGate)
+  app.get("/up", (c) => c.body(null, 200))
+  if (assets) app.use(assets)
+  app.use(cookies)
+  app.use(limitBody(MAX_BODY_BYTES))
+  app.use(forgeryProtection)
+  app.use(authentication)
+  app.use("/api/*", etag())
+  app.use(cacheControl)
+  mountRoutes(app, collectRoutes(routes ?? (await loadRouteFiles())))
+  app.all("/api/*", (c) => c.json({ error: "not_found" }, 404)) // jamais une page
+  if (pages) app.get("*", servePage(app, pages))
+  return app
+}
+
+/** Identifiant, nonce, journal et mesure de chaque requête. */
+const observe: MiddlewareHandler<AppEnv> = async (c, next) => {
+  const started = performance.now()
+  c.set(
+    "requestId",
+    c.req
+      .header("x-request-id")
+      ?.replace(/[^\w\-@]/g, "")
+      .slice(0, 255) || randomUUID(),
+  )
+  c.set("nonce", randomBytes(16).toString("base64"))
+  c.set("route", null)
+  c.set("actor", null)
+  c.set("session", null)
+  await next()
+  // Un appel fait par le rendu d'une page est compté avec elle, comme une seule requête de Rails.
+  if (c.env?.page || c.req.path === "/up") return
+  const ms = Math.round(performance.now() - started)
+  const { status } = c.res
+  Collector.instance.recordRequest({ key: measuredAs(c), ms, failed: status >= 500 })
+  log.info("request", { id: c.var.requestId, method: c.req.method, route: c.var.route, status, ms })
+}
+
+/** « catalog/courses#show » : la page et son API portent la même mesure. Rien pour une adresse inconnue. */
+const measuredAs = (c: AppContext): string | null =>
+  c.var.route ? railsAction(c.req.method, c.req.path.replace(/^\/api(?=\/)/, "")) : null
+
+/** Les cookies de Rails : lus à la demande, écrits à la fin. Une erreur n'en pose aucun. */
+const cookies: MiddlewareHandler<AppEnv> = async (c, next) => {
+  c.set("cookies", new Cookies({ jar: cookieJar(keys()), header: c.req.header("cookie"), secure: !config().local }))
+  await next()
+  if (c.error) return
+  for (const cookie of c.var.cookies.headers({ keepSession: isPrefetch(c) })) c.res.headers.append("Set-Cookie", cookie)
+}
+
+/** Rails : une réponse sans consigne se revalide à chaque lecture, et ne va dans aucun cache partagé. */
+const cacheControl: MiddlewareHandler<AppEnv> = async (c, next) => {
+  await next()
+  if (!c.res.headers.has("Cache-Control")) c.res.headers.set("Cache-Control", c.req.method === "GET" && c.res.ok ? REVALIDATE : "no-cache")
+}
+
+/** Aucun détail ne sort : le journal et le compteur de santé savent, la réponse non. */
+function renderError(error: Error, c: AppContext): Response {
+  if (error instanceof HTTPException) return c.json({ error: "refused" }, error.status as ContentfulStatusCode)
+  // executeTakeFirstOrThrow est le find de Rails : une ligne absente répond 404.
+  if (error instanceof NoResultError) return c.json({ error: "not_found" }, 404)
+  log.error("error", { ...describeError(error), id: c.var.requestId, route: c.var.route })
+  errorReporter.report(error, { handled: false, severity: "error", source: "application" })
+  return c.json({ error: "internal" }, 500)
+}

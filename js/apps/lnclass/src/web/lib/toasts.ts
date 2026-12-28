@@ -1,0 +1,50 @@
+import { useSyncExternalStore } from "react"
+import type { Method } from "./api.ts"
+import { type Flash, type ToastType, toastTypeFor } from "./flash.ts"
+
+export type ToastAction = {
+  label: string
+  href: string
+  method?: Method
+  /** Comme pour `useAction` : rendre `false` garde la page telle quelle. */
+  onSuccess?: (data: unknown) => unknown
+}
+export type ToastItem = {
+  id: string
+  message: string
+  type: ToastType
+  title?: string | null
+  persistent?: boolean
+  action?: ToastAction | null
+}
+
+let items: readonly ToastItem[] = []
+let count = 0
+const listeners = new Set<() => void>()
+
+function set(next: readonly ToastItem[]): void {
+  items = next
+  for (const listener of listeners) listener()
+}
+
+/** Ajoute une notification ; elle reste à l'écran d'une page à l'autre, comme en Rails. */
+export function toast(message: string, options: Omit<ToastItem, "id" | "message" | "type"> & { type?: ToastType } = {}): void {
+  count += 1
+  set([...items, { ...options, id: `toast-${count}`, message, type: options.type ?? "info" }])
+}
+
+export const flashToast = ({ kind, message, title, action }: Flash): void =>
+  toast(message, { type: toastTypeFor(kind), title: title ?? null, action: action ?? null })
+export const dismissToast = (id: string): void => set(items.filter((item) => item.id !== id))
+
+const subscribe = (listener: () => void) => {
+  listeners.add(listener)
+  return () => void listeners.delete(listener)
+}
+const NONE: readonly ToastItem[] = []
+export const useToasts = (): readonly ToastItem[] =>
+  useSyncExternalStore(
+    subscribe,
+    () => items,
+    () => NONE,
+  )

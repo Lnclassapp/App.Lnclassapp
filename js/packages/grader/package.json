@@ -1,0 +1,10 @@
+{
+  "name": "@lnclass/grader",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "types": "tsc -p .",
+    "test": "vitest run"
+  }
+}

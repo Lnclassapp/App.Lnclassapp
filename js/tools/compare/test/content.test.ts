@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest"
+import { contentDifferences, readContent } from "../lib/content.ts"
+
+const kinds = (left: string, right: string): string[] =>
+  contentDifferences(readContent(left), readContent(right)).map(({ kind, lines }) => `${kind} ${lines.join(" ")}`)
+
+describe("contenu d'une page", () => {
+  it("lit titre, titres, texte, liens et champs", () => {
+    const page = readContent(`<html><head><title>Accueil</title><style>a{}</style></head><body><h1>Bonjour <strong>Awa</strong></h1>
+      <a href="https://localhost:4190/cours">Cours</a><img alt="Un cône" src="x"><svg><title>non</title></svg>
+      <form><input type="hidden" name="authenticity_token" value="x"><label for="t">Téléphone</label><input id="t" name="session[contact]" type="tel" required>
+      <label>Garder <input type="checkbox" name="session[keep]" checked></label><input type="submit" value="Entrer"></form></body></html>`)
+    expect(page).toEqual({
+      title: "Accueil",
+      headings: ["h1 Bonjour Awa"],
+      text: ["Bonjour Awa", "Cours", "Téléphone", "Garder", "Entrer"],
+      links: ["Cours → /cours"],
+      fields: ["Téléphone | tel | contact | requis", "Garder | checkbox | keep | coché"],
+      names: ["Un cône"],
+    })
+  })
+
+  it.each([
+    ["balises et classes", "<p class=a>Un</p><p>Deux</p>", "<ul><li>Un<li>Deux</ul>", []],
+    ["commentaires de React", "<p>3 copies</p>", "<p>3<!-- --> copies</p>", []],
+    [
+      "formule brute ou dessinée",
+      "<p>Soit $x^2$ ici</p>",
+      `<p>Soit <span class="katex"><math><annotation>x^2</annotation></math><span>x2</span></span> ici</p>`,
+      [],
+    ],
+    ["caché : hidden, dialogue fermé, classe hidden", `<p>A</p><p hidden>B</p><dialog>C</dialog><p class="hidden">D</p>`, "<p>A</p>", []],
+    ["visible sur ordinateur", `<p class="hidden md:flex">D</p>`, "", ["texte - D"]],
+    ["mot changé", "<p>Bon retour</p>", "<p>Bonjour</p>", ["texte - Bon retour + Bonjour"]],
+    ["blanc perdu", "<p>Classe <b>3e</b></p>", "<p>Classe<b>3e</b></p>", ["espaces ~ Classe 3e ≠ Classe3e"]],
+    ["lien changé", `<a href="/a">X</a>`, `<a href="/b">X</a>`, ["liens - X → /a + X → /b"]],
+    ["champ renommé", `<input name="user[pin]">`, `<input name="code">`, ["champs - text | pin + text | code"]],
+    ["niveau de titre", "<h2>X</h2>", "<h3>X</h3>", ["titres - h2 X + h3 X"]],
+  ])("%s", (_, left, right, expected) => expect(kinds(left, right)).toEqual(expected))
+})
