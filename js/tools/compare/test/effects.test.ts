@@ -29,6 +29,7 @@ describe("effets sur la base", () => {
       added({ data: { b: [1, 3], a: 1 } }),
       ["copies (ajoutées).data.b[1] : Rails 2, Node 3"],
     ],
+    ["secret chiffré", added({ secret: '{"p":"a","h":{}}' }), added({ secret: '{"p":"bcd","h":{}}' }), []],
     ["ligne en trop", {}, added({ score: 1 }), ["copies : ajoutées Rails 0, Node 1"]],
     ["ligne effacée d'un seul côté", change([{ id: 1 }], []), {}, ["copies : effacées Rails 1, Node 0"]],
     [
@@ -41,5 +42,6 @@ describe("effets sur la base", () => {
 
   it("nomme les valeurs neuves dans une adresse", () => {
     expect(hideFresh(added({ public_id: "abcdefghijklmn" }))("/copies/abcdefghijklmn/fin")).toBe("/copies/‹copies.public_id›/fin")
+    expect(hideFresh(added({ code: "E59K8W" }))("Nouveau code : E59-K8W.")).toBe("Nouveau code : ‹copies.code›.")
   })
 })

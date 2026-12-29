@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { contentDifferences, readContent } from "../lib/content.ts"
+import { contentDifferences, openStream, readContent, toastsOf } from "../lib/content.ts"
 
 const kinds = (left: string, right: string): string[] =>
   contentDifferences(readContent(left), readContent(right)).map(({ kind, lines }) => `${kind} ${lines.join(" ")}`)
@@ -37,4 +37,13 @@ describe("contenu d'une page", () => {
     ["champ renommé", `<input name="user[pin]">`, `<input name="code">`, ["champs - text | pin + text | code"]],
     ["niveau de titre", "<h2>X</h2>", "<h3>X</h3>", ["titres - h2 X + h3 X"]],
   ])("%s", (_, left, right, expected) => expect(kinds(left, right)).toEqual(expected))
+})
+
+describe("réponse Turbo Stream", () => {
+  const toast = `<div data-controller="toast"><div><p class="font-medium">Erreur</p><p>Vous n&#39;avez pas accès.</p></div></div>`
+  const stream = openStream(`<turbo-stream action="append" target="toasts"><template>${toast}</template></turbo-stream>
+    <turbo-stream action="replace" target="f"><template><form><p>PIN faux.</p></form></template></turbo-stream>`)
+
+  it("lit ce qui est rangé dans un <template>", () => expect(readContent(stream).text).toContain("PIN faux."))
+  it("rend le message du toast, sans son titre", () => expect(toastsOf(stream)).toEqual(["Vous n'avez pas accès."]))
 })

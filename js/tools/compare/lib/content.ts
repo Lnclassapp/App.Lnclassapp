@@ -19,6 +19,31 @@ const INLINE = new Set(["a", "abbr", "b", "code", "em", "i", "mark", "small", "s
 /** Champs que Rails pose pour lui-même. */
 const TECHNICAL_FIELDS = new Set(["authenticity_token", "_method", "utf8", "commit"])
 
+/** Turbo Stream range ce qu'il ajoute à la page dans des <template>, que le navigateur ouvre à l'arrivée. */
+export const openStream = (html: string): string => html.replace(/<(\/?)template>/g, "<$1div>")
+
+/** Les messages (toasts) que Rails écrit dans sa réponse au lieu de les laisser dans la session : ui_toast. */
+export function toastsOf(html: string): string[] {
+  const found: string[] = []
+  const visit = (node: Node): void => {
+    if ("tagName" in node && attribute(node, "data-controller") === "toast") found.push(clean(lastParagraph(node)))
+    else if ("childNodes" in node) node.childNodes.forEach(visit)
+  }
+  parse(html).childNodes.forEach(visit)
+  return found.filter(Boolean)
+}
+/** Le titre du toast, puis son message. */
+const lastParagraph = (element: Element): string => {
+  const paragraphs: string[] = []
+  const visit = (node: Node): void => {
+    if (!("tagName" in node)) return
+    if (node.tagName === "p") paragraphs.push(textOf(node))
+    else node.childNodes.forEach(visit)
+  }
+  visit(element)
+  return paragraphs.at(-1) ?? ""
+}
+
 /** Ce qu'une personne lit et peut toucher dans une page. Les écarts de balises et de classes ne comptent pas. */
 export function readContent(html: string): Content {
   const document = parse(html)

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto"
 import { readFlash, readSession, SESSION_COOKIE } from "@lnclass/rails-compat"
 import { jsonBody } from "./body.ts"
-import { address, contentDifferences, type Difference, readContent } from "./content.ts"
+import { address, contentDifferences, type Difference, openStream, readContent, toastsOf } from "./content.ts"
 import type { Copy } from "./databases.ts"
 import { effectDifferences, hideFresh, type Json, type Tables, valueDifferences } from "./effects.ts"
 import { cookieHeader, header, type Reply, send } from "./request.ts"
@@ -91,13 +91,13 @@ export const railsSide = (name: string, port: number, copy: Copy): Side => ({
       },
       ...(isWrite && { body: encodeForm(form ?? {}) }),
     })
-    const html = isHtml(reply) ? reply.body.toString("utf8") : null
+    const html = isHtml(reply) ? openStream(reply.body.toString("utf8")) : null
     return settled(copy, {
       status: statusOf(reply.status, header(reply, "location")),
       page: null,
       html,
       raw: html === null && reply.status < 300 ? digest(reply) : null,
-      messages: flashOf(reply),
+      messages: isWrite && html !== null ? [...flashOf(reply), ...toastsOf(html)] : flashOf(reply),
     })
   },
 })

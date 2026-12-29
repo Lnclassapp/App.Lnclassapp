@@ -13,6 +13,8 @@ export type References = { target: ReadonlyMap<string, string>; last: ReadonlyMa
 const RANDOM = /(^|_)(public_id|token|digest|secret|salt|key|visitor_id|journey_id)$|^(join_|school_)?code$/
 const sameShape = (left: Json, right: Json): boolean =>
   typeof left === "string" && typeof right === "string" && left.length === right.length && left.length >= 6
+/** Un secret chiffré par ActiveRecord : son texte change à chaque fois. */
+const isSealed = (value: Json): boolean => typeof value === "string" && value.startsWith('{"p":"')
 
 const INSTANT = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d/
 const FROZEN = Date.parse(setting("LNCLASS_FROZEN_NOW"))
@@ -106,7 +108,13 @@ const columns = (where: string, left: Row, right: Row, names: readonly [string, 
 
 /** Un objet se compare clé par clé, pour ne nommer que ce qui change ; l'ordre des clés ne compte pas. */
 export function valueDifferences(where: string, name: string, left: Json, right: Json, names: readonly [string, string]): string[] {
-  if (JSON.stringify(left) === JSON.stringify(right) || (RANDOM.test(name) && sameShape(left, right)) || sameInstant(left, right)) return []
+  if (
+    JSON.stringify(left) === JSON.stringify(right) ||
+    (RANDOM.test(name) && sameShape(left, right)) ||
+    (isSealed(left) && isSealed(right)) ||
+    sameInstant(left, right)
+  )
+    return []
   if (Array.isArray(left) && Array.isArray(right) && left.length === right.length)
     return left.flatMap((value, index) => valueDifferences(`${where}[${index}]`, name, value, right[index] ?? null, names))
   if (isObject(left) && isObject(right)) return columns(where, left, right, names)
@@ -114,12 +122,21 @@ export function valueDifferences(where: string, name: string, left: Json, right:
 }
 const isObject = (value: Json): value is Row => typeof value === "object" && value !== null && !Array.isArray(value)
 
+/** Un code à six signes se lit aussi en deux moitiés : « E59-K8W ». */
+const named = (value: string, name: string): [string, string][] =>
+  value.length === 6
+    ? [
+        [value, name],
+        [`${value.slice(0, 3)}-${value.slice(3)}`, name],
+      ]
+    : [[value, name]]
+
 /** Les valeurs tirées au hasard pendant cette requête → « ‹table.colonne› » : deux adresses « /sessions/<neuf> » se valent. */
 export function hideFresh(tables: Tables): (text: string) => string {
   const fresh = Object.entries(tables).flatMap(([table, { added, updated }]) =>
     [...added, ...updated.map((update) => update.after)].flatMap((row) =>
       Object.entries(row).flatMap(([column, value]): [string, string][] =>
-        RANDOM.test(column) && typeof value === "string" && value.length >= 6 ? [[value, `‹${table}.${column}›`]] : [],
+        RANDOM.test(column) && typeof value === "string" && value.length >= 6 ? named(value, `‹${table}.${column}›`) : [],
       ),
     ),
   )
