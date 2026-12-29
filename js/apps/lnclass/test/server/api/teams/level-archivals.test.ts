@@ -8,7 +8,7 @@ withDatabase()
 testApp(routes)
 
 const path = (school: { public_id: string }) => `/api/teams/schools/${school.public_id}/level-archivals` as const
-const NOTHING = refusal(422, "info", "Aucune classe à archiver dans ce niveau.", true)
+const NOTHING = refusal(422, "info", "Ce niveau n'a aucune classe active à archiver.", true)
 
 async function setup() {
   const { school, open } = await structure()

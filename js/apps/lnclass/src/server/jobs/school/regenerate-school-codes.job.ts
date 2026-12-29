@@ -3,6 +3,7 @@ import { StartImport } from "@lnclass/domain/catalog/use-cases/start-import"
 import { RegenerateCodesInBulkPolicy } from "@lnclass/domain/school/policies/regenerate-codes-in-bulk-policy"
 import { RegenerateSchoolCodes } from "@lnclass/domain/school/use-cases/regenerate-school-codes"
 import { systemClock } from "@lnclass/domain/shared/clock"
+import { log } from "#server/http/log.ts"
 import { ImportReportRepository } from "#server/infrastructure/catalog/repositories/import-report-repository.ts"
 import { AuditLogRepository } from "#server/infrastructure/identity/repositories/audit-log-repository.ts"
 import { UserRepository } from "#server/infrastructure/identity/repositories/user-repository.ts"
@@ -26,6 +27,7 @@ export default defineJob<ReportPayload>({
       transaction: databaseTransaction,
       policy: new RegenerateCodesInBulkPolicy(),
       clock: systemClock,
+      logger: log,
     })
     return logFailure(await regeneration.call({ reportId }), { job: name, reportId })
   },

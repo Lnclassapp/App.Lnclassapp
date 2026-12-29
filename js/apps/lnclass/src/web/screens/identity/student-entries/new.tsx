@@ -27,12 +27,12 @@ export function StudentEntry({ model: loaded }: { model: StudentEntryModel }) {
   const { model, version, onFailure } = useRefusedScreen(loaded)
   const { stage, contact, known, linkToken, preview, errors } = model
   const phone = usePhoneDigits(contact)
-  const pinError = errors["pin"]?.[0] ?? null
+  const pinError = errors.pin?.[0] ?? null
   const form = { action: PATH, scope: "student_entry", className: "space-y-5", onFailure }
   const heading = (
     <>
       {linkToken && <input type="hidden" name="student_entry[link_token]" value={linkToken} autoComplete="off" />}
-      <BaseErrors errors={errors["base"]} />
+      <BaseErrors errors={errors.base} />
     </>
   )
   const number = (label: string) => <EntryNumber id="student-entry-number" label={label} contact={contact} />
@@ -140,7 +140,7 @@ export function StudentEntry({ model: loaded }: { model: StudentEntryModel }) {
               autoComplete="username"
               autofocus={linkToken === null}
               hint={t(".contact_hint")}
-              error={errors["contact"]?.[0] ?? null}
+              error={errors.contact?.[0] ?? null}
               {...phone}
             />
             <Button type="submit" size="lg" full id="student-entry-submit">

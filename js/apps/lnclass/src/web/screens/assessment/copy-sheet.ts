@@ -17,7 +17,7 @@ export function draftOf(root: ParentNode): Draft {
   const draft: Record<string, string[]> = {}
   for (const field of fieldsOf(root)) {
     draft[field.name] ??= []
-    if (!isTick(field) || (field as HTMLInputElement).checked) draft[field.name]?.push(field.value)
+    if (!isTick(field) || field.checked) draft[field.name]?.push(field.value)
   }
   return draft
 }

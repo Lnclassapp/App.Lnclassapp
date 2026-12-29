@@ -28,7 +28,7 @@ export function useHashRedirect(hash: string, url: string): void {
     if (previous && now - previous < REDIRECT_WINDOW) return
     store("session", key, String(now))
     // Stockage refusé : la page reste, plutôt que de risquer une boucle.
-    if (readStored("session", key) !== null) window.location.replace(url)
+    if (readStored("session", key) === String(now)) window.location.replace(url)
   }, [hash, url])
 }
 

@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react"
+import type { ReactNode } from "react"
 import { toSentence } from "#i18n/index.ts"
 import { ActionForm, type ActionFormProps } from "#web/components/action-form.tsx"
 import { Button } from "#web/components/button.tsx"
@@ -22,8 +22,6 @@ type Props = {
 
 /** La fenêtre d'une saisie de la caisse : les champs, « Annuler » et le bouton d'envoi au pied. */
 export function FormWindow({ id, title, pageTitle, submit, submitting, cancel, icon, form, children }: Props) {
-  // Le bouton est hors du formulaire : la fenêtre suit elle-même l'envoi.
-  const [sending, setSending] = useState(false)
   return (
     <Shell title={pageTitle} navKey="billing">
       <Modal
@@ -34,13 +32,13 @@ export function FormWindow({ id, title, pageTitle, submit, submitting, cancel, i
         footer={
           <>
             <ModalClose variant="secondary">{cancel}</ModalClose>
-            <Button type="submit" form={form.id} icon={sending ? undefined : icon} disabled={sending}>
-              {sending ? submitting : submit}
+            <Button type="submit" form={form.id} icon={icon} data-submits-with={submitting}>
+              {submit}
             </Button>
           </>
         }
       >
-        <ActionForm {...form} className="space-y-5" onSubmit={() => setSending(true)} onFailure={() => setSending(false)}>
+        <ActionForm {...form} className="space-y-5">
           {({ errors }) => (
             <>
               {errors["base"] && errors["base"].length > 0 && <Refusal>{toSentence(errors["base"])}</Refusal>}

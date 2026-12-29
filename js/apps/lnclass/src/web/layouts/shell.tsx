@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import type { ReactElement, ReactNode } from "react"
 import navigation from "#i18n/generated/shared/navigation.ts"
 import { scope } from "#i18n/index.ts"
 import { FirstExercisePrompt } from "#web/components/first-exercise-prompt.tsx"
@@ -21,8 +21,8 @@ export type ShellProps = {
   focus?: boolean
   /** `:inner` : une matière, une leçon ; fond gris, sans en-tête ni menu. */
   inner?: boolean
-  /** `:home_band` : l'accueil et son bandeau bleu au téléphone. */
-  homeBand?: boolean
+  /** `:home_band` : l'accueil et son bandeau bleu au téléphone ; un élément remplace le bandeau commun (élève). */
+  homeBand?: boolean | ReactElement
   /** `:wave_home` : l'accueil rend sa propre colonne. */
   wave?: boolean
   /** `:toasts_bottom` : les notifications passent en bas au téléphone. */
@@ -59,7 +59,7 @@ function Page({
   const inner = !focus && asInner
   const wave = !focus && asWave
   // L'enseignant n'a la barre du haut que sur son accueil ; ailleurs, chaque page commence par son retour.
-  const header = !inner && (role !== "teacher" || homeBand)
+  const header = !inner && (role !== "teacher" || Boolean(homeBand))
   return (
     <>
       <Title>{title}</Title>
@@ -74,7 +74,7 @@ function Page({
           {role === "student" && <div className={cx("fixed inset-0 -z-10 bg-mist", !inner && "hidden lg:block")} aria-hidden="true" />}
           {!inner && (
             <>
-              {header && <Header user={user} homeBand={homeBand} accountMenu={accountMenu} />}
+              {header && <Header user={user} homeBand={Boolean(homeBand)} accountMenu={accountMenu} />}
               <Sidebar user={user} header={header} navKey={navKey} />
             </>
           )}
@@ -92,9 +92,7 @@ function Page({
         ) : (
           <>
             {homeBand && !inApp && hasAccountPanel(role) && (
-              <div className="lg:hidden">
-                <HomeBand role={role} user={user} />
-              </div>
+              <div className="lg:hidden">{homeBand === true ? <HomeBand role={role} user={user} /> : homeBand}</div>
             )}
             {wave ? (
               children

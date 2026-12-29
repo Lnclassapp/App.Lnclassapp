@@ -5,7 +5,7 @@ import * as steps from "./steps.ts"
 type Scenario = (stage: Stage) => Promise<void>
 const { AWA, KOFFI, until } = steps
 
-const received = (stage: Stage) => stage.server.copies.map((copy) => copy.client_copy_id).sort()
+const received = async ({ server }: Stage) => (await server.copies()).map((copy) => copy.client_copy_id)
 
 export const scenarios: Record<string, Scenario> = {
   "leçon, exercice, rendue sans réseau, relancée sans réseau, puis envoyée": async (stage) => {
@@ -26,13 +26,13 @@ export const scenarios: Record<string, Scenario> = {
     await page.getByRole("link", { name: "Retour" }).click()
     await page.locator("[data-copy-status=pending]").waitFor()
     await page.getByText("1 copie partira").waitFor()
-    assert.equal(server.copies.length, 0)
+    assert.equal((await server.copies()).length, 0)
 
     await server.up()
     await page.evaluate(() => dispatchEvent(new Event("online")))
     await page.locator("[data-copy-status=synced]").waitFor()
     assert.deepEqual(
-      received(stage),
+      await received(stage),
       (await steps.storedCopies(page)).map((copy) => copy.client_copy_id),
     )
   },
@@ -123,7 +123,7 @@ export const scenarios: Record<string, Scenario> = {
       tag: "lnclass-trial-copies",
       lastChance: false,
     })
-    await until("copie reçue sans page ouverte", () => server.copies.length === 1)
+    await until("copie reçue sans page ouverte", async () => (await server.copies()).length === 1)
 
     const again = await phone.open(`${server.url}/copies`)
     await again.locator("[data-copy-status=synced]").waitFor()
@@ -199,15 +199,15 @@ export const scenarios: Record<string, Scenario> = {
     await steps.signIn(page, KOFFI)
     await page.goto(`${server.url}/copies`)
     await page.getByText("Tu n'as pas encore rendu de copie.").waitFor()
-    assert.equal(server.copies.length, 0, "rien n'est parti sous le compte de Koffi")
+    assert.equal((await server.copies()).length, 0, "rien n'est parti sous le compte de Koffi")
     assert.equal((await steps.storedCopies(page)).length, 1, "la copie d'Awa est toujours sur le téléphone")
 
     await page.goto(server.url)
     await page.getByRole("button", { name: "Mon compte" }).click()
     await page.getByRole("button", { name: "Me déconnecter" }).click()
     await steps.signIn(page, AWA)
-    await until("copie d'Awa envoyée", () => server.copies.length === 1)
-    assert.equal(server.copies[0]?.student, AWA?.public_id)
+    await until("copie d'Awa envoyée", async () => (await server.copies()).length === 1)
+    assert.equal((await server.copies())[0]?.student_public_id, AWA?.public_id)
   },
 
   "cookie refusé en plein exercice : l'élève rend, se reconnecte, la copie part": async ({ phone, server }) => {
@@ -215,13 +215,13 @@ export const scenarios: Record<string, Scenario> = {
     await steps.signIn(page, AWA)
     await steps.openLesson(page, /thal/i)
     await steps.openExercise(page)
-    server.sessions.clear()
+    await server.endSessions()
     await steps.handIn(page)
     await page.locator("#expired-banner").waitFor()
     await page.getByRole("link", { name: "Me reconnecter" }).click()
     await page.getByText("Ta connexion a expiré").first().waitFor()
     await steps.signIn(page, AWA)
-    await until("copie envoyée", () => server.copies.length === 1)
+    await until("copie envoyée", async () => (await server.copies()).length === 1)
   },
 
   "stockage refusé : message clair, jamais « Copie rendue »": async ({ phone, server }) => {
@@ -239,7 +239,7 @@ export const scenarios: Record<string, Scenario> = {
     await page.locator("#copy-not-saved").waitFor()
     assert.match(await page.locator("#copy-not-saved").innerText(), /n'est pas rendue/)
     assert.equal(await page.locator("#copy-handed-in").count(), 0)
-    assert.equal(server.copies.length, 0)
+    assert.equal((await server.copies()).length, 0)
   },
 
   "page Mesures : fluidité, 10 copies, comparaison, rapport": async ({ phone, server }) => {
@@ -260,11 +260,11 @@ export const scenarios: Record<string, Scenario> = {
     assert.equal((frames.match(/images, pire/g) ?? []).length, 2)
     await page.getByRole("button", { name: "Rendre 10 copies" }).click()
     await page.locator("#measure-copies [data-verdict=ok]").waitFor({ timeout: 30_000 })
-    assert.equal(server.copies.length, 10)
-    assert.ok(server.copies.every((copy) => copy.percent === 100))
+    assert.equal((await server.copies()).length, 10)
+    assert.ok((await server.copies()).every((copy) => copy.percent === 100))
     await page.getByRole("button", { name: "Envoyer le rapport" }).click()
     await page.getByText("Rapport envoyé").waitFor()
-    const [report] = server.reports
+    const [report] = await server.reports()
     assert.deepEqual(report?.copies, { kept: 10, on_server: 10, lost: [], duplicated: [], waiting: 0 })
     assert.equal(report?.frames.length, 2)
   },
@@ -282,12 +282,12 @@ export const scenarios: Record<string, Scenario> = {
     await steps.handIn(page)
     await phone.kill()
     await server.up()
-    server.sessions.clear()
+    await server.endSessions()
     const again = await phone.open(server.url)
     await again.getByText("Ta connexion a expiré").first().waitFor()
     assert.equal((await steps.storedCopies(again)).length, 1)
     await steps.signIn(again, AWA)
-    await until("copie envoyée", () => server.copies.length === 1)
+    await until("copie envoyée", async () => (await server.copies()).length === 1)
   },
 
   "tuée au milieu de « Rendre 10 copies » : aucune perdue ; une perte provoquée se voit": async ({ phone, server }) => {
@@ -307,7 +307,7 @@ export const scenarios: Record<string, Scenario> = {
     await again.locator("#measure-copies [data-verdict=unmeasured]").waitFor()
     assert.match(await again.locator("#measure-copies").innerText(), /En double : 0 · En attente : 0/)
 
-    server.copies.pop()
+    await server.loseACopy()
     await again.getByRole("button", { name: "Vérifier mes copies" }).click()
     await again.locator("#measure-copies [data-verdict=bad]").waitFor()
   },

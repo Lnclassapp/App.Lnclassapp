@@ -56,7 +56,7 @@ it("AV-07 — le thème en attribut, les classes inchangées ; l'image remplace 
   expect(article.className).toBe("relative flex min-h-32 gap-2 rounded-ln bg-brand-soft py-2 pr-2 pl-4 text-school")
   one(root, "svg.size-16[aria-hidden=true][focusable=false][viewBox='0 0 64 64']")
 
-  const image = one(await rendered({ image: true }), "article > div img")
+  const image = one(await rendered({ image: true }), "article img[src^='/announcements']")
   expect(["src", "alt", "loading", "decoding", "class"].map((name) => image.getAttribute(name))).toEqual([
     "/announcements/abc123/image",
     "",

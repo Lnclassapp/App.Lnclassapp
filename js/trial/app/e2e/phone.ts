@@ -5,7 +5,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { type Browser, type CDPSession, chromium, type Page } from "playwright"
 
-const EXECUTABLE = process.env["CHROMIUM"] ?? "/opt/pw-browsers/chromium"
+const EXECUTABLE = process.env.CHROMIUM ?? "/opt/pw-browsers/chromium"
 const ANDROID = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Mobile Safari/537.36"
 
 export type Screen = { width: number; height: number; mobile: boolean }

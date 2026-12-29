@@ -33,7 +33,7 @@ it("la modération s'appelle « Enseignants » pour la direction, « Toutes » p
 })
 
 it("chaque onglet : 48 px, focus visible, sans retour à la ligne ; le courant seul est souligné", async () => {
-  const root = await render(<AnnouncementTabs role="team" current="mine" />)
+  const root = await render(<AnnouncementTabs {...{ role: "team", current: "mine" }} />)
   one(root, "nav.scrollbar-none.mb-5.flex.gap-1.overflow-x-auto.border-b.border-line")
   const target = "a.inline-flex.min-h-tap.items-center.border-b-2.px-4.text-sm.font-medium.whitespace-nowrap.focus-visible\\:outline-brand"
   expect(root.querySelectorAll(target)).toHaveLength(2)

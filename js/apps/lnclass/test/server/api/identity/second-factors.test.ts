@@ -83,7 +83,7 @@ it(
   inRollback(async () => {
     const { client, user, secret } = await unverifiedMember()
     for (let index = 0; index < 5; index++)
-      await create("login_attempts", { contact: user.contact, kind: "second_factor", succeeded: false, created_at: new Date() })
+      await create("login_attempts", { contact: String(user.contact), kind: "second_factor", succeeded: false, created_at: new Date() })
     const reply = await client.post<{ errors: { base: string[] } }>(PATH, { code: currentCode(secret) })
     expect(reply.status).toBe(429)
     expect(reply.json.errors.base[0]).toMatch(/^Trop de tentatives\. Réessayez à \d{2} h \d{2}\.$/)

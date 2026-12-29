@@ -8,7 +8,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 /** Une copie relue du téléphone : ce qui n'en a pas la forme est signalé, jamais envoyé ni jeté. */
 export function isKeptCopy(value: unknown): value is KeptCopy {
   if (!isRecord(value) || !TEXTS.every((key) => typeof value[key] === "string")) return false
-  return isRecord(value["answers"]) && STATUSES.includes(value["status"]) && typeof value["provisional_percent"] === "number"
+  return isRecord(value.answers) && STATUSES.includes(value.status) && typeof value.provisional_percent === "number"
 }
 
 /** Une transaction IndexedDB « strict » par copie. Rien n'est gardé en mémoire : la page et le service worker écrivent la même base. */

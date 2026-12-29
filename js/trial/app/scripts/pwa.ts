@@ -87,7 +87,7 @@ async function buildWorker(out: string): Promise<void> {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const out = join(APP, process.env["OUT_DIR"] ?? "dist-app", "client")
+  const out = join(APP, process.env.OUT_DIR ?? "dist-app", "client")
   for (const icon of ICONS) copyFileSync(join(RAILS, "public", icon), join(out, icon))
   writeFileSync(join(out, "manifest.webmanifest"), JSON.stringify(manifest(read("config/application.rb")), null, 2))
   await buildWorker(out)

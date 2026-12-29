@@ -62,7 +62,7 @@ async function generate(plan: GenerationPlan, publicId: string, tools: Generatio
       json: plan.json ?? false,
       audio: await audioOf(publicId),
     })
-    if (!result.ok) return void (await fail(errorCodeOf(result.errors["reason"]?.[0])))
+    if (!result.ok) return void (await fail(errorCodeOf(result.errors.reason?.[0])))
 
     const { text, model, inputTokens, outputTokens, durationMs } = result.value
     const content = isBlank(text) ? null : plan.content(text)
@@ -78,8 +78,7 @@ async function generate(plan: GenerationPlan, publicId: string, tools: Generatio
   }
 }
 
-const errorCodeOf = (reason: string | undefined): GenerationErrorCode =>
-  Generation.ERROR_CODES.find((known) => known === reason) ?? "provider_error"
+const errorCodeOf = (reason: unknown): GenerationErrorCode => Generation.ERROR_CODES.find((known) => known === reason) ?? "provider_error"
 export const className = (error: unknown): string => (error instanceof Error ? error.name : typeof error)
 
 /** La pièce privée d'une génération ; null si la génération est inconnue. */

@@ -7,7 +7,6 @@ import { PageHeader } from "#web/components/page-header.tsx"
 import { EmptyState } from "#web/components/states.tsx"
 import { Shell } from "#web/layouts/shell.tsx"
 import { CardLookup } from "../card-lookup.tsx"
-import { ModalButton } from "../modal-button.tsx"
 import { Relays } from "./relays.tsx"
 import { Schools } from "./schools.tsx"
 import { Week } from "./week.tsx"
@@ -19,9 +18,9 @@ export const Cashbox = (cashbox: CashboxModel) => (
   <Shell title={t(".page_title")} navKey="billing">
     <PageHeader title={t(".title")}>
       <div className="flex flex-wrap items-center gap-3 sm:shrink-0">
-        <ModalButton href="/teams/versements/new" icon="banknotes">
+        <Button href="/teams/versements/new" modal icon="banknotes">
           {t(".remit")}
-        </ModalButton>
+        </Button>
         <Button href="/teams/points-relais" variant="secondary">
           {t(".relay_points")}
         </Button>

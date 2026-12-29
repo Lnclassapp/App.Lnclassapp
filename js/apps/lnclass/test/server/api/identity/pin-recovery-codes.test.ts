@@ -17,7 +17,8 @@ const issued = () => db().selectFrom("pin_recovery_codes").selectAll().orderBy("
 /** Une classe, son enseignant connecté et une élève. */
 async function classroom() {
   const teacher = await signInAs("teacher")
-  const room = await create("classrooms", { school_id: teacher.schoolId ?? undefined })
+  if (teacher.schoolId === null) throw new Error("enseignant sans établissement")
+  const room = await create("classrooms", { school_id: teacher.schoolId })
   await create("teacher_classrooms", { teacher_id: teacher.user.id, classroom_id: room.id })
   const student = await create("users", { first_name: "Awa", last_name: "Koné" })
   await create("classroom_students", { student_id: student.id, classroom_id: room.id })

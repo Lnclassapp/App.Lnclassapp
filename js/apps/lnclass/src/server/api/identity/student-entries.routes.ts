@@ -92,7 +92,7 @@ export default (router: Router): void => {
     if (!dto.isLookup && !(await claimPinAttempt(c))) return refuseTooMany(c)
     const enterByNumber = new EnterByNumber({ ...authenticationDependencies(), eventLog: new EventLogRepository() })
     const result = await enterByNumber.call({ dto })
-    if (!dto.isLookup && (result.ok || !result.errors["pin"]?.includes("wrong_pin"))) await releasePinAttempt(c)
+    if (!dto.isLookup && (result.ok || !result.errors.pin?.includes("wrong_pin"))) await releasePinAttempt(c)
     return result.ok ? next(c, result.value, entry) : refuse(c, result, entry)
   })
 }
@@ -114,8 +114,8 @@ async function refuse(c: AppContext, result: Failure, entry: Entry): Promise<Res
   if (result.code === "conflict") return refuseWrongApp(c, { ...model, stage: "contact", contact: null })
 
   const { pin } = result.errors
-  const onPin = entry.stage === "contact" && pin ? (translateErrors([{ pin }], { modelKey: MODEL_KEYS })["pin"] ?? []) : []
-  const errors = onPin.length > 0 ? { ...result.errors, base: [...(result.errors["base"] ?? []), ...onPin] } : result.errors
+  const onPin = entry.stage === "contact" && pin ? (translateErrors([{ pin }], { modelKey: MODEL_KEYS }).pin ?? []) : []
+  const errors = onPin.length > 0 ? { ...result.errors, base: [...(result.errors.base ?? []), ...onPin] } : result.errors
   return sendResult(c, failure(result.code, errors), () => ({}), { modelKey: MODEL_KEYS, extra: model })
 }
 

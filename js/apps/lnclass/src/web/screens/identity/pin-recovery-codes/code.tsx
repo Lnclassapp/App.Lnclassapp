@@ -25,6 +25,7 @@ export const Code = ({ issued, onClose }: { issued: IssuedPinRecoveryCode; onClo
         <p id="pin-recovery-code-label" className="text-sm text-mute">
           {t(".code_label")}
         </p>
+        {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: le balisage de Rails, que la recette compare */}
         <p
           id="pin-recovery-code"
           aria-labelledby="pin-recovery-code-label"

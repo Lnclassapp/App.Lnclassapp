@@ -144,7 +144,7 @@ export const memberModel = ({ publicId, name }: AssignableMembersQueryRow): Memb
 
 /** Le use case parle d'ids, le formulaire de public_id. */
 export function renameAssigneeError<T>(result: Result<T>): Result<T> {
-  if (result.ok || !result.errors["assignee_id"]) return result
+  if (result.ok || !result.errors.assignee_id) return result
   const { assignee_id, ...errors } = result.errors
   return failure(result.code, { ...errors, assignee_public_id: assignee_id })
 }

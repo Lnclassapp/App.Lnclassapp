@@ -32,7 +32,7 @@ export function ShowImport({ import: report, regeneration }: ShowImportModel) {
             {/* UDR-0105 : une régénération de masse dit sa sélection, jamais un code. */}
             {regeneration && (
               <span id="code_regeneration_selection" className="mt-1 block text-sm">
-                {codeRegenerationSelectionLabel({ kind: report.kind, ...regeneration })}
+                {codeRegenerationSelectionLabel(report.kind, regeneration)}
               </span>
             )}
           </>

@@ -145,7 +145,7 @@ export function Field({
           ) : reveal ? (
             <RevealInput {...common} />
           ) : (
-            <TextInput {...common} type={as} />
+            <TextInput {...common} type={input.type ?? as} />
           )}
         </>
       )}

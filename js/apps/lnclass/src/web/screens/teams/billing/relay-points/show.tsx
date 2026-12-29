@@ -3,6 +3,7 @@ import type { RelayPointModel } from "#contracts/teams/billing/relay-points.ts"
 import billing from "#i18n/generated/teams/billing_relay_points.ts"
 import { l, scope } from "#i18n/index.ts"
 import { A } from "#web/components/a.tsx"
+import { Button } from "#web/components/button.tsx"
 import { Card } from "#web/components/card.tsx"
 import { Icon } from "#web/components/icon.tsx"
 import { PageHeader } from "#web/components/page-header.tsx"
@@ -10,7 +11,6 @@ import { EmptyState } from "#web/components/states.tsx"
 import { Shell } from "#web/layouts/shell.tsx"
 import { cx } from "#web/lib/cx.ts"
 import { money, thousands } from "../../billing-helper.ts"
-import { ModalButton } from "../modal-button.tsx"
 
 const t = scope(billing, "teams.billing.relay_points.show")
 const long = (date: string): string => l(date, "long").trim()
@@ -21,15 +21,15 @@ export function RelayPoint({ publicId, name, location, phone, active, schoolName
   return (
     <Shell title={name} navKey="billing">
       <PageHeader title={name} subtitle={location} back={{ label: t(".back"), href: "/teams/points-relais" }}>
-        <ModalButton href={`${path}/edit`} variant="secondary" icon="pencil-square">
+        <Button href={`${path}/edit`} modal variant="secondary" icon="pencil-square">
           {t(".edit")}
-        </ModalButton>
-        <ModalButton href={`/teams/versements/new?relay_point_public_id=${publicId}`} variant="secondary" icon="banknotes">
+        </Button>
+        <Button href={`/teams/versements/new?relay_point_public_id=${publicId}`} modal variant="secondary" icon="banknotes">
           {t(".new_remittance")}
-        </ModalButton>
-        <ModalButton href={`${path}/lots/new`} icon="plus">
+        </Button>
+        <Button href={`${path}/lots/new`} modal icon="plus">
           {t(".new_batch")}
-        </ModalButton>
+        </Button>
       </PageHeader>
       <div className="space-y-6">
         <Card>

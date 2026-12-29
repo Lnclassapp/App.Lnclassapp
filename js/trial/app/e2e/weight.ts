@@ -1,14 +1,14 @@
 // Le poids du premier chargement et un premier démarrage sur processeur bridé. ÉMULÉ : le chiffre qui compte vient du téléphone.
 import { gzipSync } from "node:zlib"
 import type { Page } from "playwright"
-import { startMock } from "./mock-server.ts"
+import { startStage } from "../../api/test/stage.ts"
 import { createPhone } from "./phone.ts"
 import * as steps from "./steps.ts"
 
 const DIST = new URL("../dist-app/client", import.meta.url).pathname
 const SLOWER = 6
 const RUNS = 5
-const server = await startMock(DIST)
+const server = await startStage(DIST)
 
 /** Une 4G faible : 1,6 Mbit/s, 150 ms. */
 const SLOW_NETWORK = { offline: false, latency: 150, downloadThroughput: 200_000, uploadThroughput: 90_000 }
@@ -108,5 +108,5 @@ await weight()
 await firstVisits()
 await launches("Relance, 4G faible, page servie par le téléphone", "slow")
 await launches("Relance sans réseau", "offline")
-await server.down()
+await server.throwAway()
 process.exit(0)

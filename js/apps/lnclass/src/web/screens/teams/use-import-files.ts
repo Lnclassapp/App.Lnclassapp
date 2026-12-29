@@ -32,9 +32,13 @@ export function filesRefusal(files: readonly Chosen[], { maxFiles, maxTotalBytes
   return total > maxTotalBytes ? t(".total_too_large", { size: fileSize(total), max: maxTotalBytes / MEGABYTE }) : null
 }
 
-/** Le résumé de la sélection de fichiers, avant l'envoi. */
+/** Le résumé de la sélection de fichiers, avant l'envoi. `attempt` change quand le champ repart vide, après un refus du serveur. */
 export function useImportFiles(limits: FileLimits) {
-  const [files, setFiles] = useState<readonly File[]>([])
-  const refresh = (event: ChangeEvent<HTMLInputElement>) => setFiles([...(event.currentTarget.files ?? [])])
-  return { files, refresh, count: filesCount(files), refusal: filesRefusal(files, limits) }
+  const [{ files, attempt }, setState] = useState<{ files: readonly File[]; attempt: number }>({ files: [], attempt: 0 })
+  const choose = (event: ChangeEvent<HTMLInputElement>) => {
+    const chosen = [...(event.currentTarget.files ?? [])]
+    setState((before) => ({ ...before, files: chosen }))
+  }
+  const forget = () => setState((before) => ({ files: [], attempt: before.attempt + 1 }))
+  return { files, attempt, choose, forget, count: filesCount(files), refusal: filesRefusal(files, limits) }
 }

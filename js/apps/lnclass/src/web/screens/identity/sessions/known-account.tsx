@@ -61,11 +61,11 @@ export function KnownAccount({ known, errors, actionUrl, pageUrl, freshUrl, stud
       </div>
 
       <ActionForm action={actionUrl} scope="session" id="session-known-form" className="mt-4 space-y-4" onFailure={onFailure}>
-        <BaseErrors id="session-alert" errors={errors["base"]} />
+        <BaseErrors id="session-alert" errors={errors.base} />
         <input type="hidden" name="session[device_account]" value={account.publicId} autoComplete="off" />
         <PinPad
           prefix="session-known"
-          error={errors["pin"]?.[0] ?? null}
+          error={errors.pin?.[0] ?? null}
           field={
             <Field
               name="pin"
@@ -78,7 +78,7 @@ export function KnownAccount({ known, errors, actionUrl, pageUrl, freshUrl, stud
               autoComplete="current-password"
               placeholder="****"
               autofocus
-              error={errors["pin"]?.[0] ?? null}
+              error={errors.pin?.[0] ?? null}
             />
           }
         >

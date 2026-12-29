@@ -38,7 +38,7 @@ function Returned({ returned: [done, total], students }: { returned: readonly [n
   return (
     <>
       <span className="my-1.5 block">
-        <Progress done={done} total={total} role="teacher" label={t(".returned_label", { count: done, total })} />
+        <Progress done={done} total={total} label={t(".returned_label", { count: done, total })} />
       </span>
       {`${t(".returned", { count: done, total })} · ${students}`}
     </>

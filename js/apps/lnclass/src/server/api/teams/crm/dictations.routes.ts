@@ -60,7 +60,7 @@ export default (router: Router): void => {
       if (result.code === "not_found") return notFound(c)
       if (result.code === "conflict") return refuse(c, "running", 409)
       if (result.code === "unavailable") return refuse(c, "unavailable", 503)
-      return refuse(c, result.errors["audio"]?.[0] ?? "empty", 422)
+      return refuse(c, String(result.errors.audio?.[0] ?? "empty"), 422)
     }
     const { generation } = result.value
     // Relue après la demande : un travail déjà exécuté est montré fini, pas en attente.

@@ -47,7 +47,7 @@ export async function pickPack({ source }: PackSource): Promise<ExercisePack> {
 
 export const hasHandle = (pack: ExercisePack): boolean =>
   pack.questions.some(({ figure }) => {
-    const points = figure?.spec["points"]
+    const points = figure?.spec.points
     return Array.isArray(points) && points.some((point: { draggable?: unknown }) => point.draggable === true)
   })
 

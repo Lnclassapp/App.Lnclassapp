@@ -241,7 +241,7 @@ it(
     const [report, ...others] = await rows("import_reports")
     expect(others).toEqual([])
     expect(reply.json.import).toMatchObject({ filename: "cours.json", fileCount: 3 })
-    expect((report?.files as { name: string }[]).map(({ name }) => name)).toEqual(["cours.json", "a.json", "cours.json (2)"])
+    expect(report?.files).toMatchObject([{ name: "cours.json" }, { name: "a.json" }, { name: "cours.json (2)" }])
     expect((await new ImportFileStore().read({ reportId: report?.id ?? 0 })).map(({ content }) => content)).toEqual(["{}", "[]", "{ }"])
     expect(sent.map(([name]) => name)).toEqual(["catalog/import_course_tree"])
   }),
@@ -251,7 +251,7 @@ it(
   "un second import du même type pendant que l'un tourne est refusé avec sa raison",
   inRollback(async () => {
     openQueue()
-    await importReport({ status: "queued", updated_at: new Date() })
+    await importReport({ status: "queued", created_at: new Date(), updated_at: new Date() })
     const reply = await (await member()).post(PATH, form("schools", [["ecoles.json", "{}"]]))
     expect([reply.status, reply.json]).toEqual([422, { errors: { kind: ["Un import de ce type est déjà en cours."] } }])
     expect([await reportCount(), sent]).toEqual([1, []])

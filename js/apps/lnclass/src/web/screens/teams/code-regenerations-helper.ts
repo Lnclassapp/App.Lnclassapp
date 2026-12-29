@@ -27,7 +27,7 @@ export const codeRegenerationFilterLabels = ({ schoolType, cycle, status, search
 ]
 
 /** Le sous-titre du rapport d'une régénération : « Sélection : DRENA Abidjan 1 · Public · année 2026-2027 ». */
-export function codeRegenerationSelectionLabel(kind: string, { selection: raw, scope }: ImportSelectionModel): string {
+export function codeRegenerationSelectionLabel({ kind, selection: raw, scope }: ImportSelectionModel & { kind: string }): string {
   const selection = SchoolSelection.from(raw)
   const parts = selection.school === null ? selectionParts(selection, scope.drenaName) : [scope.schoolName ?? t(".unknown_school")]
   if (kind === ImportKind.CLASSROOM_LINK_REGENERATION) {

@@ -105,7 +105,7 @@ export function signInEntry({ path, newNumber }: Options) {
 
     const enterByNumber = new EnterByNumber({ ...authenticationDependencies(), eventLog: new EventLogRepository() })
     const result = await enterByNumber.call({ dto, creates: false })
-    if (!dto.isLookup && (result.ok || !result.errors["pin"]?.includes("wrong_pin"))) await releasePinAttempt(c)
+    if (!dto.isLookup && (result.ok || !result.errors.pin?.includes("wrong_pin"))) await releasePinAttempt(c)
     if (!result.ok && isWrongApp(result)) return refuseWrongApp(c, result, "contact")
     const contact = stage === "pin" ? dto.contact : dto.rawContact || dto.contact
     return sendResult(c, result, (entered) => next(c, entered), { modelKey: MODEL_KEYS, extra: screen(stage, contact) })
@@ -145,11 +145,11 @@ async function signedIn(c: AppContext, token: string): Promise<Response> {
 }
 
 const isWrongApp = ({ code, errors }: Failure): boolean =>
-  code === "conflict" && errors["base"]?.length === 1 && errors["base"][0] === Authenticate.WRONG_APP
+  code === "conflict" && errors.base?.length === 1 && errors.base[0] === Authenticate.WRONG_APP
 
 /** Un compte juste dans la coque d'un autre rôle : ni session, ni numéro gardé ; l'écran dit quelle app ouvrir. */
 function refuseWrongApp(c: AppContext, { errors }: Failure, stage: "contact" | "both"): Response {
-  const proposed = errors["app"]?.[0]
+  const proposed = errors.app?.[0]
   const app = proposed === "android_student" || proposed === "android_teacher" ? proposed : "web"
   const shell = lnclassApp(userAgent(c))
   if (!shell) throw new Error("wrong_app demande une coque Android")

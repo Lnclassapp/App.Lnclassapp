@@ -1,10 +1,10 @@
 import type { RelayPointsModel } from "#contracts/teams/billing/relay-points.ts"
 import billing from "#i18n/generated/teams/billing_relay_points.ts"
 import { scope } from "#i18n/index.ts"
+import { Button } from "#web/components/button.tsx"
 import { PageHeader } from "#web/components/page-header.tsx"
 import { EmptyState } from "#web/components/states.tsx"
 import { Shell } from "#web/layouts/shell.tsx"
-import { ModalButton } from "../modal-button.tsx"
 import { RelayPointRow } from "./relay-point-row.tsx"
 
 const t = scope(billing, "teams.billing.relay_points.index")
@@ -14,9 +14,9 @@ const NEW_PATH = "/teams/points-relais/new"
 export const RelayPoints = ({ relayPoints }: RelayPointsModel) => (
   <Shell title={t(".page_title")} navKey="billing">
     <PageHeader title={t(".title")} back={{ label: t(".back"), href: "/teams/caisse" }}>
-      <ModalButton href={NEW_PATH} icon="plus">
+      <Button href={NEW_PATH} modal icon="plus">
         {t(".new")}
-      </ModalButton>
+      </Button>
     </PageHeader>
     {relayPoints.length === 0 ? (
       <div className="rounded-card border border-line bg-white p-6 shadow-card">

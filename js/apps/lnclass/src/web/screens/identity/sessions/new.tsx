@@ -34,7 +34,7 @@ export function SignIn({ model: loaded, teacher = false }: { model: SignInModel;
   const alerts = (
     <>
       {model.wrongApp && <WrongApp {...model.wrongApp} />}
-      <BaseErrors id="session-alert" errors={errors["base"]} />
+      <BaseErrors id="session-alert" errors={errors.base} />
     </>
   )
   const number = <EntryNumber id="session-number" label={t(".number_label")} contact={contact} />
@@ -65,7 +65,7 @@ export function SignIn({ model: loaded, teacher = false }: { model: SignInModel;
             {alerts}
             {number}
             <HiddenUsername contact={contact} />
-            <PinStep error={errors["pin"]?.[0]} />
+            <PinStep error={errors.pin?.[0]} />
           </ActionForm>
           <div className="mt-2">{fixNumber}</div>
         </Card>
@@ -100,11 +100,11 @@ export function SignIn({ model: loaded, teacher = false }: { model: SignInModel;
               autoComplete="username"
               autofocus={stage !== "both"}
               hint={t(".contact_hint")}
-              error={errors["contact"]?.[0] ?? null}
+              error={errors.contact?.[0] ?? null}
               {...phone}
             />
             {stage === "both" ? (
-              <PinStep error={errors["pin"]?.[0]} />
+              <PinStep error={errors.pin?.[0]} />
             ) : (
               <Button type="submit" full id="session-continue">
                 <SubmitText idle={t(".continue")} busy={t(".continuing")} />

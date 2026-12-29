@@ -1,11 +1,11 @@
 // Une image de chaque écran, au téléphone et sur ordinateur, pour les relire. Jamais commitées.
 import { mkdirSync, writeFileSync } from "node:fs"
 import type { Page } from "playwright"
-import { startMock } from "./mock-server.ts"
+import { startStage } from "../../api/test/stage.ts"
 import { COMPUTER, createPhone, PHONE, type Screen } from "./phone.ts"
 import * as steps from "./steps.ts"
 
-const OUT = process.env["CAPTURES"] ?? "/tmp/lnclass-captures"
+const OUT = process.env.CAPTURES ?? "/tmp/lnclass-captures"
 const DIST = new URL("../dist-app/client", import.meta.url).pathname
 mkdirSync(OUT, { recursive: true })
 
@@ -13,7 +13,7 @@ const IPHONE =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
 
 async function tour(name: string, screen: Screen) {
-  const server = await startMock(DIST)
+  const server = await startStage(DIST)
   const phone = createPhone(screen)
   const shot = async (page: Page, title: string, fullPage = false) => {
     await page.evaluate(() => document.fonts.ready.then(() => undefined))
@@ -118,7 +118,7 @@ async function tour(name: string, screen: Screen) {
   }
   if (phone.problems.length > 0) console.log(name, phone.problems)
   await phone.throwAway()
-  await server.down()
+  await server.throwAway()
 }
 
 await tour("390", PHONE)

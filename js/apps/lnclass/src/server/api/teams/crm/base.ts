@@ -6,7 +6,7 @@ import { isBlank, strip } from "@lnclass/domain/shared/natural-key"
 import type { MiddlewareHandler } from "hono"
 import type { GenerationModel } from "#contracts/teams/crm/generations.ts"
 import { config } from "#server/config.ts"
-import type { SignedInEnv } from "#server/http/env.ts"
+import type { AppEnv } from "#server/http/env.ts"
 import { log } from "#server/http/log.ts"
 import { forbidden } from "#server/http/responses.ts"
 import { WhatsappDraftInputsQuery } from "#server/infrastructure/crm/queries/whatsapp-draft-inputs-query.ts"
@@ -17,7 +17,7 @@ import { SchoolRepository } from "#server/infrastructure/school/repositories/sch
 const BRIEFING_LINES = 5
 
 /** Après team() : `admin` et `field` seuls, 403 pour tout autre rôle de l'équipe. */
-export const crmOnly: MiddlewareHandler<SignedInEnv> = async (c, next) => {
+export const crmOnly: MiddlewareHandler<AppEnv> = async (c, next) => {
   if (!new ManageCrmPolicy().call({ actor: c.var.actor }).ok) return forbidden(c)
   return next()
 }

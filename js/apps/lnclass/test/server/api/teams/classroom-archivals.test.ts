@@ -51,7 +51,7 @@ it(
     const member = await signInAs("team")
     expect((await member.patch(path({ public_id: "inconnu" }, classroom, "archive"))).status).toBe(404)
     for (const action of ["archive", "restore"])
-      expect(seen(await member.patch(path(school, elsewhere, action)))).toEqual(refusal(404, "info", "Classe introuvable.", true))
+      expect(seen(await member.patch(path(school, elsewhere, action)))).toEqual(refusal(404, "info", "Cette classe est introuvable.", true))
     expect((await classroomOf(elsewhere)).status).toBe("active")
     expect(await audits()).toEqual([])
   }),
@@ -124,6 +124,6 @@ it(
     expect(await classroomOf(classroom)).toMatchObject({ status: "active", archived_at: null })
     expect(await kept()).toEqual([3, 1, 1])
     expect(await audits()).toMatchObject([{ metadata: { change: "classroom_restored" } }])
-    expect(seen(await member.patch(restore))).toEqual(refusal(422, "info", "Cette classe est déjà active.", true))
+    expect(seen(await member.patch(restore))).toEqual(refusal(422, "info", "Cette classe n'est pas archivée.", true))
   }),
 )

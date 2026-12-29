@@ -15,8 +15,8 @@ export type FrameProps = {
   /** L'écran n'a pas pu se charger ; par défaut, la page entière s'ouvre à cette adresse et dit pourquoi. */
   onMissing?: (status: number) => void
   onOffline?: () => void
-  /** À chaque écran affiché dans le cadre. */
-  onLoad?: () => void
+  /** À chaque écran affiché dans le cadre, avec son adresse. */
+  onLoad?: (href: string) => void
 }
 
 /**
@@ -57,7 +57,7 @@ export function Frame({ src, onClose, keeps, onMissing, onOffline, onLoad }: Fra
     })
     const loads = inner.subscribe("onRendered", () => {
       const failed = inner.state.matches.find((match) => match.status === "error")
-      if (!failed) return latest.current.onLoad?.()
+      if (!failed) return latest.current.onLoad?.(inner.state.location.href)
       const status = screenErrorStatus(failed.error)
       if (latest.current.onMissing) latest.current.onMissing(status)
       else if (status === 0) state.onOffline?.()

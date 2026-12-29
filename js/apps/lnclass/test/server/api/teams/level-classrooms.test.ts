@@ -97,9 +97,9 @@ it(
     const member = await signInAs("team")
     const draft = await schoolWith({ status: "draft" })
     expect(seen(await member.post(path(draft), { level: "6eme" }))).toEqual(
-      refused("Activez d'abord l'établissement : ses classes seront créées automatiquement."),
+      refused("Cet établissement est en brouillon : activez-le avant d'y ajouter une classe."),
     )
-    const invalid = refused("Ce niveau ou cette série ne sont pas ouverts dans cet établissement.")
+    const invalid = refused("Ce niveau ne peut pas recevoir de classe dans cet établissement.")
     expect(seen(await member.post(add, { level: "6eme", series: "d" }))).toEqual(invalid)
     expect(seen(await member.post(add, {}))).toEqual(invalid)
     expect(await names()).toEqual(SIXTHS)
@@ -112,13 +112,13 @@ it(
   inRollback(async () => {
     const { remove, first, last } = await setup()
     const member = await signInAs("team")
-    expect(seen(await member.delete(remove(first)))).toEqual(refused("Seule la dernière classe du niveau peut être retirée."))
+    expect(seen(await member.delete(remove(first)))).toEqual(refused("Cette classe n'est plus la dernière de son niveau : rechargez la fiche."))
     expect(seen(await member.delete(remove(last)))).toEqual(said("Classe « 6ème 4 » retirée."))
     expect(await names()).toEqual(SIXTHS.slice(0, 3))
     expect(await audits()).toMatchObject([
       { metadata: { change: "classroom_removed", classroom_public_id: last.public_id, name: "6ème 4" } },
     ])
-    expect(seen(await member.delete(remove(last)))).toEqual(refused("Cette classe n'existe plus.", 404))
+    expect(seen(await member.delete(remove(last)))).toEqual(refused("Cette classe n'existe plus : elle a sans doute déjà été retirée.", 404))
   }),
 )
 
@@ -142,7 +142,7 @@ it(
     await update("schools", school, { status: "inactive" })
     const member = await signInAs("team")
     expect((await member.delete(remove(last))).status).toBe(200)
-    expect(seen(await member.post(add, { level: "6eme" }))).toEqual(refused("Réactivez l'établissement pour ajouter une classe."))
+    expect(seen(await member.post(add, { level: "6eme" }))).toEqual(refused("Cet établissement est désactivé : il ne reçoit plus de classe."))
     expect(await names()).toEqual(SIXTHS.slice(0, 3))
   }),
 )

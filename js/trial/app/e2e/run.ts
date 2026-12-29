@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process"
 import { existsSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { type Mock, startMock } from "./mock-server.ts"
+import { type Stage as Server, startStage } from "../../api/test/stage.ts"
 import { createPhone, type Phone } from "./phone.ts"
 import { scenarios } from "./scenarios.ts"
 
@@ -12,7 +12,7 @@ const APP = join(dirname(fileURLToPath(import.meta.url)), "..")
 export const FIRST = join(APP, "dist-app/client")
 export const SECOND = join(APP, "dist-next/client")
 
-export type Stage = { phone: Phone; server: Mock; second: string }
+export type Stage = { phone: Phone; server: Server; second: string }
 
 const wanted = process.argv[2] ?? ""
 if (!existsSync(FIRST)) throw new Error("construis d'abord l'app : pnpm build")
@@ -23,19 +23,20 @@ if (!existsSync(SECOND)) {
 
 let failed = 0
 for (const [name, play] of Object.entries(scenarios).filter(([title]) => title.includes(wanted))) {
-  const server = await startMock(FIRST)
+  const server = await startStage(FIRST)
   const phone = createPhone()
   const started = Date.now()
   try {
     await play({ phone, server, second: SECOND })
     assert.deepEqual(phone.problems, [], "erreurs vues dans la console")
+    assert.deepEqual(server.problems, [], "erreurs au journal du serveur")
     console.log(`ok    ${name} (${((Date.now() - started) / 1000).toFixed(1)} s)`)
   } catch (error) {
     failed += 1
     console.log(`RATÉ  ${name}\n`, error)
   } finally {
     await phone.throwAway()
-    await server.down()
+    await server.throwAway()
   }
 }
 process.exit(failed === 0 ? 0 : 1)
