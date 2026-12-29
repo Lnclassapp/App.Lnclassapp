@@ -15,6 +15,8 @@ async function loadCancellation(path: string): Promise<CardCancellationModel> {
 }
 
 export const Route = createFileRoute("/teams/cartes/annuler/")({
+  // Sans elles, chercher un autre numéro (?serial=) ne relit pas la page.
+  loaderDeps: ({ search }) => ({ search }),
   loader: ({ location }) => loadCancellation(pathOf(location)),
   component: () => <CardCancellation {...Route.useLoaderData()} />,
 })

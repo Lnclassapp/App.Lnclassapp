@@ -1,3 +1,4 @@
+import pg from "pg"
 import { expect, onTestFinished, test, vi } from "vitest"
 import { type ErrorSubscriber, errorReporter } from "#server/infrastructure/health/error-reporter.ts"
 
@@ -38,4 +39,14 @@ test("une erreur traitée laisse une ligne au journal, une autre non ; un abonn�
     '[Rails.error] TypeError: y (handled: true, severity: warning, source: application, context: {"id":3})',
   )
   expect(report).toHaveBeenCalledTimes(2)
+})
+
+test("une erreur de PostgreSQL perd son message, qui peut citer un numéro de téléphone", () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => undefined)
+  const error = new pg.DatabaseError("invalid input 0700000000", 24, "error")
+  Object.assign(error, { code: "23505", constraint: "index_users_on_contact", detail: "Key (contact)=(0700000000) already exists." })
+  errorReporter.report(error)
+  const line = String(log.mock.calls.at(-1)?.[0])
+  expect(line).toContain("DatabaseError: 23505 index_users_on_contact")
+  expect(line).not.toContain("0700000000")
 })

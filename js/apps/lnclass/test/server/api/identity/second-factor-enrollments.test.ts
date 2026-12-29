@@ -81,9 +81,13 @@ it(
   inRollback(async () => {
     const { client, user } = await unverifiedMember({ enrolled: false })
     const { secret } = (await client.get<SecondFactorEnrollmentModel>(`${PATH}/new`)).json
-    for (const code of ["000000", "", "Hx3kP9wQ2m"]) {
+    for (const [code, message] of [
+      ["000000", "Code incorrect."],
+      ["", "doit être rempli(e)"],
+      ["Hx3kP9wQ2m", "Code incorrect."],
+    ] as const) {
       const reply = await client.post(PATH, { code })
-      refused(reply, { code: ["Code incorrect."] })
+      refused(reply, { code: [message] })
       expectSecret(reply)
     }
     expect((await client.post(PATH, {})).status).toBe(400)
@@ -98,7 +102,7 @@ it(
     const { client } = await unverifiedMember()
     for (const reply of [await client.get(`${PATH}/new`), await client.post(PATH, { code: "123456" })])
       expect(reply.json).toEqual({ redirect: "/identity/second-factor/new" })
-    expect((await (await signInAs("teacher")).get(`${PATH}/new`)).json).toEqual({ redirect: "/teacher" })
+    expect((await (await signInAs("teacher")).get(`${PATH}/new`)).json).toEqual({ redirect: "/teachers" })
     expect(await visitor().get(`${PATH}/new`)).toMatchObject({ status: 401, json: { redirect: "/login" } })
     expect(await visitor().post(PATH, { code: "123456" })).toMatchObject({ status: 401, json: { redirect: "/login" } })
   }),

@@ -43,15 +43,26 @@ export const audits = () =>
 export async function direction(
   school: { id: number },
   user: Attributes<"users"> = {},
-  staff: Omit<Attributes<"school_staffs">, "user_id" | "school_id"> = {},
+  staff: { joined_via?: string; position?: string; created_at?: Date; archived_at?: Date } = {},
 ) {
   const account = await create("users", { role: "school_admin", ...user })
-  await create("school_staffs", { user_id: account.id, school_id: school.id, position: "educator", joined_via: "invitation", ...staff })
+  // Une contrainte de la base lie la date de l'archivage et son auteur.
+  const archived_by_id = staff.archived_at ? (await create("users", { role: "team" })).id : null
+  await create("school_staffs", {
+    user_id: account.id,
+    school_id: school.id,
+    position: "educator",
+    joined_via: "invitation",
+    archived_by_id,
+    ...staff,
+  })
   return account
 }
 export const staffOf = ({ id }: { id: number }) => db().selectFrom("school_staffs").selectAll().where("user_id", "=", id).executeTakeFirst()
 export const field = (user: Attributes<"users"> = {}) => signInAs("team", { team_role: "field", ...user })
 
+/** Un membre de l'équipe avant son second facteur : renvoyé à son enrôlement. */
+export const TO_SECOND_FACTOR = { status: 200, json: { redirect: "/identity/second-factor/enrollment/new" } }
 export const outsiders = { visitor: 401, student: 403, teacher: 403, school_admin: 403 }
 /** Un refus : son statut et sa notification ; refresh : la fenêtre se referme et la page se relit. */
 export const refusal = (status: number, kind: FlashKind, message: string, refresh = false) => ({

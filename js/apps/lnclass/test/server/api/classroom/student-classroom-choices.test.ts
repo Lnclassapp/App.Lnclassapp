@@ -2,13 +2,22 @@ import { db } from "@lnclass/db"
 import { create, inRollback } from "@lnclass/db/testing"
 import { describe, expect, it } from "vitest"
 import type { StudentClassroomChoiceModel } from "#contracts/classroom/student-classroom-choices.ts"
-import { LINK_RATE_LIMIT } from "#server/api/classroom/class-picker.ts"
+import { keepLinkInvalid, LINK_RATE_LIMIT } from "#server/api/classroom/class-picker.ts"
 import studentClassroomChoices from "#server/api/classroom/student-classroom-choices.routes.ts"
+import type { Router } from "#server/http/env.ts"
+import { roles } from "#server/http/guards.ts"
 import { isWithin } from "#server/http/rate-limit.ts"
 import { clientFor, events, expectRights, signInAs, testApp, type UserRow, withDatabase } from "../../../support/index.ts"
 
 withDatabase()
-testApp(studentClassroomChoices)
+/** Un lien de classe mort, tel que le lien public le laisse derrière lui. */
+const deadLink = (router: Router): void => {
+  router.get("/api/test/dead-link", roles("student"), (c) => {
+    keepLinkInvalid(c)
+    return c.json({})
+  })
+}
+testApp([studentClassroomChoices, deadLink])
 
 const PAGE = "/api/students/classroom/new"
 const SEND = "/api/students/classroom"
@@ -111,6 +120,16 @@ describe("la page", () => {
   )
 
   it(
+    "l'élève qui arrive d'un lien mort en est averti une seule fois",
+    inRollback(async () => {
+      const { client } = await setup()
+      await client.get("/api/test/dead-link")
+      expect((await client.get<Page>(PAGE)).json.linkInvalid).toBe(true)
+      expect((await client.get<Page>(PAGE)).json.linkInvalid).toBe(false)
+    }),
+  )
+
+  it(
     "l'élève d'une classe active est renvoyé à l'accueil ; son envoi est refusé avec la raison",
     inRollback(async () => {
       const { other, removedFrom, params } = await setup()
@@ -144,6 +163,20 @@ describe("l'envoi par la cascade", () => {
       const { status, json } = await client.post<Page>(SEND, params(removedFrom))
       expect([status, json.errors]).toEqual([403, { base: [REMOVED] }])
       expect(json.picker.classroomPublicId).toBe(removedFrom.public_id)
+      expect(await openMemberships(student)).toEqual([])
+    }),
+  )
+
+  it(
+    "revenu par le lien puis retiré de nouveau, la liste le refuse encore",
+    inRollback(async () => {
+      const { client, removedFrom, student, params } = await setup()
+      const update = (values: { left_at: Date | null; removed_at: Date | null; removed_by_id: number | null; joined_via?: string }) =>
+        db().updateTable("classroom_students").set(values).where("student_id", "=", student.id).execute()
+      await update({ left_at: null, removed_at: null, removed_by_id: null, joined_via: "link" })
+      expect(await openMemberships(student)).toEqual([[removedFrom.id, "link"]])
+      await update({ left_at: new Date(), removed_at: new Date(), removed_by_id: (await create("users")).id })
+      expect((await client.post(SEND, params(removedFrom))).status).toBe(403)
       expect(await openMemberships(student)).toEqual([])
     }),
   )

@@ -3,6 +3,7 @@ import { create, inRollback } from "@lnclass/db/testing"
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import type { NewAssignmentModel } from "#contracts/classroom/assignments.ts"
 import routes from "#server/api/classroom/assignments.routes.ts"
+import { AssignmentRepository } from "#server/infrastructure/classroom/repositories/assignment-repository.ts"
 import { setQueue } from "#server/jobs/runner.ts"
 import { teacherOf } from "../../../classroom/queries/reads-support.ts"
 import { type Client, clientFor, expectRights, signInAs, testApp, withDatabase } from "../../../support/index.ts"
@@ -13,6 +14,7 @@ beforeAll(() => testApp(routes))
 beforeEach(() => clock())
 afterEach(() => {
   setQueue(null)
+  vi.restoreAllMocks()
   vi.useRealTimers()
 })
 
@@ -101,6 +103,20 @@ describe("assigner", () => {
       const elsewhere = await teaching("Tle D", "Maths")
       expect(await client.post(path, bodyOf((await elsewhere.newExercise("Limites")).public_id))).toMatchObject(refused(OTHER_LEVEL))
       expect(await assigned()).toHaveLength(1)
+    }),
+  )
+
+  it(
+    "course perdue à l'écriture : refus, et les jours cochés juste avant sont annulés",
+    inRollback(async () => {
+      const { teacher, classroom, exercise, assign } = await setup()
+      const row = await assignTo(classroom, exercise)
+      // La ligne active apparaît après la lecture : seul l'index unique de PostgreSQL la voit.
+      const read = vi.spyOn(AssignmentRepository.prototype, "activeFor").mockResolvedValue(null)
+      expect(await assign({ weekdays: ["1", "4"] })).toMatchObject(refused("Déjà assigné à cette classe"))
+      expect(read).toHaveBeenCalledOnce()
+      expect(await daysOf(teacher)).toEqual([])
+      expect((await assigned()).map(({ id }) => id)).toEqual([row.id])
     }),
   )
 

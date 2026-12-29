@@ -49,7 +49,7 @@ export function FirstExercisePrompt() {
 /** Attend que la fenêtre du premier exercice ait parlé, puis que toute autre fenêtre soit fermée (sauf `except`). */
 export async function untilAlone(except: string, gone: () => boolean): Promise<void> {
   const prompt = document.getElementById(FRAME)
-  if (prompt && prompt.dataset["settled"] === undefined) {
+  if (prompt && prompt.dataset.settled === undefined) {
     await new Promise((resolve) => prompt.addEventListener(SETTLED, resolve, { once: true }))
     await new Promise((resolve) => setTimeout(resolve, 0))
   }

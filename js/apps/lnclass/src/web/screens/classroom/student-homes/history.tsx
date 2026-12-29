@@ -1,12 +1,12 @@
-import type { HomeHistoryModel, HomeHistoryRow } from "#contracts/classroom/student-homes.ts"
 import { addDays } from "@lnclass/domain/shared/calendar-date"
+import type { HomeHistoryModel, HomeHistoryRow } from "#contracts/classroom/student-homes.ts"
 import studentHomes from "#i18n/generated/classroom/student_homes.ts"
 import { l, scope } from "#i18n/index.ts"
 import { A } from "#web/components/a.tsx"
 import { ButtonTo } from "#web/components/action-form.tsx"
 import { asset } from "#web/lib/asset.ts"
 import { subjectIllustration } from "#web/lib/subjects.ts"
-import { GradeAndMedal } from "../../assessment/badges-helper.tsx"
+import { GradeAndMedal } from "../../assessment/badges-helper.ts"
 
 const t = scope(studentHomes, "classroom.student_homes.history")
 

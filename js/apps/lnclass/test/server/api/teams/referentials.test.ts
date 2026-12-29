@@ -26,7 +26,7 @@ it(
     await expectRights(`GET ${PATH}`, teamOnly(200))
     const member = await create("users", { role: "team", team_role: "admin" })
     const reply = await (await clientFor(member, { isVerified: false })).get(PATH)
-    expect(reply).toMatchObject({ status: 401, json: { redirect: expect.stringMatching(/^\/identity\/second-factor/) } })
+    expect(reply).toMatchObject({ status: 200, json: { redirect: "/identity/second-factor/enrollment/new" } })
   }),
 )
 
@@ -66,8 +66,8 @@ it(
   "AV-08 : 8 illustrations de base, plus celles de l'équipe ; une retirée ne compte pas",
   inRollback(async () => {
     const { id } = await create("users", { role: "team", team_role: "admin" })
-    await create("announcement_illustrations", { name: "Bus scolaire", created_by_id: id, retired_at: null })
-    await create("announcement_illustrations", { name: "Cantine", created_by_id: id, retired_at: new Date() })
+    await create("message_illustrations", { name: "Bus scolaire", created_by_id: id, retired_at: null })
+    await create("message_illustrations", { name: "Cantine", created_by_id: id, retired_at: new Date() })
     expect((await read()).illustrationsCount).toBe(9)
   }),
 )

@@ -27,8 +27,6 @@ export function StudyRoomWindow({ dialog, opened, loaded, follow, closed, leave 
           <Icon name="x-mark" />
         </button>
       </div>
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: le clic écouté est celui des liens de l'écran */}
-      {/* biome-ignore lint/a11y/useKeyWithClickEvents: Entrée sur un lien est un clic */}
       <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-6" onClickCapture={follow}>
         {opened && <Frame key={opened.key} src={opened.href} keeps={staysInWindow} onLoad={loaded} onClose={leave} />}
       </div>

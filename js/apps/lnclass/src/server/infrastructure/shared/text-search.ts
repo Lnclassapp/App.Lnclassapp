@@ -2,8 +2,8 @@ import { sql } from "@lnclass/db"
 import { NaturalKey } from "@lnclass/domain/shared/natural-key"
 import type { RawBuilder, SqlBool } from "kysely"
 
-const ACCENTED = "àâäçéèêëîïôöùûüÿÀÂÄÇÉÈÊËÎÏÔÖÙÛÜŸ"
-const PLAIN = "aaaceeeeiioouuuyaaaceeeeiioouuuy"
+export const ACCENTED = "àâäçéèêëîïôöùûüÿÀÂÄÇÉÈÊËÎÏÔÖÙÛÜŸ"
+export const PLAIN = "aaaceeeeiioouuuyaaaceeeeiioouuuy"
 
 type Filterable<Q> = { where(expression: RawBuilder<SqlBool>): Q }
 

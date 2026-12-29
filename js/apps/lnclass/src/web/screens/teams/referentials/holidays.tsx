@@ -54,10 +54,10 @@ export const Holidays = ({ holidays }: { holidays: readonly SchoolHolidayRow[] }
       {({ errors }) => (
         <>
           <h3 className="font-display text-lg font-medium text-ink">{t(".add_title")}</h3>
-          {errors["base"] && (
+          {errors.base && (
             <div role="alert" className="flex items-start gap-2 rounded-ln bg-error-soft px-4 py-3 text-sm font-medium text-error">
               <Icon name="exclamation-circle" variant="mini" size="sm" className="mt-0.5 shrink-0" />
-              <p>{toSentence(errors["base"])}</p>
+              <p>{toSentence(errors.base)}</p>
             </div>
           )}
           <div className="grid gap-4 sm:grid-cols-2">

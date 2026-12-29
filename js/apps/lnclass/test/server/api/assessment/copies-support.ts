@@ -42,7 +42,10 @@ export function questionOf(copy: CopyModel, number: number): CopyQuestion {
 type CopyReply = { redirect?: string; flash?: object; errors?: Record<string, string[]> }
 export const send = (client: Client, on: Pick<Session, "public_id">, answers: unknown): Promise<Reply<CopyReply>> =>
   client.post<CopyReply>(`/api/sessions/${on.public_id}/copy`, { answers })
-export const resultOf = ({ public_id }: Pick<Session, "public_id">) => ({ status: 200, json: { redirect: `/sessions/${public_id}/result` } })
+export const resultOf = ({ public_id }: Pick<Session, "public_id">) => ({
+  status: 200,
+  json: { redirect: `/sessions/${public_id}/result` },
+})
 
 type Question = { id: number; answers: readonly { id: number; content: string; correct: boolean }[] }
 /** Les indices d'affichage de ces propositions. solution : l'ordre juste, que le mélange évite (étapes, paires). */

@@ -1,3 +1,5 @@
+import pg from "pg"
+
 export type ErrorSeverity = "error" | "warning" | "info"
 export type ErrorReport = {
   handled: boolean
@@ -13,7 +15,13 @@ export interface ErrorSubscriber {
 const logSubscriber: ErrorSubscriber = {
   report(error, { handled, severity, context, source }) {
     if (!handled) return
-    const text = error instanceof Error ? `${error.constructor.name}: ${error.message}` : String(error)
+    // Un message de PostgreSQL peut citer un numéro de téléphone : on n'en garde que le code et la contrainte.
+    const text =
+      error instanceof pg.DatabaseError
+        ? `${error.constructor.name}: ${error.code ?? "?"} ${error.constraint ?? error.table ?? ""}`.trim()
+        : error instanceof Error
+          ? `${error.constructor.name}: ${error.message}`
+          : String(error)
     console.error(`[Rails.error] ${text} (handled: true, severity: ${severity}, source: ${source}, context: ${JSON.stringify(context)})`)
   },
 }

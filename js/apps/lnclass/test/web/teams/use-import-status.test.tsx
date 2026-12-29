@@ -24,10 +24,11 @@ beforeEach(() => {
 })
 afterEach(() => vi.useRealTimers())
 
+const Probe = () => useImportStatus(report({ status: "queued" })).status
+
 async function mount() {
   const place = document.createElement("div")
   const root = createRoot(place)
-  const Probe = () => useImportStatus(report({ status: "queued" })).status
   await act(async () => root.render(<Probe />))
   return { root, shown: () => place.textContent }
 }

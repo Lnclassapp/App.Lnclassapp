@@ -69,9 +69,7 @@ export function TeacherLesson({ lesson, backHref, revisionHref, sheetHref }: Tea
 }
 
 const namesOf = ({ names, pendingCount }: NonNullable<TeacherLessonModel["gaps"]>): string =>
-  pendingCount > names.length
-    ? t(".other_students", { names: toSentence(names), count: pendingCount - names.length })
-    : toSentence(names)
+  pendingCount > names.length ? t(".other_students", { names: toSentence(names), count: pendingCount - names.length }) : toSentence(names)
 
 type SheetsProps = {
   id: string

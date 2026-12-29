@@ -136,6 +136,7 @@ export const address = (href: string): string =>
   href
     .trim()
     .replace(/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(?=\/|$)/, "")
+    .replace(/(localhost%3A)\d+/gi, "$1port") // notre adresse dans un message à partager : chaque application a son port
     .replace(/(\/assets\/.+?)-[0-9A-Za-z_-]{8,}(\.\w+)$/, "$1$2") || "/"
 
 export type Difference = {

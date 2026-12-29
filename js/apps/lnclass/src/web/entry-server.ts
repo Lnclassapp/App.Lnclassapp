@@ -39,7 +39,7 @@ const developmentContext = (request: Request): PageContext => ({
   apiFetch: async (path, init) => {
     const headers = new Headers(init?.headers)
     headers.set("cookie", request.headers.get("cookie") ?? "")
-    return fetch(`${process.env["API_URL"] ?? "http://127.0.0.1:4100"}${path}`, { ...init, headers })
+    return fetch(`${process.env.API_URL ?? "http://127.0.0.1:4100"}${path}`, { ...init, headers })
   },
 })
 

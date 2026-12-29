@@ -9,7 +9,7 @@ import { isWithin, MINUTE_MS } from "./rate-limit.ts"
 
 const ORIGIN_COOKIE = "lnc_origin"
 const ORIGIN_TTL_MS = 400 * 86_400_000 // plafond de Chrome
-const VISIT_WINDOW_MS = 30 * MINUTE_MS
+export const VISIT_WINDOW_MS = 30 * MINUTE_MS
 const VISIT_LIMIT = { to: 60, withinMs: MINUTE_MS, scope: "growth/visit_landed", name: "visit_landed" }
 const CAMPAIGN = /^[a-z0-9_-]{1,64}$/
 const UUID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i
@@ -20,8 +20,10 @@ const ROBOT_AGENT =
 /** Le contenu du cookie de Rails : visiteur, source, campagne, premier jour. Aucune donnée personnelle. */
 type Origin = { v: string; s: Source; c: string | null; t: string }
 
+/** Un robot déclaré par son agent (aperçu de lien, moteur, supervision). */
+export const isRobot = (c: AppContext): boolean => ROBOT_AGENT.test(userAgent(c))
 const isTrackable = (c: AppContext): boolean =>
-  c.req.method === "GET" && !isPrefetch(c) && !ROBOT_AGENT.test(userAgent(c)) && c.var.session === null && !c.env?.page?.throttled
+  c.req.method === "GET" && !isPrefetch(c) && !isRobot(c) && c.var.session === null && !c.env?.page?.throttled
 
 /** Date.parse accepte le 31 février : le jour relu doit être celui qui est écrit. */
 const isDay = (raw: unknown): raw is string => {
@@ -40,11 +42,12 @@ function readOrigin(c: AppContext): Origin | null {
   return { v, s: source, c: campaign, t }
 }
 
-const arrivalSource = (c: AppContext): Source => Source.normalize(c.req.query("utm_source") ?? c.req.query("src"))
-const arrivalCampaign = (c: AppContext): string | null => {
-  const raw = c.req.query("utm_campaign")
-  return raw !== undefined && CAMPAIGN.test(raw) ? raw : null
-}
+/** Le nom de source écrit dans l'adresse, tel quel. */
+export const askedSource = (c: AppContext): string | undefined => c.req.query("utm_source") ?? c.req.query("src")
+/** Un identifiant de campagne ou de publication ; null s'il manque ou s'il est mal formé. */
+export const campaignCode = (raw: string | undefined): string | null => (raw !== undefined && CAMPAIGN.test(raw) ? raw : null)
+export const arrivalSource = (c: AppContext): Source => Source.normalize(askedSource(c))
+export const arrivalCampaign = (c: AppContext): string | null => campaignCode(c.req.query("utm_campaign"))
 const freshOrigin = (c: AppContext): Origin => ({
   v: randomUUID(),
   s: arrivalSource(c),
@@ -60,20 +63,39 @@ const record = (origin: Origin, fact: Fact): Promise<boolean> =>
 
 type Arrival = { readonly throttled: boolean; readonly landed: (page: string | null) => Promise<void> }
 
+/** Le visiteur, reconnu ou nouveau : son cookie est prolongé et sa visite comptée. */
+async function welcome(c: AppContext): Promise<{ origin: Origin; throttled: boolean }> {
+  const origin = readOrigin(c) ?? freshOrigin(c)
+  c.var.cookies.setSigned(ORIGIN_COOKIE, origin, { expires: new Date(Date.now() + ORIGIN_TTL_MS) })
+  return { origin, throttled: !(await isWithin(VISIT_LIMIT, clientIp(c))) }
+}
+
+/** Une fiche de campagne écrit elle-même sa visite, avec son parcours : la compter ici la doublerait. */
+const countsItself = (page: string | null): boolean => page?.startsWith("catalog/revision_campaigns#") ?? false
+
 /** Avant une page HTML : pose ou prolonge le cookie d'origine d'un visiteur ; landed écrit la visite quand la page a réussi. */
 export async function arrive(c: AppContext): Promise<Arrival> {
   if (!isTrackable(c)) return { throttled: false, landed: async () => {} }
-  const origin = readOrigin(c) ?? freshOrigin(c)
-  c.var.cookies.setSigned(ORIGIN_COOKIE, origin, { expires: new Date(Date.now() + ORIGIN_TTL_MS) })
-  const throttled = !(await isWithin(VISIT_LIMIT, clientIp(c)))
+  const { origin, throttled } = await welcome(c)
   return {
     throttled,
     async landed(page) {
-      if (throttled) return
+      if (throttled || countsItself(page)) return
       const dedupKey = `visit:${origin.v}:${Math.floor(Date.now() / VISIT_WINDOW_MS)}`
       await record(origin, { name: "visit_landed", dedupKey, properties: { source: arrivalSource(c), campaign: arrivalCampaign(c), page } })
     },
   }
+}
+
+/**
+ * L'identifiant du visiteur, pour une API qui mesure sa propre lecture ; null si elle ne se mesure pas (robot, connecté, page préchargée,
+ * trop de visites). La page qui l'appelle a déjà posé le cookie et compté la visite.
+ */
+export async function trackedVisitor(c: AppContext): Promise<string | null> {
+  if (!isTrackable(c)) return null
+  if (c.env?.page) return readOrigin(c)?.v ?? null
+  const { origin, throttled } = await welcome(c)
+  return throttled ? null : origin.v
 }
 
 /** registration_origin : d'où vient ce visiteur, pour l'inscription ; null sans cookie lisible. */

@@ -62,6 +62,7 @@ export function TeacherHome(home: TeacherHomeModel) {
           )}
         </div>
       </div>
+      {/* biome-ignore lint/a11y/useValidAriaRole: le rôle du compte, pas un rôle ARIA */}
       <InstallBanner role="teacher" />
     </Shell>
   )

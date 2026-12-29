@@ -2,6 +2,8 @@ import { db, sql } from "@lnclass/db"
 import { LatencyHistogram } from "@lnclass/domain/health/entities/latency-histogram"
 import type { OverviewFacts } from "@lnclass/domain/health/ports/overview-read-port"
 import type { CalendarDate } from "@lnclass/domain/shared/calendar-date"
+import { GET_ACTIONS } from "#server/http/rails-routes.ts"
+import { JOBS_SCHEMA, railsClass } from "#server/jobs/job-class.ts"
 import { type Cache, processCache } from "../../analytics/queries/cache.ts"
 import { HISTOGRAM_COLUMNS } from "../sample-store.ts"
 
@@ -12,15 +14,12 @@ const ROLLUP_JOB = "Analytics::RollupDailyCountsJob"
 type KeptFacts = Omit<OverviewFacts, "screens"> & { screens: { key: string; counts: number[] }[] }
 type RequestRow = { key: string; count: number; failures: number; counts: number[] }
 
-/** Les clés de mesure des routes qui répondent en GET, inscrites au démarrage par le serveur HTTP : la clé ne porte pas la méthode. */
-export const servedInGet = new Set<string>()
-
 /** Lit les mesures de santé de l'écran « Support et santé » ; lecture seule, gardée 5 minutes, aucune donnée personnelle. */
 export class Overview {
   readonly #cache: Cache
   readonly #served: ReadonlySet<string>
 
-  constructor({ cache = processCache, served = servedInGet }: { cache?: Cache; served?: ReadonlySet<string> } = {}) {
+  constructor({ cache = processCache, served = GET_ACTIONS }: { cache?: Cache; served?: ReadonlySet<string> } = {}) {
     this.#cache = cache
     this.#served = served
   }
@@ -79,14 +78,27 @@ async function firstSampleAt(): Promise<Date | null> {
   return first
 }
 
-/** Les tâches en échec qui attendent, par classe (une tâche relancée ou écartée disparaît de la table). */
+/** Les tâches en échec par classe : celles de Rails qui attendent dans Mission Control, puis celles de Node. */
 async function failedJobs(): Promise<OverviewFacts["failedJobs"]> {
-  return db()
+  const inRails = await db()
     .selectFrom("solid_queue_failed_executions as f")
     .innerJoin("solid_queue_jobs as j", "j.id", "f.job_id")
     .groupBy("j.class_name")
     .select(({ fn }) => ["j.class_name as className", fn.countAll<number>().as("count")])
     .execute()
+  const counts = new Map(inRails.map(({ className, count }) => [className, count]))
+  for (const { name, count } of await failedInNode()) counts.set(railsClass(name), (counts.get(railsClass(name)) ?? 0) + count)
+  return [...counts].map(([className, count]) => ({ className, count }))
+}
+
+/** pg-boss garde ses échecs sept jours ; sa table n'existe pas tant qu'aucune tâche de Node n'a démarré. */
+async function failedInNode(): Promise<{ name: string; count: number }[]> {
+  const table = `${JOBS_SCHEMA}.job`
+  const { rows: found } = await sql<{ isThere: boolean }>`SELECT to_regclass(${table}) IS NOT NULL AS "isThere"`.execute(db())
+  if (!found[0]?.isThere) return []
+  const { rows } = await sql<{ name: string; count: number }>`
+    SELECT name, COUNT(*) AS count FROM ${sql.table(table)} WHERE state = 'failed' GROUP BY name`.execute(db())
+  return rows
 }
 
 async function pushByStatus(since: Date): Promise<Record<string, number>> {

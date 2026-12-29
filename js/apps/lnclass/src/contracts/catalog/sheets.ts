@@ -3,7 +3,7 @@ import type { PlayQuestion } from "#contracts/assessment/exercise-sessions.ts"
 /** « Prépare interros » : une feuille par notion, puis toute la leçon ; « Prépare devoirs » : une feuille par sujet. */
 export type SheetKind = "interros" | "devoirs"
 
-/** Une feuille vue de la leçon. `title` : null pour toute la leçon. `passed` : pour l'élève ; `assigned` : pour l'enseignant, dans une classe. */
+/** Une feuille vue de la leçon. `title` : null pour toute la leçon. `passed`, `questions` (leur nombre) : pour l'élève ; `assigned` : pour l'enseignant, dans une classe. */
 export type SheetCard = {
   domId: string
   kind: "notion" | "lesson_wide" | "subject"
@@ -11,6 +11,7 @@ export type SheetCard = {
   title: string | null
   total: number
   passed?: number
+  questions?: number
   assigned?: number
 }
 /** `bare` : les notions sans exercice, dont l'ancre reste la cible des liens. */

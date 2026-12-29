@@ -25,7 +25,13 @@ const classrooms = [
   { publicId: "clsB", name: "3e 2", full: true },
   { publicId: "clsC", name: "3e 3", full: false },
 ]
-const start: ClassPickerModel = { search: { chosen, result: null, term: null }, levels, levelSlug: null, classrooms: null, classroomPublicId: null }
+const start: ClassPickerModel = {
+  search: { chosen, result: null, term: null },
+  levels,
+  levelSlug: null,
+  classrooms: null,
+  classroomPublicId: null,
+}
 const complete: ClassPickerModel = { ...start, levelSlug: "3eme", classrooms, classroomPublicId: "clsC" }
 const nothing: ClassPickerModel = { ...start, search: { chosen: null, result: null, term: null }, levels: null }
 const choice: StudentClassroomChoiceModel = { linkInvalid: false, joinCode: null, picker: start }

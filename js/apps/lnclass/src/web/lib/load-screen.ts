@@ -2,6 +2,7 @@ import { redirect } from "@tanstack/react-router"
 import { callApi, errorsOf, flashOf, hasFailed, isExternal, redirectOf, ScreenError } from "./api.ts"
 import { flashCookie } from "./flash.ts"
 import { SIGN_IN_PATH } from "./paths.ts"
+import { noteServed } from "./served.ts"
 import { serverRequest } from "./server-request.ts"
 import { flashToast } from "./toasts.ts"
 
@@ -17,7 +18,8 @@ type LoadOptions = {
  */
 export async function loadScreen<T>(path: string, options: LoadOptions = {}): Promise<T> {
   const { keepRefusals = false, ...init } = options
-  const { ok, status, body } = await callApi(path, init)
+  const { ok, status, body, savedAt } = await callApi(path, init)
+  if (!serverRequest()) noteServed(savedAt)
   const target = redirectOf(body) ?? (status === 401 ? SIGN_IN_PATH : null)
   if (target !== null) throw follow(target, body)
   if (ok) return body as T

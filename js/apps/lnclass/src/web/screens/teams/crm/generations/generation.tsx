@@ -23,7 +23,7 @@ export function Generation({ generation: initial, onRetry, children }: Props) {
   const retry = { retryLabel: t(".retry"), ...(onRetry ? { onRetry } : retryHref && { retryHref, retryMethod: "post" as const }) }
   const pending = status === "pending"
   return (
-    <div id={`generation_${publicId}`} aria-live="polite" aria-busy={pending || undefined}>
+    <div id={`generation_${publicId}`} aria-live="polite" aria-busy={(pending && !timedOut) || undefined}>
       {pending && timedOut ? (
         <ErrorState title={t(".timed_out_title")} message={t(".timed_out_message")} {...retry} />
       ) : pending ? (

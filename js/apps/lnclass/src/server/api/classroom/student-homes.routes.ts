@@ -96,7 +96,7 @@ async function pausedExerciseIds(studentId: number, sessions: StudentHomeSession
 
 async function announcements(actor: Actor, now: Date) {
   const reader = await new ReadableMessages().readerFor({ actor })
-  return announcementCarousel(await new InboxQuery().carousel({ reader, now }))
+  return announcementCarousel(await new InboxQuery().carousel({ reader, now }), actor)
 }
 
 const subjects = (rows: StudentHomeSubjectRow[], lateSlugs: string[] = []): HomeSubject[] =>

@@ -2,7 +2,9 @@ import { isWriteFailure } from "@lnclass/db"
 import { RecordAppOpenPolicy } from "@lnclass/domain/identity/policies/record-app-open-policy"
 import { RecordAppOpen } from "@lnclass/domain/identity/use-cases/record-app-open"
 import { systemClock } from "@lnclass/domain/shared/clock"
+import { offlineKeyFor } from "@lnclass/rails-compat"
 import type { MiddlewareHandler } from "hono"
+import { keys } from "#server/config.ts"
 import { EventLogRepository } from "#server/infrastructure/analytics/repositories/event-log-repository.ts"
 import { errorReporter } from "#server/infrastructure/health/error-reporter.ts"
 import { UserRepository } from "#server/infrastructure/identity/repositories/user-repository.ts"
@@ -11,6 +13,7 @@ import type { AppContext, AppEnv, PageVisit, Router } from "./env.ts"
 import { arrive } from "./growth.ts"
 import { markSecret } from "./protection.ts"
 import { railsAction } from "./rails-routes.ts"
+import { takeCacheClearing } from "./visit-session.ts"
 
 /** Ce que reçoit le rendu serveur d'une page (TanStack Start : `fetch(request, { context })`). */
 export type PageContext = {
@@ -59,7 +62,7 @@ export const servePage =
     await recordAppOpen(c)
 
     const { actor, session } = c.var
-    const visit: PageVisit = { actor, session, throttled: arrival.throttled }
+    const visit: PageVisit = { actor, session, throttled: arrival.throttled, head: c.req.method === "HEAD" }
     let holdsSecret = false
     const hidden = new Map<string, string>()
     const apiFetch: PageContext["apiFetch"] = async (path, init = {}) => {
@@ -88,9 +91,22 @@ export const servePage =
       !c.res.headers.get("cache-control")?.includes("no-store")
     )
       c.header("Lnclass-Offline", "keep")
+    // Après une déconnexion. Jamais « storage », qui effacerait les files hors connexion d'autres comptes.
+    if (isHtml && response.ok && c.req.method === "GET" && takeCacheClearing(c)) c.header("Clear-Site-Data", '"cache"')
     if (response.ok) await arrival.landed(action)
     return c.res
   }
+
+/** Une visite dans l'application ne demande que les données de l'écran : elles se gardent comme la page, sous la clé de la personne. */
+export const keepOfflineData: MiddlewareHandler<AppEnv> = async (c, next) => {
+  await next()
+  const { actor } = c.var
+  if (!actor || c.env?.page || c.req.method !== "GET" || c.res.status !== 200) return
+  const action = railsAction("GET", c.req.path.replace(/^\/api(?=\/)/, ""))
+  if (!action || !KEPT_OFFLINE.has(action) || c.res.headers.get("cache-control")?.includes("no-store")) return
+  c.header("Lnclass-Offline", "keep")
+  c.header("Lnclass-Offline-Key", offlineKeyFor(keys(), actor.userId))
+}
 
 /** ADR-0082 : ?source=app (application installée) ou ?source=android (coque Lnclass) date l'ouverture du compte connecté. */
 async function recordAppOpen(c: AppContext): Promise<void> {

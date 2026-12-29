@@ -1,4 +1,6 @@
 import { type Flash, isFlash } from "./flash.ts"
+import { SESSION_PATH } from "./paths.ts"
+import { SAVED_AT_HEADER } from "./served.ts"
 import { serverRequest } from "./server-request.ts"
 
 export type Method = "get" | "post" | "patch" | "put" | "delete"
@@ -20,7 +22,14 @@ export function screenErrorStatus(error: unknown): number {
 }
 
 /** reload : une session vient de s'ouvrir ou de se fermer, le document entier doit repartir du serveur. */
-export type ApiReply = { status: number; ok: boolean; reload: boolean; body: unknown }
+export type ApiReply = {
+  status: number
+  ok: boolean
+  reload: boolean
+  body: unknown
+  /** Quand elle a été gardée, si elle vient du téléphone. */
+  savedAt: string | null
+}
 
 /** L'en-tête que le serveur exige d'un envoi : un autre site ne peut pas le poser. */
 export const REQUEST_HEADER = "X-Lnclass-Request"
@@ -44,10 +53,23 @@ export async function callApi(
   if (server) server.setCookies.push(...response.headers.getSetCookie())
   const json = response.headers.get("Content-Type")?.includes("json")
   const reload = response.headers.has("X-Lnclass-Reload")
-  return { status: response.status, ok: response.ok, reload, body: json ? await response.json() : null }
+  return {
+    status: response.status,
+    ok: response.ok,
+    reload,
+    body: json ? await response.json() : null,
+    savedAt: response.headers.get(SAVED_AT_HEADER),
+  }
 }
 
-function fromBrowser(url: string, request: RequestInit & { headers: Headers }): Promise<Response> {
+let leaving: (() => Promise<void>) | null = null
+/** Ce que le téléphone vide avant que la déconnexion ne parte (hors connexion) ; null : rien. */
+export const beforeLogout = (step: (() => Promise<void>) | null): void => {
+  leaving = step
+}
+
+async function fromBrowser(url: string, request: RequestInit & { headers: Headers }): Promise<Response> {
+  if (request.method === "DELETE" && url === `/api${SESSION_PATH}`) await leaving?.()
   if (request.method !== "GET") request.headers.set(REQUEST_HEADER, "1")
   return fetch(url, { ...request, credentials: "same-origin" })
 }

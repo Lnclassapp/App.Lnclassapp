@@ -41,7 +41,7 @@ export function FormWindow({ id, title, pageTitle, submit, submitting, cancel, i
         <ActionForm {...form} className="space-y-5">
           {({ errors }) => (
             <>
-              {errors["base"] && errors["base"].length > 0 && <Refusal>{toSentence(errors["base"])}</Refusal>}
+              {errors.base && errors.base.length > 0 && <Refusal>{toSentence(errors.base)}</Refusal>}
               {children}
             </>
           )}

@@ -70,11 +70,15 @@ describe("RichTextSanitizer", () => {
     expect(RichTextSanitizer.call(null, images())).toBeNull()
   })
 
-  it("seul l'adaptateur des articles donne des images admises (ADR-0105)", () => {
+  it("seuls le dépôt et le rendu des articles donnent des images admises (ADR-0105)", () => {
     const root = new URL("../../src/server/", import.meta.url)
     const callers = readdirSync(root, { recursive: true, encoding: "utf8" }).filter(
       (file) => file.endsWith(".ts") && /RichTextSanitizer\.call\([^)]*(?:imageIds|,)/.test(readFileSync(new URL(file, root), "utf8")),
     )
-    expect(callers.filter((file) => file !== "infrastructure/communication/repositories/article-repository.ts")).toEqual([])
+    // À l'écriture (dépôt) et à la lecture (rendu, qu'Action Text faisait dans Rails).
+    expect(callers.toSorted()).toEqual([
+      "api/communication/article-body.ts",
+      "infrastructure/communication/repositories/article-repository.ts",
+    ])
   })
 })

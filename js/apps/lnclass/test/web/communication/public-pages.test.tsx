@@ -109,7 +109,7 @@ describe("/aide", () => {
     expect(shown.count("main#main")).toBe(1)
     expect(shown.count("nav")).toBeGreaterThanOrEqual(2)
     expect(shown.texts("h1")).toEqual(["Questions fréquentes"])
-    expect(shown.links("main nav a")).toEqual([["Accueil", "/students/home"]])
+    expect(shown.links("main nav a")).toEqual([["Accueil", "/students"]])
     expect(shown.count("main a[aria-label='Lnclass, accueil']")).toBe(0)
     expect(shown.count("#help_questions details")).toBe(10)
   })
@@ -132,5 +132,7 @@ it("les liens des pages publiques : celles en ligne, parmi celles demandées, da
     ["Notre mission", "/mission"],
     ["Conditions d'utilisation", "/conditions-utilisation"],
   ])
-  expect(labels({ publicPages: [...online.publicPages] }, ["terms", "privacy"])).toEqual([["Conditions d'utilisation", "/conditions-utilisation"]])
+  expect(labels({ publicPages: [...online.publicPages] }, ["terms", "privacy"])).toEqual([
+    ["Conditions d'utilisation", "/conditions-utilisation"],
+  ])
 })

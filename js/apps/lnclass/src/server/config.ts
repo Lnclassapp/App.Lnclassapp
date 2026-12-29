@@ -49,6 +49,10 @@ const list = (env: Env, name: string): string[] =>
     .map((entry) => entry.trim())
     .filter(Boolean)
 const flag = (env: Env, name: string): boolean => ["true", "1", "on", "yes"].includes((env[name] ?? "").trim().toLowerCase())
+/** ActiveModel::Type::Boolean : tout ce qui n'est ni vide ni l'une de ces écritures vaut vrai. */
+const FALSE_VALUES = new Set(["0", "f", "F", "false", "FALSE", "off", "OFF"])
+const truthy = (value: string | undefined): boolean => value !== undefined && value !== "" && !FALSE_VALUES.has(value)
+
 const integer = (env: Env, name: string, fallback: number): number => {
   const raw = text(env, name)
   if (raw === null) return fallback
@@ -116,7 +120,7 @@ export function readConfig(env: Env): Config {
       publicKey: text(env, "VAPID_PUBLIC_KEY"),
       privateKey: text(env, "VAPID_PRIVATE_KEY"),
       subject: text(env, "VAPID_SUBJECT"),
-      deliveryEnabled: env.PUSH_DELIVERY_ENABLED === "true",
+      deliveryEnabled: truthy(env.PUSH_DELIVERY_ENABLED),
     },
     languageModels: {
       apiKey: text(env, "OPENROUTER_API_KEY"),

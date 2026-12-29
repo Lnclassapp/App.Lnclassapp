@@ -83,10 +83,11 @@ it(
       [[""], "Gardez au moins une matière."],
       [[pc, svt, maths, fourth].map(({ slug }) => slug), "3 matières au plus."],
       [["latin"], "Cette matière n'existe plus. Rechargez la page."],
-      ["forged", "Gardez au moins une matière."],
+      ["forged", "Cette matière n'existe plus. Rechargez la page."],
     ]
-    for (const [material_slugs, message] of cases) {
-      const { status, json } = await teacher.patch("/api/profile/materials", { material_slugs })
+    const bodies = cases.map(([material_slugs, message]) => [{ material_slugs }, message] as const)
+    for (const [body, message] of [...bodies, ['"forged"', "Gardez au moins une matière."] as const]) {
+      const { status, json } = await teacher.patch("/api/profile/materials", body)
       expect([status, json]).toEqual([422, { errors: { material_slugs: [message] } }])
     }
     expect(await taught(teacher, school.id)).toEqual([pc.slug, svt.slug])

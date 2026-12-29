@@ -13,7 +13,7 @@ const choicesOf = (schools: readonly DrenaSchoolRow[]) => schools.map(({ public_
 
 /** Les établissements actifs d'une DRENA dans un formulaire d'enseignant ; la DRENA voyage avec la liste. */
 export function DrenaSchools({ schools, drenaPublicId }: { schools: readonly DrenaSchoolRow[]; drenaPublicId: string | null }) {
-  const sent = String(useForm().values["school_public_id"] ?? "")
+  const sent = String(useForm().values.school_public_id ?? "")
   // Un établissement envoyé puis sorti de la liste laisserait le premier lycée présélectionné en silence : l'invite revient.
   const isGone = sent !== "" && !schools.some(({ public_id }) => public_id === sent)
   const none = schools.length === 0

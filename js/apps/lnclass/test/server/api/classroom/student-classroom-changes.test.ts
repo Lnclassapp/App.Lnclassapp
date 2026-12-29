@@ -2,17 +2,27 @@ import { db } from "@lnclass/db"
 import { create, inRollback } from "@lnclass/db/testing"
 import { failure } from "@lnclass/domain/shared/result"
 import { afterEach, describe, expect, it, vi } from "vitest"
+import type { AssignmentFollowUpModel } from "#contracts/classroom/assignment-follow-ups.ts"
+import type { ClassroomModel } from "#contracts/classroom/classrooms.ts"
+import type { StudentArchiveModel } from "#contracts/classroom/student-archives.ts"
 import type { ConfirmClassroomChangeModel, StudentClassroomChangeModel } from "#contracts/classroom/student-classroom-changes.ts"
+import assignmentFollowUps from "#server/api/classroom/assignment-follow-ups.routes.ts"
 import { CLASS_LINK_RATE_LIMIT } from "#server/api/classroom/class-picker.ts"
+import classrooms from "#server/api/classroom/classrooms.routes.ts"
+import studentArchives from "#server/api/classroom/student-archives.routes.ts"
 import studentClassroomChanges from "#server/api/classroom/student-classroom-changes.routes.ts"
 import studentClassroomChoices from "#server/api/classroom/student-classroom-choices.routes.ts"
 import { captureLogs } from "#server/http/log.ts"
 import { isWithin } from "#server/http/rate-limit.ts"
 import { MembershipRepository } from "#server/infrastructure/classroom/repositories/membership-repository.ts"
+import { attempt, done, recordMedal } from "../../../assessment/queries/support.ts"
+import { exerciseWith } from "../../../assessment/repositories/support.ts"
+import { teacherOf } from "../../../classroom/queries/reads-support.ts"
 import { clientFor, expectRights, testApp, type UserRow, withDatabase } from "../../../support/index.ts"
+import { assignTo } from "./assigning-support.ts"
 
 withDatabase()
-testApp([studentClassroomChanges, studentClassroomChoices])
+testApp([studentClassroomChanges, studentClassroomChoices, assignmentFollowUps, classrooms, studentArchives])
 afterEach(() => {
   vi.restoreAllMocks()
   captureLogs(null)
@@ -59,7 +69,8 @@ const memberships = (student: Pick<UserRow, "id">) =>
 const open = async (student: Pick<UserRow, "id">) =>
   (await memberships(student)).filter((row) => row.left_at === null).map((row) => [row.classroom_id, row.joined_via])
 const moves = () => db().selectFrom("audit_events").selectAll().where("action", "=", "classroom.student_moved").execute()
-const scoped = (fields: Fields) => Object.fromEntries(Object.entries(fields).map(([key, value]) => [`student_classroom_change[${key}]`, value]))
+const scoped = (fields: Fields) =>
+  Object.fromEntries(Object.entries(fields).map(([key, value]) => [`student_classroom_change[${key}]`, value]))
 const confirm = (fields: Fields) => `${CONFIRM}?${new URLSearchParams("link_token" in fields ? fields : scoped(fields))}`
 
 describe("« Changer de classe »", () => {
@@ -73,7 +84,11 @@ describe("« Changer de classe »", () => {
         linkInvalid: false,
         current: { publicId: a.public_id, name: "2nde A", schoolName: "Lycée Moderne de Cocody" },
         picker: {
-          search: { chosen: { publicId: cocody.public_id, name: "Lycée Moderne de Cocody", drenaName: "Abidjan 1" }, result: null, term: null },
+          search: {
+            chosen: { publicId: cocody.public_id, name: "Lycée Moderne de Cocody", drenaName: "Abidjan 1" },
+            result: null,
+            term: null,
+          },
           levels: [{ slug: level.slug, name: "2nde" }],
           levelSlug: null,
           classrooms: null,
@@ -156,7 +171,7 @@ describe("la confirmation", () => {
       await archive(c.id)
       const { status, json } = await client.get<Page>(confirm({ link_token: c.link_token }))
       expect([status, json.linkInvalid]).toEqual([403, false])
-      expect(json.errors?.["base"]).toEqual(["Cette classe est archivée. Choisis ta classe."])
+      expect(json.errors?.base).toEqual(["Cette classe est archivée. Choisis ta classe."])
     }),
   )
 
@@ -203,10 +218,7 @@ describe("l'envoi", () => {
       const { client, c, viateur, student, cascade } = await setup()
       await join(student, c.id, await removed())
       const { status, json } = await client.post<Page>(CHANGE, cascade())
-      expect([status, json.errors?.["base"]]).toEqual([
-        403,
-        ["Tu ne peux pas rejoindre cette classe. Demande son lien à ton enseignant."],
-      ])
+      expect([status, json.errors?.base]).toEqual([403, ["Tu ne peux pas rejoindre cette classe. Demande son lien à ton enseignant."]])
       expect(json.picker.search.chosen?.publicId).toBe(viateur.public_id)
 
       expect((await client.post(CHANGE, { link_token: c.link_token })).json).toMatchObject({ redirect: "/students" })
@@ -254,10 +266,7 @@ describe("l'envoi", () => {
       const { client, a, c, student, cascade } = await setup()
       await archive(c.id)
       const byLink = await client.post<Page>(CHANGE, { link_token: c.link_token })
-      expect([byLink.status, byLink.json.errors?.["base"]?.[0]]).toEqual([
-        403,
-        "Cette classe est archivée. Choisis ta classe.",
-      ])
+      expect([byLink.status, byLink.json.errors?.base?.[0]]).toEqual([403, "Cette classe est archivée. Choisis ta classe."])
       // La classe du lien n'est plus montrée : la cascade revient sur la classe actuelle.
       expect(byLink.json.picker.search.chosen?.name).toBe("Lycée Moderne de Cocody")
       const byCascade = await client.post<Page>(CHANGE, cascade())
@@ -306,7 +315,7 @@ describe("l'envoi", () => {
       expect([await open(student), await moves()]).toEqual([[[a.id, "standard"]], []])
       const conflicts = lines.map((line) => JSON.parse(line)).filter(({ event }) => event === "classroom.change_conflict")
       expect(conflicts).toMatchObject(Array(2).fill({ user_id: student.id, to_classroom: c.public_id }))
-      expect(lines.join()).not.toMatch(new RegExp(`${c.link_token}|${student.contact.replace("+", "\\+")}`))
+      expect(lines.join()).not.toMatch(new RegExp(`${c.link_token}|${String(student.contact).replace("+", "\\+")}`))
     }),
   )
 
@@ -320,6 +329,47 @@ describe("l'envoi", () => {
     }),
   )
 })
+
+it(
+  "ADR-0095 §4.3 : les résultats suivent l'élève ; l'ancienne classe ne le liste plus, la nouvelle le compte comme nouveau",
+  inRollback(async () => {
+    const { client, a, c, cocody, viateur, level, student, cascade } = await setup()
+    const material = await create("materials")
+    const course = await create("courses", { status: "published", level_id: level.id, series_id: null, material_id: material.id })
+    const essential = await create("essentials", { status: "published", course_id: course.id })
+    const exercise = await exerciseWith({ essential_id: essential.id, title: "Fractions" }, 2)
+    const teachingIn = async (school: { id: number }, classroom: { id: number; public_id: string }) => {
+      const teacher = await clientFor(await teacherOf({ school, materials: [material], classrooms: [classroom] }))
+      const work = await assignTo(classroom, exercise)
+      const path = `/api/classrooms/${classroom.public_id}` as const
+      const read = async () => {
+        const page = await teacher.get<ClassroomModel>(path)
+        const followUp = await teacher.get<AssignmentFollowUpModel>(`${path}/assignments/${work.public_id}`)
+        expect([page.status, followUp.status]).toEqual([200, 200])
+        const { students, newCount } = page.json.roster ?? { students: [], newCount: 0 }
+        const { done: handedIn, present } = followUp.json.comprehension
+        return { students: students.map(({ publicId }) => publicId), newCount, handedIn, present, pending: followUp.json.pendingCount }
+      }
+      return { work, read }
+    }
+    const [old, next] = [await teachingIn(cocody, a), await teachingIn(viateur, c)]
+    const copy = await done(student.id, exercise.id, 75, { classroom_assignment_id: old.work.id })
+    await attempt(copy)
+    await recordMedal(copy)
+    expect(await old.read()).toMatchObject({ students: [student.public_id], handedIn: 1, present: 1 })
+
+    await client.post(CHANGE, cascade())
+
+    const archive = (await client.get<StudentArchiveModel>("/api/students/archive")).json
+    expect(archive.results.map(({ exerciseTitle, medal }) => [exerciseTitle, medal])).toEqual([["Fractions", "silver"]])
+    expect(archive.classrooms.map(({ name, isCurrent }) => [name, isCurrent])).toEqual([
+      ["2nde C", true],
+      ["2nde A", false],
+    ])
+    expect(await old.read()).toEqual({ students: [], newCount: 0, handedIn: 0, present: 0, pending: 0 })
+    expect(await next.read()).toEqual({ students: [student.public_id], newCount: 1, handedIn: 0, present: 1, pending: 1 })
+  }),
+)
 
 it(
   "sans classe active : « Choisis ta classe » partout, et l'envoi dit pourquoi",

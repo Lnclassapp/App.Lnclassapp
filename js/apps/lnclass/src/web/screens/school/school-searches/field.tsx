@@ -27,7 +27,7 @@ export type SchoolSearchFieldProps = SchoolSearchEvents & {
 }
 
 /** L'erreur à montrer sous le champ : celle de l'établissement, sinon celle de la DRENA déduite (établissement introuvable). */
-export const schoolError = (errors: Errors): string | null => errors["school_public_id"]?.[0] ?? errors["drena_public_id"]?.[0] ?? null
+export const schoolError = (errors: Errors): string | null => errors.school_public_id?.[0] ?? errors.drena_public_id?.[0] ?? null
 
 /** Le champ « Ton établissement » : on tape quelques lettres, on coche un résultat. */
 export function SchoolSearchField({

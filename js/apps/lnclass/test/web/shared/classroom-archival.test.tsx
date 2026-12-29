@@ -1,5 +1,5 @@
 import { expect, it } from "vitest"
-import type { ClassroomCardModel } from "#contracts/teams/classroom-archivals.ts"
+import type { ClassroomCardModel, ClassroomGroupModel } from "#contracts/teams/classroom-archivals.ts"
 import { ArchivesToggle } from "#web/screens/shared/archives-toggle.tsx"
 import { ClassroomArchiveMenu } from "#web/screens/shared/classroom-archive-menu.tsx"
 import { LevelArchiveMenu } from "#web/screens/shared/level-archive-menu.tsx"
@@ -59,8 +59,16 @@ const card = (publicId: string, name: string, given: Partial<ClassroomCardModel>
   ...given,
 })
 const archived = card("a1", "6ème 1", { status: "archived", studentsCount: 3, joinUrl: null })
-const level = { name: "6ème", slug: "6eme", classrooms: [], archived: [], hiddenCount: 0, studentsCount: 0, teachersCount: 0 }
-const group = (given: Partial<typeof level> & { classrooms?: ClassroomCardModel[]; archived?: ClassroomCardModel[] }, archivesShown = false) =>
+const level: ClassroomGroupModel = {
+  name: "6ème",
+  slug: "6eme",
+  classrooms: [],
+  archived: [],
+  hiddenCount: 0,
+  studentsCount: 0,
+  teachersCount: 0,
+}
+const group = (given: Partial<ClassroomGroupModel>, archivesShown = false) =>
   render(<ClassroomGroup level={{ ...level, ...given }} schoolPublicId="lycee" archivesShown={archivesShown} />)
 
 it("la fiche : l'archivée récente en fin de niveau, sans lien, avec « Restaurer » ; l'active garde son lien et son menu", () => {

@@ -79,7 +79,6 @@ export function Modal({
   const handle = HANDLES[placement]
 
   return (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: au clavier, Échap ferme déjà la boîte
     <dialog
       {...dialog}
       aria-labelledby={`${id}-title`}

@@ -182,7 +182,7 @@ describe("le lancement", () => {
       const { drena } = await world()
       const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000)
       const given = { checksum_sha256: null }
-      const running = await importReport({ ...given, kind: "school_codes", status: "importing", started_at: ago(1), created_at: ago(60) })
+      const running = await importReport({ ...given, kind: "school_codes", status: "importing", updated_at: ago(1), created_at: ago(60) })
       await importReport({ ...given, kind: "classroom_links", status: "completed", finished_at: ago(0), created_at: ago(1) })
       expect((await (await admin()).post(PATH, launch({ drena: drena.public_id }))).json).toEqual({
         redirect: `/teams/imports/${running.public_id}`,
@@ -263,8 +263,8 @@ describe("de bout en bout, la tâche jouée", () => {
         .executeTakeFirstOrThrow()
       const classrooms = new ClassroomRepository()
       expect(link_token).not.toBe(classroom.link_token)
-      expect(await classrooms.findByLinkToken({ linkToken: classroom.link_token })).toBeNull()
-      expect(await classrooms.findByLinkToken({ linkToken: link_token })).toMatchObject({ id: classroom.id })
+      expect(await classrooms.lockByLinkToken({ token: classroom.link_token })).toBeNull()
+      expect(await classrooms.lockByLinkToken({ token: link_token })).toMatchObject({ id: classroom.id })
     }),
   )
 })

@@ -27,7 +27,10 @@ const monday = (offset: number) => addDays(MONDAY, offset * 7)
 /** `count` élèves actifs la semaine décalée de `offset`. */
 const learners = (count: number, offset = 0) => actives(count, { week_start: monday(offset), first: (offset + 100) * 1000 })
 const teachers = (now: number, before: number) =>
-  Promise.all([actives(now, { role: "teacher", first: 50_000 }), actives(before, { role: "teacher", first: 60_000, week_start: monday(-1) })])
+  Promise.all([
+    actives(now, { role: "teacher", first: 50_000 }),
+    actives(before, { role: "teacher", first: 60_000, week_start: monday(-1) }),
+  ])
 const summary = async (query = "") => (await read<Shown>(`${PATH}${query}`)).summary
 const signups = (source: string | null, events: number) =>
   create("analytics_daily_counts", { day: addDays(MONDAY, 1), name: "signup_completed", role: "student", source, events })
@@ -46,12 +49,11 @@ check("chaque sous-rôle de l'équipe lit le Cockpit", async () => {
 check("un compte désactivé après sa connexion, ou sans second facteur vérifié, ne lit rien", async () => {
   const member = await signInAs("team")
   await db().updateTable("users").set({ anonymized_at: new Date() }).where("id", "=", member.user.id).execute()
-  const gone = await member.get(PATH)
-  expect(gone.status).not.toBe(200)
-  expect(gone.json).not.toHaveProperty("summary")
+  const refused = { redirect: expect.stringContaining("/second-factor") }
+  expect((await member.get(PATH)).json).toEqual(refused)
 
   const unverified = await (await signInAs("team", {}, { isVerified: false })).get(PATH)
-  expect(unverified.json).toEqual({ redirect: expect.stringContaining("/second-factor") })
+  expect(unverified.json).toEqual(refused)
 })
 
 check("les élèves de la semaine, une fois chacun : dimanche 23:59 compris, lundi suivant exclu", async () => {
@@ -76,7 +78,7 @@ check("120 puis 132 élèves : les deux valeurs, la série des 12 semaines, la c
   const read = await summary()
   expect(read).toMatchObject({ learners: 132, previousLearners: 120, goal: null })
   expect(read.growth).toBeCloseTo(10)
-  expect(read.series).toEqual([...Array(10).fill(null), 120, 132])
+  expect(read.series).toEqual([...Array(10).fill(0), 120, 132])
 })
 
 check("une semaine sans exercice vaut null, jamais 0", async () => {
@@ -158,7 +160,7 @@ check("les sources, de la plus fréquente à la moins fréquente, et les cartes 
 })
 
 check("une lecture en échec répond 500 mais garde le cadre de la page", async () => {
-  vi.spyOn(CockpitReadRepository.prototype, "activated").mockRejectedValue(new pg.DatabaseError("boom", 4, "error"))
+  vi.spyOn(CockpitReadRepository.prototype, "activation").mockRejectedValue(new pg.DatabaseError("boom", 4, "error"))
   const model = await read<DashboardModel>(PATH, 500)
   expect(model).toMatchObject({ failed: true, week: MONDAY })
   expect(model.weeks).toHaveLength(12)

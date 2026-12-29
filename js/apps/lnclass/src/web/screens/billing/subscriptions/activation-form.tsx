@@ -21,7 +21,7 @@ export const ActivationForm = ({ onRefused }: { onRefused: (page: RefusedActivat
       onFailure={({ data }) => isRefused(data) && onRefused(data)}
     >
       {({ errors, pending }) => {
-        const error = errors["code"]?.[0]
+        const error = errors.code?.[0]
         return (
           <>
             <div className="space-y-1.5">

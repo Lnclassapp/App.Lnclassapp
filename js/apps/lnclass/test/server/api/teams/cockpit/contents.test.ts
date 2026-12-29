@@ -31,7 +31,14 @@ const exercise = async (title = "Exercice", course_id?: number) =>
 type Sessions = { completed?: number; abandoned?: number; at?: Date; correct?: number }
 async function sessions({ id }: { id: number }, { completed = 0, abandoned = 0, at = INSIDE, correct = 8 }: Sessions) {
   const base = { student_id: (await create("users")).id, exercise_id: id, question_count: 10, started_at: at }
-  const done = { status: "completed", answered_count: 10, correct_count: correct, progress_percent: 100, score_percent: 80, completed_at: at }
+  const done = {
+    status: "completed",
+    answered_count: 10,
+    correct_count: correct,
+    progress_percent: 100,
+    score_percent: 80,
+    completed_at: at,
+  }
   for (const _ of range(0, completed)) await create("exercise_sessions", { ...base, ...done })
   for (const _ of range(0, abandoned)) await create("exercise_sessions", { ...base, status: "abandoned" })
 }
@@ -57,7 +64,8 @@ check("30 % tout juste d'abandon ou de bonnes réponses n'est pas listé", async
 })
 
 check("trois lignes, triées par séances perdues, puis « Voir plus (2) » les montre toutes", async () => {
-  for (const [title, abandoned] of Object.entries({ A: 20, B: 25, C: 22, D: 21, E: 24 })) await sessions(await exercise(title), { abandoned })
+  for (const [title, abandoned] of Object.entries({ A: 20, B: 25, C: 22, D: 21, E: 24 }))
+    await sessions(await exercise(title), { abandoned })
   const short = await page()
   expect([short.rows.map(({ title }) => title).join(""), short.remaining]).toEqual(["BEC", 2])
   const full = await page("?week=2026-11-30&more=1")

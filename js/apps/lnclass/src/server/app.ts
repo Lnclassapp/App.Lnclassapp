@@ -13,7 +13,7 @@ import { isPrefetch } from "./http/client.ts"
 import { Cookies } from "./http/cookies.ts"
 import type { AppContext, AppEnv, Router, RoutesFile } from "./http/env.ts"
 import { describeError, log } from "./http/log.ts"
-import { type Pages, servePage } from "./http/pages.ts"
+import { keepOfflineData, type Pages, servePage } from "./http/pages.ts"
 import { forgeryProtection, hostAuthorization, pullRequestGate, REVALIDATE, securityHeaders } from "./http/protection.ts"
 import { railsAction } from "./http/rails-routes.ts"
 import { collectRoutes, loadRouteFiles, mountRoutes } from "./http/routes.ts"
@@ -47,6 +47,7 @@ export async function createApp({ routes, pages = null, assets = null }: AppOpti
   app.use(forgeryProtection)
   app.use(authentication)
   app.use("/api/*", etag())
+  app.use("/api/*", keepOfflineData)
   app.use(cacheControl)
   mountRoutes(app, collectRoutes(routes ?? (await loadRouteFiles())))
   app.all("/api/*", (c) => c.json({ error: "not_found" }, 404)) // jamais une page

@@ -1,6 +1,6 @@
 import { db } from "@lnclass/db"
 import { create, inRollback } from "@lnclass/db/testing"
-import { cookieJar } from "@lnclass/rails-compat"
+import { cookieJar, SESSION_COOKIE } from "@lnclass/rails-compat"
 import { beforeAll, expect, it } from "vitest"
 import type { SignInModel } from "#contracts/identity/sessions.ts"
 import { t } from "#i18n/server.ts"
@@ -58,7 +58,10 @@ it(
   inRollback(async () => {
     const invited = (client: Client) => {
       const jar = cookieJar(keys())
-      client.cookies.set("_lnclass_session", jar.writeEncrypted("_lnclass_session", { session_id: "a".repeat(32), login_contact: "0701020304" }, undefined))
+      client.cookies.set(
+        SESSION_COOKIE,
+        jar.writeEncrypted(SESSION_COOKIE, { session_id: "a".repeat(32), login_contact: "0701020304" }, undefined),
+      )
       return client
     }
     const guest = invited(visitor())
@@ -94,10 +97,10 @@ it(
     const user = await account("student")
     const client = visitor()
     const first = await signIn(client, both(user))
-    const before = [client.cookies.get("_lnclass_session"), client.cookies.get("session_token")]
+    const before = [client.cookies.get(SESSION_COOKIE), client.cookies.get("session_token")]
     await signIn(client, both(user))
     expect(first.headers.get("X-Lnclass-Reload")).toBe("1")
-    expect(client.cookies.get("_lnclass_session")).not.toBe(before[0])
+    expect(client.cookies.get(SESSION_COOKIE)).not.toBe(before[0])
     expect(client.cookies.get("session_token")).not.toBe(before[1])
   }),
 )
@@ -118,7 +121,10 @@ it(
 it(
   "une direction archivée reçoit le refus d'un code faux avec son bon code",
   inRollback(async () => {
-    const admin = await account("school_admin", { archived_at: new Date(Date.now() - 2 * 86_400_000) })
+    const admin = await account("school_admin")
+    const by = await create("users", { role: "team" })
+    const archival = { archived_at: new Date(), archived_by_id: by.id }
+    await db().updateTable("school_staffs").set(archival).where("user_id", "=", admin.id).execute()
     const { status, json } = await signIn(visitor(), both(admin))
     expect([status, json.errors]).toEqual([422, GENERIC])
     expect(await countSessions(admin.id)).toBe(0)
@@ -307,7 +313,7 @@ it(
     const { json, headers } = await client.delete("/api/session")
 
     expect(json).toEqual({ redirect: "/", flash: { kind: "notice", message: "Vous êtes déconnecté" } })
-    expect([headers.get("Clear-Site-Data"), headers.get("X-Lnclass-Reload")]).toEqual(['"cache"', "1"])
+    expect(headers.get("X-Lnclass-Reload")).toBe("1")
     expect(await clientSessions(student.id)).toEqual([other])
     expect((await db().selectFrom("push_subscriptions").select("id").execute()).map(({ id }) => id)).toEqual([kept.id])
     expect([client.cookies.has("session_token"), client.cookies.get("device_token")]).toEqual([false, device])

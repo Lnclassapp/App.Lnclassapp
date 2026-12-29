@@ -24,13 +24,13 @@ const find = (key: string): unknown => key.split(".").reduce<unknown>((at, name)
 /** Comme rails-i18n en français : 0 et 1 sont au singulier, sauf si le texte prévoit « zero ». */
 function choose(found: unknown, count: unknown): unknown {
   if (!isTexts(found) || typeof count !== "number") return found
-  if (count === 0 && "zero" in found) return found["zero"]
-  return Math.abs(count) < 2 ? found["one"] : found["other"]
+  if (count === 0 && "zero" in found) return found.zero
+  return Math.abs(count) < 2 ? found.one : found.other
 }
 
 /** Un texte manquant se voit et se signale, sans casser l'écran de l'élève. */
 export function t(key: string, values: Values = {}): string {
-  const found = choose(find(key), values["count"])
+  const found = choose(find(key), values.count)
   if (typeof found !== "string") {
     console.error(`texte manquant : ${key}`)
     return key

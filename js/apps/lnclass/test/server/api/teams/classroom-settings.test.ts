@@ -1,6 +1,6 @@
+import { inRollback } from "@lnclass/db/testing"
 import { UpdateClassroom } from "@lnclass/domain/classroom/use-cases/update-classroom"
 import { failure } from "@lnclass/domain/shared/result"
-import { inRollback } from "@lnclass/db/testing"
 import { afterEach, expect, it, vi } from "vitest"
 import routes from "#server/api/teams/classroom-settings.routes.ts"
 import { expectRights, signInAs, testApp, withDatabase } from "../../../support/index.ts"

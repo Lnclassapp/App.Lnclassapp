@@ -145,7 +145,7 @@ describe("créer et gérer une salle", () => {
     const stored = await invitationsOf(room)
     const { json, text } = await owner.get<PrivateStudyRoomModel>(path)
     expect(json.invitations.map(({ guestName }) => guestName)).toEqual([null, "Mme Koffi"])
-    for (const secret of [student.json["code"], ...stored.map(({ code_digest }) => code_digest)]) expect(text).not.toContain(secret)
+    for (const secret of [student.json.code, ...stored.map(({ code_digest }) => code_digest)]) expect(text).not.toContain(secret)
   })
 })
 

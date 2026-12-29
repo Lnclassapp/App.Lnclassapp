@@ -140,17 +140,17 @@ it.each([
   expect((await mount(page)).querySelectorAll(`${REST}[hidden]`)).toHaveLength(hidden)
 })
 
+function Rereadable() {
+  const [revision, setRevision] = useState(() => lesson([long, second]))
+  return (
+    <>
+      <button id="reread" type="button" onClick={() => setRevision(lesson([long, second]))} />
+      <RevisionSheet revision={revision} />
+    </>
+  )
+}
 it("une page relue revient repliée", async () => {
-  function Page() {
-    const [revision, setRevision] = useState(() => lesson([long, second]))
-    return (
-      <>
-        <button id="reread" type="button" onClick={() => setRevision(lesson([long, second]))} />
-        <RevisionSheet revision={revision} />
-      </>
-    )
-  }
-  const root = await mount(<Page />)
+  const root = await mount(<Rereadable />)
   await press(one(root, "button[aria-expanded]"))
   expect(root.querySelector(`${REST}[hidden]`)).toBeNull()
   await press(one(root, "#reread"))
@@ -231,7 +231,9 @@ it("une liste de mots garde ses libellés ; dès qu'une proposition est une form
   expect(texts(lettered, "option").slice(1)).toEqual(["A", "B"])
   const list = one(lettered, "ol#practice-simplifier-q2-blank-0-propositions")
   expect(texts(list, ".sheet-practice-letter")).toEqual(["A", "B"])
-  expect(texts(list, ".sheet-text").sort()).toEqual(["$\\ln 7$", "$e^{7}$"])
+  // La formule, brute ou déjà rendue : son écriture LaTeX reste dans la page.
+  const formulas = texts(list, ".sheet-text").join()
+  for (const latex of ["\\ln 7", "e^{7}"]) expect(formulas).toContain(latex)
   expect(texts(root, "option").join()).not.toMatch(/[$\\]/)
 })
 
@@ -255,7 +257,10 @@ it("mes fiches : une carte par leçon, qui ramène à sa page de la liste ; sans
   ]
   const index = async (page: number) => {
     const root = await render(<RevisionSheetsIndex sheets={sheets} page={page} pages={2} />, { path: "/student/fiches" })
-    return [...root.querySelectorAll("#revision_sheets a")].map((link) => [link.getAttribute("href"), texts(link, "span.block").join(" | ")])
+    return [...root.querySelectorAll("#revision_sheets a")].map((link) => [
+      link.getAttribute("href"),
+      texts(link, "span.block").join(" | "),
+    ])
   }
   expect(await index(1)).toEqual([
     ["/courses/thales/fiche?from=revision_sheets", "Thalès | Tle D · Mathématiques"],

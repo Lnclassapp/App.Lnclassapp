@@ -1,7 +1,7 @@
 import { db, sql } from "@lnclass/db"
 import { isBlank } from "@lnclass/domain/shared/natural-key"
 import type { RawBuilder, SqlBool } from "kysely"
-import { TextSearch } from "#server/infrastructure/shared/text-search.ts"
+import { ACCENTED, PLAIN, TextSearch } from "#server/infrastructure/shared/text-search.ts"
 
 export type SchoolSearchQueryRow = { publicId: string; name: string; drenaPublicId: string; drenaName: string }
 /** more : un 21e établissement existe ; la personne ajoute un mot. */
@@ -14,8 +14,6 @@ const MAX_WORDS = 6
 // Les initiales du nom ne sont cherchées que pour un mot court (« nd », « cndp ») : un mot long y trouverait du bruit.
 const INITIALS_MAX = 4
 
-const ACCENTED = "àâäçéèêëîïôöùûüÿÀÂÄÇÉÈÊËÎÏÔÖÙÛÜŸ"
-const PLAIN = "aaaceeeeiioouuuyaaaceeeeiioouuuy"
 // Les mêmes expressions que les index trigrammes pour le nom et le sigle, donc sans paramètre lié.
 const plain = (column: string): RawBuilder<string> =>
   sql<string>`translate(lower(${sql.ref(column)}), ${sql.lit(ACCENTED)}, ${sql.lit(PLAIN)})`

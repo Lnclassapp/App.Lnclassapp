@@ -19,7 +19,7 @@ import type {
 import { stateKey, type Targets } from "#server/infrastructure/classroom/queries/catalog-assignment-targets-query.ts"
 
 type PrepareOptions = {
-  /** Ajoute à chaque feuille ses exercices réussis. */
+  /** Ajoute à chaque feuille ses exercices réussis et le nombre de ses questions. */
   student?: boolean
   /** Ajoute à chaque feuille ses exercices assignés dans cette classe. */
   classroomPublicId?: string | null
@@ -33,7 +33,7 @@ export function prepareModel(prepare: Prepare, { student = false, classroomPubli
     number: sheet.number,
     title: sheet.title,
     total: sheet.exercises.length,
-    ...(student && { passed: sheet.passed }),
+    ...(student && { passed: sheet.passed, questions: sheet.exercises.reduce((sum, { questions }) => sum + questions.length, 0) }),
     ...(classroomPublicId !== null && {
       assigned: sheet.exercises.filter(({ publicId }) => prepare.targets?.states.has(stateKey(classroomPublicId, publicId))).length,
     }),

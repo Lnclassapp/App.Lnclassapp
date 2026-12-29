@@ -11,8 +11,7 @@ const pathname = (href: string): string => new URL(href, "http://local").pathnam
 /** Les écrans d'une salle restent dans la fenêtre ; toute autre page prend l'écran entier. */
 export const staysInWindow = (href: string): boolean => KEPT.test(pathname(href))
 
-const isPlain = (event: MouseEvent): boolean =>
-  event.button === 0 && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+const isPlain = (event: MouseEvent): boolean => event.button === 0 && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
 
 const browser: HistoryStack = {
   get state() {
@@ -38,7 +37,8 @@ export function useStudyRoomWindow(id: string) {
     window.addEventListener("popstate", popped)
     // Un retour dans une entrée de la fenêtre : le routeur le refuse et recule lui-même jusqu'à la liste.
     const unblock = router?.history.block({
-      blockerFn: ({ action, nextLocation }) => !["PUSH", "REPLACE"].includes(action) && trail.holds(nextLocation.state),
+      blockerFn: ({ action, nextLocation }: { action: string; nextLocation: { state: unknown } }) =>
+        !["PUSH", "REPLACE"].includes(action) && trail.holds(nextLocation.state),
       enableBeforeUnload: false,
     })
     return () => {

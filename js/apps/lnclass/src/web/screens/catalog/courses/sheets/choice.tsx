@@ -13,6 +13,7 @@ type ChoiceProps = {
 
 /** `catalog/courses/sheets/_choice` : une proposition ; ce qui part est son rang dans la feuille, jamais son identifiant. */
 export const Choice = ({ choice, field, look, role, picked, onPick }: ChoiceProps) => (
+  // biome-ignore lint/a11y/useAriaPropsSupportedByRole: role vaut radio ou checkbox, qui portent tous deux aria-checked
   <button type="button" className={look} role={role} aria-checked={picked} onClick={onPick}>
     {look === "ps-choice" ? (
       <>

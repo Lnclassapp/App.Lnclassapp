@@ -55,7 +55,7 @@ export function ClassPicker({ scope, model, picker, errors, newPath, framed = fa
           <SchoolSearchField
             scope={scope}
             search={model.search}
-            error={errors["school_public_id"]?.[0]}
+            error={errors.school_public_id?.[0]}
             searchForm={searchForm}
             fallbackUrl={newPath}
             labelHidden
@@ -72,7 +72,7 @@ export function ClassPicker({ scope, model, picker, errors, newPath, framed = fa
         {model.levels && model.levels.length > 0 && next}
       </Step>
       <Step framed={framed} id="class-picker-step-classroom" number={3} legend={t(".step_classroom")}>
-        <LevelClassrooms scope={scope} picker={picker} error={errors["classroom_public_id"]?.[0]} />
+        <LevelClassrooms scope={scope} picker={picker} error={errors.classroom_public_id?.[0]} />
         <p className="hidden text-sm text-mute peer-empty:block peer-aria-busy:hidden">{t(".level_first")}</p>
       </Step>
     </div>

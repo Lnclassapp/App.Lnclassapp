@@ -4,6 +4,8 @@ export type Flash = {
   title?: string | null
   /** `action:` de `turbo_stream_toast` : « Annuler », qui envoie une écriture. */
   action?: { label: string; href: string; method?: "post" | "patch" | "put" | "delete" } | null
+  /** D'autres notifications du même geste, montrées à la suite (« 2 exercices restent en brouillon »). */
+  also?: readonly { kind: Flash["kind"]; message: string }[]
 }
 export type ToastType = "success" | "info" | "warning" | "error"
 

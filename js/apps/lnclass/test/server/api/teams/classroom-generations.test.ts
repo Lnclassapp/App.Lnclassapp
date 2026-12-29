@@ -51,7 +51,13 @@ it(
   inRollback(async () => {
     const hourAgo = new Date(Date.now() - 3_600_000)
     await importReport({ kind: "classrooms", status: "completed", checksum_sha256: null, created_at: hourAgo, finished_at: hourAgo })
-    const running = await importReport({ kind: "classrooms", status: "importing", checksum_sha256: null, started_at: new Date() })
+    const running = await importReport({
+      kind: "classrooms",
+      status: "importing",
+      checksum_sha256: null,
+      created_at: new Date(),
+      updated_at: new Date(),
+    })
     expect((await (await signInAs("team")).post(PATH)).json).toEqual({
       redirect: `/teams/imports/${running.public_id}`,
       flash: {

@@ -14,9 +14,9 @@ type Written = { redirect: string; flash: { message: string }; errors: Record<st
 async function setup() {
   const { awa, batch } = await boutiqueAwa()
   const team = await signInAs("team")
-  const path = `/api/teams/points-relais/${awa.public_id}/lots`
+  const path = `/api/teams/points-relais/${awa.public_id}/lots` as const
   const create = (quantity = "20", unit_price_xof = "10000") => team.post<Written>(path, { quantity, unit_price_xof })
-  return { awa, batch, team, path, create, sheet: `/api/teams/lots/${batch.publicId}/planche` }
+  return { awa, batch, team, path, create, sheet: `/api/teams/lots/${batch.publicId}/planche` as const }
 }
 const check = (title: string, body: (given: Awaited<ReturnType<typeof setup>>) => Promise<void>) =>
   test(

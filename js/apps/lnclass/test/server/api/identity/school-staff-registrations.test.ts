@@ -25,7 +25,13 @@ const school = () => create("schools", { name: "Lycée Classique d'Abidjan", sch
 type Direction = { joined_via?: string; position?: string; archived_at?: Date }
 async function direction(schoolId: number, { joined_via = "code", position = "deputy", archived_at }: Direction = {}, last_name = "Koné") {
   const user = await create("users", { role: "school_admin", last_name })
-  await create("school_staffs", { user_id: user.id, school_id: schoolId, joined_via, position, archived_at: archived_at ?? null })
+  await create("school_staffs", {
+    user_id: user.id,
+    school_id: schoolId,
+    joined_via,
+    position,
+    ...(archived_at && { archived_at, archived_by_id: user.id }),
+  })
 }
 
 it(

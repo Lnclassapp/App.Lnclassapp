@@ -25,6 +25,8 @@ export type PageVisit = {
   readonly session: SessionState | null
   /** Trop de visites depuis cette adresse : plus rien n'est écrit pour elle (GrowthArrival). */
   readonly throttled: boolean
+  /** Demandée en HEAD : lue par une machine, elle n'est pas une lecture (RecordArticleRead). */
+  readonly head?: boolean
 }
 
 export type AppEnv = { Bindings: Partial<HttpBindings> & { page?: PageVisit }; Variables: Variables }

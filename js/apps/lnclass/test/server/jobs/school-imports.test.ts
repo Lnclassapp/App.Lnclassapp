@@ -6,6 +6,7 @@ import { Upload } from "@lnclass/domain/catalog/dtos/import-upload-input"
 import { StartImport } from "@lnclass/domain/catalog/use-cases/start-import"
 import { Drena } from "@lnclass/domain/school/entities/drena"
 import { SchoolCode } from "@lnclass/domain/school/entities/school-code"
+import { sql } from "kysely"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { captureLogs } from "#server/http/log.ts"
 import { ImportFileStore } from "#server/infrastructure/catalog/repositories/import-file-store.ts"
@@ -42,17 +43,28 @@ describe.each([
     inRollback(async () => {
       const lines: Record<string, unknown>[] = []
       captureLogs((line) => lines.push(JSON.parse(line)))
-      const { id } = await importReport({ kind, checksum_sha256: null, status: "completed", finished_at: new Date() })
+      const generated = kind === "drenas" ? {} : { checksum_sha256: null }
+      const { id } = await importReport({ kind, ...generated, status: "completed", finished_at: new Date() })
       await job.perform({ reportId: id })
       expect(lines).toMatchObject([{ level: "warn", event: "use_case_failed", job: name, reportId: id, reason: "conflict" }])
     }),
   )
 })
 
+/** Le plan des établissements privés, que le plan de base des tests (public seul) ne sème pas. */
+const seedPrivatePlan = () =>
+  sql`INSERT INTO classroom_plan_entries (school_type, level_id, series_id, count, created_at, updated_at)
+    SELECT 'private', levels.id, series.id, plan.count, now(), now()
+      FROM (VALUES ('6eme', NULL, 2), ('5eme', NULL, 2), ('4eme', NULL, 4), ('3eme', NULL, 4), ('2nde', 'a', 3), ('2nde', 'c', 3),
+                   ('1ere', 'a1', 3), ('1ere', 'a2', 3), ('1ere', 'c', 3), ('1ere', 'd', 3),
+                   ('tle', 'c', 1), ('tle', 'd', 3), ('tle', 'a1', 2), ('tle', 'a2', 2)) plan(level, series, count)
+      JOIN levels ON levels.slug = plan.level LEFT JOIN series ON series.slug = plan.series`.execute(db())
+
 describe("les classes manquantes", () => {
   const world = async () => {
     const { levels } = await seedReferential()
     await seedClassroomPlan()
+    await seedPrivatePlan()
     const drena = await create("drenas", { name: "Abidjan 2" })
     const { id: imported_by_id } = await author()
     const school = (name: string, given: object = {}) => create("schools", { drena_id: drena.id, name, ...given })

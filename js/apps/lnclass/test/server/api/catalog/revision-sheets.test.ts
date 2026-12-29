@@ -60,7 +60,8 @@ it(
     const student = await signInStudentFor(course)
     expect((await student.get(PATH)).json).toEqual({ sheets: [], page: 1, pages: 1 })
 
-    vi.spyOn(CourseCatalogQuery, "PER_PAGE", "get").mockReturnValue(1)
+    const sizes: { PER_PAGE: number } = CourseCatalogQuery
+    vi.spyOn(sizes, "PER_PAGE", "get").mockReturnValue(1)
     const other = await createCourse({ name: "Zèbres", level: { id: course.level_id }, material: { id: course.material_id } })
     for (const { id } of [course, other]) await createEssential({ id }, { sheet })
     const pages = [1, 2].map(async (page) => (await student.get<RevisionSheetsModel>(`${PATH}?page=${page}`)).json)

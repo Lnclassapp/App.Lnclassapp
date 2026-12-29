@@ -6,7 +6,7 @@ import { defineJob, enqueue } from "../runner.ts"
 export const CLOSE_STUDY_ROOM_SESSION = "classroom/close_study_room_session"
 
 const missing = (sessionId: number): void =>
-  log.warn("study_room_session_not_found", { job: CLOSE_STUDY_ROOM_SESSION, session_id: sessionId, code: "not_found" })
+  log.warn("study_room_session_not_found", { job: CLOSE_STUDY_ROOM_SESSION, session_id: sessionId, reason: "not_found" })
 
 /** À l'échéance, fige les copies reçues. En retard ou rejouée, elle ne change pas l'heure retenue ; en avance, elle se replanifie. */
 export default defineJob<{ sessionId: number }>({

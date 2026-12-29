@@ -41,7 +41,7 @@ async function answer(c: AppContext, { actor, publicId }: { actor: Actor; public
     const inbox = new InboxQuery({ readable })
     const now = systemClock.now()
     const card = await inbox.card({ reader, now, publicId })
-    return { card: card && announcementCard(card), carousel: announcementCarousel(await inbox.carousel({ reader, now })) }
+    return { card: card && announcementCard(card), carousel: announcementCarousel(await inbox.carousel({ reader, now }), actor) }
   })
 }
 

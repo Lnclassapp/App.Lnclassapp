@@ -13,7 +13,10 @@ describe("l'accueil public", () => {
     expect(home.texts("title")).toEqual(["Accueil · Lnclass"])
     expect(home.texts("h1.font-extrabold")).toEqual(["Tu comprendsAvec Lnclass, tu comprends chap chap !"])
     expect(home.count("h1 svg[aria-hidden=true].text-gold path")).toBe(1)
-    expect(home.texts("[role=note][aria-label='Je prépare mes interros et devoirs à la maison.'] span.text-ink")).toEqual(["interros", "et devoirs"])
+    expect(home.texts("[role=note][aria-label='Je prépare mes interros et devoirs à la maison.'] span.text-ink")).toEqual([
+      "interros",
+      "et devoirs",
+    ])
     expect(home.count("[role=note] svg[aria-hidden=true] path")).toBe(1)
     expect(home.links("main a.ui-button-lg.w-full")).toEqual([
       ["Je suis élève", "/student"],

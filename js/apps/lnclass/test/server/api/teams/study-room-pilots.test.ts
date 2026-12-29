@@ -53,7 +53,7 @@ test("un admin choisit un établissement, puis ouvre et ferme une classe", async
 test("sans établissement choisi, aucune classe ; niveaux par position, établissements actifs par nom", async () => {
   const [last, first] = [await createLevel("Tle", 2), await createLevel("6ème", 1)]
   const school = await create("schools", { name: "Zeta" })
-  await create("schools", { name: "Fermé", status: "suspended" })
+  await create("schools", { name: "Fermé", status: "inactive" })
   await createClassroom({ school_id: school.id, level_id: last.id, series_id: (await createSeries()).id })
   await create("schools", { name: "Alpha" })
   const { json } = await (await signInAs("team")).get<StudyRoomPilotsModel>(`${PATH}?school=`)

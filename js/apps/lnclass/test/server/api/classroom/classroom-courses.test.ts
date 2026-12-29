@@ -42,7 +42,7 @@ async function setup() {
   const exMeiose = await exerciseOf(meiose, { title: "Exercice méiose" })
   const exMitose = await exerciseOf(mitose, { title: "Exercice mitose" })
   await lessonWide(course, { title: "Exercice de toute la leçon" })
-  const path = (publicId = classroom.public_id, slug = course.slug) => `/api/classrooms/${publicId}/courses/${slug}`
+  const path = (publicId = classroom.public_id, slug = course.slug): `/${string}` => `/api/classrooms/${publicId}/courses/${slug}`
   return { course, school, at, classroom, teacher, teach, meiose, mitose, exMeiose, exMitose, path }
 }
 type Context = Awaited<ReturnType<typeof setup>>
@@ -190,7 +190,7 @@ describe("enseignant", () => {
       ]
       const student = await create("users", { role: "student", first_name: "Awa", last_name: "Koné" })
       await create("classroom_students", { classroom_id: classroom.id, student_id: student.id, primary: true, joined_at: new Date() })
-      for (const { id } of notions) await create("learning_gaps", { student_id: student.id, essential_id: id, status: "pending" })
+      for (const { id } of notions) await create("knowledge_gaps", { student_id: student.id, essential_id: id, status: "pending" })
       const { lesson } = await read(teacher, path(), "teacher")
       expect(lesson.hasRevision).toBe(true)
       expect(lesson.gaps).toMatchObject({ pendingCount: 1, liftedCount: 0, firstNotion: "fiche-une" })

@@ -86,7 +86,7 @@ export function ActionForm<T = unknown>(props: ActionFormProps<T>) {
  */
 function holdOutsideButton(form: HTMLFormElement, submitter: HTMLElement | null): () => void {
   if (!(submitter instanceof HTMLButtonElement) || submitter.disabled || form.contains(submitter)) return () => {}
-  const label = submitter.dataset["submitsWith"]
+  const label = submitter.dataset.submitsWith
   const content = [...submitter.childNodes]
   submitter.disabled = true
   if (label) submitter.textContent = label

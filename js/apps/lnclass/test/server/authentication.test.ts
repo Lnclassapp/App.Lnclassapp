@@ -213,11 +213,11 @@ describe("connexion et déconnexion", () => {
   )
 
   it(
-    "la déconnexion ferme la ligne, efface le cookie et vide le cache du navigateur",
+    "la déconnexion ferme la ligne, efface le cookie et demande une page entière",
     inRollback(async () => {
       const client = await signInAs("student")
       const reply = await client.post("/api/probe/sign-out")
-      expect(reply.headers.get("Clear-Site-Data")).toBe('"cache"')
+      expect(reply.headers.get("X-Lnclass-Reload")).toBe("1")
       expect(client.cookies.has("session_token")).toBe(false)
       expect(await db().selectFrom("sessions").select("id").execute()).toEqual([])
       expect((await client.get("/api/probe/any")).status).toBe(401)

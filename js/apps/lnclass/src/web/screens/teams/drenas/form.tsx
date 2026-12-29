@@ -15,10 +15,10 @@ export const DrenaForm = ({ action, method = "post", values = { name: "" }, hint
   <ActionForm id="drena-form" action={action} method={method} scope="drena" values={values} className="space-y-5">
     {({ errors }) => (
       <>
-        {errors["base"] && (
+        {errors.base && (
           <div role="alert" className="flex items-start gap-2 rounded-ln bg-error-soft px-4 py-3 text-sm font-medium text-error">
             <Icon name="exclamation-circle" variant="mini" size="sm" className="mt-0.5 shrink-0" />
-            <p>{toSentence(errors["base"])}</p>
+            <p>{toSentence(errors.base)}</p>
           </div>
         )}
         <Field

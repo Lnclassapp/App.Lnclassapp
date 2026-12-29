@@ -50,7 +50,7 @@ export function lookup(messages: Messages, path: string): unknown {
 
 /** Le texte d'une clé ; sans `count`, un texte au pluriel est une erreur, comme une valeur `%{…}` oubliée. */
 export function translate(messages: Messages, path: string, args: Args = {}): string | null {
-  const text = template(messages, path, args["count"])
+  const text = template(messages, path, args.count)
   if (text === null) return null
   const html = /(\b|_|\.)html$/.test(path)
   return text.replace(/%%|%\{([^}]+)\}/g, (_, name: string | undefined) => {
@@ -81,7 +81,7 @@ export function scope<M extends Messages, const S extends Scopes<M>>(messages: M
     dynamic,
     maybe: (key: string, args?: Args) => translate(messages, full(key), args),
     rich: (key: string, args: Readonly<Record<string, ReactNode>>) =>
-      richText(required(template(messages, full(key), args["count"]), key), args),
+      richText(required(template(messages, full(key), args.count), key), args),
     raw: (key: string) => required(lookup(messages, full(key)), key),
   }
   return Object.assign(dynamic, extras) as unknown as Translate<M, S>

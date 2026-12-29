@@ -31,7 +31,7 @@ export function codeRegenerationSelectionLabel({ kind, selection: raw, scope }: 
   const selection = SchoolSelection.from(raw)
   const parts = selection.school === null ? selectionParts(selection, scope.drenaName) : [scope.schoolName ?? t(".unknown_school")]
   if (kind === ImportKind.CLASSROOM_LINK_REGENERATION) {
-    const year = raw["school_year"]
+    const year = raw.school_year
     parts.push(typeof year === "string" ? t(".school_year", { year }) : t(".all_years"))
   }
   return t(".label", { parts: parts.join(" · ") })

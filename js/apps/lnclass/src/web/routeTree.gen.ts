@@ -10,43 +10,69 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as Short_pathIndexRouteImport } from './routes/$short_path/index'
 import { Route as AbonnementIndexRouteImport } from './routes/abonnement/index'
 import { Route as AideIndexRouteImport } from './routes/aide/index'
 import { Route as AnnouncementsIndexRouteImport } from './routes/announcements/index'
+import { Route as BlogIndexRouteImport } from './routes/blog/index'
 import { Route as ConditionsUtilisationIndexRouteImport } from './routes/conditions-utilisation/index'
 import { Route as ConditionsVenteIndexRouteImport } from './routes/conditions-vente/index'
 import { Route as ConfidentialiteIndexRouteImport } from './routes/confidentialite/index'
+import { Route as CoursesIndexRouteImport } from './routes/courses/index'
 import { Route as DesignIndexRouteImport } from './routes/design.index'
 import { Route as DesignModalRouteImport } from './routes/design.modal'
 import { Route as DesignPlusRouteImport } from './routes/design.plus'
+import { Route as JoinIndexRouteImport } from './routes/join/index'
 import { Route as LoginIndexRouteImport } from './routes/login/index'
 import { Route as MissionIndexRouteImport } from './routes/mission/index'
 import { Route as NiveauxIndexRouteImport } from './routes/niveaux/index'
 import { Route as ProfileIndexRouteImport } from './routes/profile/index'
 import { Route as SalleDeRevisionIndexRouteImport } from './routes/salle-de-revision/index'
 import { Route as SchoolStaffSignupIndexRouteImport } from './routes/school-staff-signup/index'
+import { Route as StudentSignupIndexRouteImport } from './routes/student-signup/index'
 import { Route as StudentIndexRouteImport } from './routes/student/index'
 import { Route as StudentsIndexRouteImport } from './routes/students/index'
+import { Route as TeacherSignupIndexRouteImport } from './routes/teacher-signup/index'
 import { Route as TeacherIndexRouteImport } from './routes/teacher/index'
 import { Route as TeachersIndexRouteImport } from './routes/teachers/index'
 import { Route as TeamsIndexRouteImport } from './routes/teams/index'
+import { Route as AccountPendingIndexRouteImport } from './routes/account/pending/index'
+import { Route as AnnouncementsMineIndexRouteImport } from './routes/announcements/mine/index'
 import { Route as AnnouncementsModerationIndexRouteImport } from './routes/announcements/moderation/index'
+import { Route as AnnouncementsNewIndexRouteImport } from './routes/announcements/new/index'
+import { Route as BlogSlugIndexRouteImport } from './routes/blog/$slug/index'
+import { Route as CCodeIndexRouteImport } from './routes/c/$code/index'
+import { Route as ClassroomCodesCodeIndexRouteImport } from './routes/classroom-codes/$code/index'
 import { Route as ClassroomsPublic_idIndexRouteImport } from './routes/classrooms/$public_id/index'
+import { Route as CoursesSlugIndexRouteImport } from './routes/courses/$slug/index'
 import { Route as DesignShellRoleRouteImport } from './routes/design.shell.$role'
+import { Route as EcoleSchool_public_idIndexRouteImport } from './routes/ecole/$school_public_id/index'
+import { Route as ExercisesPublic_idIndexRouteImport } from './routes/exercises/$public_id/index'
+import { Route as ITokenIndexRouteImport } from './routes/i/$token/index'
 import { Route as InvitationsTokenIndexRouteImport } from './routes/invitations/$token/index'
 import { Route as MatieresSlugIndexRouteImport } from './routes/matieres/$slug/index'
 import { Route as NiveauxSlugIndexRouteImport } from './routes/niveaux/$slug/index'
 import { Route as ProfileMaterialsIndexRouteImport } from './routes/profile/materials/index'
+import { Route as RShort_pathIndexRouteImport } from './routes/r/$short_path/index'
 import { Route as SalleDeRevisionRejoindreIndexRouteImport } from './routes/salle-de-revision/rejoindre/index'
+import { Route as SchoolAdminClassroomsIndexRouteImport } from './routes/school-admin/classrooms/index'
 import { Route as SchoolAdminPostersIndexRouteImport } from './routes/school-admin/posters/index'
+import { Route as SchoolAdminSchoolIndexRouteImport } from './routes/school-admin/school/index'
+import { Route as SchoolAdminTeachersIndexRouteImport } from './routes/school-admin/teachers/index'
 import { Route as SessionsPublic_idIndexRouteImport } from './routes/sessions/$public_id/index'
 import { Route as StudentFichesIndexRouteImport } from './routes/student/fiches/index'
+import { Route as StudentsArchiveIndexRouteImport } from './routes/students/archive/index'
+import { Route as StudentsClassroomIndexRouteImport } from './routes/students/classroom/index'
 import { Route as StudentsFirstExerciseIndexRouteImport } from './routes/students/first-exercise/index'
+import { Route as StudentsMenuIndexRouteImport } from './routes/students/menu/index'
 import { Route as StudentsSchoolIndexRouteImport } from './routes/students/school/index'
 import { Route as TeachersClassroomsIndexRouteImport } from './routes/teachers/classrooms/index'
 import { Route as TeachersInviteIndexRouteImport } from './routes/teachers/invite/index'
 import { Route as TeachersMenuIndexRouteImport } from './routes/teachers/menu/index'
+import { Route as TeachersSchoolsIndexRouteImport } from './routes/teachers/schools/index'
 import { Route as TeamsAccountsIndexRouteImport } from './routes/teams/accounts/index'
+import { Route as TeamsAnnouncementIllustrationsIndexRouteImport } from './routes/teams/announcement-illustrations/index'
+import { Route as TeamsBlogIndexRouteImport } from './routes/teams/blog/index'
 import { Route as TeamsCaisseIndexRouteImport } from './routes/teams/caisse/index'
 import { Route as TeamsClassroomPlanIndexRouteImport } from './routes/teams/classroom-plan/index'
 import { Route as TeamsDashboardIndexRouteImport } from './routes/teams/dashboard/index'
@@ -57,11 +83,18 @@ import { Route as TeamsGrowthIndexRouteImport } from './routes/teams/growth/inde
 import { Route as TeamsImportsIndexRouteImport } from './routes/teams/imports/index'
 import { Route as TeamsLevelsIndexRouteImport } from './routes/teams/levels/index'
 import { Route as TeamsMaterialsIndexRouteImport } from './routes/teams/materials/index'
+import { Route as TeamsNotificationsIndexRouteImport } from './routes/teams/notifications/index'
 import { Route as TeamsPointsRelaisIndexRouteImport } from './routes/teams/points-relais/index'
 import { Route as TeamsReferentialIndexRouteImport } from './routes/teams/referential/index'
+import { Route as TeamsRevisionCampaignsIndexRouteImport } from './routes/teams/revision-campaigns/index'
+import { Route as TeamsSchoolsIndexRouteImport } from './routes/teams/schools/index'
 import { Route as TeamsSeriesIndexRouteImport } from './routes/teams/series/index'
 import { Route as TeamsStudyRoomPilotIndexRouteImport } from './routes/teams/study-room-pilot/index'
+import { Route as TeamsStudyRoomReportsIndexRouteImport } from './routes/teams/study-room-reports/index'
+import { Route as AnnouncementsPublic_idEditIndexRouteImport } from './routes/announcements/$public_id/edit/index'
 import { Route as ClassroomsPublic_idPosterIndexRouteImport } from './routes/classrooms/$public_id/poster/index'
+import { Route as CoursesCourse_slugFicheIndexRouteImport } from './routes/courses/$course_slug/fiche/index'
+import { Route as ExercisesPublic_idOffline_copyIndexRouteImport } from './routes/exercises/$public_id/offline_copy/index'
 import { Route as IdentityPinResetNewIndexRouteImport } from './routes/identity/pin-reset/new/index'
 import { Route as IdentitySecondFactorNewIndexRouteImport } from './routes/identity/second-factor/new/index'
 import { Route as NiveauxLevel_slugSeries_slugIndexRouteImport } from './routes/niveaux/$level_slug/$series_slug/index'
@@ -70,57 +103,116 @@ import { Route as ProfileMaterialsEditIndexRouteImport } from './routes/profile/
 import { Route as ProfileNameEditIndexRouteImport } from './routes/profile/name/edit/index'
 import { Route as ProfilePhotoEditIndexRouteImport } from './routes/profile/photo/edit/index'
 import { Route as ProfilePinEditIndexRouteImport } from './routes/profile/pin/edit/index'
+import { Route as RShort_pathGroupeIndexRouteImport } from './routes/r/$short_path/groupe/index'
+import { Route as RShort_pathImprimerIndexRouteImport } from './routes/r/$short_path/imprimer/index'
 import { Route as SalleDeRevisionClassePublic_idIndexRouteImport } from './routes/salle-de-revision/classe/$public_id/index'
 import { Route as SalleDeRevisionInvitePublic_idIndexRouteImport } from './routes/salle-de-revision/invite/$public_id/index'
 import { Route as SalleDeRevisionPriveesPublic_idIndexRouteImport } from './routes/salle-de-revision/privees/$public_id/index'
+import { Route as SchoolAdminClassroomsPublic_idIndexRouteImport } from './routes/school-admin/classrooms/$public_id/index'
+import { Route as SchoolAdminLevelsSlugIndexRouteImport } from './routes/school-admin/levels/$slug/index'
+import { Route as SchoolAdminStudentsDepartedIndexRouteImport } from './routes/school-admin/students/departed/index'
+import { Route as SchoolAdminStudentsSearchIndexRouteImport } from './routes/school-admin/students/search/index'
+import { Route as SchoolAdminTeachersDepartedIndexRouteImport } from './routes/school-admin/teachers/departed/index'
 import { Route as SchoolsSchool_public_idPostersIndexRouteImport } from './routes/schools/$school_public_id/posters/index'
+import { Route as SessionsPublic_idResultIndexRouteImport } from './routes/sessions/$public_id/result/index'
 import { Route as StudentsClassroomChangeIndexRouteImport } from './routes/students/classroom/change/index'
 import { Route as StudentsClassroomNewIndexRouteImport } from './routes/students/classroom/new/index'
+import { Route as TeamsBlogNewIndexRouteImport } from './routes/teams/blog/new/index'
 import { Route as TeamsCartesAnnulerIndexRouteImport } from './routes/teams/cartes/annuler/index'
+import { Route as TeamsCoursesNewIndexRouteImport } from './routes/teams/courses/new/index'
+import { Route as TeamsDashboardActivityIndexRouteImport } from './routes/teams/dashboard/activity/index'
 import { Route as TeamsDashboardContentsIndexRouteImport } from './routes/teams/dashboard/contents/index'
 import { Route as TeamsDashboardFeaturesIndexRouteImport } from './routes/teams/dashboard/features/index'
+import { Route as TeamsDashboardFichesIndexRouteImport } from './routes/teams/dashboard/fiches/index'
 import { Route as TeamsDashboardFunnelIndexRouteImport } from './routes/teams/dashboard/funnel/index'
+import { Route as TeamsDashboardHealthIndexRouteImport } from './routes/teams/dashboard/health/index'
 import { Route as TeamsDashboardRetentionIndexRouteImport } from './routes/teams/dashboard/retention/index'
 import { Route as TeamsDashboardSchool_healthIndexRouteImport } from './routes/teams/dashboard/school_health/index'
+import { Route as TeamsDashboardUsersIndexRouteImport } from './routes/teams/dashboard/users/index'
 import { Route as TeamsDrenasNewIndexRouteImport } from './routes/teams/drenas/new/index'
 import { Route as TeamsImportsPublic_idIndexRouteImport } from './routes/teams/imports/$public_id/index'
 import { Route as TeamsImportsNewIndexRouteImport } from './routes/teams/imports/new/index'
 import { Route as TeamsInvitationsNewIndexRouteImport } from './routes/teams/invitations/new/index'
 import { Route as TeamsLevelsNewIndexRouteImport } from './routes/teams/levels/new/index'
 import { Route as TeamsMaterialsNewIndexRouteImport } from './routes/teams/materials/new/index'
+import { Route as TeamsPedagogyReportsPublic_idIndexRouteImport } from './routes/teams/pedagogy-reports/$public_id/index'
 import { Route as TeamsPointsRelaisPublic_idIndexRouteImport } from './routes/teams/points-relais/$public_id/index'
 import { Route as TeamsPointsRelaisNewIndexRouteImport } from './routes/teams/points-relais/new/index'
+import { Route as TeamsRevisionCampaignsNewIndexRouteImport } from './routes/teams/revision-campaigns/new/index'
+import { Route as TeamsSchoolsPublic_idIndexRouteImport } from './routes/teams/schools/$public_id/index'
 import { Route as TeamsSeriesNewIndexRouteImport } from './routes/teams/series/new/index'
 import { Route as TeamsVersementsNewIndexRouteImport } from './routes/teams/versements/new/index'
+import { Route as ClassroomsClassroom_public_idAssignmentsPublic_idIndexRouteImport } from './routes/classrooms/$classroom_public_id/assignments/$public_id/index'
+import { Route as ClassroomsClassroom_public_idAssignmentsNewIndexRouteImport } from './routes/classrooms/$classroom_public_id/assignments/new/index'
 import { Route as ClassroomsClassroom_public_idCoursesCourse_slugIndexRouteImport } from './routes/classrooms/$classroom_public_id/courses/$course_slug/index'
+import { Route as ClassroomsClassroom_public_idSession_daysEditIndexRouteImport } from './routes/classrooms/$classroom_public_id/session_days/edit/index'
 import { Route as ClassroomsClassroom_public_idStudentsStudent_public_idIndexRouteImport } from './routes/classrooms/$classroom_public_id/students/$student_public_id/index'
 import { Route as CoursesCourse_slugEssentialsSlugIndexRouteImport } from './routes/courses/$course_slug/essentials/$slug/index'
+import { Route as CoursesCourse_slugFeuillesSheetIndexRouteImport } from './routes/courses/$course_slug/feuilles/$sheet/index'
 import { Route as IdentitySecondFactorEnrollmentNewIndexRouteImport } from './routes/identity/second-factor/enrollment/new/index'
+import { Route as SalleDeRevisionKindRoom_public_idRecreIndexRouteImport } from './routes/salle-de-revision/$kind/$room_public_id/recre/index'
+import { Route as SalleDeRevisionKindRoom_public_idSeancesIndexRouteImport } from './routes/salle-de-revision/$kind/$room_public_id/seances/index'
+import { Route as SalleDeRevisionDepuisLeconCourse_slugSheetIndexRouteImport } from './routes/salle-de-revision/depuis-lecon/$course_slug/$sheet/index'
+import { Route as SchoolAdminTeachersPublic_idRemovalIndexRouteImport } from './routes/school-admin/teachers/$public_id/removal/index'
 import { Route as StudentsClassroomChangeConfirmIndexRouteImport } from './routes/students/classroom/change/confirm/index'
+import { Route as StudentsClassroomDevoirsSheetIndexRouteImport } from './routes/students/classroom/devoirs/$sheet/index'
+import { Route as TeachersSchoolsJoinTokenIndexRouteImport } from './routes/teachers/schools/join/$token/index'
+import { Route as TeamsAnnouncementIllustrationsPublic_idEditIndexRouteImport } from './routes/teams/announcement-illustrations/$public_id/edit/index'
+import { Route as TeamsBlogPublic_idEditIndexRouteImport } from './routes/teams/blog/$public_id/edit/index'
+import { Route as TeamsCoursesSlugAnswerKeyIndexRouteImport } from './routes/teams/courses/$slug/answer-key/index'
+import { Route as TeamsCoursesSlugDeletionIndexRouteImport } from './routes/teams/courses/$slug/deletion/index'
+import { Route as TeamsCoursesSlugEditIndexRouteImport } from './routes/teams/courses/$slug/edit/index'
+import { Route as TeamsDashboardFichesContactsIndexRouteImport } from './routes/teams/dashboard/fiches/contacts/index'
+import { Route as TeamsDashboardUsersPublic_idIndexRouteImport } from './routes/teams/dashboard/users/$public_id/index'
 import { Route as TeamsDrenasPublic_idDeletionIndexRouteImport } from './routes/teams/drenas/$public_id/deletion/index'
 import { Route as TeamsDrenasPublic_idEditIndexRouteImport } from './routes/teams/drenas/$public_id/edit/index'
+import { Route as TeamsEssentialsSlugTexteIndexRouteImport } from './routes/teams/essentials/$slug/texte/index'
+import { Route as TeamsExercisesPublic_idTexteIndexRouteImport } from './routes/teams/exercises/$public_id/texte/index'
 import { Route as TeamsLevelsSlugEditIndexRouteImport } from './routes/teams/levels/$slug/edit/index'
 import { Route as TeamsLotsPublic_idPlancheIndexRouteImport } from './routes/teams/lots/$public_id/planche/index'
 import { Route as TeamsMaterialsSlugEditIndexRouteImport } from './routes/teams/materials/$slug/edit/index'
 import { Route as TeamsPointsRelaisPublic_idEditIndexRouteImport } from './routes/teams/points-relais/$public_id/edit/index'
+import { Route as TeamsRevisionCampaignsPublic_idEditIndexRouteImport } from './routes/teams/revision-campaigns/$public_id/edit/index'
+import { Route as TeamsSchoolsPublic_idDeactivationIndexRouteImport } from './routes/teams/schools/$public_id/deactivation/index'
+import { Route as TeamsSchoolsPublic_idDeletionIndexRouteImport } from './routes/teams/schools/$public_id/deletion/index'
+import { Route as TeamsSchoolsPublic_idEditIndexRouteImport } from './routes/teams/schools/$public_id/edit/index'
+import { Route as TeamsSchoolsSchool_public_idFollowUpIndexRouteImport } from './routes/teams/schools/$school_public_id/follow-up/index'
 import { Route as TeamsSchoolsCodeRegenerationsNewIndexRouteImport } from './routes/teams/schools/code-regenerations/new/index'
 import { Route as TeamsSeriesSlugEditIndexRouteImport } from './routes/teams/series/$slug/edit/index'
+import { Route as CoursesCourse_slugFeuillesSheetRemplirIndexRouteImport } from './routes/courses/$course_slug/feuilles/$sheet/remplir/index'
+import { Route as SalleDeRevisionKindRoom_public_idSeancesPublic_idIndexRouteImport } from './routes/salle-de-revision/$kind/$room_public_id/seances/$public_id/index'
+import { Route as SalleDeRevisionKindRoom_public_idSeancesNouvelleIndexRouteImport } from './routes/salle-de-revision/$kind/$room_public_id/seances/nouvelle/index'
+import { Route as SchoolAdminSchoolClassroomSettingsPublic_idEditIndexRouteImport } from './routes/school-admin/school/classroom-settings/$public_id/edit/index'
+import { Route as StudentsClassroomDevoirsSheetRemplirIndexRouteImport } from './routes/students/classroom/devoirs/$sheet/remplir/index'
 import { Route as TeamsAccountsUser_public_idDeletionRequestNewIndexRouteImport } from './routes/teams/accounts/$user_public_id/deletion-request/new/index'
 import { Route as TeamsAccountsUser_public_idDeletionNewIndexRouteImport } from './routes/teams/accounts/$user_public_id/deletion/new/index'
 import { Route as TeamsClassroomPlanLevel_slugChar123Series_slugChar125EditIndexRouteImport } from './routes/teams/classroom-plan/$level_slug/{-$series_slug}/edit/index'
 import { Route as TeamsFollowUpsFollow_up_public_idAssigneeEditIndexRouteImport } from './routes/teams/follow-ups/$follow_up_public_id/assignee/edit/index'
 import { Route as TeamsFollowUpsFollow_up_public_idWhatsappDraftNewIndexRouteImport } from './routes/teams/follow-ups/$follow_up_public_id/whatsapp-draft/new/index'
 import { Route as TeamsPointsRelaisRelay_point_public_idLotsNewIndexRouteImport } from './routes/teams/points-relais/$relay_point_public_id/lots/new/index'
+import { Route as TeamsSchoolsSchool_public_idClassroomsNewIndexRouteImport } from './routes/teams/schools/$school_public_id/classrooms/new/index'
+import { Route as TeamsSchoolsSchool_public_idContactsNewIndexRouteImport } from './routes/teams/schools/$school_public_id/contacts/new/index'
 import { Route as TeamsSchoolsSchool_public_idDictationNewIndexRouteImport } from './routes/teams/schools/$school_public_id/dictation/new/index'
 import { Route as TeamsSchoolsSchool_public_idFollowUpsNewIndexRouteImport } from './routes/teams/schools/$school_public_id/follow-ups/new/index'
+import { Route as TeamsSchoolsSchool_public_idInteractionsNewIndexRouteImport } from './routes/teams/schools/$school_public_id/interactions/new/index'
+import { Route as TeamsSchoolsSchool_public_idOwnerEditIndexRouteImport } from './routes/teams/schools/$school_public_id/owner/edit/index'
 import { Route as TeamsSchoolsSchool_public_idStaffInvitationsNewIndexRouteImport } from './routes/teams/schools/$school_public_id/staff-invitations/new/index'
 import { Route as ClassroomsClassroom_public_idCoursesCourse_slugEssentialsEssential_slugIndexRouteImport } from './routes/classrooms/$classroom_public_id/courses/$course_slug/essentials/$essential_slug/index'
+import { Route as ClassroomsClassroom_public_idCoursesCourse_slugFeuillesSheetIndexRouteImport } from './routes/classrooms/$classroom_public_id/courses/$course_slug/feuilles/$sheet/index'
+import { Route as SalleDeRevisionKindRoom_public_idSeancesPublic_idCopieIndexRouteImport } from './routes/salle-de-revision/$kind/$room_public_id/seances/$public_id/copie/index'
+import { Route as SalleDeRevisionKindRoom_public_idSeancesPublic_idResultatsIndexRouteImport } from './routes/salle-de-revision/$kind/$room_public_id/seances/$public_id/resultats/index'
 import { Route as TeamsSchoolsSchool_public_idClassroomSettingsPublic_idEditIndexRouteImport } from './routes/teams/schools/$school_public_id/classroom-settings/$public_id/edit/index'
+import { Route as TeamsSchoolsSchool_public_idContactsPublic_idArchiveIndexRouteImport } from './routes/teams/schools/$school_public_id/contacts/$public_id/archive/index'
 import { Route as TeamsSchoolsSchool_public_idStaffStaff_member_public_idPositionEditIndexRouteImport } from './routes/teams/schools/$school_public_id/staff/$staff_member_public_id/position/edit/index'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const Short_pathIndexRoute = Short_pathIndexRouteImport.update({
+  id: '/$short_path/',
+  path: '/$short_path/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AbonnementIndexRoute = AbonnementIndexRouteImport.update({
@@ -136,6 +228,11 @@ const AideIndexRoute = AideIndexRouteImport.update({
 const AnnouncementsIndexRoute = AnnouncementsIndexRouteImport.update({
   id: '/announcements/',
   path: '/announcements/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BlogIndexRoute = BlogIndexRouteImport.update({
+  id: '/blog/',
+  path: '/blog/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConditionsUtilisationIndexRoute =
@@ -154,6 +251,11 @@ const ConfidentialiteIndexRoute = ConfidentialiteIndexRouteImport.update({
   path: '/confidentialite/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CoursesIndexRoute = CoursesIndexRouteImport.update({
+  id: '/courses/',
+  path: '/courses/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DesignIndexRoute = DesignIndexRouteImport.update({
   id: '/design/',
   path: '/design/',
@@ -167,6 +269,11 @@ const DesignModalRoute = DesignModalRouteImport.update({
 const DesignPlusRoute = DesignPlusRouteImport.update({
   id: '/design/plus',
   path: '/design/plus',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JoinIndexRoute = JoinIndexRouteImport.update({
+  id: '/join/',
+  path: '/join/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginIndexRoute = LoginIndexRouteImport.update({
@@ -199,6 +306,11 @@ const SchoolStaffSignupIndexRoute = SchoolStaffSignupIndexRouteImport.update({
   path: '/school-staff-signup/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StudentSignupIndexRoute = StudentSignupIndexRouteImport.update({
+  id: '/student-signup/',
+  path: '/student-signup/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StudentIndexRoute = StudentIndexRouteImport.update({
   id: '/student/',
   path: '/student/',
@@ -207,6 +319,11 @@ const StudentIndexRoute = StudentIndexRouteImport.update({
 const StudentsIndexRoute = StudentsIndexRouteImport.update({
   id: '/students/',
   path: '/students/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TeacherSignupIndexRoute = TeacherSignupIndexRouteImport.update({
+  id: '/teacher-signup/',
+  path: '/teacher-signup/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TeacherIndexRoute = TeacherIndexRouteImport.update({
@@ -224,21 +341,72 @@ const TeamsIndexRoute = TeamsIndexRouteImport.update({
   path: '/teams/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AccountPendingIndexRoute = AccountPendingIndexRouteImport.update({
+  id: '/account/pending/',
+  path: '/account/pending/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AnnouncementsMineIndexRoute = AnnouncementsMineIndexRouteImport.update({
+  id: '/announcements/mine/',
+  path: '/announcements/mine/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AnnouncementsModerationIndexRoute =
   AnnouncementsModerationIndexRouteImport.update({
     id: '/announcements/moderation/',
     path: '/announcements/moderation/',
     getParentRoute: () => rootRouteImport,
   } as any)
+const AnnouncementsNewIndexRoute = AnnouncementsNewIndexRouteImport.update({
+  id: '/announcements/new/',
+  path: '/announcements/new/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BlogSlugIndexRoute = BlogSlugIndexRouteImport.update({
+  id: '/blog/$slug/',
+  path: '/blog/$slug/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CCodeIndexRoute = CCodeIndexRouteImport.update({
+  id: '/c/$code/',
+  path: '/c/$code/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClassroomCodesCodeIndexRoute = ClassroomCodesCodeIndexRouteImport.update({
+  id: '/classroom-codes/$code/',
+  path: '/classroom-codes/$code/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ClassroomsPublic_idIndexRoute =
   ClassroomsPublic_idIndexRouteImport.update({
     id: '/classrooms/$public_id/',
     path: '/classrooms/$public_id/',
     getParentRoute: () => rootRouteImport,
   } as any)
+const CoursesSlugIndexRoute = CoursesSlugIndexRouteImport.update({
+  id: '/courses/$slug/',
+  path: '/courses/$slug/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DesignShellRoleRoute = DesignShellRoleRouteImport.update({
   id: '/design/shell/$role',
   path: '/design/shell/$role',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EcoleSchool_public_idIndexRoute =
+  EcoleSchool_public_idIndexRouteImport.update({
+    id: '/ecole/$school_public_id/',
+    path: '/ecole/$school_public_id/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ExercisesPublic_idIndexRoute = ExercisesPublic_idIndexRouteImport.update({
+  id: '/exercises/$public_id/',
+  path: '/exercises/$public_id/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ITokenIndexRoute = ITokenIndexRouteImport.update({
+  id: '/i/$token/',
+  path: '/i/$token/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InvitationsTokenIndexRoute = InvitationsTokenIndexRouteImport.update({
@@ -261,10 +429,21 @@ const ProfileMaterialsIndexRoute = ProfileMaterialsIndexRouteImport.update({
   path: '/profile/materials/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RShort_pathIndexRoute = RShort_pathIndexRouteImport.update({
+  id: '/r/$short_path/',
+  path: '/r/$short_path/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SalleDeRevisionRejoindreIndexRoute =
   SalleDeRevisionRejoindreIndexRouteImport.update({
     id: '/salle-de-revision/rejoindre/',
     path: '/salle-de-revision/rejoindre/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const SchoolAdminClassroomsIndexRoute =
+  SchoolAdminClassroomsIndexRouteImport.update({
+    id: '/school-admin/classrooms/',
+    path: '/school-admin/classrooms/',
     getParentRoute: () => rootRouteImport,
   } as any)
 const SchoolAdminPostersIndexRoute = SchoolAdminPostersIndexRouteImport.update({
@@ -272,6 +451,17 @@ const SchoolAdminPostersIndexRoute = SchoolAdminPostersIndexRouteImport.update({
   path: '/school-admin/posters/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SchoolAdminSchoolIndexRoute = SchoolAdminSchoolIndexRouteImport.update({
+  id: '/school-admin/school/',
+  path: '/school-admin/school/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SchoolAdminTeachersIndexRoute =
+  SchoolAdminTeachersIndexRouteImport.update({
+    id: '/school-admin/teachers/',
+    path: '/school-admin/teachers/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const SessionsPublic_idIndexRoute = SessionsPublic_idIndexRouteImport.update({
   id: '/sessions/$public_id/',
   path: '/sessions/$public_id/',
@@ -282,12 +472,27 @@ const StudentFichesIndexRoute = StudentFichesIndexRouteImport.update({
   path: '/student/fiches/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StudentsArchiveIndexRoute = StudentsArchiveIndexRouteImport.update({
+  id: '/students/archive/',
+  path: '/students/archive/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StudentsClassroomIndexRoute = StudentsClassroomIndexRouteImport.update({
+  id: '/students/classroom/',
+  path: '/students/classroom/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StudentsFirstExerciseIndexRoute =
   StudentsFirstExerciseIndexRouteImport.update({
     id: '/students/first-exercise/',
     path: '/students/first-exercise/',
     getParentRoute: () => rootRouteImport,
   } as any)
+const StudentsMenuIndexRoute = StudentsMenuIndexRouteImport.update({
+  id: '/students/menu/',
+  path: '/students/menu/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StudentsSchoolIndexRoute = StudentsSchoolIndexRouteImport.update({
   id: '/students/school/',
   path: '/students/school/',
@@ -308,9 +513,25 @@ const TeachersMenuIndexRoute = TeachersMenuIndexRouteImport.update({
   path: '/teachers/menu/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TeachersSchoolsIndexRoute = TeachersSchoolsIndexRouteImport.update({
+  id: '/teachers/schools/',
+  path: '/teachers/schools/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TeamsAccountsIndexRoute = TeamsAccountsIndexRouteImport.update({
   id: '/teams/accounts/',
   path: '/teams/accounts/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TeamsAnnouncementIllustrationsIndexRoute =
+  TeamsAnnouncementIllustrationsIndexRouteImport.update({
+    id: '/teams/announcement-illustrations/',
+    path: '/teams/announcement-illustrations/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const TeamsBlogIndexRoute = TeamsBlogIndexRouteImport.update({
+  id: '/teams/blog/',
+  path: '/teams/blog/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TeamsCaisseIndexRoute = TeamsCaisseIndexRouteImport.update({
@@ -364,6 +585,11 @@ const TeamsMaterialsIndexRoute = TeamsMaterialsIndexRouteImport.update({
   path: '/teams/materials/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TeamsNotificationsIndexRoute = TeamsNotificationsIndexRouteImport.update({
+  id: '/teams/notifications/',
+  path: '/teams/notifications/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TeamsPointsRelaisIndexRoute = TeamsPointsRelaisIndexRouteImport.update({
   id: '/teams/points-relais/',
   path: '/teams/points-relais/',
@@ -372,6 +598,17 @@ const TeamsPointsRelaisIndexRoute = TeamsPointsRelaisIndexRouteImport.update({
 const TeamsReferentialIndexRoute = TeamsReferentialIndexRouteImport.update({
   id: '/teams/referential/',
   path: '/teams/referential/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TeamsRevisionCampaignsIndexRoute =
+  TeamsRevisionCampaignsIndexRouteImport.update({
+    id: '/teams/revision-campaigns/',
+    path: '/teams/revision-campaigns/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const TeamsSchoolsIndexRoute = TeamsSchoolsIndexRouteImport.update({
+  id: '/teams/schools/',
+  path: '/teams/schools/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TeamsSeriesIndexRoute = TeamsSeriesIndexRouteImport.update({
@@ -385,10 +622,34 @@ const TeamsStudyRoomPilotIndexRoute =
     path: '/teams/study-room-pilot/',
     getParentRoute: () => rootRouteImport,
   } as any)
+const TeamsStudyRoomReportsIndexRoute =
+  TeamsStudyRoomReportsIndexRouteImport.update({
+    id: '/teams/study-room-reports/',
+    path: '/teams/study-room-reports/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const AnnouncementsPublic_idEditIndexRoute =
+  AnnouncementsPublic_idEditIndexRouteImport.update({
+    id: '/announcements/$public_id/edit/',
+    path: '/announcements/$public_id/edit/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ClassroomsPublic_idPosterIndexRoute =
   ClassroomsPublic_idPosterIndexRouteImport.update({
     id: '/classrooms/$public_id/poster/',
     path: '/classrooms/$public_id/poster/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const CoursesCourse_slugFicheIndexRoute =
+  CoursesCourse_slugFicheIndexRouteImport.update({
+    id: '/courses/$course_slug/fiche/',
+    path: '/courses/$course_slug/fiche/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ExercisesPublic_idOffline_copyIndexRoute =
+  ExercisesPublic_idOffline_copyIndexRouteImport.update({
+    id: '/exercises/$public_id/offline_copy/',
+    path: '/exercises/$public_id/offline_copy/',
     getParentRoute: () => rootRouteImport,
   } as any)
 const IdentityPinResetNewIndexRoute =
@@ -435,6 +696,17 @@ const ProfilePinEditIndexRoute = ProfilePinEditIndexRouteImport.update({
   path: '/profile/pin/edit/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RShort_pathGroupeIndexRoute = RShort_pathGroupeIndexRouteImport.update({
+  id: '/r/$short_path/groupe/',
+  path: '/r/$short_path/groupe/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RShort_pathImprimerIndexRoute =
+  RShort_pathImprimerIndexRouteImport.update({
+    id: '/r/$short_path/imprimer/',
+    path: '/r/$short_path/imprimer/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const SalleDeRevisionClassePublic_idIndexRoute =
   SalleDeRevisionClassePublic_idIndexRouteImport.update({
     id: '/salle-de-revision/classe/$public_id/',
@@ -453,10 +725,46 @@ const SalleDeRevisionPriveesPublic_idIndexRoute =
     path: '/salle-de-revision/privees/$public_id/',
     getParentRoute: () => rootRouteImport,
   } as any)
+const SchoolAdminClassroomsPublic_idIndexRoute =
+  SchoolAdminClassroomsPublic_idIndexRouteImport.update({
+    id: '/school-admin/classrooms/$public_id/',
+    path: '/school-admin/classrooms/$public_id/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const SchoolAdminLevelsSlugIndexRoute =
+  SchoolAdminLevelsSlugIndexRouteImport.update({
+    id: '/school-admin/levels/$slug/',
+    path: '/school-admin/levels/$slug/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const SchoolAdminStudentsDepartedIndexRoute =
+  SchoolAdminStudentsDepartedIndexRouteImport.update({
+    id: '/school-admin/students/departed/',
+    path: '/school-admin/students/departed/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const SchoolAdminStudentsSearchIndexRoute =
+  SchoolAdminStudentsSearchIndexRouteImport.update({
+    id: '/school-admin/students/search/',
+    path: '/school-admin/students/search/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const SchoolAdminTeachersDepartedIndexRoute =
+  SchoolAdminTeachersDepartedIndexRouteImport.update({
+    id: '/school-admin/teachers/departed/',
+    path: '/school-admin/teachers/departed/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const SchoolsSchool_public_idPostersIndexRoute =
   SchoolsSchool_public_idPostersIndexRouteImport.update({
     id: '/schools/$school_public_id/posters/',
     path: '/schools/$school_public_id/posters/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const SessionsPublic_idResultIndexRoute =
+  SessionsPublic_idResultIndexRouteImport.update({
+    id: '/sessions/$public_id/result/',
+    path: '/sessions/$public_id/result/',
     getParentRoute: () => rootRouteImport,
   } as any)
 const StudentsClassroomChangeIndexRoute =
@@ -471,11 +779,27 @@ const StudentsClassroomNewIndexRoute =
     path: '/students/classroom/new/',
     getParentRoute: () => rootRouteImport,
   } as any)
+const TeamsBlogNewIndexRoute = TeamsBlogNewIndexRouteImport.update({
+  id: '/teams/blog/new/',
+  path: '/teams/blog/new/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TeamsCartesAnnulerIndexRoute = TeamsCartesAnnulerIndexRouteImport.update({
   id: '/teams/cartes/annuler/',
   path: '/teams/cartes/annuler/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TeamsCoursesNewIndexRoute = TeamsCoursesNewIndexRouteImport.update({
+  id: '/teams/courses/new/',
+  path: '/teams/courses/new/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TeamsDashboardActivityIndexRoute =
+  TeamsDashboardActivityIndexRouteImport.update({
+    id: '/teams/dashboard/activity/',
+    path: '/teams/dashboard/activity/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const TeamsDashboardContentsIndexRoute =
   TeamsDashboardContentsIndexRouteImport.update({
     id: '/teams/dashboard/contents/',
@@ -488,10 +812,22 @@ const TeamsDashboardFeaturesIndexRoute =
     path: '/teams/dashboard/features/',
     getParentRoute: () => rootRouteImport,
   } as any)
+const TeamsDashboardFichesIndexRoute =
+  TeamsDashboardFichesIndexRouteImport.update({
+    id: '/teams/dashboard/fiches/',
+    path: '/teams/dashboard/fiches/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const TeamsDashboardFunnelIndexRoute =
   TeamsDashboardFunnelIndexRouteImport.update({
     id: '/teams/dashboard/funnel/',
     path: '/teams/dashboard/funnel/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const TeamsDashboardHealthIndexRoute =
+  TeamsDashboardHealthIndexRouteImport.update({
+    id: '/teams/dashboard/health/',
+    path: '/teams/dashboard/health/',
     getParentRoute: () => rootRouteImport,
   } as any)
 const TeamsDashboardRetentionIndexRoute =
@@ -504,6 +840,12 @@ const TeamsDashboardSchool_healthIndexRoute =
   TeamsDashboardSchool_healthIndexRouteImport.update({
     id: '/teams/dashboard/school_health/',
     path: '/teams/dashboard/school_health/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const TeamsDashboardUsersIndexRoute =
+  TeamsDashboardUsersIndexRouteImport.update({
+    id: '/teams/dashboard/users/',
+    path: '/teams/dashboard/users/',
     getParentRoute: () => rootRouteImport,
   } as any)
 const TeamsDrenasNewIndexRoute = TeamsDrenasNewIndexRouteImport.update({
@@ -538,6 +880,12 @@ const TeamsMaterialsNewIndexRoute = TeamsMaterialsNewIndexRouteImport.update({
   path: '/teams/materials/new/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TeamsPedagogyReportsPublic_idIndexRoute =
+  TeamsPedagogyReportsPublic_idIndexRouteImport.update({
+    id: '/teams/pedagogy-reports/$public_id/',
+    path: '/teams/pedagogy-reports/$public_id/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const TeamsPointsRelaisPublic_idIndexRoute =
   TeamsPointsRelaisPublic_idIndexRouteImport.update({
     id: '/teams/points-relais/$public_id/',
@@ -550,6 +898,18 @@ const TeamsPointsRelaisNewIndexRoute =
     path: '/teams/points-relais/new/',
     getParentRoute: () => rootRouteImport,
   } as any)
+const TeamsRevisionCampaignsNewIndexRoute =
+  TeamsRevisionCampaignsNewIndexRouteImport.update({
+    id: '/teams/revision-campaigns/new/',
+    path: '/teams/revision-campaigns/new/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const TeamsSchoolsPublic_idIndexRoute =
+  TeamsSchoolsPublic_idIndexRouteImport.update({
+    id: '/teams/schools/$public_id/',
+    path: '/teams/schools/$public_id/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const TeamsSeriesNewIndexRoute = TeamsSeriesNewIndexRouteImport.update({
   id: '/teams/series/new/',
   path: '/teams/series/new/',
@@ -560,10 +920,28 @@ const TeamsVersementsNewIndexRoute = TeamsVersementsNewIndexRouteImport.update({
   path: '/teams/versements/new/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ClassroomsClassroom_public_idAssignmentsPublic_idIndexRoute =
+  ClassroomsClassroom_public_idAssignmentsPublic_idIndexRouteImport.update({
+    id: '/classrooms/$classroom_public_id/assignments/$public_id/',
+    path: '/classrooms/$classroom_public_id/assignments/$public_id/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ClassroomsClassroom_public_idAssignmentsNewIndexRoute =
+  ClassroomsClassroom_public_idAssignmentsNewIndexRouteImport.update({
+    id: '/classrooms/$classroom_public_id/assignments/new/',
+    path: '/classrooms/$classroom_public_id/assignments/new/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ClassroomsClassroom_public_idCoursesCourse_slugIndexRoute =
   ClassroomsClassroom_public_idCoursesCourse_slugIndexRouteImport.update({
     id: '/classrooms/$classroom_public_id/courses/$course_slug/',
     path: '/classrooms/$classroom_public_id/courses/$course_slug/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ClassroomsClassroom_public_idSession_daysEditIndexRoute =
+  ClassroomsClassroom_public_idSession_daysEditIndexRouteImport.update({
+    id: '/classrooms/$classroom_public_id/session_days/edit/',
+    path: '/classrooms/$classroom_public_id/session_days/edit/',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ClassroomsClassroom_public_idStudentsStudent_public_idIndexRoute =
@@ -580,16 +958,100 @@ const CoursesCourse_slugEssentialsSlugIndexRoute =
     path: '/courses/$course_slug/essentials/$slug/',
     getParentRoute: () => rootRouteImport,
   } as any)
+const CoursesCourse_slugFeuillesSheetIndexRoute =
+  CoursesCourse_slugFeuillesSheetIndexRouteImport.update({
+    id: '/courses/$course_slug/feuilles/$sheet/',
+    path: '/courses/$course_slug/feuilles/$sheet/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const IdentitySecondFactorEnrollmentNewIndexRoute =
   IdentitySecondFactorEnrollmentNewIndexRouteImport.update({
     id: '/identity/second-factor/enrollment/new/',
     path: '/identity/second-factor/enrollment/new/',
     getParentRoute: () => rootRouteImport,
   } as any)
+const SalleDeRevisionKindRoom_public_idRecreIndexRoute =
+  SalleDeRevisionKindRoom_public_idRecreIndexRouteImport.update({
+    id: '/salle-de-revision/$kind/$room_public_id/recre/',
+    path: '/salle-de-revision/$kind/$room_public_id/recre/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const SalleDeRevisionKindRoom_public_idSeancesIndexRoute =
+  SalleDeRevisionKindRoom_public_idSeancesIndexRouteImport.update({
+    id: '/salle-de-revision/$kind/$room_public_id/seances/',
+    path: '/salle-de-revision/$kind/$room_public_id/seances/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const SalleDeRevisionDepuisLeconCourse_slugSheetIndexRoute =
+  SalleDeRevisionDepuisLeconCourse_slugSheetIndexRouteImport.update({
+    id: '/salle-de-revision/depuis-lecon/$course_slug/$sheet/',
+    path: '/salle-de-revision/depuis-lecon/$course_slug/$sheet/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const SchoolAdminTeachersPublic_idRemovalIndexRoute =
+  SchoolAdminTeachersPublic_idRemovalIndexRouteImport.update({
+    id: '/school-admin/teachers/$public_id/removal/',
+    path: '/school-admin/teachers/$public_id/removal/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const StudentsClassroomChangeConfirmIndexRoute =
   StudentsClassroomChangeConfirmIndexRouteImport.update({
     id: '/students/classroom/change/confirm/',
     path: '/students/classroom/change/confirm/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const StudentsClassroomDevoirsSheetIndexRoute =
+  StudentsClassroomDevoirsSheetIndexRouteImport.update({
+    id: '/students/classroom/devoirs/$sheet/',
+    path: '/students/classroom/devoirs/$sheet/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const TeachersSchoolsJoinTokenIndexRoute =
+  TeachersSchoolsJoinTokenIndexRouteImport.update({
+    id: '/teachers/schools/join/$token/',
+    path: '/teachers/schools/join/$token/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const TeamsAnnouncementIllustrationsPublic_idEditIndexRoute =
+  TeamsAnnouncementIllustrationsPublic_idEditIndexRouteImport.update({
+    id: '/teams/announcement-illustrations/$public_id/edit/',
+    path: '/teams/announcement-illustrations/$public_id/edit/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const TeamsBlogPublic_idEditIndexRoute =
+  TeamsBlogPublic_idEditIndexRouteImport.update({
+    id: '/teams/blog/$public_id/edit/',
+    path: '/teams/blog/$public_id/edit/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const TeamsCoursesSlugAnswerKeyIndexRoute =
+  TeamsCoursesSlugAnswerKeyIndexRouteImport.update({
+    id: '/teams/courses/$slug/answer-key/',
+    path: '/teams/courses/$slug/answer-key/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const TeamsCoursesSlugDeletionIndexRoute =
+  TeamsCoursesSlugDeletionIndexRouteImport.update({
+    id: '/teams/courses/$slug/deletion/',
+    path: '/teams/courses/$slug/deletion/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const TeamsCoursesSlugEditIndexRoute =
+  TeamsCoursesSlugEditIndexRouteImport.update({
+    id: '/teams/courses/$slug/edit/',
+    path: '/teams/courses/$slug/edit/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const TeamsDashboardFichesContactsIndexRoute =
+  TeamsDashboardFichesContactsIndexRouteImport.update({
+    id: '/teams/dashboard/fiches/contacts/',
+    path: '/teams/dashboard/fiches/contacts/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const TeamsDashboardUsersPublic_idIndexRoute =
+  TeamsDashboardUsersPublic_idIndexRouteImport.update({
+    id: '/teams/dashboard/users/$public_id/',
+    path: '/teams/dashboard/users/$public_id/',
     getParentRoute: () => rootRouteImport,
   } as any)
 const TeamsDrenasPublic_idDeletionIndexRoute =
@@ -602,6 +1064,18 @@ const TeamsDrenasPublic_idEditIndexRoute =
   TeamsDrenasPublic_idEditIndexRouteImport.update({
     id: '/teams/drenas/$public_id/edit/',
     path: '/teams/drenas/$public_id/edit/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const TeamsEssentialsSlugTexteIndexRoute =
+  TeamsEssentialsSlugTexteIndexRouteImport.update({
+    id: '/teams/essentials/$slug/texte/',
+    path: '/teams/essentials/$slug/texte/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const TeamsExercisesPublic_idTexteIndexRoute =
+  TeamsExercisesPublic_idTexteIndexRouteImport.update({
+    id: '/teams/exercises/$public_id/texte/',
+    path: '/teams/exercises/$public_id/texte/',
     getParentRoute: () => rootRouteImport,
   } as any)
 const TeamsLevelsSlugEditIndexRoute =
@@ -628,6 +1102,36 @@ const TeamsPointsRelaisPublic_idEditIndexRoute =
     path: '/teams/points-relais/$public_id/edit/',
     getParentRoute: () => rootRouteImport,
   } as any)
+const TeamsRevisionCampaignsPublic_idEditIndexRoute =
+  TeamsRevisionCampaignsPublic_idEditIndexRouteImport.update({
+    id: '/teams/revision-campaigns/$public_id/edit/',
+    path: '/teams/revision-campaigns/$public_id/edit/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const TeamsSchoolsPublic_idDeactivationIndexRoute =
+  TeamsSchoolsPublic_idDeactivationIndexRouteImport.update({
+    id: '/teams/schools/$public_id/deactivation/',
+    path: '/teams/schools/$public_id/deactivation/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const TeamsSchoolsPublic_idDeletionIndexRoute =
+  TeamsSchoolsPublic_idDeletionIndexRouteImport.update({
+    id: '/teams/schools/$public_id/deletion/',
+    path: '/teams/schools/$public_id/deletion/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const TeamsSchoolsPublic_idEditIndexRoute =
+  TeamsSchoolsPublic_idEditIndexRouteImport.update({
+    id: '/teams/schools/$public_id/edit/',
+    path: '/teams/schools/$public_id/edit/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const TeamsSchoolsSchool_public_idFollowUpIndexRoute =
+  TeamsSchoolsSchool_public_idFollowUpIndexRouteImport.update({
+    id: '/teams/schools/$school_public_id/follow-up/',
+    path: '/teams/schools/$school_public_id/follow-up/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const TeamsSchoolsCodeRegenerationsNewIndexRoute =
   TeamsSchoolsCodeRegenerationsNewIndexRouteImport.update({
     id: '/teams/schools/code-regenerations/new/',
@@ -638,6 +1142,36 @@ const TeamsSeriesSlugEditIndexRoute =
   TeamsSeriesSlugEditIndexRouteImport.update({
     id: '/teams/series/$slug/edit/',
     path: '/teams/series/$slug/edit/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const CoursesCourse_slugFeuillesSheetRemplirIndexRoute =
+  CoursesCourse_slugFeuillesSheetRemplirIndexRouteImport.update({
+    id: '/courses/$course_slug/feuilles/$sheet/remplir/',
+    path: '/courses/$course_slug/feuilles/$sheet/remplir/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const SalleDeRevisionKindRoom_public_idSeancesPublic_idIndexRoute =
+  SalleDeRevisionKindRoom_public_idSeancesPublic_idIndexRouteImport.update({
+    id: '/salle-de-revision/$kind/$room_public_id/seances/$public_id/',
+    path: '/salle-de-revision/$kind/$room_public_id/seances/$public_id/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const SalleDeRevisionKindRoom_public_idSeancesNouvelleIndexRoute =
+  SalleDeRevisionKindRoom_public_idSeancesNouvelleIndexRouteImport.update({
+    id: '/salle-de-revision/$kind/$room_public_id/seances/nouvelle/',
+    path: '/salle-de-revision/$kind/$room_public_id/seances/nouvelle/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const SchoolAdminSchoolClassroomSettingsPublic_idEditIndexRoute =
+  SchoolAdminSchoolClassroomSettingsPublic_idEditIndexRouteImport.update({
+    id: '/school-admin/school/classroom-settings/$public_id/edit/',
+    path: '/school-admin/school/classroom-settings/$public_id/edit/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const StudentsClassroomDevoirsSheetRemplirIndexRoute =
+  StudentsClassroomDevoirsSheetRemplirIndexRouteImport.update({
+    id: '/students/classroom/devoirs/$sheet/remplir/',
+    path: '/students/classroom/devoirs/$sheet/remplir/',
     getParentRoute: () => rootRouteImport,
   } as any)
 const TeamsAccountsUser_public_idDeletionRequestNewIndexRoute =
@@ -678,6 +1212,18 @@ const TeamsPointsRelaisRelay_point_public_idLotsNewIndexRoute =
     path: '/teams/points-relais/$relay_point_public_id/lots/new/',
     getParentRoute: () => rootRouteImport,
   } as any)
+const TeamsSchoolsSchool_public_idClassroomsNewIndexRoute =
+  TeamsSchoolsSchool_public_idClassroomsNewIndexRouteImport.update({
+    id: '/teams/schools/$school_public_id/classrooms/new/',
+    path: '/teams/schools/$school_public_id/classrooms/new/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const TeamsSchoolsSchool_public_idContactsNewIndexRoute =
+  TeamsSchoolsSchool_public_idContactsNewIndexRouteImport.update({
+    id: '/teams/schools/$school_public_id/contacts/new/',
+    path: '/teams/schools/$school_public_id/contacts/new/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const TeamsSchoolsSchool_public_idDictationNewIndexRoute =
   TeamsSchoolsSchool_public_idDictationNewIndexRouteImport.update({
     id: '/teams/schools/$school_public_id/dictation/new/',
@@ -688,6 +1234,18 @@ const TeamsSchoolsSchool_public_idFollowUpsNewIndexRoute =
   TeamsSchoolsSchool_public_idFollowUpsNewIndexRouteImport.update({
     id: '/teams/schools/$school_public_id/follow-ups/new/',
     path: '/teams/schools/$school_public_id/follow-ups/new/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const TeamsSchoolsSchool_public_idInteractionsNewIndexRoute =
+  TeamsSchoolsSchool_public_idInteractionsNewIndexRouteImport.update({
+    id: '/teams/schools/$school_public_id/interactions/new/',
+    path: '/teams/schools/$school_public_id/interactions/new/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const TeamsSchoolsSchool_public_idOwnerEditIndexRoute =
+  TeamsSchoolsSchool_public_idOwnerEditIndexRouteImport.update({
+    id: '/teams/schools/$school_public_id/owner/edit/',
+    path: '/teams/schools/$school_public_id/owner/edit/',
     getParentRoute: () => rootRouteImport,
   } as any)
 const TeamsSchoolsSchool_public_idStaffInvitationsNewIndexRoute =
@@ -704,6 +1262,30 @@ const ClassroomsClassroom_public_idCoursesCourse_slugEssentialsEssential_slugInd
       getParentRoute: () => rootRouteImport,
     } as any,
   )
+const ClassroomsClassroom_public_idCoursesCourse_slugFeuillesSheetIndexRoute =
+  ClassroomsClassroom_public_idCoursesCourse_slugFeuillesSheetIndexRouteImport.update(
+    {
+      id: '/classrooms/$classroom_public_id/courses/$course_slug/feuilles/$sheet/',
+      path: '/classrooms/$classroom_public_id/courses/$course_slug/feuilles/$sheet/',
+      getParentRoute: () => rootRouteImport,
+    } as any,
+  )
+const SalleDeRevisionKindRoom_public_idSeancesPublic_idCopieIndexRoute =
+  SalleDeRevisionKindRoom_public_idSeancesPublic_idCopieIndexRouteImport.update(
+    {
+      id: '/salle-de-revision/$kind/$room_public_id/seances/$public_id/copie/',
+      path: '/salle-de-revision/$kind/$room_public_id/seances/$public_id/copie/',
+      getParentRoute: () => rootRouteImport,
+    } as any,
+  )
+const SalleDeRevisionKindRoom_public_idSeancesPublic_idResultatsIndexRoute =
+  SalleDeRevisionKindRoom_public_idSeancesPublic_idResultatsIndexRouteImport.update(
+    {
+      id: '/salle-de-revision/$kind/$room_public_id/seances/$public_id/resultats/',
+      path: '/salle-de-revision/$kind/$room_public_id/seances/$public_id/resultats/',
+      getParentRoute: () => rootRouteImport,
+    } as any,
+  )
 const TeamsSchoolsSchool_public_idClassroomSettingsPublic_idEditIndexRoute =
   TeamsSchoolsSchool_public_idClassroomSettingsPublic_idEditIndexRouteImport.update(
     {
@@ -712,6 +1294,12 @@ const TeamsSchoolsSchool_public_idClassroomSettingsPublic_idEditIndexRoute =
       getParentRoute: () => rootRouteImport,
     } as any,
   )
+const TeamsSchoolsSchool_public_idContactsPublic_idArchiveIndexRoute =
+  TeamsSchoolsSchool_public_idContactsPublic_idArchiveIndexRouteImport.update({
+    id: '/teams/schools/$school_public_id/contacts/$public_id/archive/',
+    path: '/teams/schools/$school_public_id/contacts/$public_id/archive/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const TeamsSchoolsSchool_public_idStaffStaff_member_public_idPositionEditIndexRoute =
   TeamsSchoolsSchool_public_idStaffStaff_member_public_idPositionEditIndexRouteImport.update(
     {
@@ -725,41 +1313,67 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/design/modal': typeof DesignModalRoute
   '/design/plus': typeof DesignPlusRoute
+  '/$short_path/': typeof Short_pathIndexRoute
   '/abonnement/': typeof AbonnementIndexRoute
   '/aide/': typeof AideIndexRoute
   '/announcements/': typeof AnnouncementsIndexRoute
+  '/blog/': typeof BlogIndexRoute
   '/conditions-utilisation/': typeof ConditionsUtilisationIndexRoute
   '/conditions-vente/': typeof ConditionsVenteIndexRoute
   '/confidentialite/': typeof ConfidentialiteIndexRoute
+  '/courses/': typeof CoursesIndexRoute
   '/design/': typeof DesignIndexRoute
+  '/join/': typeof JoinIndexRoute
   '/login/': typeof LoginIndexRoute
   '/mission/': typeof MissionIndexRoute
   '/niveaux/': typeof NiveauxIndexRoute
   '/profile/': typeof ProfileIndexRoute
   '/salle-de-revision/': typeof SalleDeRevisionIndexRoute
   '/school-staff-signup/': typeof SchoolStaffSignupIndexRoute
+  '/student-signup/': typeof StudentSignupIndexRoute
   '/student/': typeof StudentIndexRoute
   '/students/': typeof StudentsIndexRoute
+  '/teacher-signup/': typeof TeacherSignupIndexRoute
   '/teacher/': typeof TeacherIndexRoute
   '/teachers/': typeof TeachersIndexRoute
   '/teams/': typeof TeamsIndexRoute
   '/design/shell/$role': typeof DesignShellRoleRoute
+  '/account/pending/': typeof AccountPendingIndexRoute
+  '/announcements/mine/': typeof AnnouncementsMineIndexRoute
   '/announcements/moderation/': typeof AnnouncementsModerationIndexRoute
+  '/announcements/new/': typeof AnnouncementsNewIndexRoute
+  '/blog/$slug/': typeof BlogSlugIndexRoute
+  '/c/$code/': typeof CCodeIndexRoute
+  '/classroom-codes/$code/': typeof ClassroomCodesCodeIndexRoute
   '/classrooms/$public_id/': typeof ClassroomsPublic_idIndexRoute
+  '/courses/$slug/': typeof CoursesSlugIndexRoute
+  '/ecole/$school_public_id/': typeof EcoleSchool_public_idIndexRoute
+  '/exercises/$public_id/': typeof ExercisesPublic_idIndexRoute
+  '/i/$token/': typeof ITokenIndexRoute
   '/invitations/$token/': typeof InvitationsTokenIndexRoute
   '/matieres/$slug/': typeof MatieresSlugIndexRoute
   '/niveaux/$slug/': typeof NiveauxSlugIndexRoute
   '/profile/materials/': typeof ProfileMaterialsIndexRoute
+  '/r/$short_path/': typeof RShort_pathIndexRoute
   '/salle-de-revision/rejoindre/': typeof SalleDeRevisionRejoindreIndexRoute
+  '/school-admin/classrooms/': typeof SchoolAdminClassroomsIndexRoute
   '/school-admin/posters/': typeof SchoolAdminPostersIndexRoute
+  '/school-admin/school/': typeof SchoolAdminSchoolIndexRoute
+  '/school-admin/teachers/': typeof SchoolAdminTeachersIndexRoute
   '/sessions/$public_id/': typeof SessionsPublic_idIndexRoute
   '/student/fiches/': typeof StudentFichesIndexRoute
+  '/students/archive/': typeof StudentsArchiveIndexRoute
+  '/students/classroom/': typeof StudentsClassroomIndexRoute
   '/students/first-exercise/': typeof StudentsFirstExerciseIndexRoute
+  '/students/menu/': typeof StudentsMenuIndexRoute
   '/students/school/': typeof StudentsSchoolIndexRoute
   '/teachers/classrooms/': typeof TeachersClassroomsIndexRoute
   '/teachers/invite/': typeof TeachersInviteIndexRoute
   '/teachers/menu/': typeof TeachersMenuIndexRoute
+  '/teachers/schools/': typeof TeachersSchoolsIndexRoute
   '/teams/accounts/': typeof TeamsAccountsIndexRoute
+  '/teams/announcement-illustrations/': typeof TeamsAnnouncementIllustrationsIndexRoute
+  '/teams/blog/': typeof TeamsBlogIndexRoute
   '/teams/caisse/': typeof TeamsCaisseIndexRoute
   '/teams/classroom-plan/': typeof TeamsClassroomPlanIndexRoute
   '/teams/dashboard/': typeof TeamsDashboardIndexRoute
@@ -770,11 +1384,18 @@ export interface FileRoutesByFullPath {
   '/teams/imports/': typeof TeamsImportsIndexRoute
   '/teams/levels/': typeof TeamsLevelsIndexRoute
   '/teams/materials/': typeof TeamsMaterialsIndexRoute
+  '/teams/notifications/': typeof TeamsNotificationsIndexRoute
   '/teams/points-relais/': typeof TeamsPointsRelaisIndexRoute
   '/teams/referential/': typeof TeamsReferentialIndexRoute
+  '/teams/revision-campaigns/': typeof TeamsRevisionCampaignsIndexRoute
+  '/teams/schools/': typeof TeamsSchoolsIndexRoute
   '/teams/series/': typeof TeamsSeriesIndexRoute
   '/teams/study-room-pilot/': typeof TeamsStudyRoomPilotIndexRoute
+  '/teams/study-room-reports/': typeof TeamsStudyRoomReportsIndexRoute
+  '/announcements/$public_id/edit/': typeof AnnouncementsPublic_idEditIndexRoute
   '/classrooms/$public_id/poster/': typeof ClassroomsPublic_idPosterIndexRoute
+  '/courses/$course_slug/fiche/': typeof CoursesCourse_slugFicheIndexRoute
+  '/exercises/$public_id/offline_copy/': typeof ExercisesPublic_idOffline_copyIndexRoute
   '/identity/pin-reset/new/': typeof IdentityPinResetNewIndexRoute
   '/identity/second-factor/new/': typeof IdentitySecondFactorNewIndexRoute
   '/niveaux/$level_slug/$series_slug/': typeof NiveauxLevel_slugSeries_slugIndexRoute
@@ -783,93 +1404,173 @@ export interface FileRoutesByFullPath {
   '/profile/name/edit/': typeof ProfileNameEditIndexRoute
   '/profile/photo/edit/': typeof ProfilePhotoEditIndexRoute
   '/profile/pin/edit/': typeof ProfilePinEditIndexRoute
+  '/r/$short_path/groupe/': typeof RShort_pathGroupeIndexRoute
+  '/r/$short_path/imprimer/': typeof RShort_pathImprimerIndexRoute
   '/salle-de-revision/classe/$public_id/': typeof SalleDeRevisionClassePublic_idIndexRoute
   '/salle-de-revision/invite/$public_id/': typeof SalleDeRevisionInvitePublic_idIndexRoute
   '/salle-de-revision/privees/$public_id/': typeof SalleDeRevisionPriveesPublic_idIndexRoute
+  '/school-admin/classrooms/$public_id/': typeof SchoolAdminClassroomsPublic_idIndexRoute
+  '/school-admin/levels/$slug/': typeof SchoolAdminLevelsSlugIndexRoute
+  '/school-admin/students/departed/': typeof SchoolAdminStudentsDepartedIndexRoute
+  '/school-admin/students/search/': typeof SchoolAdminStudentsSearchIndexRoute
+  '/school-admin/teachers/departed/': typeof SchoolAdminTeachersDepartedIndexRoute
   '/schools/$school_public_id/posters/': typeof SchoolsSchool_public_idPostersIndexRoute
+  '/sessions/$public_id/result/': typeof SessionsPublic_idResultIndexRoute
   '/students/classroom/change/': typeof StudentsClassroomChangeIndexRoute
   '/students/classroom/new/': typeof StudentsClassroomNewIndexRoute
+  '/teams/blog/new/': typeof TeamsBlogNewIndexRoute
   '/teams/cartes/annuler/': typeof TeamsCartesAnnulerIndexRoute
+  '/teams/courses/new/': typeof TeamsCoursesNewIndexRoute
+  '/teams/dashboard/activity/': typeof TeamsDashboardActivityIndexRoute
   '/teams/dashboard/contents/': typeof TeamsDashboardContentsIndexRoute
   '/teams/dashboard/features/': typeof TeamsDashboardFeaturesIndexRoute
+  '/teams/dashboard/fiches/': typeof TeamsDashboardFichesIndexRoute
   '/teams/dashboard/funnel/': typeof TeamsDashboardFunnelIndexRoute
+  '/teams/dashboard/health/': typeof TeamsDashboardHealthIndexRoute
   '/teams/dashboard/retention/': typeof TeamsDashboardRetentionIndexRoute
   '/teams/dashboard/school_health/': typeof TeamsDashboardSchool_healthIndexRoute
+  '/teams/dashboard/users/': typeof TeamsDashboardUsersIndexRoute
   '/teams/drenas/new/': typeof TeamsDrenasNewIndexRoute
   '/teams/imports/$public_id/': typeof TeamsImportsPublic_idIndexRoute
   '/teams/imports/new/': typeof TeamsImportsNewIndexRoute
   '/teams/invitations/new/': typeof TeamsInvitationsNewIndexRoute
   '/teams/levels/new/': typeof TeamsLevelsNewIndexRoute
   '/teams/materials/new/': typeof TeamsMaterialsNewIndexRoute
+  '/teams/pedagogy-reports/$public_id/': typeof TeamsPedagogyReportsPublic_idIndexRoute
   '/teams/points-relais/$public_id/': typeof TeamsPointsRelaisPublic_idIndexRoute
   '/teams/points-relais/new/': typeof TeamsPointsRelaisNewIndexRoute
+  '/teams/revision-campaigns/new/': typeof TeamsRevisionCampaignsNewIndexRoute
+  '/teams/schools/$public_id/': typeof TeamsSchoolsPublic_idIndexRoute
   '/teams/series/new/': typeof TeamsSeriesNewIndexRoute
   '/teams/versements/new/': typeof TeamsVersementsNewIndexRoute
+  '/classrooms/$classroom_public_id/assignments/$public_id/': typeof ClassroomsClassroom_public_idAssignmentsPublic_idIndexRoute
+  '/classrooms/$classroom_public_id/assignments/new/': typeof ClassroomsClassroom_public_idAssignmentsNewIndexRoute
   '/classrooms/$classroom_public_id/courses/$course_slug/': typeof ClassroomsClassroom_public_idCoursesCourse_slugIndexRoute
+  '/classrooms/$classroom_public_id/session_days/edit/': typeof ClassroomsClassroom_public_idSession_daysEditIndexRoute
   '/classrooms/$classroom_public_id/students/$student_public_id/': typeof ClassroomsClassroom_public_idStudentsStudent_public_idIndexRoute
   '/courses/$course_slug/essentials/$slug/': typeof CoursesCourse_slugEssentialsSlugIndexRoute
+  '/courses/$course_slug/feuilles/$sheet/': typeof CoursesCourse_slugFeuillesSheetIndexRoute
   '/identity/second-factor/enrollment/new/': typeof IdentitySecondFactorEnrollmentNewIndexRoute
+  '/salle-de-revision/$kind/$room_public_id/recre/': typeof SalleDeRevisionKindRoom_public_idRecreIndexRoute
+  '/salle-de-revision/$kind/$room_public_id/seances/': typeof SalleDeRevisionKindRoom_public_idSeancesIndexRoute
+  '/salle-de-revision/depuis-lecon/$course_slug/$sheet/': typeof SalleDeRevisionDepuisLeconCourse_slugSheetIndexRoute
+  '/school-admin/teachers/$public_id/removal/': typeof SchoolAdminTeachersPublic_idRemovalIndexRoute
   '/students/classroom/change/confirm/': typeof StudentsClassroomChangeConfirmIndexRoute
+  '/students/classroom/devoirs/$sheet/': typeof StudentsClassroomDevoirsSheetIndexRoute
+  '/teachers/schools/join/$token/': typeof TeachersSchoolsJoinTokenIndexRoute
+  '/teams/announcement-illustrations/$public_id/edit/': typeof TeamsAnnouncementIllustrationsPublic_idEditIndexRoute
+  '/teams/blog/$public_id/edit/': typeof TeamsBlogPublic_idEditIndexRoute
+  '/teams/courses/$slug/answer-key/': typeof TeamsCoursesSlugAnswerKeyIndexRoute
+  '/teams/courses/$slug/deletion/': typeof TeamsCoursesSlugDeletionIndexRoute
+  '/teams/courses/$slug/edit/': typeof TeamsCoursesSlugEditIndexRoute
+  '/teams/dashboard/fiches/contacts/': typeof TeamsDashboardFichesContactsIndexRoute
+  '/teams/dashboard/users/$public_id/': typeof TeamsDashboardUsersPublic_idIndexRoute
   '/teams/drenas/$public_id/deletion/': typeof TeamsDrenasPublic_idDeletionIndexRoute
   '/teams/drenas/$public_id/edit/': typeof TeamsDrenasPublic_idEditIndexRoute
+  '/teams/essentials/$slug/texte/': typeof TeamsEssentialsSlugTexteIndexRoute
+  '/teams/exercises/$public_id/texte/': typeof TeamsExercisesPublic_idTexteIndexRoute
   '/teams/levels/$slug/edit/': typeof TeamsLevelsSlugEditIndexRoute
   '/teams/lots/$public_id/planche/': typeof TeamsLotsPublic_idPlancheIndexRoute
   '/teams/materials/$slug/edit/': typeof TeamsMaterialsSlugEditIndexRoute
   '/teams/points-relais/$public_id/edit/': typeof TeamsPointsRelaisPublic_idEditIndexRoute
+  '/teams/revision-campaigns/$public_id/edit/': typeof TeamsRevisionCampaignsPublic_idEditIndexRoute
+  '/teams/schools/$public_id/deactivation/': typeof TeamsSchoolsPublic_idDeactivationIndexRoute
+  '/teams/schools/$public_id/deletion/': typeof TeamsSchoolsPublic_idDeletionIndexRoute
+  '/teams/schools/$public_id/edit/': typeof TeamsSchoolsPublic_idEditIndexRoute
+  '/teams/schools/$school_public_id/follow-up/': typeof TeamsSchoolsSchool_public_idFollowUpIndexRoute
   '/teams/schools/code-regenerations/new/': typeof TeamsSchoolsCodeRegenerationsNewIndexRoute
   '/teams/series/$slug/edit/': typeof TeamsSeriesSlugEditIndexRoute
+  '/courses/$course_slug/feuilles/$sheet/remplir/': typeof CoursesCourse_slugFeuillesSheetRemplirIndexRoute
+  '/salle-de-revision/$kind/$room_public_id/seances/$public_id/': typeof SalleDeRevisionKindRoom_public_idSeancesPublic_idIndexRoute
+  '/salle-de-revision/$kind/$room_public_id/seances/nouvelle/': typeof SalleDeRevisionKindRoom_public_idSeancesNouvelleIndexRoute
+  '/school-admin/school/classroom-settings/$public_id/edit/': typeof SchoolAdminSchoolClassroomSettingsPublic_idEditIndexRoute
+  '/students/classroom/devoirs/$sheet/remplir/': typeof StudentsClassroomDevoirsSheetRemplirIndexRoute
   '/teams/accounts/$user_public_id/deletion-request/new/': typeof TeamsAccountsUser_public_idDeletionRequestNewIndexRoute
   '/teams/accounts/$user_public_id/deletion/new/': typeof TeamsAccountsUser_public_idDeletionNewIndexRoute
   '/teams/classroom-plan/$level_slug/{-$series_slug}/edit/': typeof TeamsClassroomPlanLevel_slugChar123Series_slugChar125EditIndexRoute
   '/teams/follow-ups/$follow_up_public_id/assignee/edit/': typeof TeamsFollowUpsFollow_up_public_idAssigneeEditIndexRoute
   '/teams/follow-ups/$follow_up_public_id/whatsapp-draft/new/': typeof TeamsFollowUpsFollow_up_public_idWhatsappDraftNewIndexRoute
   '/teams/points-relais/$relay_point_public_id/lots/new/': typeof TeamsPointsRelaisRelay_point_public_idLotsNewIndexRoute
+  '/teams/schools/$school_public_id/classrooms/new/': typeof TeamsSchoolsSchool_public_idClassroomsNewIndexRoute
+  '/teams/schools/$school_public_id/contacts/new/': typeof TeamsSchoolsSchool_public_idContactsNewIndexRoute
   '/teams/schools/$school_public_id/dictation/new/': typeof TeamsSchoolsSchool_public_idDictationNewIndexRoute
   '/teams/schools/$school_public_id/follow-ups/new/': typeof TeamsSchoolsSchool_public_idFollowUpsNewIndexRoute
+  '/teams/schools/$school_public_id/interactions/new/': typeof TeamsSchoolsSchool_public_idInteractionsNewIndexRoute
+  '/teams/schools/$school_public_id/owner/edit/': typeof TeamsSchoolsSchool_public_idOwnerEditIndexRoute
   '/teams/schools/$school_public_id/staff-invitations/new/': typeof TeamsSchoolsSchool_public_idStaffInvitationsNewIndexRoute
   '/classrooms/$classroom_public_id/courses/$course_slug/essentials/$essential_slug/': typeof ClassroomsClassroom_public_idCoursesCourse_slugEssentialsEssential_slugIndexRoute
+  '/classrooms/$classroom_public_id/courses/$course_slug/feuilles/$sheet/': typeof ClassroomsClassroom_public_idCoursesCourse_slugFeuillesSheetIndexRoute
+  '/salle-de-revision/$kind/$room_public_id/seances/$public_id/copie/': typeof SalleDeRevisionKindRoom_public_idSeancesPublic_idCopieIndexRoute
+  '/salle-de-revision/$kind/$room_public_id/seances/$public_id/resultats/': typeof SalleDeRevisionKindRoom_public_idSeancesPublic_idResultatsIndexRoute
   '/teams/schools/$school_public_id/classroom-settings/$public_id/edit/': typeof TeamsSchoolsSchool_public_idClassroomSettingsPublic_idEditIndexRoute
+  '/teams/schools/$school_public_id/contacts/$public_id/archive/': typeof TeamsSchoolsSchool_public_idContactsPublic_idArchiveIndexRoute
   '/teams/schools/$school_public_id/staff/$staff_member_public_id/position/edit/': typeof TeamsSchoolsSchool_public_idStaffStaff_member_public_idPositionEditIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/design/modal': typeof DesignModalRoute
   '/design/plus': typeof DesignPlusRoute
+  '/$short_path': typeof Short_pathIndexRoute
   '/abonnement': typeof AbonnementIndexRoute
   '/aide': typeof AideIndexRoute
   '/announcements': typeof AnnouncementsIndexRoute
+  '/blog': typeof BlogIndexRoute
   '/conditions-utilisation': typeof ConditionsUtilisationIndexRoute
   '/conditions-vente': typeof ConditionsVenteIndexRoute
   '/confidentialite': typeof ConfidentialiteIndexRoute
+  '/courses': typeof CoursesIndexRoute
   '/design': typeof DesignIndexRoute
+  '/join': typeof JoinIndexRoute
   '/login': typeof LoginIndexRoute
   '/mission': typeof MissionIndexRoute
   '/niveaux': typeof NiveauxIndexRoute
   '/profile': typeof ProfileIndexRoute
   '/salle-de-revision': typeof SalleDeRevisionIndexRoute
   '/school-staff-signup': typeof SchoolStaffSignupIndexRoute
+  '/student-signup': typeof StudentSignupIndexRoute
   '/student': typeof StudentIndexRoute
   '/students': typeof StudentsIndexRoute
+  '/teacher-signup': typeof TeacherSignupIndexRoute
   '/teacher': typeof TeacherIndexRoute
   '/teachers': typeof TeachersIndexRoute
   '/teams': typeof TeamsIndexRoute
   '/design/shell/$role': typeof DesignShellRoleRoute
+  '/account/pending': typeof AccountPendingIndexRoute
+  '/announcements/mine': typeof AnnouncementsMineIndexRoute
   '/announcements/moderation': typeof AnnouncementsModerationIndexRoute
+  '/announcements/new': typeof AnnouncementsNewIndexRoute
+  '/blog/$slug': typeof BlogSlugIndexRoute
+  '/c/$code': typeof CCodeIndexRoute
+  '/classroom-codes/$code': typeof ClassroomCodesCodeIndexRoute
   '/classrooms/$public_id': typeof ClassroomsPublic_idIndexRoute
+  '/courses/$slug': typeof CoursesSlugIndexRoute
+  '/ecole/$school_public_id': typeof EcoleSchool_public_idIndexRoute
+  '/exercises/$public_id': typeof ExercisesPublic_idIndexRoute
+  '/i/$token': typeof ITokenIndexRoute
   '/invitations/$token': typeof InvitationsTokenIndexRoute
   '/matieres/$slug': typeof MatieresSlugIndexRoute
   '/niveaux/$slug': typeof NiveauxSlugIndexRoute
   '/profile/materials': typeof ProfileMaterialsIndexRoute
+  '/r/$short_path': typeof RShort_pathIndexRoute
   '/salle-de-revision/rejoindre': typeof SalleDeRevisionRejoindreIndexRoute
+  '/school-admin/classrooms': typeof SchoolAdminClassroomsIndexRoute
   '/school-admin/posters': typeof SchoolAdminPostersIndexRoute
+  '/school-admin/school': typeof SchoolAdminSchoolIndexRoute
+  '/school-admin/teachers': typeof SchoolAdminTeachersIndexRoute
   '/sessions/$public_id': typeof SessionsPublic_idIndexRoute
   '/student/fiches': typeof StudentFichesIndexRoute
+  '/students/archive': typeof StudentsArchiveIndexRoute
+  '/students/classroom': typeof StudentsClassroomIndexRoute
   '/students/first-exercise': typeof StudentsFirstExerciseIndexRoute
+  '/students/menu': typeof StudentsMenuIndexRoute
   '/students/school': typeof StudentsSchoolIndexRoute
   '/teachers/classrooms': typeof TeachersClassroomsIndexRoute
   '/teachers/invite': typeof TeachersInviteIndexRoute
   '/teachers/menu': typeof TeachersMenuIndexRoute
+  '/teachers/schools': typeof TeachersSchoolsIndexRoute
   '/teams/accounts': typeof TeamsAccountsIndexRoute
+  '/teams/announcement-illustrations': typeof TeamsAnnouncementIllustrationsIndexRoute
+  '/teams/blog': typeof TeamsBlogIndexRoute
   '/teams/caisse': typeof TeamsCaisseIndexRoute
   '/teams/classroom-plan': typeof TeamsClassroomPlanIndexRoute
   '/teams/dashboard': typeof TeamsDashboardIndexRoute
@@ -880,11 +1581,18 @@ export interface FileRoutesByTo {
   '/teams/imports': typeof TeamsImportsIndexRoute
   '/teams/levels': typeof TeamsLevelsIndexRoute
   '/teams/materials': typeof TeamsMaterialsIndexRoute
+  '/teams/notifications': typeof TeamsNotificationsIndexRoute
   '/teams/points-relais': typeof TeamsPointsRelaisIndexRoute
   '/teams/referential': typeof TeamsReferentialIndexRoute
+  '/teams/revision-campaigns': typeof TeamsRevisionCampaignsIndexRoute
+  '/teams/schools': typeof TeamsSchoolsIndexRoute
   '/teams/series': typeof TeamsSeriesIndexRoute
   '/teams/study-room-pilot': typeof TeamsStudyRoomPilotIndexRoute
+  '/teams/study-room-reports': typeof TeamsStudyRoomReportsIndexRoute
+  '/announcements/$public_id/edit': typeof AnnouncementsPublic_idEditIndexRoute
   '/classrooms/$public_id/poster': typeof ClassroomsPublic_idPosterIndexRoute
+  '/courses/$course_slug/fiche': typeof CoursesCourse_slugFicheIndexRoute
+  '/exercises/$public_id/offline_copy': typeof ExercisesPublic_idOffline_copyIndexRoute
   '/identity/pin-reset/new': typeof IdentityPinResetNewIndexRoute
   '/identity/second-factor/new': typeof IdentitySecondFactorNewIndexRoute
   '/niveaux/$level_slug/$series_slug': typeof NiveauxLevel_slugSeries_slugIndexRoute
@@ -893,52 +1601,106 @@ export interface FileRoutesByTo {
   '/profile/name/edit': typeof ProfileNameEditIndexRoute
   '/profile/photo/edit': typeof ProfilePhotoEditIndexRoute
   '/profile/pin/edit': typeof ProfilePinEditIndexRoute
+  '/r/$short_path/groupe': typeof RShort_pathGroupeIndexRoute
+  '/r/$short_path/imprimer': typeof RShort_pathImprimerIndexRoute
   '/salle-de-revision/classe/$public_id': typeof SalleDeRevisionClassePublic_idIndexRoute
   '/salle-de-revision/invite/$public_id': typeof SalleDeRevisionInvitePublic_idIndexRoute
   '/salle-de-revision/privees/$public_id': typeof SalleDeRevisionPriveesPublic_idIndexRoute
+  '/school-admin/classrooms/$public_id': typeof SchoolAdminClassroomsPublic_idIndexRoute
+  '/school-admin/levels/$slug': typeof SchoolAdminLevelsSlugIndexRoute
+  '/school-admin/students/departed': typeof SchoolAdminStudentsDepartedIndexRoute
+  '/school-admin/students/search': typeof SchoolAdminStudentsSearchIndexRoute
+  '/school-admin/teachers/departed': typeof SchoolAdminTeachersDepartedIndexRoute
   '/schools/$school_public_id/posters': typeof SchoolsSchool_public_idPostersIndexRoute
+  '/sessions/$public_id/result': typeof SessionsPublic_idResultIndexRoute
   '/students/classroom/change': typeof StudentsClassroomChangeIndexRoute
   '/students/classroom/new': typeof StudentsClassroomNewIndexRoute
+  '/teams/blog/new': typeof TeamsBlogNewIndexRoute
   '/teams/cartes/annuler': typeof TeamsCartesAnnulerIndexRoute
+  '/teams/courses/new': typeof TeamsCoursesNewIndexRoute
+  '/teams/dashboard/activity': typeof TeamsDashboardActivityIndexRoute
   '/teams/dashboard/contents': typeof TeamsDashboardContentsIndexRoute
   '/teams/dashboard/features': typeof TeamsDashboardFeaturesIndexRoute
+  '/teams/dashboard/fiches': typeof TeamsDashboardFichesIndexRoute
   '/teams/dashboard/funnel': typeof TeamsDashboardFunnelIndexRoute
+  '/teams/dashboard/health': typeof TeamsDashboardHealthIndexRoute
   '/teams/dashboard/retention': typeof TeamsDashboardRetentionIndexRoute
   '/teams/dashboard/school_health': typeof TeamsDashboardSchool_healthIndexRoute
+  '/teams/dashboard/users': typeof TeamsDashboardUsersIndexRoute
   '/teams/drenas/new': typeof TeamsDrenasNewIndexRoute
   '/teams/imports/$public_id': typeof TeamsImportsPublic_idIndexRoute
   '/teams/imports/new': typeof TeamsImportsNewIndexRoute
   '/teams/invitations/new': typeof TeamsInvitationsNewIndexRoute
   '/teams/levels/new': typeof TeamsLevelsNewIndexRoute
   '/teams/materials/new': typeof TeamsMaterialsNewIndexRoute
+  '/teams/pedagogy-reports/$public_id': typeof TeamsPedagogyReportsPublic_idIndexRoute
   '/teams/points-relais/$public_id': typeof TeamsPointsRelaisPublic_idIndexRoute
   '/teams/points-relais/new': typeof TeamsPointsRelaisNewIndexRoute
+  '/teams/revision-campaigns/new': typeof TeamsRevisionCampaignsNewIndexRoute
+  '/teams/schools/$public_id': typeof TeamsSchoolsPublic_idIndexRoute
   '/teams/series/new': typeof TeamsSeriesNewIndexRoute
   '/teams/versements/new': typeof TeamsVersementsNewIndexRoute
+  '/classrooms/$classroom_public_id/assignments/$public_id': typeof ClassroomsClassroom_public_idAssignmentsPublic_idIndexRoute
+  '/classrooms/$classroom_public_id/assignments/new': typeof ClassroomsClassroom_public_idAssignmentsNewIndexRoute
   '/classrooms/$classroom_public_id/courses/$course_slug': typeof ClassroomsClassroom_public_idCoursesCourse_slugIndexRoute
+  '/classrooms/$classroom_public_id/session_days/edit': typeof ClassroomsClassroom_public_idSession_daysEditIndexRoute
   '/classrooms/$classroom_public_id/students/$student_public_id': typeof ClassroomsClassroom_public_idStudentsStudent_public_idIndexRoute
   '/courses/$course_slug/essentials/$slug': typeof CoursesCourse_slugEssentialsSlugIndexRoute
+  '/courses/$course_slug/feuilles/$sheet': typeof CoursesCourse_slugFeuillesSheetIndexRoute
   '/identity/second-factor/enrollment/new': typeof IdentitySecondFactorEnrollmentNewIndexRoute
+  '/salle-de-revision/$kind/$room_public_id/recre': typeof SalleDeRevisionKindRoom_public_idRecreIndexRoute
+  '/salle-de-revision/$kind/$room_public_id/seances': typeof SalleDeRevisionKindRoom_public_idSeancesIndexRoute
+  '/salle-de-revision/depuis-lecon/$course_slug/$sheet': typeof SalleDeRevisionDepuisLeconCourse_slugSheetIndexRoute
+  '/school-admin/teachers/$public_id/removal': typeof SchoolAdminTeachersPublic_idRemovalIndexRoute
   '/students/classroom/change/confirm': typeof StudentsClassroomChangeConfirmIndexRoute
+  '/students/classroom/devoirs/$sheet': typeof StudentsClassroomDevoirsSheetIndexRoute
+  '/teachers/schools/join/$token': typeof TeachersSchoolsJoinTokenIndexRoute
+  '/teams/announcement-illustrations/$public_id/edit': typeof TeamsAnnouncementIllustrationsPublic_idEditIndexRoute
+  '/teams/blog/$public_id/edit': typeof TeamsBlogPublic_idEditIndexRoute
+  '/teams/courses/$slug/answer-key': typeof TeamsCoursesSlugAnswerKeyIndexRoute
+  '/teams/courses/$slug/deletion': typeof TeamsCoursesSlugDeletionIndexRoute
+  '/teams/courses/$slug/edit': typeof TeamsCoursesSlugEditIndexRoute
+  '/teams/dashboard/fiches/contacts': typeof TeamsDashboardFichesContactsIndexRoute
+  '/teams/dashboard/users/$public_id': typeof TeamsDashboardUsersPublic_idIndexRoute
   '/teams/drenas/$public_id/deletion': typeof TeamsDrenasPublic_idDeletionIndexRoute
   '/teams/drenas/$public_id/edit': typeof TeamsDrenasPublic_idEditIndexRoute
+  '/teams/essentials/$slug/texte': typeof TeamsEssentialsSlugTexteIndexRoute
+  '/teams/exercises/$public_id/texte': typeof TeamsExercisesPublic_idTexteIndexRoute
   '/teams/levels/$slug/edit': typeof TeamsLevelsSlugEditIndexRoute
   '/teams/lots/$public_id/planche': typeof TeamsLotsPublic_idPlancheIndexRoute
   '/teams/materials/$slug/edit': typeof TeamsMaterialsSlugEditIndexRoute
   '/teams/points-relais/$public_id/edit': typeof TeamsPointsRelaisPublic_idEditIndexRoute
+  '/teams/revision-campaigns/$public_id/edit': typeof TeamsRevisionCampaignsPublic_idEditIndexRoute
+  '/teams/schools/$public_id/deactivation': typeof TeamsSchoolsPublic_idDeactivationIndexRoute
+  '/teams/schools/$public_id/deletion': typeof TeamsSchoolsPublic_idDeletionIndexRoute
+  '/teams/schools/$public_id/edit': typeof TeamsSchoolsPublic_idEditIndexRoute
+  '/teams/schools/$school_public_id/follow-up': typeof TeamsSchoolsSchool_public_idFollowUpIndexRoute
   '/teams/schools/code-regenerations/new': typeof TeamsSchoolsCodeRegenerationsNewIndexRoute
   '/teams/series/$slug/edit': typeof TeamsSeriesSlugEditIndexRoute
+  '/courses/$course_slug/feuilles/$sheet/remplir': typeof CoursesCourse_slugFeuillesSheetRemplirIndexRoute
+  '/salle-de-revision/$kind/$room_public_id/seances/$public_id': typeof SalleDeRevisionKindRoom_public_idSeancesPublic_idIndexRoute
+  '/salle-de-revision/$kind/$room_public_id/seances/nouvelle': typeof SalleDeRevisionKindRoom_public_idSeancesNouvelleIndexRoute
+  '/school-admin/school/classroom-settings/$public_id/edit': typeof SchoolAdminSchoolClassroomSettingsPublic_idEditIndexRoute
+  '/students/classroom/devoirs/$sheet/remplir': typeof StudentsClassroomDevoirsSheetRemplirIndexRoute
   '/teams/accounts/$user_public_id/deletion-request/new': typeof TeamsAccountsUser_public_idDeletionRequestNewIndexRoute
   '/teams/accounts/$user_public_id/deletion/new': typeof TeamsAccountsUser_public_idDeletionNewIndexRoute
   '/teams/classroom-plan/$level_slug/{-$series_slug}/edit': typeof TeamsClassroomPlanLevel_slugChar123Series_slugChar125EditIndexRoute
   '/teams/follow-ups/$follow_up_public_id/assignee/edit': typeof TeamsFollowUpsFollow_up_public_idAssigneeEditIndexRoute
   '/teams/follow-ups/$follow_up_public_id/whatsapp-draft/new': typeof TeamsFollowUpsFollow_up_public_idWhatsappDraftNewIndexRoute
   '/teams/points-relais/$relay_point_public_id/lots/new': typeof TeamsPointsRelaisRelay_point_public_idLotsNewIndexRoute
+  '/teams/schools/$school_public_id/classrooms/new': typeof TeamsSchoolsSchool_public_idClassroomsNewIndexRoute
+  '/teams/schools/$school_public_id/contacts/new': typeof TeamsSchoolsSchool_public_idContactsNewIndexRoute
   '/teams/schools/$school_public_id/dictation/new': typeof TeamsSchoolsSchool_public_idDictationNewIndexRoute
   '/teams/schools/$school_public_id/follow-ups/new': typeof TeamsSchoolsSchool_public_idFollowUpsNewIndexRoute
+  '/teams/schools/$school_public_id/interactions/new': typeof TeamsSchoolsSchool_public_idInteractionsNewIndexRoute
+  '/teams/schools/$school_public_id/owner/edit': typeof TeamsSchoolsSchool_public_idOwnerEditIndexRoute
   '/teams/schools/$school_public_id/staff-invitations/new': typeof TeamsSchoolsSchool_public_idStaffInvitationsNewIndexRoute
   '/classrooms/$classroom_public_id/courses/$course_slug/essentials/$essential_slug': typeof ClassroomsClassroom_public_idCoursesCourse_slugEssentialsEssential_slugIndexRoute
+  '/classrooms/$classroom_public_id/courses/$course_slug/feuilles/$sheet': typeof ClassroomsClassroom_public_idCoursesCourse_slugFeuillesSheetIndexRoute
+  '/salle-de-revision/$kind/$room_public_id/seances/$public_id/copie': typeof SalleDeRevisionKindRoom_public_idSeancesPublic_idCopieIndexRoute
+  '/salle-de-revision/$kind/$room_public_id/seances/$public_id/resultats': typeof SalleDeRevisionKindRoom_public_idSeancesPublic_idResultatsIndexRoute
   '/teams/schools/$school_public_id/classroom-settings/$public_id/edit': typeof TeamsSchoolsSchool_public_idClassroomSettingsPublic_idEditIndexRoute
+  '/teams/schools/$school_public_id/contacts/$public_id/archive': typeof TeamsSchoolsSchool_public_idContactsPublic_idArchiveIndexRoute
   '/teams/schools/$school_public_id/staff/$staff_member_public_id/position/edit': typeof TeamsSchoolsSchool_public_idStaffStaff_member_public_idPositionEditIndexRoute
 }
 export interface FileRoutesById {
@@ -946,41 +1708,67 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/design/modal': typeof DesignModalRoute
   '/design/plus': typeof DesignPlusRoute
+  '/$short_path/': typeof Short_pathIndexRoute
   '/abonnement/': typeof AbonnementIndexRoute
   '/aide/': typeof AideIndexRoute
   '/announcements/': typeof AnnouncementsIndexRoute
+  '/blog/': typeof BlogIndexRoute
   '/conditions-utilisation/': typeof ConditionsUtilisationIndexRoute
   '/conditions-vente/': typeof ConditionsVenteIndexRoute
   '/confidentialite/': typeof ConfidentialiteIndexRoute
+  '/courses/': typeof CoursesIndexRoute
   '/design/': typeof DesignIndexRoute
+  '/join/': typeof JoinIndexRoute
   '/login/': typeof LoginIndexRoute
   '/mission/': typeof MissionIndexRoute
   '/niveaux/': typeof NiveauxIndexRoute
   '/profile/': typeof ProfileIndexRoute
   '/salle-de-revision/': typeof SalleDeRevisionIndexRoute
   '/school-staff-signup/': typeof SchoolStaffSignupIndexRoute
+  '/student-signup/': typeof StudentSignupIndexRoute
   '/student/': typeof StudentIndexRoute
   '/students/': typeof StudentsIndexRoute
+  '/teacher-signup/': typeof TeacherSignupIndexRoute
   '/teacher/': typeof TeacherIndexRoute
   '/teachers/': typeof TeachersIndexRoute
   '/teams/': typeof TeamsIndexRoute
   '/design/shell/$role': typeof DesignShellRoleRoute
+  '/account/pending/': typeof AccountPendingIndexRoute
+  '/announcements/mine/': typeof AnnouncementsMineIndexRoute
   '/announcements/moderation/': typeof AnnouncementsModerationIndexRoute
+  '/announcements/new/': typeof AnnouncementsNewIndexRoute
+  '/blog/$slug/': typeof BlogSlugIndexRoute
+  '/c/$code/': typeof CCodeIndexRoute
+  '/classroom-codes/$code/': typeof ClassroomCodesCodeIndexRoute
   '/classrooms/$public_id/': typeof ClassroomsPublic_idIndexRoute
+  '/courses/$slug/': typeof CoursesSlugIndexRoute
+  '/ecole/$school_public_id/': typeof EcoleSchool_public_idIndexRoute
+  '/exercises/$public_id/': typeof ExercisesPublic_idIndexRoute
+  '/i/$token/': typeof ITokenIndexRoute
   '/invitations/$token/': typeof InvitationsTokenIndexRoute
   '/matieres/$slug/': typeof MatieresSlugIndexRoute
   '/niveaux/$slug/': typeof NiveauxSlugIndexRoute
   '/profile/materials/': typeof ProfileMaterialsIndexRoute
+  '/r/$short_path/': typeof RShort_pathIndexRoute
   '/salle-de-revision/rejoindre/': typeof SalleDeRevisionRejoindreIndexRoute
+  '/school-admin/classrooms/': typeof SchoolAdminClassroomsIndexRoute
   '/school-admin/posters/': typeof SchoolAdminPostersIndexRoute
+  '/school-admin/school/': typeof SchoolAdminSchoolIndexRoute
+  '/school-admin/teachers/': typeof SchoolAdminTeachersIndexRoute
   '/sessions/$public_id/': typeof SessionsPublic_idIndexRoute
   '/student/fiches/': typeof StudentFichesIndexRoute
+  '/students/archive/': typeof StudentsArchiveIndexRoute
+  '/students/classroom/': typeof StudentsClassroomIndexRoute
   '/students/first-exercise/': typeof StudentsFirstExerciseIndexRoute
+  '/students/menu/': typeof StudentsMenuIndexRoute
   '/students/school/': typeof StudentsSchoolIndexRoute
   '/teachers/classrooms/': typeof TeachersClassroomsIndexRoute
   '/teachers/invite/': typeof TeachersInviteIndexRoute
   '/teachers/menu/': typeof TeachersMenuIndexRoute
+  '/teachers/schools/': typeof TeachersSchoolsIndexRoute
   '/teams/accounts/': typeof TeamsAccountsIndexRoute
+  '/teams/announcement-illustrations/': typeof TeamsAnnouncementIllustrationsIndexRoute
+  '/teams/blog/': typeof TeamsBlogIndexRoute
   '/teams/caisse/': typeof TeamsCaisseIndexRoute
   '/teams/classroom-plan/': typeof TeamsClassroomPlanIndexRoute
   '/teams/dashboard/': typeof TeamsDashboardIndexRoute
@@ -991,11 +1779,18 @@ export interface FileRoutesById {
   '/teams/imports/': typeof TeamsImportsIndexRoute
   '/teams/levels/': typeof TeamsLevelsIndexRoute
   '/teams/materials/': typeof TeamsMaterialsIndexRoute
+  '/teams/notifications/': typeof TeamsNotificationsIndexRoute
   '/teams/points-relais/': typeof TeamsPointsRelaisIndexRoute
   '/teams/referential/': typeof TeamsReferentialIndexRoute
+  '/teams/revision-campaigns/': typeof TeamsRevisionCampaignsIndexRoute
+  '/teams/schools/': typeof TeamsSchoolsIndexRoute
   '/teams/series/': typeof TeamsSeriesIndexRoute
   '/teams/study-room-pilot/': typeof TeamsStudyRoomPilotIndexRoute
+  '/teams/study-room-reports/': typeof TeamsStudyRoomReportsIndexRoute
+  '/announcements/$public_id/edit/': typeof AnnouncementsPublic_idEditIndexRoute
   '/classrooms/$public_id/poster/': typeof ClassroomsPublic_idPosterIndexRoute
+  '/courses/$course_slug/fiche/': typeof CoursesCourse_slugFicheIndexRoute
+  '/exercises/$public_id/offline_copy/': typeof ExercisesPublic_idOffline_copyIndexRoute
   '/identity/pin-reset/new/': typeof IdentityPinResetNewIndexRoute
   '/identity/second-factor/new/': typeof IdentitySecondFactorNewIndexRoute
   '/niveaux/$level_slug/$series_slug/': typeof NiveauxLevel_slugSeries_slugIndexRoute
@@ -1004,52 +1799,106 @@ export interface FileRoutesById {
   '/profile/name/edit/': typeof ProfileNameEditIndexRoute
   '/profile/photo/edit/': typeof ProfilePhotoEditIndexRoute
   '/profile/pin/edit/': typeof ProfilePinEditIndexRoute
+  '/r/$short_path/groupe/': typeof RShort_pathGroupeIndexRoute
+  '/r/$short_path/imprimer/': typeof RShort_pathImprimerIndexRoute
   '/salle-de-revision/classe/$public_id/': typeof SalleDeRevisionClassePublic_idIndexRoute
   '/salle-de-revision/invite/$public_id/': typeof SalleDeRevisionInvitePublic_idIndexRoute
   '/salle-de-revision/privees/$public_id/': typeof SalleDeRevisionPriveesPublic_idIndexRoute
+  '/school-admin/classrooms/$public_id/': typeof SchoolAdminClassroomsPublic_idIndexRoute
+  '/school-admin/levels/$slug/': typeof SchoolAdminLevelsSlugIndexRoute
+  '/school-admin/students/departed/': typeof SchoolAdminStudentsDepartedIndexRoute
+  '/school-admin/students/search/': typeof SchoolAdminStudentsSearchIndexRoute
+  '/school-admin/teachers/departed/': typeof SchoolAdminTeachersDepartedIndexRoute
   '/schools/$school_public_id/posters/': typeof SchoolsSchool_public_idPostersIndexRoute
+  '/sessions/$public_id/result/': typeof SessionsPublic_idResultIndexRoute
   '/students/classroom/change/': typeof StudentsClassroomChangeIndexRoute
   '/students/classroom/new/': typeof StudentsClassroomNewIndexRoute
+  '/teams/blog/new/': typeof TeamsBlogNewIndexRoute
   '/teams/cartes/annuler/': typeof TeamsCartesAnnulerIndexRoute
+  '/teams/courses/new/': typeof TeamsCoursesNewIndexRoute
+  '/teams/dashboard/activity/': typeof TeamsDashboardActivityIndexRoute
   '/teams/dashboard/contents/': typeof TeamsDashboardContentsIndexRoute
   '/teams/dashboard/features/': typeof TeamsDashboardFeaturesIndexRoute
+  '/teams/dashboard/fiches/': typeof TeamsDashboardFichesIndexRoute
   '/teams/dashboard/funnel/': typeof TeamsDashboardFunnelIndexRoute
+  '/teams/dashboard/health/': typeof TeamsDashboardHealthIndexRoute
   '/teams/dashboard/retention/': typeof TeamsDashboardRetentionIndexRoute
   '/teams/dashboard/school_health/': typeof TeamsDashboardSchool_healthIndexRoute
+  '/teams/dashboard/users/': typeof TeamsDashboardUsersIndexRoute
   '/teams/drenas/new/': typeof TeamsDrenasNewIndexRoute
   '/teams/imports/$public_id/': typeof TeamsImportsPublic_idIndexRoute
   '/teams/imports/new/': typeof TeamsImportsNewIndexRoute
   '/teams/invitations/new/': typeof TeamsInvitationsNewIndexRoute
   '/teams/levels/new/': typeof TeamsLevelsNewIndexRoute
   '/teams/materials/new/': typeof TeamsMaterialsNewIndexRoute
+  '/teams/pedagogy-reports/$public_id/': typeof TeamsPedagogyReportsPublic_idIndexRoute
   '/teams/points-relais/$public_id/': typeof TeamsPointsRelaisPublic_idIndexRoute
   '/teams/points-relais/new/': typeof TeamsPointsRelaisNewIndexRoute
+  '/teams/revision-campaigns/new/': typeof TeamsRevisionCampaignsNewIndexRoute
+  '/teams/schools/$public_id/': typeof TeamsSchoolsPublic_idIndexRoute
   '/teams/series/new/': typeof TeamsSeriesNewIndexRoute
   '/teams/versements/new/': typeof TeamsVersementsNewIndexRoute
+  '/classrooms/$classroom_public_id/assignments/$public_id/': typeof ClassroomsClassroom_public_idAssignmentsPublic_idIndexRoute
+  '/classrooms/$classroom_public_id/assignments/new/': typeof ClassroomsClassroom_public_idAssignmentsNewIndexRoute
   '/classrooms/$classroom_public_id/courses/$course_slug/': typeof ClassroomsClassroom_public_idCoursesCourse_slugIndexRoute
+  '/classrooms/$classroom_public_id/session_days/edit/': typeof ClassroomsClassroom_public_idSession_daysEditIndexRoute
   '/classrooms/$classroom_public_id/students/$student_public_id/': typeof ClassroomsClassroom_public_idStudentsStudent_public_idIndexRoute
   '/courses/$course_slug/essentials/$slug/': typeof CoursesCourse_slugEssentialsSlugIndexRoute
+  '/courses/$course_slug/feuilles/$sheet/': typeof CoursesCourse_slugFeuillesSheetIndexRoute
   '/identity/second-factor/enrollment/new/': typeof IdentitySecondFactorEnrollmentNewIndexRoute
+  '/salle-de-revision/$kind/$room_public_id/recre/': typeof SalleDeRevisionKindRoom_public_idRecreIndexRoute
+  '/salle-de-revision/$kind/$room_public_id/seances/': typeof SalleDeRevisionKindRoom_public_idSeancesIndexRoute
+  '/salle-de-revision/depuis-lecon/$course_slug/$sheet/': typeof SalleDeRevisionDepuisLeconCourse_slugSheetIndexRoute
+  '/school-admin/teachers/$public_id/removal/': typeof SchoolAdminTeachersPublic_idRemovalIndexRoute
   '/students/classroom/change/confirm/': typeof StudentsClassroomChangeConfirmIndexRoute
+  '/students/classroom/devoirs/$sheet/': typeof StudentsClassroomDevoirsSheetIndexRoute
+  '/teachers/schools/join/$token/': typeof TeachersSchoolsJoinTokenIndexRoute
+  '/teams/announcement-illustrations/$public_id/edit/': typeof TeamsAnnouncementIllustrationsPublic_idEditIndexRoute
+  '/teams/blog/$public_id/edit/': typeof TeamsBlogPublic_idEditIndexRoute
+  '/teams/courses/$slug/answer-key/': typeof TeamsCoursesSlugAnswerKeyIndexRoute
+  '/teams/courses/$slug/deletion/': typeof TeamsCoursesSlugDeletionIndexRoute
+  '/teams/courses/$slug/edit/': typeof TeamsCoursesSlugEditIndexRoute
+  '/teams/dashboard/fiches/contacts/': typeof TeamsDashboardFichesContactsIndexRoute
+  '/teams/dashboard/users/$public_id/': typeof TeamsDashboardUsersPublic_idIndexRoute
   '/teams/drenas/$public_id/deletion/': typeof TeamsDrenasPublic_idDeletionIndexRoute
   '/teams/drenas/$public_id/edit/': typeof TeamsDrenasPublic_idEditIndexRoute
+  '/teams/essentials/$slug/texte/': typeof TeamsEssentialsSlugTexteIndexRoute
+  '/teams/exercises/$public_id/texte/': typeof TeamsExercisesPublic_idTexteIndexRoute
   '/teams/levels/$slug/edit/': typeof TeamsLevelsSlugEditIndexRoute
   '/teams/lots/$public_id/planche/': typeof TeamsLotsPublic_idPlancheIndexRoute
   '/teams/materials/$slug/edit/': typeof TeamsMaterialsSlugEditIndexRoute
   '/teams/points-relais/$public_id/edit/': typeof TeamsPointsRelaisPublic_idEditIndexRoute
+  '/teams/revision-campaigns/$public_id/edit/': typeof TeamsRevisionCampaignsPublic_idEditIndexRoute
+  '/teams/schools/$public_id/deactivation/': typeof TeamsSchoolsPublic_idDeactivationIndexRoute
+  '/teams/schools/$public_id/deletion/': typeof TeamsSchoolsPublic_idDeletionIndexRoute
+  '/teams/schools/$public_id/edit/': typeof TeamsSchoolsPublic_idEditIndexRoute
+  '/teams/schools/$school_public_id/follow-up/': typeof TeamsSchoolsSchool_public_idFollowUpIndexRoute
   '/teams/schools/code-regenerations/new/': typeof TeamsSchoolsCodeRegenerationsNewIndexRoute
   '/teams/series/$slug/edit/': typeof TeamsSeriesSlugEditIndexRoute
+  '/courses/$course_slug/feuilles/$sheet/remplir/': typeof CoursesCourse_slugFeuillesSheetRemplirIndexRoute
+  '/salle-de-revision/$kind/$room_public_id/seances/$public_id/': typeof SalleDeRevisionKindRoom_public_idSeancesPublic_idIndexRoute
+  '/salle-de-revision/$kind/$room_public_id/seances/nouvelle/': typeof SalleDeRevisionKindRoom_public_idSeancesNouvelleIndexRoute
+  '/school-admin/school/classroom-settings/$public_id/edit/': typeof SchoolAdminSchoolClassroomSettingsPublic_idEditIndexRoute
+  '/students/classroom/devoirs/$sheet/remplir/': typeof StudentsClassroomDevoirsSheetRemplirIndexRoute
   '/teams/accounts/$user_public_id/deletion-request/new/': typeof TeamsAccountsUser_public_idDeletionRequestNewIndexRoute
   '/teams/accounts/$user_public_id/deletion/new/': typeof TeamsAccountsUser_public_idDeletionNewIndexRoute
   '/teams/classroom-plan/$level_slug/{-$series_slug}/edit/': typeof TeamsClassroomPlanLevel_slugChar123Series_slugChar125EditIndexRoute
   '/teams/follow-ups/$follow_up_public_id/assignee/edit/': typeof TeamsFollowUpsFollow_up_public_idAssigneeEditIndexRoute
   '/teams/follow-ups/$follow_up_public_id/whatsapp-draft/new/': typeof TeamsFollowUpsFollow_up_public_idWhatsappDraftNewIndexRoute
   '/teams/points-relais/$relay_point_public_id/lots/new/': typeof TeamsPointsRelaisRelay_point_public_idLotsNewIndexRoute
+  '/teams/schools/$school_public_id/classrooms/new/': typeof TeamsSchoolsSchool_public_idClassroomsNewIndexRoute
+  '/teams/schools/$school_public_id/contacts/new/': typeof TeamsSchoolsSchool_public_idContactsNewIndexRoute
   '/teams/schools/$school_public_id/dictation/new/': typeof TeamsSchoolsSchool_public_idDictationNewIndexRoute
   '/teams/schools/$school_public_id/follow-ups/new/': typeof TeamsSchoolsSchool_public_idFollowUpsNewIndexRoute
+  '/teams/schools/$school_public_id/interactions/new/': typeof TeamsSchoolsSchool_public_idInteractionsNewIndexRoute
+  '/teams/schools/$school_public_id/owner/edit/': typeof TeamsSchoolsSchool_public_idOwnerEditIndexRoute
   '/teams/schools/$school_public_id/staff-invitations/new/': typeof TeamsSchoolsSchool_public_idStaffInvitationsNewIndexRoute
   '/classrooms/$classroom_public_id/courses/$course_slug/essentials/$essential_slug/': typeof ClassroomsClassroom_public_idCoursesCourse_slugEssentialsEssential_slugIndexRoute
+  '/classrooms/$classroom_public_id/courses/$course_slug/feuilles/$sheet/': typeof ClassroomsClassroom_public_idCoursesCourse_slugFeuillesSheetIndexRoute
+  '/salle-de-revision/$kind/$room_public_id/seances/$public_id/copie/': typeof SalleDeRevisionKindRoom_public_idSeancesPublic_idCopieIndexRoute
+  '/salle-de-revision/$kind/$room_public_id/seances/$public_id/resultats/': typeof SalleDeRevisionKindRoom_public_idSeancesPublic_idResultatsIndexRoute
   '/teams/schools/$school_public_id/classroom-settings/$public_id/edit/': typeof TeamsSchoolsSchool_public_idClassroomSettingsPublic_idEditIndexRoute
+  '/teams/schools/$school_public_id/contacts/$public_id/archive/': typeof TeamsSchoolsSchool_public_idContactsPublic_idArchiveIndexRoute
   '/teams/schools/$school_public_id/staff/$staff_member_public_id/position/edit/': typeof TeamsSchoolsSchool_public_idStaffStaff_member_public_idPositionEditIndexRoute
 }
 export interface FileRouteTypes {
@@ -1058,41 +1907,67 @@ export interface FileRouteTypes {
     | '/'
     | '/design/modal'
     | '/design/plus'
+    | '/$short_path/'
     | '/abonnement/'
     | '/aide/'
     | '/announcements/'
+    | '/blog/'
     | '/conditions-utilisation/'
     | '/conditions-vente/'
     | '/confidentialite/'
+    | '/courses/'
     | '/design/'
+    | '/join/'
     | '/login/'
     | '/mission/'
     | '/niveaux/'
     | '/profile/'
     | '/salle-de-revision/'
     | '/school-staff-signup/'
+    | '/student-signup/'
     | '/student/'
     | '/students/'
+    | '/teacher-signup/'
     | '/teacher/'
     | '/teachers/'
     | '/teams/'
     | '/design/shell/$role'
+    | '/account/pending/'
+    | '/announcements/mine/'
     | '/announcements/moderation/'
+    | '/announcements/new/'
+    | '/blog/$slug/'
+    | '/c/$code/'
+    | '/classroom-codes/$code/'
     | '/classrooms/$public_id/'
+    | '/courses/$slug/'
+    | '/ecole/$school_public_id/'
+    | '/exercises/$public_id/'
+    | '/i/$token/'
     | '/invitations/$token/'
     | '/matieres/$slug/'
     | '/niveaux/$slug/'
     | '/profile/materials/'
+    | '/r/$short_path/'
     | '/salle-de-revision/rejoindre/'
+    | '/school-admin/classrooms/'
     | '/school-admin/posters/'
+    | '/school-admin/school/'
+    | '/school-admin/teachers/'
     | '/sessions/$public_id/'
     | '/student/fiches/'
+    | '/students/archive/'
+    | '/students/classroom/'
     | '/students/first-exercise/'
+    | '/students/menu/'
     | '/students/school/'
     | '/teachers/classrooms/'
     | '/teachers/invite/'
     | '/teachers/menu/'
+    | '/teachers/schools/'
     | '/teams/accounts/'
+    | '/teams/announcement-illustrations/'
+    | '/teams/blog/'
     | '/teams/caisse/'
     | '/teams/classroom-plan/'
     | '/teams/dashboard/'
@@ -1103,11 +1978,18 @@ export interface FileRouteTypes {
     | '/teams/imports/'
     | '/teams/levels/'
     | '/teams/materials/'
+    | '/teams/notifications/'
     | '/teams/points-relais/'
     | '/teams/referential/'
+    | '/teams/revision-campaigns/'
+    | '/teams/schools/'
     | '/teams/series/'
     | '/teams/study-room-pilot/'
+    | '/teams/study-room-reports/'
+    | '/announcements/$public_id/edit/'
     | '/classrooms/$public_id/poster/'
+    | '/courses/$course_slug/fiche/'
+    | '/exercises/$public_id/offline_copy/'
     | '/identity/pin-reset/new/'
     | '/identity/second-factor/new/'
     | '/niveaux/$level_slug/$series_slug/'
@@ -1116,93 +1998,173 @@ export interface FileRouteTypes {
     | '/profile/name/edit/'
     | '/profile/photo/edit/'
     | '/profile/pin/edit/'
+    | '/r/$short_path/groupe/'
+    | '/r/$short_path/imprimer/'
     | '/salle-de-revision/classe/$public_id/'
     | '/salle-de-revision/invite/$public_id/'
     | '/salle-de-revision/privees/$public_id/'
+    | '/school-admin/classrooms/$public_id/'
+    | '/school-admin/levels/$slug/'
+    | '/school-admin/students/departed/'
+    | '/school-admin/students/search/'
+    | '/school-admin/teachers/departed/'
     | '/schools/$school_public_id/posters/'
+    | '/sessions/$public_id/result/'
     | '/students/classroom/change/'
     | '/students/classroom/new/'
+    | '/teams/blog/new/'
     | '/teams/cartes/annuler/'
+    | '/teams/courses/new/'
+    | '/teams/dashboard/activity/'
     | '/teams/dashboard/contents/'
     | '/teams/dashboard/features/'
+    | '/teams/dashboard/fiches/'
     | '/teams/dashboard/funnel/'
+    | '/teams/dashboard/health/'
     | '/teams/dashboard/retention/'
     | '/teams/dashboard/school_health/'
+    | '/teams/dashboard/users/'
     | '/teams/drenas/new/'
     | '/teams/imports/$public_id/'
     | '/teams/imports/new/'
     | '/teams/invitations/new/'
     | '/teams/levels/new/'
     | '/teams/materials/new/'
+    | '/teams/pedagogy-reports/$public_id/'
     | '/teams/points-relais/$public_id/'
     | '/teams/points-relais/new/'
+    | '/teams/revision-campaigns/new/'
+    | '/teams/schools/$public_id/'
     | '/teams/series/new/'
     | '/teams/versements/new/'
+    | '/classrooms/$classroom_public_id/assignments/$public_id/'
+    | '/classrooms/$classroom_public_id/assignments/new/'
     | '/classrooms/$classroom_public_id/courses/$course_slug/'
+    | '/classrooms/$classroom_public_id/session_days/edit/'
     | '/classrooms/$classroom_public_id/students/$student_public_id/'
     | '/courses/$course_slug/essentials/$slug/'
+    | '/courses/$course_slug/feuilles/$sheet/'
     | '/identity/second-factor/enrollment/new/'
+    | '/salle-de-revision/$kind/$room_public_id/recre/'
+    | '/salle-de-revision/$kind/$room_public_id/seances/'
+    | '/salle-de-revision/depuis-lecon/$course_slug/$sheet/'
+    | '/school-admin/teachers/$public_id/removal/'
     | '/students/classroom/change/confirm/'
+    | '/students/classroom/devoirs/$sheet/'
+    | '/teachers/schools/join/$token/'
+    | '/teams/announcement-illustrations/$public_id/edit/'
+    | '/teams/blog/$public_id/edit/'
+    | '/teams/courses/$slug/answer-key/'
+    | '/teams/courses/$slug/deletion/'
+    | '/teams/courses/$slug/edit/'
+    | '/teams/dashboard/fiches/contacts/'
+    | '/teams/dashboard/users/$public_id/'
     | '/teams/drenas/$public_id/deletion/'
     | '/teams/drenas/$public_id/edit/'
+    | '/teams/essentials/$slug/texte/'
+    | '/teams/exercises/$public_id/texte/'
     | '/teams/levels/$slug/edit/'
     | '/teams/lots/$public_id/planche/'
     | '/teams/materials/$slug/edit/'
     | '/teams/points-relais/$public_id/edit/'
+    | '/teams/revision-campaigns/$public_id/edit/'
+    | '/teams/schools/$public_id/deactivation/'
+    | '/teams/schools/$public_id/deletion/'
+    | '/teams/schools/$public_id/edit/'
+    | '/teams/schools/$school_public_id/follow-up/'
     | '/teams/schools/code-regenerations/new/'
     | '/teams/series/$slug/edit/'
+    | '/courses/$course_slug/feuilles/$sheet/remplir/'
+    | '/salle-de-revision/$kind/$room_public_id/seances/$public_id/'
+    | '/salle-de-revision/$kind/$room_public_id/seances/nouvelle/'
+    | '/school-admin/school/classroom-settings/$public_id/edit/'
+    | '/students/classroom/devoirs/$sheet/remplir/'
     | '/teams/accounts/$user_public_id/deletion-request/new/'
     | '/teams/accounts/$user_public_id/deletion/new/'
     | '/teams/classroom-plan/$level_slug/{-$series_slug}/edit/'
     | '/teams/follow-ups/$follow_up_public_id/assignee/edit/'
     | '/teams/follow-ups/$follow_up_public_id/whatsapp-draft/new/'
     | '/teams/points-relais/$relay_point_public_id/lots/new/'
+    | '/teams/schools/$school_public_id/classrooms/new/'
+    | '/teams/schools/$school_public_id/contacts/new/'
     | '/teams/schools/$school_public_id/dictation/new/'
     | '/teams/schools/$school_public_id/follow-ups/new/'
+    | '/teams/schools/$school_public_id/interactions/new/'
+    | '/teams/schools/$school_public_id/owner/edit/'
     | '/teams/schools/$school_public_id/staff-invitations/new/'
     | '/classrooms/$classroom_public_id/courses/$course_slug/essentials/$essential_slug/'
+    | '/classrooms/$classroom_public_id/courses/$course_slug/feuilles/$sheet/'
+    | '/salle-de-revision/$kind/$room_public_id/seances/$public_id/copie/'
+    | '/salle-de-revision/$kind/$room_public_id/seances/$public_id/resultats/'
     | '/teams/schools/$school_public_id/classroom-settings/$public_id/edit/'
+    | '/teams/schools/$school_public_id/contacts/$public_id/archive/'
     | '/teams/schools/$school_public_id/staff/$staff_member_public_id/position/edit/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/design/modal'
     | '/design/plus'
+    | '/$short_path'
     | '/abonnement'
     | '/aide'
     | '/announcements'
+    | '/blog'
     | '/conditions-utilisation'
     | '/conditions-vente'
     | '/confidentialite'
+    | '/courses'
     | '/design'
+    | '/join'
     | '/login'
     | '/mission'
     | '/niveaux'
     | '/profile'
     | '/salle-de-revision'
     | '/school-staff-signup'
+    | '/student-signup'
     | '/student'
     | '/students'
+    | '/teacher-signup'
     | '/teacher'
     | '/teachers'
     | '/teams'
     | '/design/shell/$role'
+    | '/account/pending'
+    | '/announcements/mine'
     | '/announcements/moderation'
+    | '/announcements/new'
+    | '/blog/$slug'
+    | '/c/$code'
+    | '/classroom-codes/$code'
     | '/classrooms/$public_id'
+    | '/courses/$slug'
+    | '/ecole/$school_public_id'
+    | '/exercises/$public_id'
+    | '/i/$token'
     | '/invitations/$token'
     | '/matieres/$slug'
     | '/niveaux/$slug'
     | '/profile/materials'
+    | '/r/$short_path'
     | '/salle-de-revision/rejoindre'
+    | '/school-admin/classrooms'
     | '/school-admin/posters'
+    | '/school-admin/school'
+    | '/school-admin/teachers'
     | '/sessions/$public_id'
     | '/student/fiches'
+    | '/students/archive'
+    | '/students/classroom'
     | '/students/first-exercise'
+    | '/students/menu'
     | '/students/school'
     | '/teachers/classrooms'
     | '/teachers/invite'
     | '/teachers/menu'
+    | '/teachers/schools'
     | '/teams/accounts'
+    | '/teams/announcement-illustrations'
+    | '/teams/blog'
     | '/teams/caisse'
     | '/teams/classroom-plan'
     | '/teams/dashboard'
@@ -1213,11 +2175,18 @@ export interface FileRouteTypes {
     | '/teams/imports'
     | '/teams/levels'
     | '/teams/materials'
+    | '/teams/notifications'
     | '/teams/points-relais'
     | '/teams/referential'
+    | '/teams/revision-campaigns'
+    | '/teams/schools'
     | '/teams/series'
     | '/teams/study-room-pilot'
+    | '/teams/study-room-reports'
+    | '/announcements/$public_id/edit'
     | '/classrooms/$public_id/poster'
+    | '/courses/$course_slug/fiche'
+    | '/exercises/$public_id/offline_copy'
     | '/identity/pin-reset/new'
     | '/identity/second-factor/new'
     | '/niveaux/$level_slug/$series_slug'
@@ -1226,93 +2195,173 @@ export interface FileRouteTypes {
     | '/profile/name/edit'
     | '/profile/photo/edit'
     | '/profile/pin/edit'
+    | '/r/$short_path/groupe'
+    | '/r/$short_path/imprimer'
     | '/salle-de-revision/classe/$public_id'
     | '/salle-de-revision/invite/$public_id'
     | '/salle-de-revision/privees/$public_id'
+    | '/school-admin/classrooms/$public_id'
+    | '/school-admin/levels/$slug'
+    | '/school-admin/students/departed'
+    | '/school-admin/students/search'
+    | '/school-admin/teachers/departed'
     | '/schools/$school_public_id/posters'
+    | '/sessions/$public_id/result'
     | '/students/classroom/change'
     | '/students/classroom/new'
+    | '/teams/blog/new'
     | '/teams/cartes/annuler'
+    | '/teams/courses/new'
+    | '/teams/dashboard/activity'
     | '/teams/dashboard/contents'
     | '/teams/dashboard/features'
+    | '/teams/dashboard/fiches'
     | '/teams/dashboard/funnel'
+    | '/teams/dashboard/health'
     | '/teams/dashboard/retention'
     | '/teams/dashboard/school_health'
+    | '/teams/dashboard/users'
     | '/teams/drenas/new'
     | '/teams/imports/$public_id'
     | '/teams/imports/new'
     | '/teams/invitations/new'
     | '/teams/levels/new'
     | '/teams/materials/new'
+    | '/teams/pedagogy-reports/$public_id'
     | '/teams/points-relais/$public_id'
     | '/teams/points-relais/new'
+    | '/teams/revision-campaigns/new'
+    | '/teams/schools/$public_id'
     | '/teams/series/new'
     | '/teams/versements/new'
+    | '/classrooms/$classroom_public_id/assignments/$public_id'
+    | '/classrooms/$classroom_public_id/assignments/new'
     | '/classrooms/$classroom_public_id/courses/$course_slug'
+    | '/classrooms/$classroom_public_id/session_days/edit'
     | '/classrooms/$classroom_public_id/students/$student_public_id'
     | '/courses/$course_slug/essentials/$slug'
+    | '/courses/$course_slug/feuilles/$sheet'
     | '/identity/second-factor/enrollment/new'
+    | '/salle-de-revision/$kind/$room_public_id/recre'
+    | '/salle-de-revision/$kind/$room_public_id/seances'
+    | '/salle-de-revision/depuis-lecon/$course_slug/$sheet'
+    | '/school-admin/teachers/$public_id/removal'
     | '/students/classroom/change/confirm'
+    | '/students/classroom/devoirs/$sheet'
+    | '/teachers/schools/join/$token'
+    | '/teams/announcement-illustrations/$public_id/edit'
+    | '/teams/blog/$public_id/edit'
+    | '/teams/courses/$slug/answer-key'
+    | '/teams/courses/$slug/deletion'
+    | '/teams/courses/$slug/edit'
+    | '/teams/dashboard/fiches/contacts'
+    | '/teams/dashboard/users/$public_id'
     | '/teams/drenas/$public_id/deletion'
     | '/teams/drenas/$public_id/edit'
+    | '/teams/essentials/$slug/texte'
+    | '/teams/exercises/$public_id/texte'
     | '/teams/levels/$slug/edit'
     | '/teams/lots/$public_id/planche'
     | '/teams/materials/$slug/edit'
     | '/teams/points-relais/$public_id/edit'
+    | '/teams/revision-campaigns/$public_id/edit'
+    | '/teams/schools/$public_id/deactivation'
+    | '/teams/schools/$public_id/deletion'
+    | '/teams/schools/$public_id/edit'
+    | '/teams/schools/$school_public_id/follow-up'
     | '/teams/schools/code-regenerations/new'
     | '/teams/series/$slug/edit'
+    | '/courses/$course_slug/feuilles/$sheet/remplir'
+    | '/salle-de-revision/$kind/$room_public_id/seances/$public_id'
+    | '/salle-de-revision/$kind/$room_public_id/seances/nouvelle'
+    | '/school-admin/school/classroom-settings/$public_id/edit'
+    | '/students/classroom/devoirs/$sheet/remplir'
     | '/teams/accounts/$user_public_id/deletion-request/new'
     | '/teams/accounts/$user_public_id/deletion/new'
     | '/teams/classroom-plan/$level_slug/{-$series_slug}/edit'
     | '/teams/follow-ups/$follow_up_public_id/assignee/edit'
     | '/teams/follow-ups/$follow_up_public_id/whatsapp-draft/new'
     | '/teams/points-relais/$relay_point_public_id/lots/new'
+    | '/teams/schools/$school_public_id/classrooms/new'
+    | '/teams/schools/$school_public_id/contacts/new'
     | '/teams/schools/$school_public_id/dictation/new'
     | '/teams/schools/$school_public_id/follow-ups/new'
+    | '/teams/schools/$school_public_id/interactions/new'
+    | '/teams/schools/$school_public_id/owner/edit'
     | '/teams/schools/$school_public_id/staff-invitations/new'
     | '/classrooms/$classroom_public_id/courses/$course_slug/essentials/$essential_slug'
+    | '/classrooms/$classroom_public_id/courses/$course_slug/feuilles/$sheet'
+    | '/salle-de-revision/$kind/$room_public_id/seances/$public_id/copie'
+    | '/salle-de-revision/$kind/$room_public_id/seances/$public_id/resultats'
     | '/teams/schools/$school_public_id/classroom-settings/$public_id/edit'
+    | '/teams/schools/$school_public_id/contacts/$public_id/archive'
     | '/teams/schools/$school_public_id/staff/$staff_member_public_id/position/edit'
   id:
     | '__root__'
     | '/'
     | '/design/modal'
     | '/design/plus'
+    | '/$short_path/'
     | '/abonnement/'
     | '/aide/'
     | '/announcements/'
+    | '/blog/'
     | '/conditions-utilisation/'
     | '/conditions-vente/'
     | '/confidentialite/'
+    | '/courses/'
     | '/design/'
+    | '/join/'
     | '/login/'
     | '/mission/'
     | '/niveaux/'
     | '/profile/'
     | '/salle-de-revision/'
     | '/school-staff-signup/'
+    | '/student-signup/'
     | '/student/'
     | '/students/'
+    | '/teacher-signup/'
     | '/teacher/'
     | '/teachers/'
     | '/teams/'
     | '/design/shell/$role'
+    | '/account/pending/'
+    | '/announcements/mine/'
     | '/announcements/moderation/'
+    | '/announcements/new/'
+    | '/blog/$slug/'
+    | '/c/$code/'
+    | '/classroom-codes/$code/'
     | '/classrooms/$public_id/'
+    | '/courses/$slug/'
+    | '/ecole/$school_public_id/'
+    | '/exercises/$public_id/'
+    | '/i/$token/'
     | '/invitations/$token/'
     | '/matieres/$slug/'
     | '/niveaux/$slug/'
     | '/profile/materials/'
+    | '/r/$short_path/'
     | '/salle-de-revision/rejoindre/'
+    | '/school-admin/classrooms/'
     | '/school-admin/posters/'
+    | '/school-admin/school/'
+    | '/school-admin/teachers/'
     | '/sessions/$public_id/'
     | '/student/fiches/'
+    | '/students/archive/'
+    | '/students/classroom/'
     | '/students/first-exercise/'
+    | '/students/menu/'
     | '/students/school/'
     | '/teachers/classrooms/'
     | '/teachers/invite/'
     | '/teachers/menu/'
+    | '/teachers/schools/'
     | '/teams/accounts/'
+    | '/teams/announcement-illustrations/'
+    | '/teams/blog/'
     | '/teams/caisse/'
     | '/teams/classroom-plan/'
     | '/teams/dashboard/'
@@ -1323,11 +2372,18 @@ export interface FileRouteTypes {
     | '/teams/imports/'
     | '/teams/levels/'
     | '/teams/materials/'
+    | '/teams/notifications/'
     | '/teams/points-relais/'
     | '/teams/referential/'
+    | '/teams/revision-campaigns/'
+    | '/teams/schools/'
     | '/teams/series/'
     | '/teams/study-room-pilot/'
+    | '/teams/study-room-reports/'
+    | '/announcements/$public_id/edit/'
     | '/classrooms/$public_id/poster/'
+    | '/courses/$course_slug/fiche/'
+    | '/exercises/$public_id/offline_copy/'
     | '/identity/pin-reset/new/'
     | '/identity/second-factor/new/'
     | '/niveaux/$level_slug/$series_slug/'
@@ -1336,52 +2392,106 @@ export interface FileRouteTypes {
     | '/profile/name/edit/'
     | '/profile/photo/edit/'
     | '/profile/pin/edit/'
+    | '/r/$short_path/groupe/'
+    | '/r/$short_path/imprimer/'
     | '/salle-de-revision/classe/$public_id/'
     | '/salle-de-revision/invite/$public_id/'
     | '/salle-de-revision/privees/$public_id/'
+    | '/school-admin/classrooms/$public_id/'
+    | '/school-admin/levels/$slug/'
+    | '/school-admin/students/departed/'
+    | '/school-admin/students/search/'
+    | '/school-admin/teachers/departed/'
     | '/schools/$school_public_id/posters/'
+    | '/sessions/$public_id/result/'
     | '/students/classroom/change/'
     | '/students/classroom/new/'
+    | '/teams/blog/new/'
     | '/teams/cartes/annuler/'
+    | '/teams/courses/new/'
+    | '/teams/dashboard/activity/'
     | '/teams/dashboard/contents/'
     | '/teams/dashboard/features/'
+    | '/teams/dashboard/fiches/'
     | '/teams/dashboard/funnel/'
+    | '/teams/dashboard/health/'
     | '/teams/dashboard/retention/'
     | '/teams/dashboard/school_health/'
+    | '/teams/dashboard/users/'
     | '/teams/drenas/new/'
     | '/teams/imports/$public_id/'
     | '/teams/imports/new/'
     | '/teams/invitations/new/'
     | '/teams/levels/new/'
     | '/teams/materials/new/'
+    | '/teams/pedagogy-reports/$public_id/'
     | '/teams/points-relais/$public_id/'
     | '/teams/points-relais/new/'
+    | '/teams/revision-campaigns/new/'
+    | '/teams/schools/$public_id/'
     | '/teams/series/new/'
     | '/teams/versements/new/'
+    | '/classrooms/$classroom_public_id/assignments/$public_id/'
+    | '/classrooms/$classroom_public_id/assignments/new/'
     | '/classrooms/$classroom_public_id/courses/$course_slug/'
+    | '/classrooms/$classroom_public_id/session_days/edit/'
     | '/classrooms/$classroom_public_id/students/$student_public_id/'
     | '/courses/$course_slug/essentials/$slug/'
+    | '/courses/$course_slug/feuilles/$sheet/'
     | '/identity/second-factor/enrollment/new/'
+    | '/salle-de-revision/$kind/$room_public_id/recre/'
+    | '/salle-de-revision/$kind/$room_public_id/seances/'
+    | '/salle-de-revision/depuis-lecon/$course_slug/$sheet/'
+    | '/school-admin/teachers/$public_id/removal/'
     | '/students/classroom/change/confirm/'
+    | '/students/classroom/devoirs/$sheet/'
+    | '/teachers/schools/join/$token/'
+    | '/teams/announcement-illustrations/$public_id/edit/'
+    | '/teams/blog/$public_id/edit/'
+    | '/teams/courses/$slug/answer-key/'
+    | '/teams/courses/$slug/deletion/'
+    | '/teams/courses/$slug/edit/'
+    | '/teams/dashboard/fiches/contacts/'
+    | '/teams/dashboard/users/$public_id/'
     | '/teams/drenas/$public_id/deletion/'
     | '/teams/drenas/$public_id/edit/'
+    | '/teams/essentials/$slug/texte/'
+    | '/teams/exercises/$public_id/texte/'
     | '/teams/levels/$slug/edit/'
     | '/teams/lots/$public_id/planche/'
     | '/teams/materials/$slug/edit/'
     | '/teams/points-relais/$public_id/edit/'
+    | '/teams/revision-campaigns/$public_id/edit/'
+    | '/teams/schools/$public_id/deactivation/'
+    | '/teams/schools/$public_id/deletion/'
+    | '/teams/schools/$public_id/edit/'
+    | '/teams/schools/$school_public_id/follow-up/'
     | '/teams/schools/code-regenerations/new/'
     | '/teams/series/$slug/edit/'
+    | '/courses/$course_slug/feuilles/$sheet/remplir/'
+    | '/salle-de-revision/$kind/$room_public_id/seances/$public_id/'
+    | '/salle-de-revision/$kind/$room_public_id/seances/nouvelle/'
+    | '/school-admin/school/classroom-settings/$public_id/edit/'
+    | '/students/classroom/devoirs/$sheet/remplir/'
     | '/teams/accounts/$user_public_id/deletion-request/new/'
     | '/teams/accounts/$user_public_id/deletion/new/'
     | '/teams/classroom-plan/$level_slug/{-$series_slug}/edit/'
     | '/teams/follow-ups/$follow_up_public_id/assignee/edit/'
     | '/teams/follow-ups/$follow_up_public_id/whatsapp-draft/new/'
     | '/teams/points-relais/$relay_point_public_id/lots/new/'
+    | '/teams/schools/$school_public_id/classrooms/new/'
+    | '/teams/schools/$school_public_id/contacts/new/'
     | '/teams/schools/$school_public_id/dictation/new/'
     | '/teams/schools/$school_public_id/follow-ups/new/'
+    | '/teams/schools/$school_public_id/interactions/new/'
+    | '/teams/schools/$school_public_id/owner/edit/'
     | '/teams/schools/$school_public_id/staff-invitations/new/'
     | '/classrooms/$classroom_public_id/courses/$course_slug/essentials/$essential_slug/'
+    | '/classrooms/$classroom_public_id/courses/$course_slug/feuilles/$sheet/'
+    | '/salle-de-revision/$kind/$room_public_id/seances/$public_id/copie/'
+    | '/salle-de-revision/$kind/$room_public_id/seances/$public_id/resultats/'
     | '/teams/schools/$school_public_id/classroom-settings/$public_id/edit/'
+    | '/teams/schools/$school_public_id/contacts/$public_id/archive/'
     | '/teams/schools/$school_public_id/staff/$staff_member_public_id/position/edit/'
   fileRoutesById: FileRoutesById
 }
@@ -1389,41 +2499,67 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DesignModalRoute: typeof DesignModalRoute
   DesignPlusRoute: typeof DesignPlusRoute
+  Short_pathIndexRoute: typeof Short_pathIndexRoute
   AbonnementIndexRoute: typeof AbonnementIndexRoute
   AideIndexRoute: typeof AideIndexRoute
   AnnouncementsIndexRoute: typeof AnnouncementsIndexRoute
+  BlogIndexRoute: typeof BlogIndexRoute
   ConditionsUtilisationIndexRoute: typeof ConditionsUtilisationIndexRoute
   ConditionsVenteIndexRoute: typeof ConditionsVenteIndexRoute
   ConfidentialiteIndexRoute: typeof ConfidentialiteIndexRoute
+  CoursesIndexRoute: typeof CoursesIndexRoute
   DesignIndexRoute: typeof DesignIndexRoute
+  JoinIndexRoute: typeof JoinIndexRoute
   LoginIndexRoute: typeof LoginIndexRoute
   MissionIndexRoute: typeof MissionIndexRoute
   NiveauxIndexRoute: typeof NiveauxIndexRoute
   ProfileIndexRoute: typeof ProfileIndexRoute
   SalleDeRevisionIndexRoute: typeof SalleDeRevisionIndexRoute
   SchoolStaffSignupIndexRoute: typeof SchoolStaffSignupIndexRoute
+  StudentSignupIndexRoute: typeof StudentSignupIndexRoute
   StudentIndexRoute: typeof StudentIndexRoute
   StudentsIndexRoute: typeof StudentsIndexRoute
+  TeacherSignupIndexRoute: typeof TeacherSignupIndexRoute
   TeacherIndexRoute: typeof TeacherIndexRoute
   TeachersIndexRoute: typeof TeachersIndexRoute
   TeamsIndexRoute: typeof TeamsIndexRoute
   DesignShellRoleRoute: typeof DesignShellRoleRoute
+  AccountPendingIndexRoute: typeof AccountPendingIndexRoute
+  AnnouncementsMineIndexRoute: typeof AnnouncementsMineIndexRoute
   AnnouncementsModerationIndexRoute: typeof AnnouncementsModerationIndexRoute
+  AnnouncementsNewIndexRoute: typeof AnnouncementsNewIndexRoute
+  BlogSlugIndexRoute: typeof BlogSlugIndexRoute
+  CCodeIndexRoute: typeof CCodeIndexRoute
+  ClassroomCodesCodeIndexRoute: typeof ClassroomCodesCodeIndexRoute
   ClassroomsPublic_idIndexRoute: typeof ClassroomsPublic_idIndexRoute
+  CoursesSlugIndexRoute: typeof CoursesSlugIndexRoute
+  EcoleSchool_public_idIndexRoute: typeof EcoleSchool_public_idIndexRoute
+  ExercisesPublic_idIndexRoute: typeof ExercisesPublic_idIndexRoute
+  ITokenIndexRoute: typeof ITokenIndexRoute
   InvitationsTokenIndexRoute: typeof InvitationsTokenIndexRoute
   MatieresSlugIndexRoute: typeof MatieresSlugIndexRoute
   NiveauxSlugIndexRoute: typeof NiveauxSlugIndexRoute
   ProfileMaterialsIndexRoute: typeof ProfileMaterialsIndexRoute
+  RShort_pathIndexRoute: typeof RShort_pathIndexRoute
   SalleDeRevisionRejoindreIndexRoute: typeof SalleDeRevisionRejoindreIndexRoute
+  SchoolAdminClassroomsIndexRoute: typeof SchoolAdminClassroomsIndexRoute
   SchoolAdminPostersIndexRoute: typeof SchoolAdminPostersIndexRoute
+  SchoolAdminSchoolIndexRoute: typeof SchoolAdminSchoolIndexRoute
+  SchoolAdminTeachersIndexRoute: typeof SchoolAdminTeachersIndexRoute
   SessionsPublic_idIndexRoute: typeof SessionsPublic_idIndexRoute
   StudentFichesIndexRoute: typeof StudentFichesIndexRoute
+  StudentsArchiveIndexRoute: typeof StudentsArchiveIndexRoute
+  StudentsClassroomIndexRoute: typeof StudentsClassroomIndexRoute
   StudentsFirstExerciseIndexRoute: typeof StudentsFirstExerciseIndexRoute
+  StudentsMenuIndexRoute: typeof StudentsMenuIndexRoute
   StudentsSchoolIndexRoute: typeof StudentsSchoolIndexRoute
   TeachersClassroomsIndexRoute: typeof TeachersClassroomsIndexRoute
   TeachersInviteIndexRoute: typeof TeachersInviteIndexRoute
   TeachersMenuIndexRoute: typeof TeachersMenuIndexRoute
+  TeachersSchoolsIndexRoute: typeof TeachersSchoolsIndexRoute
   TeamsAccountsIndexRoute: typeof TeamsAccountsIndexRoute
+  TeamsAnnouncementIllustrationsIndexRoute: typeof TeamsAnnouncementIllustrationsIndexRoute
+  TeamsBlogIndexRoute: typeof TeamsBlogIndexRoute
   TeamsCaisseIndexRoute: typeof TeamsCaisseIndexRoute
   TeamsClassroomPlanIndexRoute: typeof TeamsClassroomPlanIndexRoute
   TeamsDashboardIndexRoute: typeof TeamsDashboardIndexRoute
@@ -1434,11 +2570,18 @@ export interface RootRouteChildren {
   TeamsImportsIndexRoute: typeof TeamsImportsIndexRoute
   TeamsLevelsIndexRoute: typeof TeamsLevelsIndexRoute
   TeamsMaterialsIndexRoute: typeof TeamsMaterialsIndexRoute
+  TeamsNotificationsIndexRoute: typeof TeamsNotificationsIndexRoute
   TeamsPointsRelaisIndexRoute: typeof TeamsPointsRelaisIndexRoute
   TeamsReferentialIndexRoute: typeof TeamsReferentialIndexRoute
+  TeamsRevisionCampaignsIndexRoute: typeof TeamsRevisionCampaignsIndexRoute
+  TeamsSchoolsIndexRoute: typeof TeamsSchoolsIndexRoute
   TeamsSeriesIndexRoute: typeof TeamsSeriesIndexRoute
   TeamsStudyRoomPilotIndexRoute: typeof TeamsStudyRoomPilotIndexRoute
+  TeamsStudyRoomReportsIndexRoute: typeof TeamsStudyRoomReportsIndexRoute
+  AnnouncementsPublic_idEditIndexRoute: typeof AnnouncementsPublic_idEditIndexRoute
   ClassroomsPublic_idPosterIndexRoute: typeof ClassroomsPublic_idPosterIndexRoute
+  CoursesCourse_slugFicheIndexRoute: typeof CoursesCourse_slugFicheIndexRoute
+  ExercisesPublic_idOffline_copyIndexRoute: typeof ExercisesPublic_idOffline_copyIndexRoute
   IdentityPinResetNewIndexRoute: typeof IdentityPinResetNewIndexRoute
   IdentitySecondFactorNewIndexRoute: typeof IdentitySecondFactorNewIndexRoute
   NiveauxLevel_slugSeries_slugIndexRoute: typeof NiveauxLevel_slugSeries_slugIndexRoute
@@ -1447,52 +2590,106 @@ export interface RootRouteChildren {
   ProfileNameEditIndexRoute: typeof ProfileNameEditIndexRoute
   ProfilePhotoEditIndexRoute: typeof ProfilePhotoEditIndexRoute
   ProfilePinEditIndexRoute: typeof ProfilePinEditIndexRoute
+  RShort_pathGroupeIndexRoute: typeof RShort_pathGroupeIndexRoute
+  RShort_pathImprimerIndexRoute: typeof RShort_pathImprimerIndexRoute
   SalleDeRevisionClassePublic_idIndexRoute: typeof SalleDeRevisionClassePublic_idIndexRoute
   SalleDeRevisionInvitePublic_idIndexRoute: typeof SalleDeRevisionInvitePublic_idIndexRoute
   SalleDeRevisionPriveesPublic_idIndexRoute: typeof SalleDeRevisionPriveesPublic_idIndexRoute
+  SchoolAdminClassroomsPublic_idIndexRoute: typeof SchoolAdminClassroomsPublic_idIndexRoute
+  SchoolAdminLevelsSlugIndexRoute: typeof SchoolAdminLevelsSlugIndexRoute
+  SchoolAdminStudentsDepartedIndexRoute: typeof SchoolAdminStudentsDepartedIndexRoute
+  SchoolAdminStudentsSearchIndexRoute: typeof SchoolAdminStudentsSearchIndexRoute
+  SchoolAdminTeachersDepartedIndexRoute: typeof SchoolAdminTeachersDepartedIndexRoute
   SchoolsSchool_public_idPostersIndexRoute: typeof SchoolsSchool_public_idPostersIndexRoute
+  SessionsPublic_idResultIndexRoute: typeof SessionsPublic_idResultIndexRoute
   StudentsClassroomChangeIndexRoute: typeof StudentsClassroomChangeIndexRoute
   StudentsClassroomNewIndexRoute: typeof StudentsClassroomNewIndexRoute
+  TeamsBlogNewIndexRoute: typeof TeamsBlogNewIndexRoute
   TeamsCartesAnnulerIndexRoute: typeof TeamsCartesAnnulerIndexRoute
+  TeamsCoursesNewIndexRoute: typeof TeamsCoursesNewIndexRoute
+  TeamsDashboardActivityIndexRoute: typeof TeamsDashboardActivityIndexRoute
   TeamsDashboardContentsIndexRoute: typeof TeamsDashboardContentsIndexRoute
   TeamsDashboardFeaturesIndexRoute: typeof TeamsDashboardFeaturesIndexRoute
+  TeamsDashboardFichesIndexRoute: typeof TeamsDashboardFichesIndexRoute
   TeamsDashboardFunnelIndexRoute: typeof TeamsDashboardFunnelIndexRoute
+  TeamsDashboardHealthIndexRoute: typeof TeamsDashboardHealthIndexRoute
   TeamsDashboardRetentionIndexRoute: typeof TeamsDashboardRetentionIndexRoute
   TeamsDashboardSchool_healthIndexRoute: typeof TeamsDashboardSchool_healthIndexRoute
+  TeamsDashboardUsersIndexRoute: typeof TeamsDashboardUsersIndexRoute
   TeamsDrenasNewIndexRoute: typeof TeamsDrenasNewIndexRoute
   TeamsImportsPublic_idIndexRoute: typeof TeamsImportsPublic_idIndexRoute
   TeamsImportsNewIndexRoute: typeof TeamsImportsNewIndexRoute
   TeamsInvitationsNewIndexRoute: typeof TeamsInvitationsNewIndexRoute
   TeamsLevelsNewIndexRoute: typeof TeamsLevelsNewIndexRoute
   TeamsMaterialsNewIndexRoute: typeof TeamsMaterialsNewIndexRoute
+  TeamsPedagogyReportsPublic_idIndexRoute: typeof TeamsPedagogyReportsPublic_idIndexRoute
   TeamsPointsRelaisPublic_idIndexRoute: typeof TeamsPointsRelaisPublic_idIndexRoute
   TeamsPointsRelaisNewIndexRoute: typeof TeamsPointsRelaisNewIndexRoute
+  TeamsRevisionCampaignsNewIndexRoute: typeof TeamsRevisionCampaignsNewIndexRoute
+  TeamsSchoolsPublic_idIndexRoute: typeof TeamsSchoolsPublic_idIndexRoute
   TeamsSeriesNewIndexRoute: typeof TeamsSeriesNewIndexRoute
   TeamsVersementsNewIndexRoute: typeof TeamsVersementsNewIndexRoute
+  ClassroomsClassroom_public_idAssignmentsPublic_idIndexRoute: typeof ClassroomsClassroom_public_idAssignmentsPublic_idIndexRoute
+  ClassroomsClassroom_public_idAssignmentsNewIndexRoute: typeof ClassroomsClassroom_public_idAssignmentsNewIndexRoute
   ClassroomsClassroom_public_idCoursesCourse_slugIndexRoute: typeof ClassroomsClassroom_public_idCoursesCourse_slugIndexRoute
+  ClassroomsClassroom_public_idSession_daysEditIndexRoute: typeof ClassroomsClassroom_public_idSession_daysEditIndexRoute
   ClassroomsClassroom_public_idStudentsStudent_public_idIndexRoute: typeof ClassroomsClassroom_public_idStudentsStudent_public_idIndexRoute
   CoursesCourse_slugEssentialsSlugIndexRoute: typeof CoursesCourse_slugEssentialsSlugIndexRoute
+  CoursesCourse_slugFeuillesSheetIndexRoute: typeof CoursesCourse_slugFeuillesSheetIndexRoute
   IdentitySecondFactorEnrollmentNewIndexRoute: typeof IdentitySecondFactorEnrollmentNewIndexRoute
+  SalleDeRevisionKindRoom_public_idRecreIndexRoute: typeof SalleDeRevisionKindRoom_public_idRecreIndexRoute
+  SalleDeRevisionKindRoom_public_idSeancesIndexRoute: typeof SalleDeRevisionKindRoom_public_idSeancesIndexRoute
+  SalleDeRevisionDepuisLeconCourse_slugSheetIndexRoute: typeof SalleDeRevisionDepuisLeconCourse_slugSheetIndexRoute
+  SchoolAdminTeachersPublic_idRemovalIndexRoute: typeof SchoolAdminTeachersPublic_idRemovalIndexRoute
   StudentsClassroomChangeConfirmIndexRoute: typeof StudentsClassroomChangeConfirmIndexRoute
+  StudentsClassroomDevoirsSheetIndexRoute: typeof StudentsClassroomDevoirsSheetIndexRoute
+  TeachersSchoolsJoinTokenIndexRoute: typeof TeachersSchoolsJoinTokenIndexRoute
+  TeamsAnnouncementIllustrationsPublic_idEditIndexRoute: typeof TeamsAnnouncementIllustrationsPublic_idEditIndexRoute
+  TeamsBlogPublic_idEditIndexRoute: typeof TeamsBlogPublic_idEditIndexRoute
+  TeamsCoursesSlugAnswerKeyIndexRoute: typeof TeamsCoursesSlugAnswerKeyIndexRoute
+  TeamsCoursesSlugDeletionIndexRoute: typeof TeamsCoursesSlugDeletionIndexRoute
+  TeamsCoursesSlugEditIndexRoute: typeof TeamsCoursesSlugEditIndexRoute
+  TeamsDashboardFichesContactsIndexRoute: typeof TeamsDashboardFichesContactsIndexRoute
+  TeamsDashboardUsersPublic_idIndexRoute: typeof TeamsDashboardUsersPublic_idIndexRoute
   TeamsDrenasPublic_idDeletionIndexRoute: typeof TeamsDrenasPublic_idDeletionIndexRoute
   TeamsDrenasPublic_idEditIndexRoute: typeof TeamsDrenasPublic_idEditIndexRoute
+  TeamsEssentialsSlugTexteIndexRoute: typeof TeamsEssentialsSlugTexteIndexRoute
+  TeamsExercisesPublic_idTexteIndexRoute: typeof TeamsExercisesPublic_idTexteIndexRoute
   TeamsLevelsSlugEditIndexRoute: typeof TeamsLevelsSlugEditIndexRoute
   TeamsLotsPublic_idPlancheIndexRoute: typeof TeamsLotsPublic_idPlancheIndexRoute
   TeamsMaterialsSlugEditIndexRoute: typeof TeamsMaterialsSlugEditIndexRoute
   TeamsPointsRelaisPublic_idEditIndexRoute: typeof TeamsPointsRelaisPublic_idEditIndexRoute
+  TeamsRevisionCampaignsPublic_idEditIndexRoute: typeof TeamsRevisionCampaignsPublic_idEditIndexRoute
+  TeamsSchoolsPublic_idDeactivationIndexRoute: typeof TeamsSchoolsPublic_idDeactivationIndexRoute
+  TeamsSchoolsPublic_idDeletionIndexRoute: typeof TeamsSchoolsPublic_idDeletionIndexRoute
+  TeamsSchoolsPublic_idEditIndexRoute: typeof TeamsSchoolsPublic_idEditIndexRoute
+  TeamsSchoolsSchool_public_idFollowUpIndexRoute: typeof TeamsSchoolsSchool_public_idFollowUpIndexRoute
   TeamsSchoolsCodeRegenerationsNewIndexRoute: typeof TeamsSchoolsCodeRegenerationsNewIndexRoute
   TeamsSeriesSlugEditIndexRoute: typeof TeamsSeriesSlugEditIndexRoute
+  CoursesCourse_slugFeuillesSheetRemplirIndexRoute: typeof CoursesCourse_slugFeuillesSheetRemplirIndexRoute
+  SalleDeRevisionKindRoom_public_idSeancesPublic_idIndexRoute: typeof SalleDeRevisionKindRoom_public_idSeancesPublic_idIndexRoute
+  SalleDeRevisionKindRoom_public_idSeancesNouvelleIndexRoute: typeof SalleDeRevisionKindRoom_public_idSeancesNouvelleIndexRoute
+  SchoolAdminSchoolClassroomSettingsPublic_idEditIndexRoute: typeof SchoolAdminSchoolClassroomSettingsPublic_idEditIndexRoute
+  StudentsClassroomDevoirsSheetRemplirIndexRoute: typeof StudentsClassroomDevoirsSheetRemplirIndexRoute
   TeamsAccountsUser_public_idDeletionRequestNewIndexRoute: typeof TeamsAccountsUser_public_idDeletionRequestNewIndexRoute
   TeamsAccountsUser_public_idDeletionNewIndexRoute: typeof TeamsAccountsUser_public_idDeletionNewIndexRoute
   TeamsClassroomPlanLevel_slugChar123Series_slugChar125EditIndexRoute: typeof TeamsClassroomPlanLevel_slugChar123Series_slugChar125EditIndexRoute
   TeamsFollowUpsFollow_up_public_idAssigneeEditIndexRoute: typeof TeamsFollowUpsFollow_up_public_idAssigneeEditIndexRoute
   TeamsFollowUpsFollow_up_public_idWhatsappDraftNewIndexRoute: typeof TeamsFollowUpsFollow_up_public_idWhatsappDraftNewIndexRoute
   TeamsPointsRelaisRelay_point_public_idLotsNewIndexRoute: typeof TeamsPointsRelaisRelay_point_public_idLotsNewIndexRoute
+  TeamsSchoolsSchool_public_idClassroomsNewIndexRoute: typeof TeamsSchoolsSchool_public_idClassroomsNewIndexRoute
+  TeamsSchoolsSchool_public_idContactsNewIndexRoute: typeof TeamsSchoolsSchool_public_idContactsNewIndexRoute
   TeamsSchoolsSchool_public_idDictationNewIndexRoute: typeof TeamsSchoolsSchool_public_idDictationNewIndexRoute
   TeamsSchoolsSchool_public_idFollowUpsNewIndexRoute: typeof TeamsSchoolsSchool_public_idFollowUpsNewIndexRoute
+  TeamsSchoolsSchool_public_idInteractionsNewIndexRoute: typeof TeamsSchoolsSchool_public_idInteractionsNewIndexRoute
+  TeamsSchoolsSchool_public_idOwnerEditIndexRoute: typeof TeamsSchoolsSchool_public_idOwnerEditIndexRoute
   TeamsSchoolsSchool_public_idStaffInvitationsNewIndexRoute: typeof TeamsSchoolsSchool_public_idStaffInvitationsNewIndexRoute
   ClassroomsClassroom_public_idCoursesCourse_slugEssentialsEssential_slugIndexRoute: typeof ClassroomsClassroom_public_idCoursesCourse_slugEssentialsEssential_slugIndexRoute
+  ClassroomsClassroom_public_idCoursesCourse_slugFeuillesSheetIndexRoute: typeof ClassroomsClassroom_public_idCoursesCourse_slugFeuillesSheetIndexRoute
+  SalleDeRevisionKindRoom_public_idSeancesPublic_idCopieIndexRoute: typeof SalleDeRevisionKindRoom_public_idSeancesPublic_idCopieIndexRoute
+  SalleDeRevisionKindRoom_public_idSeancesPublic_idResultatsIndexRoute: typeof SalleDeRevisionKindRoom_public_idSeancesPublic_idResultatsIndexRoute
   TeamsSchoolsSchool_public_idClassroomSettingsPublic_idEditIndexRoute: typeof TeamsSchoolsSchool_public_idClassroomSettingsPublic_idEditIndexRoute
+  TeamsSchoolsSchool_public_idContactsPublic_idArchiveIndexRoute: typeof TeamsSchoolsSchool_public_idContactsPublic_idArchiveIndexRoute
   TeamsSchoolsSchool_public_idStaffStaff_member_public_idPositionEditIndexRoute: typeof TeamsSchoolsSchool_public_idStaffStaff_member_public_idPositionEditIndexRoute
 }
 
@@ -1503,6 +2700,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$short_path/': {
+      id: '/$short_path/'
+      path: '/$short_path'
+      fullPath: '/$short_path/'
+      preLoaderRoute: typeof Short_pathIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/abonnement/': {
@@ -1526,6 +2730,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AnnouncementsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/blog/': {
+      id: '/blog/'
+      path: '/blog'
+      fullPath: '/blog/'
+      preLoaderRoute: typeof BlogIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/conditions-utilisation/': {
       id: '/conditions-utilisation/'
       path: '/conditions-utilisation'
@@ -1547,6 +2758,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ConfidentialiteIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/courses/': {
+      id: '/courses/'
+      path: '/courses'
+      fullPath: '/courses/'
+      preLoaderRoute: typeof CoursesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/design/': {
       id: '/design/'
       path: '/design'
@@ -1566,6 +2784,13 @@ declare module '@tanstack/react-router' {
       path: '/design/plus'
       fullPath: '/design/plus'
       preLoaderRoute: typeof DesignPlusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/join/': {
+      id: '/join/'
+      path: '/join'
+      fullPath: '/join/'
+      preLoaderRoute: typeof JoinIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login/': {
@@ -1610,6 +2835,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SchoolStaffSignupIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/student-signup/': {
+      id: '/student-signup/'
+      path: '/student-signup'
+      fullPath: '/student-signup/'
+      preLoaderRoute: typeof StudentSignupIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/student/': {
       id: '/student/'
       path: '/student'
@@ -1622,6 +2854,13 @@ declare module '@tanstack/react-router' {
       path: '/students'
       fullPath: '/students/'
       preLoaderRoute: typeof StudentsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/teacher-signup/': {
+      id: '/teacher-signup/'
+      path: '/teacher-signup'
+      fullPath: '/teacher-signup/'
+      preLoaderRoute: typeof TeacherSignupIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/teacher/': {
@@ -1645,11 +2884,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TeamsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/account/pending/': {
+      id: '/account/pending/'
+      path: '/account/pending'
+      fullPath: '/account/pending/'
+      preLoaderRoute: typeof AccountPendingIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/announcements/mine/': {
+      id: '/announcements/mine/'
+      path: '/announcements/mine'
+      fullPath: '/announcements/mine/'
+      preLoaderRoute: typeof AnnouncementsMineIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/announcements/moderation/': {
       id: '/announcements/moderation/'
       path: '/announcements/moderation'
       fullPath: '/announcements/moderation/'
       preLoaderRoute: typeof AnnouncementsModerationIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/announcements/new/': {
+      id: '/announcements/new/'
+      path: '/announcements/new'
+      fullPath: '/announcements/new/'
+      preLoaderRoute: typeof AnnouncementsNewIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/blog/$slug/': {
+      id: '/blog/$slug/'
+      path: '/blog/$slug'
+      fullPath: '/blog/$slug/'
+      preLoaderRoute: typeof BlogSlugIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/c/$code/': {
+      id: '/c/$code/'
+      path: '/c/$code'
+      fullPath: '/c/$code/'
+      preLoaderRoute: typeof CCodeIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/classroom-codes/$code/': {
+      id: '/classroom-codes/$code/'
+      path: '/classroom-codes/$code'
+      fullPath: '/classroom-codes/$code/'
+      preLoaderRoute: typeof ClassroomCodesCodeIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/classrooms/$public_id/': {
@@ -1659,11 +2940,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ClassroomsPublic_idIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/courses/$slug/': {
+      id: '/courses/$slug/'
+      path: '/courses/$slug'
+      fullPath: '/courses/$slug/'
+      preLoaderRoute: typeof CoursesSlugIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/design/shell/$role': {
       id: '/design/shell/$role'
       path: '/design/shell/$role'
       fullPath: '/design/shell/$role'
       preLoaderRoute: typeof DesignShellRoleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ecole/$school_public_id/': {
+      id: '/ecole/$school_public_id/'
+      path: '/ecole/$school_public_id'
+      fullPath: '/ecole/$school_public_id/'
+      preLoaderRoute: typeof EcoleSchool_public_idIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/exercises/$public_id/': {
+      id: '/exercises/$public_id/'
+      path: '/exercises/$public_id'
+      fullPath: '/exercises/$public_id/'
+      preLoaderRoute: typeof ExercisesPublic_idIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/i/$token/': {
+      id: '/i/$token/'
+      path: '/i/$token'
+      fullPath: '/i/$token/'
+      preLoaderRoute: typeof ITokenIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/invitations/$token/': {
@@ -1694,6 +3003,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProfileMaterialsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/r/$short_path/': {
+      id: '/r/$short_path/'
+      path: '/r/$short_path'
+      fullPath: '/r/$short_path/'
+      preLoaderRoute: typeof RShort_pathIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/salle-de-revision/rejoindre/': {
       id: '/salle-de-revision/rejoindre/'
       path: '/salle-de-revision/rejoindre'
@@ -1701,11 +3017,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SalleDeRevisionRejoindreIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/school-admin/classrooms/': {
+      id: '/school-admin/classrooms/'
+      path: '/school-admin/classrooms'
+      fullPath: '/school-admin/classrooms/'
+      preLoaderRoute: typeof SchoolAdminClassroomsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/school-admin/posters/': {
       id: '/school-admin/posters/'
       path: '/school-admin/posters'
       fullPath: '/school-admin/posters/'
       preLoaderRoute: typeof SchoolAdminPostersIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/school-admin/school/': {
+      id: '/school-admin/school/'
+      path: '/school-admin/school'
+      fullPath: '/school-admin/school/'
+      preLoaderRoute: typeof SchoolAdminSchoolIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/school-admin/teachers/': {
+      id: '/school-admin/teachers/'
+      path: '/school-admin/teachers'
+      fullPath: '/school-admin/teachers/'
+      preLoaderRoute: typeof SchoolAdminTeachersIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sessions/$public_id/': {
@@ -1722,11 +3059,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StudentFichesIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/students/archive/': {
+      id: '/students/archive/'
+      path: '/students/archive'
+      fullPath: '/students/archive/'
+      preLoaderRoute: typeof StudentsArchiveIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/students/classroom/': {
+      id: '/students/classroom/'
+      path: '/students/classroom'
+      fullPath: '/students/classroom/'
+      preLoaderRoute: typeof StudentsClassroomIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/students/first-exercise/': {
       id: '/students/first-exercise/'
       path: '/students/first-exercise'
       fullPath: '/students/first-exercise/'
       preLoaderRoute: typeof StudentsFirstExerciseIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/students/menu/': {
+      id: '/students/menu/'
+      path: '/students/menu'
+      fullPath: '/students/menu/'
+      preLoaderRoute: typeof StudentsMenuIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/students/school/': {
@@ -1757,11 +3115,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TeachersMenuIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/teachers/schools/': {
+      id: '/teachers/schools/'
+      path: '/teachers/schools'
+      fullPath: '/teachers/schools/'
+      preLoaderRoute: typeof TeachersSchoolsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/teams/accounts/': {
       id: '/teams/accounts/'
       path: '/teams/accounts'
       fullPath: '/teams/accounts/'
       preLoaderRoute: typeof TeamsAccountsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/teams/announcement-illustrations/': {
+      id: '/teams/announcement-illustrations/'
+      path: '/teams/announcement-illustrations'
+      fullPath: '/teams/announcement-illustrations/'
+      preLoaderRoute: typeof TeamsAnnouncementIllustrationsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/teams/blog/': {
+      id: '/teams/blog/'
+      path: '/teams/blog'
+      fullPath: '/teams/blog/'
+      preLoaderRoute: typeof TeamsBlogIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/teams/caisse/': {
@@ -1834,6 +3213,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TeamsMaterialsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/teams/notifications/': {
+      id: '/teams/notifications/'
+      path: '/teams/notifications'
+      fullPath: '/teams/notifications/'
+      preLoaderRoute: typeof TeamsNotificationsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/teams/points-relais/': {
       id: '/teams/points-relais/'
       path: '/teams/points-relais'
@@ -1846,6 +3232,20 @@ declare module '@tanstack/react-router' {
       path: '/teams/referential'
       fullPath: '/teams/referential/'
       preLoaderRoute: typeof TeamsReferentialIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/teams/revision-campaigns/': {
+      id: '/teams/revision-campaigns/'
+      path: '/teams/revision-campaigns'
+      fullPath: '/teams/revision-campaigns/'
+      preLoaderRoute: typeof TeamsRevisionCampaignsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/teams/schools/': {
+      id: '/teams/schools/'
+      path: '/teams/schools'
+      fullPath: '/teams/schools/'
+      preLoaderRoute: typeof TeamsSchoolsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/teams/series/': {
@@ -1862,11 +3262,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TeamsStudyRoomPilotIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/teams/study-room-reports/': {
+      id: '/teams/study-room-reports/'
+      path: '/teams/study-room-reports'
+      fullPath: '/teams/study-room-reports/'
+      preLoaderRoute: typeof TeamsStudyRoomReportsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/announcements/$public_id/edit/': {
+      id: '/announcements/$public_id/edit/'
+      path: '/announcements/$public_id/edit'
+      fullPath: '/announcements/$public_id/edit/'
+      preLoaderRoute: typeof AnnouncementsPublic_idEditIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/classrooms/$public_id/poster/': {
       id: '/classrooms/$public_id/poster/'
       path: '/classrooms/$public_id/poster'
       fullPath: '/classrooms/$public_id/poster/'
       preLoaderRoute: typeof ClassroomsPublic_idPosterIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/courses/$course_slug/fiche/': {
+      id: '/courses/$course_slug/fiche/'
+      path: '/courses/$course_slug/fiche'
+      fullPath: '/courses/$course_slug/fiche/'
+      preLoaderRoute: typeof CoursesCourse_slugFicheIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/exercises/$public_id/offline_copy/': {
+      id: '/exercises/$public_id/offline_copy/'
+      path: '/exercises/$public_id/offline_copy'
+      fullPath: '/exercises/$public_id/offline_copy/'
+      preLoaderRoute: typeof ExercisesPublic_idOffline_copyIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/identity/pin-reset/new/': {
@@ -1925,6 +3353,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProfilePinEditIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/r/$short_path/groupe/': {
+      id: '/r/$short_path/groupe/'
+      path: '/r/$short_path/groupe'
+      fullPath: '/r/$short_path/groupe/'
+      preLoaderRoute: typeof RShort_pathGroupeIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/r/$short_path/imprimer/': {
+      id: '/r/$short_path/imprimer/'
+      path: '/r/$short_path/imprimer'
+      fullPath: '/r/$short_path/imprimer/'
+      preLoaderRoute: typeof RShort_pathImprimerIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/salle-de-revision/classe/$public_id/': {
       id: '/salle-de-revision/classe/$public_id/'
       path: '/salle-de-revision/classe/$public_id'
@@ -1946,11 +3388,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SalleDeRevisionPriveesPublic_idIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/school-admin/classrooms/$public_id/': {
+      id: '/school-admin/classrooms/$public_id/'
+      path: '/school-admin/classrooms/$public_id'
+      fullPath: '/school-admin/classrooms/$public_id/'
+      preLoaderRoute: typeof SchoolAdminClassroomsPublic_idIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/school-admin/levels/$slug/': {
+      id: '/school-admin/levels/$slug/'
+      path: '/school-admin/levels/$slug'
+      fullPath: '/school-admin/levels/$slug/'
+      preLoaderRoute: typeof SchoolAdminLevelsSlugIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/school-admin/students/departed/': {
+      id: '/school-admin/students/departed/'
+      path: '/school-admin/students/departed'
+      fullPath: '/school-admin/students/departed/'
+      preLoaderRoute: typeof SchoolAdminStudentsDepartedIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/school-admin/students/search/': {
+      id: '/school-admin/students/search/'
+      path: '/school-admin/students/search'
+      fullPath: '/school-admin/students/search/'
+      preLoaderRoute: typeof SchoolAdminStudentsSearchIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/school-admin/teachers/departed/': {
+      id: '/school-admin/teachers/departed/'
+      path: '/school-admin/teachers/departed'
+      fullPath: '/school-admin/teachers/departed/'
+      preLoaderRoute: typeof SchoolAdminTeachersDepartedIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/schools/$school_public_id/posters/': {
       id: '/schools/$school_public_id/posters/'
       path: '/schools/$school_public_id/posters'
       fullPath: '/schools/$school_public_id/posters/'
       preLoaderRoute: typeof SchoolsSchool_public_idPostersIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sessions/$public_id/result/': {
+      id: '/sessions/$public_id/result/'
+      path: '/sessions/$public_id/result'
+      fullPath: '/sessions/$public_id/result/'
+      preLoaderRoute: typeof SessionsPublic_idResultIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/students/classroom/change/': {
@@ -1967,11 +3451,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StudentsClassroomNewIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/teams/blog/new/': {
+      id: '/teams/blog/new/'
+      path: '/teams/blog/new'
+      fullPath: '/teams/blog/new/'
+      preLoaderRoute: typeof TeamsBlogNewIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/teams/cartes/annuler/': {
       id: '/teams/cartes/annuler/'
       path: '/teams/cartes/annuler'
       fullPath: '/teams/cartes/annuler/'
       preLoaderRoute: typeof TeamsCartesAnnulerIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/teams/courses/new/': {
+      id: '/teams/courses/new/'
+      path: '/teams/courses/new'
+      fullPath: '/teams/courses/new/'
+      preLoaderRoute: typeof TeamsCoursesNewIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/teams/dashboard/activity/': {
+      id: '/teams/dashboard/activity/'
+      path: '/teams/dashboard/activity'
+      fullPath: '/teams/dashboard/activity/'
+      preLoaderRoute: typeof TeamsDashboardActivityIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/teams/dashboard/contents/': {
@@ -1988,11 +3493,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TeamsDashboardFeaturesIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/teams/dashboard/fiches/': {
+      id: '/teams/dashboard/fiches/'
+      path: '/teams/dashboard/fiches'
+      fullPath: '/teams/dashboard/fiches/'
+      preLoaderRoute: typeof TeamsDashboardFichesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/teams/dashboard/funnel/': {
       id: '/teams/dashboard/funnel/'
       path: '/teams/dashboard/funnel'
       fullPath: '/teams/dashboard/funnel/'
       preLoaderRoute: typeof TeamsDashboardFunnelIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/teams/dashboard/health/': {
+      id: '/teams/dashboard/health/'
+      path: '/teams/dashboard/health'
+      fullPath: '/teams/dashboard/health/'
+      preLoaderRoute: typeof TeamsDashboardHealthIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/teams/dashboard/retention/': {
@@ -2007,6 +3526,13 @@ declare module '@tanstack/react-router' {
       path: '/teams/dashboard/school_health'
       fullPath: '/teams/dashboard/school_health/'
       preLoaderRoute: typeof TeamsDashboardSchool_healthIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/teams/dashboard/users/': {
+      id: '/teams/dashboard/users/'
+      path: '/teams/dashboard/users'
+      fullPath: '/teams/dashboard/users/'
+      preLoaderRoute: typeof TeamsDashboardUsersIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/teams/drenas/new/': {
@@ -2051,6 +3577,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TeamsMaterialsNewIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/teams/pedagogy-reports/$public_id/': {
+      id: '/teams/pedagogy-reports/$public_id/'
+      path: '/teams/pedagogy-reports/$public_id'
+      fullPath: '/teams/pedagogy-reports/$public_id/'
+      preLoaderRoute: typeof TeamsPedagogyReportsPublic_idIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/teams/points-relais/$public_id/': {
       id: '/teams/points-relais/$public_id/'
       path: '/teams/points-relais/$public_id'
@@ -2063,6 +3596,20 @@ declare module '@tanstack/react-router' {
       path: '/teams/points-relais/new'
       fullPath: '/teams/points-relais/new/'
       preLoaderRoute: typeof TeamsPointsRelaisNewIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/teams/revision-campaigns/new/': {
+      id: '/teams/revision-campaigns/new/'
+      path: '/teams/revision-campaigns/new'
+      fullPath: '/teams/revision-campaigns/new/'
+      preLoaderRoute: typeof TeamsRevisionCampaignsNewIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/teams/schools/$public_id/': {
+      id: '/teams/schools/$public_id/'
+      path: '/teams/schools/$public_id'
+      fullPath: '/teams/schools/$public_id/'
+      preLoaderRoute: typeof TeamsSchoolsPublic_idIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/teams/series/new/': {
@@ -2079,11 +3626,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TeamsVersementsNewIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/classrooms/$classroom_public_id/assignments/$public_id/': {
+      id: '/classrooms/$classroom_public_id/assignments/$public_id/'
+      path: '/classrooms/$classroom_public_id/assignments/$public_id'
+      fullPath: '/classrooms/$classroom_public_id/assignments/$public_id/'
+      preLoaderRoute: typeof ClassroomsClassroom_public_idAssignmentsPublic_idIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/classrooms/$classroom_public_id/assignments/new/': {
+      id: '/classrooms/$classroom_public_id/assignments/new/'
+      path: '/classrooms/$classroom_public_id/assignments/new'
+      fullPath: '/classrooms/$classroom_public_id/assignments/new/'
+      preLoaderRoute: typeof ClassroomsClassroom_public_idAssignmentsNewIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/classrooms/$classroom_public_id/courses/$course_slug/': {
       id: '/classrooms/$classroom_public_id/courses/$course_slug/'
       path: '/classrooms/$classroom_public_id/courses/$course_slug'
       fullPath: '/classrooms/$classroom_public_id/courses/$course_slug/'
       preLoaderRoute: typeof ClassroomsClassroom_public_idCoursesCourse_slugIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/classrooms/$classroom_public_id/session_days/edit/': {
+      id: '/classrooms/$classroom_public_id/session_days/edit/'
+      path: '/classrooms/$classroom_public_id/session_days/edit'
+      fullPath: '/classrooms/$classroom_public_id/session_days/edit/'
+      preLoaderRoute: typeof ClassroomsClassroom_public_idSession_daysEditIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/classrooms/$classroom_public_id/students/$student_public_id/': {
@@ -2100,6 +3668,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CoursesCourse_slugEssentialsSlugIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/courses/$course_slug/feuilles/$sheet/': {
+      id: '/courses/$course_slug/feuilles/$sheet/'
+      path: '/courses/$course_slug/feuilles/$sheet'
+      fullPath: '/courses/$course_slug/feuilles/$sheet/'
+      preLoaderRoute: typeof CoursesCourse_slugFeuillesSheetIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/identity/second-factor/enrollment/new/': {
       id: '/identity/second-factor/enrollment/new/'
       path: '/identity/second-factor/enrollment/new'
@@ -2107,11 +3682,102 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IdentitySecondFactorEnrollmentNewIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/salle-de-revision/$kind/$room_public_id/recre/': {
+      id: '/salle-de-revision/$kind/$room_public_id/recre/'
+      path: '/salle-de-revision/$kind/$room_public_id/recre'
+      fullPath: '/salle-de-revision/$kind/$room_public_id/recre/'
+      preLoaderRoute: typeof SalleDeRevisionKindRoom_public_idRecreIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/salle-de-revision/$kind/$room_public_id/seances/': {
+      id: '/salle-de-revision/$kind/$room_public_id/seances/'
+      path: '/salle-de-revision/$kind/$room_public_id/seances'
+      fullPath: '/salle-de-revision/$kind/$room_public_id/seances/'
+      preLoaderRoute: typeof SalleDeRevisionKindRoom_public_idSeancesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/salle-de-revision/depuis-lecon/$course_slug/$sheet/': {
+      id: '/salle-de-revision/depuis-lecon/$course_slug/$sheet/'
+      path: '/salle-de-revision/depuis-lecon/$course_slug/$sheet'
+      fullPath: '/salle-de-revision/depuis-lecon/$course_slug/$sheet/'
+      preLoaderRoute: typeof SalleDeRevisionDepuisLeconCourse_slugSheetIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/school-admin/teachers/$public_id/removal/': {
+      id: '/school-admin/teachers/$public_id/removal/'
+      path: '/school-admin/teachers/$public_id/removal'
+      fullPath: '/school-admin/teachers/$public_id/removal/'
+      preLoaderRoute: typeof SchoolAdminTeachersPublic_idRemovalIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/students/classroom/change/confirm/': {
       id: '/students/classroom/change/confirm/'
       path: '/students/classroom/change/confirm'
       fullPath: '/students/classroom/change/confirm/'
       preLoaderRoute: typeof StudentsClassroomChangeConfirmIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/students/classroom/devoirs/$sheet/': {
+      id: '/students/classroom/devoirs/$sheet/'
+      path: '/students/classroom/devoirs/$sheet'
+      fullPath: '/students/classroom/devoirs/$sheet/'
+      preLoaderRoute: typeof StudentsClassroomDevoirsSheetIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/teachers/schools/join/$token/': {
+      id: '/teachers/schools/join/$token/'
+      path: '/teachers/schools/join/$token'
+      fullPath: '/teachers/schools/join/$token/'
+      preLoaderRoute: typeof TeachersSchoolsJoinTokenIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/teams/announcement-illustrations/$public_id/edit/': {
+      id: '/teams/announcement-illustrations/$public_id/edit/'
+      path: '/teams/announcement-illustrations/$public_id/edit'
+      fullPath: '/teams/announcement-illustrations/$public_id/edit/'
+      preLoaderRoute: typeof TeamsAnnouncementIllustrationsPublic_idEditIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/teams/blog/$public_id/edit/': {
+      id: '/teams/blog/$public_id/edit/'
+      path: '/teams/blog/$public_id/edit'
+      fullPath: '/teams/blog/$public_id/edit/'
+      preLoaderRoute: typeof TeamsBlogPublic_idEditIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/teams/courses/$slug/answer-key/': {
+      id: '/teams/courses/$slug/answer-key/'
+      path: '/teams/courses/$slug/answer-key'
+      fullPath: '/teams/courses/$slug/answer-key/'
+      preLoaderRoute: typeof TeamsCoursesSlugAnswerKeyIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/teams/courses/$slug/deletion/': {
+      id: '/teams/courses/$slug/deletion/'
+      path: '/teams/courses/$slug/deletion'
+      fullPath: '/teams/courses/$slug/deletion/'
+      preLoaderRoute: typeof TeamsCoursesSlugDeletionIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/teams/courses/$slug/edit/': {
+      id: '/teams/courses/$slug/edit/'
+      path: '/teams/courses/$slug/edit'
+      fullPath: '/teams/courses/$slug/edit/'
+      preLoaderRoute: typeof TeamsCoursesSlugEditIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/teams/dashboard/fiches/contacts/': {
+      id: '/teams/dashboard/fiches/contacts/'
+      path: '/teams/dashboard/fiches/contacts'
+      fullPath: '/teams/dashboard/fiches/contacts/'
+      preLoaderRoute: typeof TeamsDashboardFichesContactsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/teams/dashboard/users/$public_id/': {
+      id: '/teams/dashboard/users/$public_id/'
+      path: '/teams/dashboard/users/$public_id'
+      fullPath: '/teams/dashboard/users/$public_id/'
+      preLoaderRoute: typeof TeamsDashboardUsersPublic_idIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/teams/drenas/$public_id/deletion/': {
@@ -2126,6 +3792,20 @@ declare module '@tanstack/react-router' {
       path: '/teams/drenas/$public_id/edit'
       fullPath: '/teams/drenas/$public_id/edit/'
       preLoaderRoute: typeof TeamsDrenasPublic_idEditIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/teams/essentials/$slug/texte/': {
+      id: '/teams/essentials/$slug/texte/'
+      path: '/teams/essentials/$slug/texte'
+      fullPath: '/teams/essentials/$slug/texte/'
+      preLoaderRoute: typeof TeamsEssentialsSlugTexteIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/teams/exercises/$public_id/texte/': {
+      id: '/teams/exercises/$public_id/texte/'
+      path: '/teams/exercises/$public_id/texte'
+      fullPath: '/teams/exercises/$public_id/texte/'
+      preLoaderRoute: typeof TeamsExercisesPublic_idTexteIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/teams/levels/$slug/edit/': {
@@ -2156,6 +3836,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TeamsPointsRelaisPublic_idEditIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/teams/revision-campaigns/$public_id/edit/': {
+      id: '/teams/revision-campaigns/$public_id/edit/'
+      path: '/teams/revision-campaigns/$public_id/edit'
+      fullPath: '/teams/revision-campaigns/$public_id/edit/'
+      preLoaderRoute: typeof TeamsRevisionCampaignsPublic_idEditIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/teams/schools/$public_id/deactivation/': {
+      id: '/teams/schools/$public_id/deactivation/'
+      path: '/teams/schools/$public_id/deactivation'
+      fullPath: '/teams/schools/$public_id/deactivation/'
+      preLoaderRoute: typeof TeamsSchoolsPublic_idDeactivationIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/teams/schools/$public_id/deletion/': {
+      id: '/teams/schools/$public_id/deletion/'
+      path: '/teams/schools/$public_id/deletion'
+      fullPath: '/teams/schools/$public_id/deletion/'
+      preLoaderRoute: typeof TeamsSchoolsPublic_idDeletionIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/teams/schools/$public_id/edit/': {
+      id: '/teams/schools/$public_id/edit/'
+      path: '/teams/schools/$public_id/edit'
+      fullPath: '/teams/schools/$public_id/edit/'
+      preLoaderRoute: typeof TeamsSchoolsPublic_idEditIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/teams/schools/$school_public_id/follow-up/': {
+      id: '/teams/schools/$school_public_id/follow-up/'
+      path: '/teams/schools/$school_public_id/follow-up'
+      fullPath: '/teams/schools/$school_public_id/follow-up/'
+      preLoaderRoute: typeof TeamsSchoolsSchool_public_idFollowUpIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/teams/schools/code-regenerations/new/': {
       id: '/teams/schools/code-regenerations/new/'
       path: '/teams/schools/code-regenerations/new'
@@ -2168,6 +3883,41 @@ declare module '@tanstack/react-router' {
       path: '/teams/series/$slug/edit'
       fullPath: '/teams/series/$slug/edit/'
       preLoaderRoute: typeof TeamsSeriesSlugEditIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/courses/$course_slug/feuilles/$sheet/remplir/': {
+      id: '/courses/$course_slug/feuilles/$sheet/remplir/'
+      path: '/courses/$course_slug/feuilles/$sheet/remplir'
+      fullPath: '/courses/$course_slug/feuilles/$sheet/remplir/'
+      preLoaderRoute: typeof CoursesCourse_slugFeuillesSheetRemplirIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/salle-de-revision/$kind/$room_public_id/seances/$public_id/': {
+      id: '/salle-de-revision/$kind/$room_public_id/seances/$public_id/'
+      path: '/salle-de-revision/$kind/$room_public_id/seances/$public_id'
+      fullPath: '/salle-de-revision/$kind/$room_public_id/seances/$public_id/'
+      preLoaderRoute: typeof SalleDeRevisionKindRoom_public_idSeancesPublic_idIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/salle-de-revision/$kind/$room_public_id/seances/nouvelle/': {
+      id: '/salle-de-revision/$kind/$room_public_id/seances/nouvelle/'
+      path: '/salle-de-revision/$kind/$room_public_id/seances/nouvelle'
+      fullPath: '/salle-de-revision/$kind/$room_public_id/seances/nouvelle/'
+      preLoaderRoute: typeof SalleDeRevisionKindRoom_public_idSeancesNouvelleIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/school-admin/school/classroom-settings/$public_id/edit/': {
+      id: '/school-admin/school/classroom-settings/$public_id/edit/'
+      path: '/school-admin/school/classroom-settings/$public_id/edit'
+      fullPath: '/school-admin/school/classroom-settings/$public_id/edit/'
+      preLoaderRoute: typeof SchoolAdminSchoolClassroomSettingsPublic_idEditIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/students/classroom/devoirs/$sheet/remplir/': {
+      id: '/students/classroom/devoirs/$sheet/remplir/'
+      path: '/students/classroom/devoirs/$sheet/remplir'
+      fullPath: '/students/classroom/devoirs/$sheet/remplir/'
+      preLoaderRoute: typeof StudentsClassroomDevoirsSheetRemplirIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/teams/accounts/$user_public_id/deletion-request/new/': {
@@ -2212,6 +3962,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TeamsPointsRelaisRelay_point_public_idLotsNewIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/teams/schools/$school_public_id/classrooms/new/': {
+      id: '/teams/schools/$school_public_id/classrooms/new/'
+      path: '/teams/schools/$school_public_id/classrooms/new'
+      fullPath: '/teams/schools/$school_public_id/classrooms/new/'
+      preLoaderRoute: typeof TeamsSchoolsSchool_public_idClassroomsNewIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/teams/schools/$school_public_id/contacts/new/': {
+      id: '/teams/schools/$school_public_id/contacts/new/'
+      path: '/teams/schools/$school_public_id/contacts/new'
+      fullPath: '/teams/schools/$school_public_id/contacts/new/'
+      preLoaderRoute: typeof TeamsSchoolsSchool_public_idContactsNewIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/teams/schools/$school_public_id/dictation/new/': {
       id: '/teams/schools/$school_public_id/dictation/new/'
       path: '/teams/schools/$school_public_id/dictation/new'
@@ -2224,6 +3988,20 @@ declare module '@tanstack/react-router' {
       path: '/teams/schools/$school_public_id/follow-ups/new'
       fullPath: '/teams/schools/$school_public_id/follow-ups/new/'
       preLoaderRoute: typeof TeamsSchoolsSchool_public_idFollowUpsNewIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/teams/schools/$school_public_id/interactions/new/': {
+      id: '/teams/schools/$school_public_id/interactions/new/'
+      path: '/teams/schools/$school_public_id/interactions/new'
+      fullPath: '/teams/schools/$school_public_id/interactions/new/'
+      preLoaderRoute: typeof TeamsSchoolsSchool_public_idInteractionsNewIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/teams/schools/$school_public_id/owner/edit/': {
+      id: '/teams/schools/$school_public_id/owner/edit/'
+      path: '/teams/schools/$school_public_id/owner/edit'
+      fullPath: '/teams/schools/$school_public_id/owner/edit/'
+      preLoaderRoute: typeof TeamsSchoolsSchool_public_idOwnerEditIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/teams/schools/$school_public_id/staff-invitations/new/': {
@@ -2240,11 +4018,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ClassroomsClassroom_public_idCoursesCourse_slugEssentialsEssential_slugIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/classrooms/$classroom_public_id/courses/$course_slug/feuilles/$sheet/': {
+      id: '/classrooms/$classroom_public_id/courses/$course_slug/feuilles/$sheet/'
+      path: '/classrooms/$classroom_public_id/courses/$course_slug/feuilles/$sheet'
+      fullPath: '/classrooms/$classroom_public_id/courses/$course_slug/feuilles/$sheet/'
+      preLoaderRoute: typeof ClassroomsClassroom_public_idCoursesCourse_slugFeuillesSheetIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/salle-de-revision/$kind/$room_public_id/seances/$public_id/copie/': {
+      id: '/salle-de-revision/$kind/$room_public_id/seances/$public_id/copie/'
+      path: '/salle-de-revision/$kind/$room_public_id/seances/$public_id/copie'
+      fullPath: '/salle-de-revision/$kind/$room_public_id/seances/$public_id/copie/'
+      preLoaderRoute: typeof SalleDeRevisionKindRoom_public_idSeancesPublic_idCopieIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/salle-de-revision/$kind/$room_public_id/seances/$public_id/resultats/': {
+      id: '/salle-de-revision/$kind/$room_public_id/seances/$public_id/resultats/'
+      path: '/salle-de-revision/$kind/$room_public_id/seances/$public_id/resultats'
+      fullPath: '/salle-de-revision/$kind/$room_public_id/seances/$public_id/resultats/'
+      preLoaderRoute: typeof SalleDeRevisionKindRoom_public_idSeancesPublic_idResultatsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/teams/schools/$school_public_id/classroom-settings/$public_id/edit/': {
       id: '/teams/schools/$school_public_id/classroom-settings/$public_id/edit/'
       path: '/teams/schools/$school_public_id/classroom-settings/$public_id/edit'
       fullPath: '/teams/schools/$school_public_id/classroom-settings/$public_id/edit/'
       preLoaderRoute: typeof TeamsSchoolsSchool_public_idClassroomSettingsPublic_idEditIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/teams/schools/$school_public_id/contacts/$public_id/archive/': {
+      id: '/teams/schools/$school_public_id/contacts/$public_id/archive/'
+      path: '/teams/schools/$school_public_id/contacts/$public_id/archive'
+      fullPath: '/teams/schools/$school_public_id/contacts/$public_id/archive/'
+      preLoaderRoute: typeof TeamsSchoolsSchool_public_idContactsPublic_idArchiveIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/teams/schools/$school_public_id/staff/$staff_member_public_id/position/edit/': {
@@ -2261,41 +4067,68 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DesignModalRoute: DesignModalRoute,
   DesignPlusRoute: DesignPlusRoute,
+  Short_pathIndexRoute: Short_pathIndexRoute,
   AbonnementIndexRoute: AbonnementIndexRoute,
   AideIndexRoute: AideIndexRoute,
   AnnouncementsIndexRoute: AnnouncementsIndexRoute,
+  BlogIndexRoute: BlogIndexRoute,
   ConditionsUtilisationIndexRoute: ConditionsUtilisationIndexRoute,
   ConditionsVenteIndexRoute: ConditionsVenteIndexRoute,
   ConfidentialiteIndexRoute: ConfidentialiteIndexRoute,
+  CoursesIndexRoute: CoursesIndexRoute,
   DesignIndexRoute: DesignIndexRoute,
+  JoinIndexRoute: JoinIndexRoute,
   LoginIndexRoute: LoginIndexRoute,
   MissionIndexRoute: MissionIndexRoute,
   NiveauxIndexRoute: NiveauxIndexRoute,
   ProfileIndexRoute: ProfileIndexRoute,
   SalleDeRevisionIndexRoute: SalleDeRevisionIndexRoute,
   SchoolStaffSignupIndexRoute: SchoolStaffSignupIndexRoute,
+  StudentSignupIndexRoute: StudentSignupIndexRoute,
   StudentIndexRoute: StudentIndexRoute,
   StudentsIndexRoute: StudentsIndexRoute,
+  TeacherSignupIndexRoute: TeacherSignupIndexRoute,
   TeacherIndexRoute: TeacherIndexRoute,
   TeachersIndexRoute: TeachersIndexRoute,
   TeamsIndexRoute: TeamsIndexRoute,
   DesignShellRoleRoute: DesignShellRoleRoute,
+  AccountPendingIndexRoute: AccountPendingIndexRoute,
+  AnnouncementsMineIndexRoute: AnnouncementsMineIndexRoute,
   AnnouncementsModerationIndexRoute: AnnouncementsModerationIndexRoute,
+  AnnouncementsNewIndexRoute: AnnouncementsNewIndexRoute,
+  BlogSlugIndexRoute: BlogSlugIndexRoute,
+  CCodeIndexRoute: CCodeIndexRoute,
+  ClassroomCodesCodeIndexRoute: ClassroomCodesCodeIndexRoute,
   ClassroomsPublic_idIndexRoute: ClassroomsPublic_idIndexRoute,
+  CoursesSlugIndexRoute: CoursesSlugIndexRoute,
+  EcoleSchool_public_idIndexRoute: EcoleSchool_public_idIndexRoute,
+  ExercisesPublic_idIndexRoute: ExercisesPublic_idIndexRoute,
+  ITokenIndexRoute: ITokenIndexRoute,
   InvitationsTokenIndexRoute: InvitationsTokenIndexRoute,
   MatieresSlugIndexRoute: MatieresSlugIndexRoute,
   NiveauxSlugIndexRoute: NiveauxSlugIndexRoute,
   ProfileMaterialsIndexRoute: ProfileMaterialsIndexRoute,
+  RShort_pathIndexRoute: RShort_pathIndexRoute,
   SalleDeRevisionRejoindreIndexRoute: SalleDeRevisionRejoindreIndexRoute,
+  SchoolAdminClassroomsIndexRoute: SchoolAdminClassroomsIndexRoute,
   SchoolAdminPostersIndexRoute: SchoolAdminPostersIndexRoute,
+  SchoolAdminSchoolIndexRoute: SchoolAdminSchoolIndexRoute,
+  SchoolAdminTeachersIndexRoute: SchoolAdminTeachersIndexRoute,
   SessionsPublic_idIndexRoute: SessionsPublic_idIndexRoute,
   StudentFichesIndexRoute: StudentFichesIndexRoute,
+  StudentsArchiveIndexRoute: StudentsArchiveIndexRoute,
+  StudentsClassroomIndexRoute: StudentsClassroomIndexRoute,
   StudentsFirstExerciseIndexRoute: StudentsFirstExerciseIndexRoute,
+  StudentsMenuIndexRoute: StudentsMenuIndexRoute,
   StudentsSchoolIndexRoute: StudentsSchoolIndexRoute,
   TeachersClassroomsIndexRoute: TeachersClassroomsIndexRoute,
   TeachersInviteIndexRoute: TeachersInviteIndexRoute,
   TeachersMenuIndexRoute: TeachersMenuIndexRoute,
+  TeachersSchoolsIndexRoute: TeachersSchoolsIndexRoute,
   TeamsAccountsIndexRoute: TeamsAccountsIndexRoute,
+  TeamsAnnouncementIllustrationsIndexRoute:
+    TeamsAnnouncementIllustrationsIndexRoute,
+  TeamsBlogIndexRoute: TeamsBlogIndexRoute,
   TeamsCaisseIndexRoute: TeamsCaisseIndexRoute,
   TeamsClassroomPlanIndexRoute: TeamsClassroomPlanIndexRoute,
   TeamsDashboardIndexRoute: TeamsDashboardIndexRoute,
@@ -2306,11 +4139,19 @@ const rootRouteChildren: RootRouteChildren = {
   TeamsImportsIndexRoute: TeamsImportsIndexRoute,
   TeamsLevelsIndexRoute: TeamsLevelsIndexRoute,
   TeamsMaterialsIndexRoute: TeamsMaterialsIndexRoute,
+  TeamsNotificationsIndexRoute: TeamsNotificationsIndexRoute,
   TeamsPointsRelaisIndexRoute: TeamsPointsRelaisIndexRoute,
   TeamsReferentialIndexRoute: TeamsReferentialIndexRoute,
+  TeamsRevisionCampaignsIndexRoute: TeamsRevisionCampaignsIndexRoute,
+  TeamsSchoolsIndexRoute: TeamsSchoolsIndexRoute,
   TeamsSeriesIndexRoute: TeamsSeriesIndexRoute,
   TeamsStudyRoomPilotIndexRoute: TeamsStudyRoomPilotIndexRoute,
+  TeamsStudyRoomReportsIndexRoute: TeamsStudyRoomReportsIndexRoute,
+  AnnouncementsPublic_idEditIndexRoute: AnnouncementsPublic_idEditIndexRoute,
   ClassroomsPublic_idPosterIndexRoute: ClassroomsPublic_idPosterIndexRoute,
+  CoursesCourse_slugFicheIndexRoute: CoursesCourse_slugFicheIndexRoute,
+  ExercisesPublic_idOffline_copyIndexRoute:
+    ExercisesPublic_idOffline_copyIndexRoute,
   IdentityPinResetNewIndexRoute: IdentityPinResetNewIndexRoute,
   IdentitySecondFactorNewIndexRoute: IdentitySecondFactorNewIndexRoute,
   NiveauxLevel_slugSeries_slugIndexRoute:
@@ -2320,53 +4161,123 @@ const rootRouteChildren: RootRouteChildren = {
   ProfileNameEditIndexRoute: ProfileNameEditIndexRoute,
   ProfilePhotoEditIndexRoute: ProfilePhotoEditIndexRoute,
   ProfilePinEditIndexRoute: ProfilePinEditIndexRoute,
+  RShort_pathGroupeIndexRoute: RShort_pathGroupeIndexRoute,
+  RShort_pathImprimerIndexRoute: RShort_pathImprimerIndexRoute,
   SalleDeRevisionClassePublic_idIndexRoute:
     SalleDeRevisionClassePublic_idIndexRoute,
   SalleDeRevisionInvitePublic_idIndexRoute:
     SalleDeRevisionInvitePublic_idIndexRoute,
   SalleDeRevisionPriveesPublic_idIndexRoute:
     SalleDeRevisionPriveesPublic_idIndexRoute,
+  SchoolAdminClassroomsPublic_idIndexRoute:
+    SchoolAdminClassroomsPublic_idIndexRoute,
+  SchoolAdminLevelsSlugIndexRoute: SchoolAdminLevelsSlugIndexRoute,
+  SchoolAdminStudentsDepartedIndexRoute: SchoolAdminStudentsDepartedIndexRoute,
+  SchoolAdminStudentsSearchIndexRoute: SchoolAdminStudentsSearchIndexRoute,
+  SchoolAdminTeachersDepartedIndexRoute: SchoolAdminTeachersDepartedIndexRoute,
   SchoolsSchool_public_idPostersIndexRoute:
     SchoolsSchool_public_idPostersIndexRoute,
+  SessionsPublic_idResultIndexRoute: SessionsPublic_idResultIndexRoute,
   StudentsClassroomChangeIndexRoute: StudentsClassroomChangeIndexRoute,
   StudentsClassroomNewIndexRoute: StudentsClassroomNewIndexRoute,
+  TeamsBlogNewIndexRoute: TeamsBlogNewIndexRoute,
   TeamsCartesAnnulerIndexRoute: TeamsCartesAnnulerIndexRoute,
+  TeamsCoursesNewIndexRoute: TeamsCoursesNewIndexRoute,
+  TeamsDashboardActivityIndexRoute: TeamsDashboardActivityIndexRoute,
   TeamsDashboardContentsIndexRoute: TeamsDashboardContentsIndexRoute,
   TeamsDashboardFeaturesIndexRoute: TeamsDashboardFeaturesIndexRoute,
+  TeamsDashboardFichesIndexRoute: TeamsDashboardFichesIndexRoute,
   TeamsDashboardFunnelIndexRoute: TeamsDashboardFunnelIndexRoute,
+  TeamsDashboardHealthIndexRoute: TeamsDashboardHealthIndexRoute,
   TeamsDashboardRetentionIndexRoute: TeamsDashboardRetentionIndexRoute,
   TeamsDashboardSchool_healthIndexRoute: TeamsDashboardSchool_healthIndexRoute,
+  TeamsDashboardUsersIndexRoute: TeamsDashboardUsersIndexRoute,
   TeamsDrenasNewIndexRoute: TeamsDrenasNewIndexRoute,
   TeamsImportsPublic_idIndexRoute: TeamsImportsPublic_idIndexRoute,
   TeamsImportsNewIndexRoute: TeamsImportsNewIndexRoute,
   TeamsInvitationsNewIndexRoute: TeamsInvitationsNewIndexRoute,
   TeamsLevelsNewIndexRoute: TeamsLevelsNewIndexRoute,
   TeamsMaterialsNewIndexRoute: TeamsMaterialsNewIndexRoute,
+  TeamsPedagogyReportsPublic_idIndexRoute:
+    TeamsPedagogyReportsPublic_idIndexRoute,
   TeamsPointsRelaisPublic_idIndexRoute: TeamsPointsRelaisPublic_idIndexRoute,
   TeamsPointsRelaisNewIndexRoute: TeamsPointsRelaisNewIndexRoute,
+  TeamsRevisionCampaignsNewIndexRoute: TeamsRevisionCampaignsNewIndexRoute,
+  TeamsSchoolsPublic_idIndexRoute: TeamsSchoolsPublic_idIndexRoute,
   TeamsSeriesNewIndexRoute: TeamsSeriesNewIndexRoute,
   TeamsVersementsNewIndexRoute: TeamsVersementsNewIndexRoute,
+  ClassroomsClassroom_public_idAssignmentsPublic_idIndexRoute:
+    ClassroomsClassroom_public_idAssignmentsPublic_idIndexRoute,
+  ClassroomsClassroom_public_idAssignmentsNewIndexRoute:
+    ClassroomsClassroom_public_idAssignmentsNewIndexRoute,
   ClassroomsClassroom_public_idCoursesCourse_slugIndexRoute:
     ClassroomsClassroom_public_idCoursesCourse_slugIndexRoute,
+  ClassroomsClassroom_public_idSession_daysEditIndexRoute:
+    ClassroomsClassroom_public_idSession_daysEditIndexRoute,
   ClassroomsClassroom_public_idStudentsStudent_public_idIndexRoute:
     ClassroomsClassroom_public_idStudentsStudent_public_idIndexRoute,
   CoursesCourse_slugEssentialsSlugIndexRoute:
     CoursesCourse_slugEssentialsSlugIndexRoute,
+  CoursesCourse_slugFeuillesSheetIndexRoute:
+    CoursesCourse_slugFeuillesSheetIndexRoute,
   IdentitySecondFactorEnrollmentNewIndexRoute:
     IdentitySecondFactorEnrollmentNewIndexRoute,
+  SalleDeRevisionKindRoom_public_idRecreIndexRoute:
+    SalleDeRevisionKindRoom_public_idRecreIndexRoute,
+  SalleDeRevisionKindRoom_public_idSeancesIndexRoute:
+    SalleDeRevisionKindRoom_public_idSeancesIndexRoute,
+  SalleDeRevisionDepuisLeconCourse_slugSheetIndexRoute:
+    SalleDeRevisionDepuisLeconCourse_slugSheetIndexRoute,
+  SchoolAdminTeachersPublic_idRemovalIndexRoute:
+    SchoolAdminTeachersPublic_idRemovalIndexRoute,
   StudentsClassroomChangeConfirmIndexRoute:
     StudentsClassroomChangeConfirmIndexRoute,
+  StudentsClassroomDevoirsSheetIndexRoute:
+    StudentsClassroomDevoirsSheetIndexRoute,
+  TeachersSchoolsJoinTokenIndexRoute: TeachersSchoolsJoinTokenIndexRoute,
+  TeamsAnnouncementIllustrationsPublic_idEditIndexRoute:
+    TeamsAnnouncementIllustrationsPublic_idEditIndexRoute,
+  TeamsBlogPublic_idEditIndexRoute: TeamsBlogPublic_idEditIndexRoute,
+  TeamsCoursesSlugAnswerKeyIndexRoute: TeamsCoursesSlugAnswerKeyIndexRoute,
+  TeamsCoursesSlugDeletionIndexRoute: TeamsCoursesSlugDeletionIndexRoute,
+  TeamsCoursesSlugEditIndexRoute: TeamsCoursesSlugEditIndexRoute,
+  TeamsDashboardFichesContactsIndexRoute:
+    TeamsDashboardFichesContactsIndexRoute,
+  TeamsDashboardUsersPublic_idIndexRoute:
+    TeamsDashboardUsersPublic_idIndexRoute,
   TeamsDrenasPublic_idDeletionIndexRoute:
     TeamsDrenasPublic_idDeletionIndexRoute,
   TeamsDrenasPublic_idEditIndexRoute: TeamsDrenasPublic_idEditIndexRoute,
+  TeamsEssentialsSlugTexteIndexRoute: TeamsEssentialsSlugTexteIndexRoute,
+  TeamsExercisesPublic_idTexteIndexRoute:
+    TeamsExercisesPublic_idTexteIndexRoute,
   TeamsLevelsSlugEditIndexRoute: TeamsLevelsSlugEditIndexRoute,
   TeamsLotsPublic_idPlancheIndexRoute: TeamsLotsPublic_idPlancheIndexRoute,
   TeamsMaterialsSlugEditIndexRoute: TeamsMaterialsSlugEditIndexRoute,
   TeamsPointsRelaisPublic_idEditIndexRoute:
     TeamsPointsRelaisPublic_idEditIndexRoute,
+  TeamsRevisionCampaignsPublic_idEditIndexRoute:
+    TeamsRevisionCampaignsPublic_idEditIndexRoute,
+  TeamsSchoolsPublic_idDeactivationIndexRoute:
+    TeamsSchoolsPublic_idDeactivationIndexRoute,
+  TeamsSchoolsPublic_idDeletionIndexRoute:
+    TeamsSchoolsPublic_idDeletionIndexRoute,
+  TeamsSchoolsPublic_idEditIndexRoute: TeamsSchoolsPublic_idEditIndexRoute,
+  TeamsSchoolsSchool_public_idFollowUpIndexRoute:
+    TeamsSchoolsSchool_public_idFollowUpIndexRoute,
   TeamsSchoolsCodeRegenerationsNewIndexRoute:
     TeamsSchoolsCodeRegenerationsNewIndexRoute,
   TeamsSeriesSlugEditIndexRoute: TeamsSeriesSlugEditIndexRoute,
+  CoursesCourse_slugFeuillesSheetRemplirIndexRoute:
+    CoursesCourse_slugFeuillesSheetRemplirIndexRoute,
+  SalleDeRevisionKindRoom_public_idSeancesPublic_idIndexRoute:
+    SalleDeRevisionKindRoom_public_idSeancesPublic_idIndexRoute,
+  SalleDeRevisionKindRoom_public_idSeancesNouvelleIndexRoute:
+    SalleDeRevisionKindRoom_public_idSeancesNouvelleIndexRoute,
+  SchoolAdminSchoolClassroomSettingsPublic_idEditIndexRoute:
+    SchoolAdminSchoolClassroomSettingsPublic_idEditIndexRoute,
+  StudentsClassroomDevoirsSheetRemplirIndexRoute:
+    StudentsClassroomDevoirsSheetRemplirIndexRoute,
   TeamsAccountsUser_public_idDeletionRequestNewIndexRoute:
     TeamsAccountsUser_public_idDeletionRequestNewIndexRoute,
   TeamsAccountsUser_public_idDeletionNewIndexRoute:
@@ -2379,16 +4290,32 @@ const rootRouteChildren: RootRouteChildren = {
     TeamsFollowUpsFollow_up_public_idWhatsappDraftNewIndexRoute,
   TeamsPointsRelaisRelay_point_public_idLotsNewIndexRoute:
     TeamsPointsRelaisRelay_point_public_idLotsNewIndexRoute,
+  TeamsSchoolsSchool_public_idClassroomsNewIndexRoute:
+    TeamsSchoolsSchool_public_idClassroomsNewIndexRoute,
+  TeamsSchoolsSchool_public_idContactsNewIndexRoute:
+    TeamsSchoolsSchool_public_idContactsNewIndexRoute,
   TeamsSchoolsSchool_public_idDictationNewIndexRoute:
     TeamsSchoolsSchool_public_idDictationNewIndexRoute,
   TeamsSchoolsSchool_public_idFollowUpsNewIndexRoute:
     TeamsSchoolsSchool_public_idFollowUpsNewIndexRoute,
+  TeamsSchoolsSchool_public_idInteractionsNewIndexRoute:
+    TeamsSchoolsSchool_public_idInteractionsNewIndexRoute,
+  TeamsSchoolsSchool_public_idOwnerEditIndexRoute:
+    TeamsSchoolsSchool_public_idOwnerEditIndexRoute,
   TeamsSchoolsSchool_public_idStaffInvitationsNewIndexRoute:
     TeamsSchoolsSchool_public_idStaffInvitationsNewIndexRoute,
   ClassroomsClassroom_public_idCoursesCourse_slugEssentialsEssential_slugIndexRoute:
     ClassroomsClassroom_public_idCoursesCourse_slugEssentialsEssential_slugIndexRoute,
+  ClassroomsClassroom_public_idCoursesCourse_slugFeuillesSheetIndexRoute:
+    ClassroomsClassroom_public_idCoursesCourse_slugFeuillesSheetIndexRoute,
+  SalleDeRevisionKindRoom_public_idSeancesPublic_idCopieIndexRoute:
+    SalleDeRevisionKindRoom_public_idSeancesPublic_idCopieIndexRoute,
+  SalleDeRevisionKindRoom_public_idSeancesPublic_idResultatsIndexRoute:
+    SalleDeRevisionKindRoom_public_idSeancesPublic_idResultatsIndexRoute,
   TeamsSchoolsSchool_public_idClassroomSettingsPublic_idEditIndexRoute:
     TeamsSchoolsSchool_public_idClassroomSettingsPublic_idEditIndexRoute,
+  TeamsSchoolsSchool_public_idContactsPublic_idArchiveIndexRoute:
+    TeamsSchoolsSchool_public_idContactsPublic_idArchiveIndexRoute,
   TeamsSchoolsSchool_public_idStaffStaff_member_public_idPositionEditIndexRoute:
     TeamsSchoolsSchool_public_idStaffStaff_member_public_idPositionEditIndexRoute,
 }

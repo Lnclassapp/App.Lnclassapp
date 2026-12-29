@@ -7,7 +7,7 @@ import routes from "#server/api/teams/school-staff-members.routes.ts"
 import { SchoolRepository } from "#server/infrastructure/school/repositories/school-repository.ts"
 import { clientFor, expectRights, signInAs, testApp, withDatabase } from "../../../support/index.ts"
 import { auditsOf } from "../identity/support.ts"
-import { daysAgo, direction, field, outsiders, refusal, seen, staffOf, structure, update } from "./structure-support.ts"
+import { daysAgo, direction, field, outsiders, refusal, seen, staffOf, structure, TO_SECOND_FACTOR, update } from "./structure-support.ts"
 
 withDatabase()
 testApp(routes)
@@ -31,7 +31,7 @@ async function setup() {
     const found = await new SchoolRepository().findByPublicId({ publicId: school.public_id })
     if (!found) throw new Error("établissement introuvable")
     const { id } = await create("users", { role: "team", team_role })
-    return schoolStaffBlock(new Actor({ id, role: "team", teamRole: team_role }), found)
+    return schoolStaffBlock(new Actor({ userId: id, role: "team", teamRole: team_role }), found)
   }
   return { school, schoolWith, kofi, aya, intact, blockFor }
 }
@@ -86,7 +86,7 @@ it(
     await expectRights(`DELETE ${path(school, kofi)}`, { teacher: 403, school_admin: 403 }, { options: { schoolId: school.id } })
     expect(seen(await (await signInAs("team", { team_role: "content" })).delete(path(school, kofi)))).toEqual(FORBIDDEN)
     const unverified = await signInAs("team", { team_role: "field" }, { isVerified: false })
-    expect(await unverified.delete(path(school, kofi))).toMatchObject({ status: 401, json: { redirect: "/second-factor/new" } })
+    expect(seen(await unverified.delete(path(school, kofi)))).toEqual(TO_SECOND_FACTOR)
     await intact()
   }),
 )

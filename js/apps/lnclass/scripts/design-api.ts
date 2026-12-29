@@ -16,7 +16,7 @@ export function designReply(path: string, input: Readonly<Record<string, unknown
     if (kind === "redirect") return { status: 200, body: { redirect: "/design", flash: { kind: "success", message } } }
     return { status: 200, body: { flash: { kind: kind ?? "success", message } } }
   }
-  const name = typeof input["name"] === "string" ? input["name"].trim() : ""
+  const name = typeof input.name === "string" ? input.name.trim() : ""
   return name
     ? { status: 200, body: { flash: { kind: "success", message: `« ${name} » a été créé.` } } }
     : { status: 422, body: { errors: { name: ["Le nom complet est obligatoire"] } } }

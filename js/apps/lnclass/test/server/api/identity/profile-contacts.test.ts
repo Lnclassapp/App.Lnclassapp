@@ -95,7 +95,7 @@ it(
       await create("login_attempts", { contact: OLD, user_id: student.user.id, kind: "pin", succeeded: false, created_at: new Date() })
     const { status, json, headers } = await change(student, { current_pin: "1357" })
     expect([status, json]).toEqual([401, { redirect: "/login", flash: { kind: "alert", message: t("errors.locked.until_recovery") } }])
-    expect(headers.get("Clear-Site-Data")).toBe('"cache"')
+    expect(headers.get("X-Lnclass-Reload")).toBe("1")
     expect(await sessionsOf(student)).toEqual([])
     expect(student.cookies.has("session_token")).toBe(false)
     await expectNothingWritten(student)

@@ -38,7 +38,7 @@ function Forms({ linkInvalid, joinCode, picker, errors = {}, onFailure }: FormsP
   return (
     <>
       {/* Un code refusé revient dans son propre formulaire : choisir une classe dans la liste ne renvoie jamais le code. */}
-      {(joinCode || errors["join_code"]) && (
+      {(joinCode || errors.join_code) && (
         <ActionForm
           action={ACTION}
           scope={SCOPE}
@@ -51,7 +51,7 @@ function Forms({ linkInvalid, joinCode, picker, errors = {}, onFailure }: FormsP
             name="join_code"
             label={tCode(".code")}
             hint={tCode(".hint")}
-            error={errors["join_code"]?.[0] ?? null}
+            error={errors.join_code?.[0] ?? null}
             required
             maxLength={6}
             autoComplete="off"

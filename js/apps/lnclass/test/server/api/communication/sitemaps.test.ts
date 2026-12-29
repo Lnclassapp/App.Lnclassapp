@@ -19,15 +19,28 @@ const updatedAt = (table: "articles" | "courses", { id }: { id: number }, date: 
     .where("id", "=", id)
     .execute()
 const urlsOf = (xml: string) =>
-  [...xml.matchAll(/<url>\s*<loc>(.*?)<\/loc>(?:\s*<lastmod>(.*?)<\/lastmod>)?\s*<\/url>/g)].map(([, loc, lastmod]) => [loc, lastmod ?? null])
+  [...xml.matchAll(/<url>\s*<loc>(.*?)<\/loc>(?:\s*<lastmod>(.*?)<\/lastmod>)?\s*<\/url>/g)].map(([, loc, lastmod]) => [
+    loc,
+    lastmod ?? null,
+  ])
 const read = async (headers = {}) => urlsOf((await visitor().get("/sitemap.xml", { headers })).text)
 const STATIC = ["", "aide", "mission", "confidentialite", "conditions-utilisation", "conditions-vente", "blog"]
 
 describe("/sitemap.xml", () => {
   it("l'accueil, l'aide, les pages publiques, le blog et chaque article publié avec sa date", () =>
     inRollback(async () => {
-      const older = await create("articles", { title: "Réviser le bac", slug: "reviser-le-bac", published_at: new Date("2026-09-01T08:00:00Z") })
-      const newer = await create("articles", { title: "La rentrée", slug: "la-rentree", published_at: new Date("2026-09-20T08:00:00Z") })
+      const older = await create("articles", {
+        status: "published",
+        title: "Réviser le bac",
+        slug: "reviser-le-bac",
+        published_at: new Date("2026-09-01T08:00:00Z"),
+      })
+      const newer = await create("articles", {
+        status: "published",
+        title: "La rentrée",
+        slug: "la-rentree",
+        published_at: new Date("2026-09-20T08:00:00Z"),
+      })
       await updatedAt("articles", older, "2026-09-25T10:30:00Z")
       await updatedAt("articles", newer, "2026-09-21T09:00:00Z")
       const reply = await visitor().get("/sitemap.xml")
@@ -40,7 +53,7 @@ describe("/sitemap.xml", () => {
         ["https://lnclass.com/blog/la-rentree", "2026-09-21T09:00:00Z"],
         ["https://lnclass.com/blog/reviser-le-bac", "2026-09-25T10:30:00Z"],
       ])
-    }))
+    })())
 
   it("CC-21 : les pages du catalogue qui ont un cours publié, avec la date du plus récent, et elles seules", () =>
     inRollback(async () => {
@@ -58,14 +71,14 @@ describe("/sitemap.xml", () => {
         ["https://lnclass.com/matieres/mathematiques", "2026-10-10T08:00:00Z"],
         ["https://lnclass.com/matieres/svt", "2026-10-12T09:00:00Z"],
       ])
-    }))
+    })())
 
   it("sans cours publié, aucune adresse du catalogue ; ni brouillon ni article archivé", () =>
     inRollback(async () => {
       await (await publicCatalog()).course("tle", "mathematiques", { status: "archived" })
       for (const status of ["draft", "archived"]) await create("articles", { status, title: status, slug: status })
       expect((await read()).map(([loc]) => loc)).toEqual(STATIC.map((path) => `https://lnclass.com/${path}`))
-    }))
+    })())
 
   it("les octets du builder de Rails, un document valide, sans les pages hors ligne", () => {
     const catalog = { levels: [], series: [], materials: [] }
@@ -99,13 +112,13 @@ describe("/sitemap.xml", () => {
     inRollback(async () => {
       canonicalHost("www.lnclass.com")
       for (const [loc] of await read({ Host: "example.org" })) expect(loc).toMatch(/^https:\/\/www\.lnclass\.com\//)
-    }))
+    })())
 
   it("un élève connecté lit le même plan, sans redirection", () =>
     inRollback(async () => {
       const { status, text } = await (await signInAs("student")).get("/sitemap.xml")
       expect([status, urlsOf(text)[0]?.[0]]).toEqual([200, "https://lnclass.com/"])
-    }))
+    })())
 })
 
 const HEAD = "# See https://www.robotstxt.org/robotstxt.html for documentation on how to use the robots.txt file\nUser-agent: *\n"

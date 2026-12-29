@@ -66,8 +66,8 @@ it(
       [room, await createCourse(), essential],
       [room, draftCourse, await createEssential(draftCourse)],
     ] as const
-    for (const [index, given] of cases.entries()) {
-      const { status, json } = await teacher.get(`/api${pathOf(...given)}`)
+    for (const [index, [inRoom, on, notion]] of cases.entries()) {
+      const { status, json } = await teacher.get(`/api${pathOf(inRoom, on, notion)}`)
       expect([status, json], `cas ${index}`).toEqual([404, { error: "not_found" }])
     }
   }),

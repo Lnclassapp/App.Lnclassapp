@@ -125,8 +125,7 @@ function Chips({ path, studentsCount, roster }: { path: string; studentsCount: n
             )}
           >
             {badge && <ComprehensionTrophy className={isCurrent ? "text-white" : comprehensionBadgeClass(badge, 1)} />}
-            {label}
-            {count !== null && count !== undefined && <span className="tabular-nums">{count}</span>}
+            {label} {count !== null && count !== undefined && <span className="tabular-nums">{count}</span>}
           </A>
         )
       })}

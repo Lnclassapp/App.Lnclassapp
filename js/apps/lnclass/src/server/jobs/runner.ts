@@ -5,8 +5,8 @@ import { describeError, log } from "#server/http/log.ts"
 import { scan } from "#server/http/routes.ts"
 import { Collector } from "#server/infrastructure/health/collector.ts"
 import { errorReporter } from "#server/infrastructure/health/error-reporter.ts"
+import { JOBS_SCHEMA, railsClass } from "./job-class.ts"
 
-const SCHEMA = "lnclass_js_jobs"
 const HOUR_SECONDS = 3600
 
 /** Une tâche de fond : `export default defineJob({ … })` dans jobs/<contexte>/<sujet>.job.ts. À rejouer sans dommage. */
@@ -75,13 +75,6 @@ const isJob = (value: unknown): value is Job =>
   "perform" in value &&
   typeof value.perform === "function"
 
-/** « crm/briefing » → « Crm::BriefingJob » : le nom sous lequel Rails mesurait déjà la tâche. */
-const railsClass = (name: string): string =>
-  `${name
-    .split("/")
-    .map((part) => part.replace(/(?:^|_)(\w)/g, (_, letter: string) => letter.toUpperCase()))
-    .join("::")}Job`
-
 /** Joue une tâche, la mesure et signale son échec ; l'erreur repart ensuite vers la file. */
 export async function perform(job: Job, payload: object): Promise<void> {
   const started = performance.now()
@@ -123,7 +116,7 @@ export class InlineQueue implements JobQueue {
 export async function startJobs(jobs?: readonly Job[]): Promise<{ stop: () => Promise<void> }> {
   const { database, jobs: settings } = config()
   const known = jobs ? checked(jobs.map((job) => [job.name, job])) : await loadJobs()
-  const boss = new PgBoss({ connectionString: database.url, schema: SCHEMA, max: 3 })
+  const boss = new PgBoss({ connectionString: database.url, schema: JOBS_SCHEMA, max: 3 })
   boss.on("error", (error) => log.error("jobs", describeError(error)))
   await boss.start()
   for (const job of known) await register(boss, job, settings.concurrency)

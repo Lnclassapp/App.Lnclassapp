@@ -11,6 +11,7 @@ afterEach(() => void vi.useRealTimers())
 
 const PATH = "/api/identity/second-factor"
 const INCORRECT = { code: ["Code incorrect."] }
+const BLANK = { code: ["doit être rempli(e)"] }
 const devices = async () => (await db().selectFrom("known_device_accounts").select("user_id").execute()).map((account) => account.user_id)
 const attempts = () => db().selectFrom("login_attempts").selectAll().where("kind", "=", "second_factor").execute()
 
@@ -51,8 +52,8 @@ it(
     expect(reply.text).not.toContain("000000")
     expect(await attempts()).toMatchObject([{ contact: user.contact, user_id: user.id, succeeded: false }])
     refused(await client.post(PATH, { code: "Zz9kP9wQ2m" }), INCORRECT)
-    refused(await client.post(PATH, { code: "" }), INCORRECT)
-    refused(await client.post(PATH, {}), INCORRECT)
+    refused(await client.post(PATH, { code: "" }), BLANK)
+    refused(await client.post(PATH, {}), BLANK)
     expect(await attempts()).toHaveLength(2)
   }),
 )
@@ -84,9 +85,9 @@ it(
     const { client, user, secret } = await unverifiedMember()
     for (let index = 0; index < 5; index++)
       await create("login_attempts", { contact: String(user.contact), kind: "second_factor", succeeded: false, created_at: new Date() })
-    const reply = await client.post<{ errors: { base: string[] } }>(PATH, { code: currentCode(secret) })
-    expect(reply.status).toBe(429)
-    expect(reply.json.errors.base[0]).toMatch(/^Trop de tentatives\. Réessayez à \d{2} h \d{2}\.$/)
+    // Un compte verrouillé ne s'ouvre plus que par la récupération assistée, sans heure de fin.
+    const locked = "Trop de tentatives. Demandez un code de récupération à votre enseignant ou à l'équipe."
+    refused(await client.post(PATH, { code: currentCode(secret) }), { base: [locked] }, 429)
   }),
 )
 
@@ -107,7 +108,7 @@ it(
     // Six envois : le renvoi passe avant la limite de débit, comme en Rails.
     for (let sent = 0; sent < 6; sent++) expect((await verified.post(PATH, { code: "123456" })).json).toEqual({ redirect: "/teams" })
     expect((await verified.get(`${PATH}/new`)).json).toEqual({ redirect: "/teams" })
-    expect((await (await signInAs("student")).get(`${PATH}/new`)).json).toEqual({ redirect: "/student" })
+    expect((await (await signInAs("student")).get(`${PATH}/new`)).json).toEqual({ redirect: "/students" })
     expect((await fresh.get(`${PATH}/new`)).json).toEqual({ redirect: "/identity/second-factor/enrollment/new" })
     expect((await fresh.post(PATH, { code: "123456" })).json).toEqual({ redirect: "/identity/second-factor/enrollment/new" })
     expect(await visitor().get(`${PATH}/new`)).toMatchObject({ status: 401, json: { redirect: "/login" } })

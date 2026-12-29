@@ -10,7 +10,6 @@ export async function publicCatalog() {
     series: (slug: string) => fetch(series, slug),
     course: (level: string, material: string, given: Given = {}): Promise<CourseRow> =>
       createCourse({ level: fetch(levels, level), material: fetch(materials, material), ...given }),
-    unpublish: ({ id }: CourseRow, status = "draft") =>
-      db().updateTable("courses").set(publication(status)).where("id", "=", id).execute(),
+    unpublish: ({ id }: CourseRow, status = "draft") => db().updateTable("courses").set(publication(status)).where("id", "=", id).execute(),
   }
 }

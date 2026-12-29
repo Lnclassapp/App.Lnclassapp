@@ -73,7 +73,7 @@ export const FollowUpCard = ({ row, today }: { row: FollowUpRow; today: Calendar
 
 /** Le nom de l'école mène au bloc « Suivi » de sa fiche. */
 export const SchoolLink = ({ schoolPublicId, schoolName }: { schoolPublicId: string; schoolName: string }) => (
-  <A href={`/schools/${schoolPublicId}#school_crm`} className="font-medium text-ink underline-offset-4 hover:underline">
+  <A href={`/teams/schools/${schoolPublicId}#school_crm`} className="font-medium text-ink underline-offset-4 hover:underline">
     {schoolName}
   </A>
 )

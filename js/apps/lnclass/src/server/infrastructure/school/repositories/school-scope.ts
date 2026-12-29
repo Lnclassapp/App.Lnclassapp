@@ -2,10 +2,9 @@ import { sql } from "@lnclass/db"
 import { School } from "@lnclass/domain/school/entities/school"
 import { NaturalKey } from "@lnclass/domain/shared/natural-key"
 import type { RawBuilder, SqlBool } from "kysely"
+import { ACCENTED, PLAIN } from "#server/infrastructure/shared/text-search.ts"
 
 // La recherche ignore casse et accents sans extension PostgreSQL : les deux côtés passent par la même table.
-const ACCENTED = "àâäçéèêëîïôöùûüÿÀÂÄÇÉÈÊËÎÏÔÖÙÛÜŸ"
-const PLAIN = "aaaceeeeiioouuuyaaaceeeeiioouuuy"
 const searchable = (column: string) => sql`translate(lower(${sql.ref(column)}), ${sql.lit(ACCENTED)}, ${sql.lit(PLAIN)})`
 
 export type SchoolFilters = {

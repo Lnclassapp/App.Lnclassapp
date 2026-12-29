@@ -65,7 +65,6 @@ export function Button(props: ButtonProps) {
     )
   if (inert)
     return (
-      // biome-ignore lint/a11y/useValidAnchor: un lien inerte n'a pas d'adresse, comme ui_button
       <a {...attributes} role="link" aria-disabled="true">
         {content}
       </a>

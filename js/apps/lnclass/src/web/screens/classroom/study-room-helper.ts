@@ -1,3 +1,4 @@
+import type { StudyRoomAnswer, StudyRoomQuestion } from "#contracts/classroom/study-room-copies.ts"
 import type { StudyRoomKind, StudyRoomPreviewModel } from "#contracts/classroom/study-rooms.ts"
 import activity from "#i18n/generated/study_room_activity.ts"
 import composition from "#i18n/generated/study_room_composition.ts"
@@ -10,6 +11,11 @@ const DAY_MS = 86_400_000
 export const STUDY_ROOMS_PATH = "/salle-de-revision"
 export const JOIN_STUDY_ROOM_PATH = `${STUDY_ROOMS_PATH}/rejoindre`
 export const studyRoomPath = (kind: StudyRoomKind, publicId: string): string => `${STUDY_ROOMS_PATH}/${kind}/${publicId}`
+export const studyRoomSessionPath = (room: { kind: StudyRoomKind; publicId: string }, publicId: string): string =>
+  `${studyRoomPath(room.kind, room.publicId)}/seances/${publicId}`
+/** Le brouillon d'une copie sur l'appareil, propre à chaque compte (`offlineKey` de la coque) ; l'écran d'une séance terminée le relit. */
+export const studyRoomDraftKey = (sessionPublicId: string, offlineKey: string | null): string =>
+  `lnclass:study-room:${sessionPublicId}:${offlineKey ?? ""}`
 
 /** L'heure aujourd'hui, « hier », sinon la date. */
 export function studyRoomTime(at: string, now = new Date()): string {
@@ -47,15 +53,12 @@ export function studyRoomDuration(seconds: number): string {
 export const studyRoomNumber = (value: number): string =>
   numberWithPrecision(value, { precision: 2, separator: ",", stripInsignificantZeros: true })
 
-type Choice = { id: string; text: string }
-export type StudyRoomAnswer = string | readonly string[] | Readonly<Record<string, string>>
-
 /** La réponse d'un élève en texte lisible, jamais la correction ; null sans réponse. */
 export function studyRoomAnswerText(
-  question: { options?: readonly Choice[]; choices?: readonly Choice[]; blankOptions?: readonly (readonly Choice[])[] },
-  value: StudyRoomAnswer | null,
+  question: Partial<Pick<StudyRoomQuestion, "options" | "choices" | "blankOptions">>,
+  value: StudyRoomAnswer | null | undefined,
 ): string | null {
-  if (value === null) return null
+  if (value === null || value === undefined) return null
   const known = [...(question.options ?? []), ...(question.choices ?? []), ...(question.blankOptions ?? []).flat()]
   const texts = new Map(known.map(({ id, text }) => [id, text]))
   const read = (id: string) => texts.get(id) ?? id

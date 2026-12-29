@@ -19,7 +19,10 @@ let root: Root
 const [onPicked, onCleared, fetched, submitted] = [vi.fn(), vi.fn(), vi.fn(), vi.fn()]
 beforeEach(() => {
   vi.useFakeTimers()
-  vi.stubGlobal("fetch", fetched.mockImplementation(async () => found([row("sch_1"), row("sch_2")], true)))
+  vi.stubGlobal(
+    "fetch",
+    fetched.mockImplementation(async () => found([row("sch_1"), row("sch_2")], true)),
+  )
   document.body.innerHTML = "<main></main>"
   root = createRoot(document.querySelector("main") as HTMLElement)
 })
@@ -49,9 +52,10 @@ const type = (value: string) =>
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input(), value)
     input().dispatchEvent(new Event("input", { bubbles: true }))
   })
-const enter = () => {
+const enter = async () => {
   const event = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })
-  return act(async () => input().dispatchEvent(event)).then(() => event.defaultPrevented)
+  await act(async () => input().dispatchEvent(event))
+  return event.defaultPrevented
 }
 const click = (element: HTMLElement | null | undefined) => act(async () => element?.click())
 

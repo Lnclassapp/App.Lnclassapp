@@ -78,12 +78,48 @@ it("le lien d'invitation : en lecture seule, à copier, annoncé pour ce numéro
   expect(html).toContain(`aria-label="Copier le lien d'invitation"`)
 })
 
-it("« Classes par niveau » : « + » envoie le niveau et la série, « − » seulement s'il reste une classe", () => {
-  const row = (given: Partial<LevelClassroomsRow>): LevelClassroomsRow => ({ ...base, ...given })
-  const html = render(<LevelClassrooms {...classrooms([row({}), row({ key: "tle-d", label: "Tle D", count: 0, lastClassroom: null })])} />)
-  expect(html).toContain('aria-label="6ème : 4 classes"')
-  expect(html).toContain('aria-label="Tle D : 0 classe"')
-  expect(html).toContain("Retirer la classe « 6ème 4 » ?")
+const six: LevelClassroomsRow = {
+  key: "6eme",
+  label: "6ème",
+  count: 4,
+  open: true,
+  levelSlug: "6eme",
+  seriesSlug: null,
+  lastClassroom: { publicId: "c4", name: "6ème 4" },
+}
+const tle: LevelClassroomsRow = { ...six, key: "tle-d", label: "Tle D", count: 0, levelSlug: "tle", seriesSlug: "d", lastClassroom: null }
+const classrooms = (given: Partial<Parameters<typeof LevelClassrooms>[0]> = {}) =>
+  render(
+    <LevelClassrooms
+      schoolStatus="active"
+      rows={[six, tle]}
+      addUrl="/ajouter"
+      removeUrl={(publicId) => `/retirer/${publicId}`}
+      {...given}
+    />,
+  )
+
+it("« Classes par niveau » : « + » envoie le niveau et la série, « − » retire la dernière classe s'il en reste une", () => {
+  const html = classrooms()
+  const [first = "", second = ""] = html.split('id="level_classrooms_').slice(1)
+  expect(first).toContain('aria-label="6ème : 4 classes"')
+  expect(first).toContain("Retirer la classe « 6ème 4 » ?")
+  expect(tag(first, 'id="remove-classroom-6eme-form"')).toContain('action="/retirer/c4"')
+  expect(tag(first, 'name="level"')).toContain('value="6eme"')
+  expect(tag(first, 'name="series"')).toContain('value=""')
+  expect(second).toContain('aria-label="Tle D : 0 classe"')
+  expect(second).not.toContain("<dialog")
+  expect(second).toMatch(/<button[^>]* disabled/)
+  expect(tag(second, 'name="series"')).toContain('value="d"')
 })
-const base: LevelClassroomsRow = {} as never
-const classrooms = (rows: LevelClassroomsRow[]) => ({ rows })
+
+it("un niveau fermé n'a plus de « + » ; un établissement désactivé garde « − » pour l'équipe, rien pour la direction", () => {
+  expect(classrooms({ rows: [{ ...six, open: false }] })).not.toContain('action="/ajouter"')
+  const inactive = classrooms({ schoolStatus: "inactive" })
+  expect(inactive).toContain('id="school_level_classrooms_inactive"')
+  expect(inactive).not.toContain('action="/ajouter"')
+  expect(inactive).toContain('action="/retirer/c4"')
+  expect(classrooms({ schoolStatus: "inactive", removeWhenInactive: false })).not.toMatch(/<form|<button/)
+  expect(classrooms({ manageable: false })).not.toMatch(/<form|<button/)
+  expect(classrooms({ rows: [] })).not.toContain("<ul")
+})

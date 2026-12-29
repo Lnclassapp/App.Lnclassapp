@@ -21,7 +21,7 @@ async function classroom() {
   const room = await create("classrooms", { school_id: teacher.schoolId })
   await create("teacher_classrooms", { teacher_id: teacher.user.id, classroom_id: room.id })
   const student = await create("users", { first_name: "Awa", last_name: "Koné" })
-  await create("classroom_students", { student_id: student.id, classroom_id: room.id })
+  await create("classroom_students", { student_id: student.id, classroom_id: room.id, primary: true })
   return { teacher, student }
 }
 

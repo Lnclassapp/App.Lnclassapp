@@ -43,12 +43,12 @@ export async function readFrame(askedWeek: string | undefined): Promise<CockpitF
 }
 
 /** Une lecture en échec ne casse pas l'écran : elle est signalée et vaut null, l'écran répond 500 avec sa phrase d'erreur. */
-export async function guarded<T>(screen: string, read: () => Promise<T>): Promise<T | null> {
+export async function guarded<T>(screen: string, read: () => Promise<T>, block?: string): Promise<T | null> {
   try {
     return await read()
   } catch (error) {
     if (!(error instanceof pg.DatabaseError)) throw error
-    errorReporter.report(error, { handled: true, context: { screen } })
+    errorReporter.report(error, { handled: true, context: { screen, ...(block && { block }) } })
     return null
   }
 }

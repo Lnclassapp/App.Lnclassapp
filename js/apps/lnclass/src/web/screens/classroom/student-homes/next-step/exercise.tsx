@@ -1,5 +1,5 @@
-import signature from "#i18n/generated/communication/signature.ts"
 import studentHomes from "#i18n/generated/classroom/student_homes.ts"
+import messages from "#i18n/generated/communication/messages.ts"
 import { scope } from "#i18n/index.ts"
 import { A } from "#web/components/a.tsx"
 import { DueBadge } from "#web/components/badge.tsx"
@@ -10,7 +10,7 @@ import type { NextStepProps } from "../next-step.tsx"
 import { Action } from "./action.tsx"
 
 const t = scope(studentHomes, "classroom.student_homes.next_step")
-const tSignature = scope(signature, "communication.signature")
+const tSignature = scope(messages, "communication.signature")
 
 /** Un exercice : en retard, à rendre, conseillé, ou « Tout est fait » ; sans rien à conseiller, une porte vers les cours. */
 export function ExerciseStep({ step, activated, today }: NextStepProps) {

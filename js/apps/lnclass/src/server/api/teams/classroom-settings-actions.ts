@@ -46,7 +46,7 @@ export async function updateClassroomSettings(c: AppContext, target: Target, sav
   if (result.ok) return c.json({ flash: flashOf({ notice: saved(result.value.name) }) })
   if (result.code === "forbidden") return forbidden(c)
   if (result.code === "not_found") return notFound(c)
-  if (result.errors["base"]?.includes("archived"))
+  if (result.errors.base?.includes("archived"))
     return c.json({ flash: flashOf({ info: t("shared.classroom_settings.archived") }), refresh: true }, 422)
   return sendErrors(c, await settingsErrors(result, target))
 }
@@ -55,8 +55,8 @@ export async function updateClassroomSettings(c: AppContext, target: Target, sav
 async function settingsErrors({ code, errors }: Failure, target: Target): Promise<Record<string, string[]>> {
   if (Object.keys(errors).length === 0) return { base: [t(`errors.codes.${code}`)] }
   // Le use case a jugé la saisie, donc la classe existe : elle est de l'établissement et de l'année en cours.
-  const settings = errors["suffix"] ? await settingsOf(target) : null
-  const suffix = errors["suffix"]?.map((entry) => ({
+  const settings = errors.suffix ? await settingsOf(target) : null
+  const suffix = errors.suffix?.map((entry) => ({
     ...(typeof entry === "string" ? { code: entry } : entry),
     ...(settings && { prefix: settings.prefix, count: settings.suffixMax }),
   }))

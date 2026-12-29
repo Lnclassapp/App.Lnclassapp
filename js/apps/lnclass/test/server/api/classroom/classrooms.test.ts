@@ -7,13 +7,18 @@ import { attempt, done, gap, leave, queriesOf, recordMedal, student, update } fr
 import { joinClassroom } from "../../../catalog/queries/support.ts"
 import { ago, assign, clock, databaseAt, declare, setMaterials, teacherOf, test } from "../../../classroom/queries/reads-support.ts"
 import { type Client, clientFor, expectRights, signInAs, testApp } from "../../../support/index.ts"
-import { knowDays, teaching } from "./assigning-support.ts"
+import { teaching as anyTeaching, knowDays } from "./assigning-support.ts"
 
 databaseAt("2026-10-12T10:00:00Z")
 testApp(routes)
 
 type Id = { id: number }
 type Classroom = { public_id: string }
+/** Une copie rendue a au moins une question. */
+async function teaching(...names: Parameters<typeof anyTeaching>) {
+  const base = await anyTeaching(...names)
+  return { ...base, newExercise: (title: string, count = 1) => base.newExercise(title, count) }
+}
 const page = (client: Client, classroom: Classroom, query = "") =>
   client.get<ClassroomModel>(`/api/classrooms/${classroom.public_id}${query}`)
 const read = async (client: Client, classroom: Classroom, query = ""): Promise<ClassroomModel> => {
@@ -24,7 +29,12 @@ const read = async (client: Client, classroom: Classroom, query = ""): Promise<C
 const names = ({ roster }: ClassroomModel) => roster?.students.map(({ displayName }) => displayName)
 const named = async (classroom: Id, first_name: string, last_name: string) => student(classroom.id, { first_name, last_name })
 /** Une copie du devoir avec la médaille de sa clôture ; `blank` : aucune réponse, aucune médaille. */
-async function handIn(work: { id: number; assignable_id: number }, pupil: Id, score: number, { blank = false, ...given } = {}) {
+async function handIn(
+  work: { id: number; assignable_id: number },
+  pupil: Id,
+  score: number,
+  { blank = false, ...given }: { blank?: boolean; started_at?: Date; completed_at?: Date } = {},
+) {
   const copy = await done(pupil.id, work.assignable_id, score, { classroom_assignment_id: work.id, ...given })
   return blank ? copy : recordMedal(copy)
 }
@@ -356,8 +366,13 @@ describe("les fiches à revoir", () => {
     const client = await clientFor(teacher)
     const pupils = await Promise.all([1, 2, 3, 4].map(() => student(classroom.id)))
     expect((await read(client, classroom)).gaps).toEqual([])
-    for (const [name, count] of [["Une", 1], ["Quatre", 4], ["Deux", 2], ["Trois", 3]] as const) {
-      const { id } = await create("essentials", { status: "published", course_id: course.id, name })
+    for (const [name, count] of [
+      ["Une", 1],
+      ["Quatre", 4],
+      ["Deux", 2],
+      ["Trois", 3],
+    ] as const) {
+      const { id } = await create("essentials", { status: "published", course_id: course.id, name, position: 10 + count })
       for (const pupil of pupils.slice(0, count)) await gap(pupil.id, id)
     }
     const { gaps } = await read(client, classroom)

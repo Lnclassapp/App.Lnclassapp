@@ -17,7 +17,9 @@ const t = scope(navigation, "shared.navigation.home_band")
 export function Band({ home }: { home: StudentHome | null }) {
   const { name, avatarUrl } = useShellUser()
   return (
-    <header className={cx("student-band", ROLE_FILL, ROLE_INK.text, "flex min-h-wave-band items-start justify-between gap-3 px-gutter pt-4")}>
+    <header
+      className={cx("student-band", ROLE_FILL, ROLE_INK.text, "flex min-h-wave-band items-start justify-between gap-3 px-gutter pt-4")}
+    >
       <A
         href={accountPanelPath("student")}
         aria-label={t(".account", { name })}

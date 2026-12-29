@@ -1,4 +1,4 @@
-import navigation from "#i18n/generated/shared/navigation.ts"
+import common from "#i18n/generated/shared/common.ts"
 import { type Messages, translate } from "#i18n/index.ts"
 
 export type Illustration = { path: string; tint: string }
@@ -23,7 +23,7 @@ export const subjectIllustration = (slug: string | null): Illustration =>
 
 /** `subject_short_label` : « Maths » ; null sans libellé court, l'écran garde le nom entier. */
 export const subjectShortLabel = (slug: string | null): string | null =>
-  slug ? translate(navigation as Messages, `shared.subjects.short.${slug}`) : null
+  slug ? translate(common as Messages, `shared.subjects.short.${slug}`) : null
 
 const LEVEL_TINTS = [
   "bg-tint-indigo",

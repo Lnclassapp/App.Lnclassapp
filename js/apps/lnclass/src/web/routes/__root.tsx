@@ -1,6 +1,6 @@
 import dmSans from "@fonts/dm-sans-latin-wght-normal.woff2?url"
 import { createRootRouteWithContext, HeadContent, Outlet, ScriptOnce, Scripts, useRouterState } from "@tanstack/react-router"
-import { type ReactNode, useContext, useMemo } from "react"
+import { lazy, type ReactNode, Suspense, useContext, useMemo } from "react"
 import layouts from "#i18n/generated/shared/layouts.ts"
 import { scope } from "#i18n/index.ts"
 import { ModalHost } from "#web/components/frame.tsx"
@@ -17,6 +17,8 @@ import type { RouterContext } from "#web/router.tsx"
 import appCss from "#web/styles/app.css?url"
 
 const t = scope(layouts, "layouts")
+// À part : ni un visiteur ni le premier affichage n'attendent la base du téléphone.
+const Device = lazy(() => import("#web/screens/offline/device.tsx"))
 const THEME_COLOR = "#0861e1"
 
 type RootData = { shell: ShellModel; flash: Flash[]; theme: Theme | null }
@@ -111,6 +113,11 @@ function Page() {
       )}
       <Toasts flash={data?.flash ?? []} />
       <Presence />
+      {shell.offlineKey && (
+        <Suspense fallback={null}>
+          <Device key={shell.offlineKey} />
+        </Suspense>
+      )}
       <ModalHost>
         <Outlet />
       </ModalHost>

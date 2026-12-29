@@ -10,10 +10,18 @@
       "!**/*.gen.ts",
       "!**/results",
       "!**/.vitest",
-      "!**/vectors.json"
+      "!**/vectors.json",
+      "!**/src/web/styles/generated"
     ]
   },
   "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 140 },
   "javascript": { "formatter": { "semicolons": "asNeeded", "quoteStyle": "double" } },
-  "linter": { "rules": { "preset": "recommended" } }
+  "linter": { "rules": { "preset": "recommended" } },
+  "overrides": [
+    { "includes": ["**/public/**/*.svg"], "linter": { "enabled": false } },
+    {
+      "includes": ["**/public/offline.*"],
+      "linter": { "rules": { "suspicious": { "noDuplicateProperties": "off" }, "a11y": { "useValidAnchor": "off" } } }
+    }
+  ]
 }

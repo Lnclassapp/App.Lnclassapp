@@ -7,8 +7,7 @@ import { expectRights, testApp, visitor, withDatabase } from "../../../support/i
 withDatabase()
 testApp(schoolSearches)
 
-const search = (q: string, headers = {}) =>
-  visitor().get<SchoolSearchReply>(`/api/schools/search?q=${encodeURIComponent(q)}`, { headers })
+const search = (q: string, headers = {}) => visitor().get<SchoolSearchReply>(`/api/schools/search?q=${encodeURIComponent(q)}`, { headers })
 const tiassale = () => create("drenas", { name: "Tiassalé" })
 
 it(
@@ -27,9 +26,12 @@ it(
   }),
 )
 
-it("la recherche est ouverte à tous", inRollback(() =>
-  expectRights("GET /api/schools/search?q=paix", { visitor: 200, student: 200, teacher: 200, school_admin: 200, team: 200 }),
-))
+it(
+  "la recherche est ouverte à tous",
+  inRollback(() =>
+    expectRights("GET /api/schools/search?q=paix", { visitor: 200, student: 200, teacher: 200, school_admin: 200, team: 200 }),
+  ),
+)
 
 it(
   "au-delà de 20, la réponse le dit",

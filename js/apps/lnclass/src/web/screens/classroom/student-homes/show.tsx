@@ -46,6 +46,7 @@ export function StudentHomePage({ model }: { model: StudentHomeModel }) {
           if (isPickerPage(data)) setRefusal({ on: model, page: data as StudentClassroomChoiceModel })
         }}
       />
+      {/* biome-ignore lint/a11y/useValidAriaRole: le rôle du compte, pas un rôle ARIA */}
       <InstallBanner role="student" />
     </Shell>
   )
@@ -98,7 +99,7 @@ function Home({ model, onRefusal }: { model: StudentHomeModel; onRefusal: (data:
               path={RECENT_ACTIVITY_PATH}
               id="student_home_recent_activity"
               className="block min-h-px"
-              loading={<></>}
+              loading={null}
               error={() => <></>}
             >
               {(history) => <History model={history} />}

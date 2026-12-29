@@ -96,9 +96,13 @@ it(
       slug: "drena-abidjan-1",
       values: { name: "Abidjan 1" },
     })
-    expect(await team.patch(`${PATH}/${public_id}`, { name: "Abidjan 2" })).toMatchObject(invalid({ name: ["Une DRENA porte déjà ce nom."] }))
+    expect(await team.patch(`${PATH}/${public_id}`, { name: "Abidjan 2" })).toMatchObject(
+      invalid({ name: ["Une DRENA porte déjà ce nom."] }),
+    )
     expect(await all()).toContainEqual({ name: "Abidjan 1", slug: "drena-abidjan-1" })
-    expect(await team.patch(`${PATH}/${public_id}`, { name: "Abidjan 1 Plateau" })).toMatchObject(said("DRENA « Abidjan 1 Plateau » modifiée."))
+    expect(await team.patch(`${PATH}/${public_id}`, { name: "Abidjan 1 Plateau" })).toMatchObject(
+      said("DRENA « Abidjan 1 Plateau » modifiée."),
+    )
     expect(await all()).toContainEqual({ name: "Abidjan 1 Plateau", slug: "drena-abidjan-1" })
     expect((await audits()).map(({ metadata }) => metadata)).toEqual([
       { change: "drena.updated", name: "Abidjan 1 Plateau", previous_name: "Abidjan 1" },

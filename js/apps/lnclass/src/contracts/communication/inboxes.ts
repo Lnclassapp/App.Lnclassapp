@@ -6,7 +6,7 @@ export type AnnouncementDrawing = { viewBox: string; shapes: readonly Shape[] }
 
 /**
  * Une carte d'annonce (carrousel, « Reçues », modération). illustration : une clé de base ou un dessin de l'équipe ;
- * lastName : null si l'auteur est anonymisé, il ne garde que sa fonction ; materials : « SVT », « PC, SVT », null sans matière.
+ * lastName : null si l'écran ne le montre pas (auteur anonymisé, équipe, bande de l'élève et de l'enseignant) ; materials : « SVT », « PC, SVT », null sans matière.
  */
 export type AnnouncementCard = {
   publicId: string

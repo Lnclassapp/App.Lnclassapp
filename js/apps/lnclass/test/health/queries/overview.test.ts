@@ -114,10 +114,11 @@ check("une dernière exécution en échec est signalée ; sans exécution ni jou
   expect((await read()).nightlyRunFailed).toBe(true)
 })
 
-check("une lecture à froid tient en six requêtes, la suivante dans les cinq minutes n'en fait aucune", async () => {
+// Les six de Rails, et une pour savoir si la table des tâches de Node existe.
+check("une lecture à froid tient en sept requêtes, la suivante dans les cinq minutes n'en fait aucune", async () => {
   await requests(GET_KEY, { le_100: 9 })
   const cache = new MemoryCache()
-  expect((await statementsOf(() => read(SINCE, cache))).length).toBeLessThanOrEqual(6)
+  expect((await statementsOf(() => read(SINCE, cache))).length).toBeLessThanOrEqual(7)
   expect(await statementsOf(() => read(SINCE, cache))).toEqual([])
 })
 

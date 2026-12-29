@@ -78,7 +78,9 @@ async function orReport<T>(screen: string, read: () => Promise<T>): Promise<T | 
 
 async function readAnnouncements(actor: Actor): Promise<TeacherHomeModel["announcements"]> {
   const reader = await new ReadableMessages().readerFor({ actor })
-  return announcementCarousel(await new InboxQuery().carousel({ reader, now: systemClock.now() }))
+  const { cards, anyReadable } = announcementCarousel(await new InboxQuery().carousel({ reader, now: systemClock.now() }), actor)
+  // Une bannière sans signature (UDR-0173 §3) : le nom de l'auteur ne part pas.
+  return { cards: cards.map((card) => ({ ...card, lastName: null })), anyReadable }
 }
 
 async function readPendingColleagues(scope: Scope): Promise<TeacherHomeModel["pendingColleagues"]> {

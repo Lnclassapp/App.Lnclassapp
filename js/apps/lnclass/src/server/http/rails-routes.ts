@@ -455,3 +455,6 @@ export function railsAction(method: string, path: string): string | null {
   const plain = path.length > 1 ? path.replace(/\/$/, "") : path
   return ROUTES.find((route) => route.method === asked && route.pattern.test(plain))?.action ?? null
 }
+
+/** Les actions qui répondent en GET : une mesure de santé ne porte pas la méthode, l'écran « Support et santé » ne classe qu'elles. */
+export const GET_ACTIONS: ReadonlySet<string> = new Set(ROUTES.filter(({ method }) => method === "GET").map(({ action }) => action))

@@ -28,8 +28,8 @@ write("fr.json", `${JSON.stringify(tree)}\n`)
 for (const [path, messages] of Object.entries(files)) write(`${path}.ts`, `${HEADER}export default ${JSON.stringify(messages)}\n`)
 
 const { date, time, number, support, datetime } = tree as Record<"date" | "time" | "number" | "support" | "datetime", Tree>
-write("_dates.ts", constants({ date, timeFormats: time["formats"] }))
-write("_formats.ts", constants({ number: number["format"], sentence: support["array"] }))
-write("_distances.ts", constants({ distances: datetime["distance_in_words"] }))
+write("_dates.ts", constants({ date, timeFormats: time.formats }))
+write("_formats.ts", constants({ number: number.format, sentence: support.array }))
+write("_distances.ts", constants({ distances: datetime.distance_in_words }))
 
 execFileSync(join(APP, "../../node_modules/.bin/biome"), ["check", "--write", OUT], { stdio: "inherit" })

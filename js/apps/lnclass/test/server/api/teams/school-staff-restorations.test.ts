@@ -3,7 +3,7 @@ import { expect, it } from "vitest"
 import routes from "#server/api/teams/school-staff-restorations.routes.ts"
 import { expectRights, signInAs, testApp, withDatabase } from "../../../support/index.ts"
 import { auditsOf } from "../identity/support.ts"
-import { daysAgo, direction, field, outsiders, refusal, seen, staffOf, structure } from "./structure-support.ts"
+import { daysAgo, direction, field, outsiders, refusal, seen, staffOf, structure, TO_SECOND_FACTOR } from "./structure-support.ts"
 
 withDatabase()
 testApp(routes)
@@ -77,7 +77,7 @@ it(
     const content = await signInAs("team", { team_role: "content" })
     expect(seen(await content.post(path(school, aya)))).toEqual(refusal(403, "alert", "Vous ne pouvez pas retirer ce compte."))
     const unverified = await signInAs("team", {}, { isVerified: false })
-    expect(await unverified.post(path(school, aya))).toMatchObject({ status: 401, json: { redirect: "/second-factor/new" } })
+    expect(seen(await unverified.post(path(school, aya)))).toEqual(TO_SECOND_FACTOR)
     await intact()
   }),
 )

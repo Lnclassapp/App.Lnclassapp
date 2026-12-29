@@ -30,13 +30,13 @@ export function PrivateStudyRoom({ room }: { room: PrivateStudyRoomModel }) {
         {room.members.map((member, index) => (
           <Item key={member.publicId ?? index} index={index + 1} className={MANAGED}>
             <Label name={member.name} detail={member.admin && t(".admin")} />
-            {member.publicId !== null && <MemberGestures member={member} path={`${path}/membres/${member.publicId}`} owner={room.isOwner} />}
+            {member.publicId !== null && (
+              <MemberGestures member={member} path={`${path}/membres/${member.publicId}`} owner={room.isOwner} />
+            )}
           </Item>
         ))}
       </Group>
-      {room.canManage && (
-        <Invite action={`${path}/invitations`} onIssued={(invitation) => setIssued({ invitation, over: room })} />
-      )}
+      {room.canManage && <Invite action={`${path}/invitations`} onIssued={(invitation) => setIssued({ invitation, over: room })} />}
       {room.invitations.length > 0 && (
         <Group id="room-invitations" title={t(".invitations")} total={room.invitations.length}>
           {room.invitations.map(({ publicId, guestName, expiresAt }, index) => (

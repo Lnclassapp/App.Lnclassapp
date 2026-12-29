@@ -36,7 +36,7 @@ it("CC-09 : les cours par niveau, dans l'ordre des niveaux, et les pastilles", (
       ["3eme", 1, 1],
       ["tle", 1, 1],
     ])
-  }))
+  })())
 
 it("CC-10 : ?niveau= ne garde que ce niveau", () =>
   inRollback(async () => {
@@ -49,7 +49,7 @@ it("CC-10 : ?niveau= ne garde que ce niveau", () =>
       selectedLevel: { slug: "3eme", name: "3ème" },
     })
     expect(names(json)).toEqual(["Électricité"])
-  }))
+  })())
 
 it("CC-17 : ?niveau=&serie= garde la série et les cours communs", () =>
   inRollback(async () => {
@@ -65,7 +65,7 @@ it("CC-17 : ?niveau=&serie= garde la série et les cours communs", () =>
       totalCount: 2,
     })
     expect(names(json)).toEqual(["Logique", "Suites"])
-  }))
+  })())
 
 it("CC-06, CC-07 : ni brouillon, ni archivé, ni contenu, et leur niveau est introuvable", () =>
   inRollback(async () => {
@@ -80,23 +80,26 @@ it("CC-06, CC-07 : ni brouillon, ni archivé, ni contenu, et leur niveau est int
     expect(json.levels).toEqual([{ slug: "tle", name: "Tle", count: 1 }])
     expect(text).not.toMatch(/Intégrales|Limites|Dérivées|1ère|Fiche des suites/)
     expect((await read("mathematiques?niveau=1ere")).status).toBe(404)
-  }))
+  })())
 
 it("CC-12 : une matière, un niveau ou une série inconnus ou forgés, une série sans son niveau : introuvables", () =>
   inRollback(async () => {
     await (await publicCatalog()).course("tle", "mathematiques")
     const queries = ["niveau=inconnu", "serie=d", "niveau=tle&serie=inconnue", "niveau=tle&serie=a", "niveau=tle&serie[]=d"]
-    const paths = ["inconnue", ...[...queries, "niveau[]=tle", "niveau[x]=tle", "niveau%5B%5D=tle"].map((query) => `mathematiques?${query}`)]
+    const paths = [
+      "inconnue",
+      ...[...queries, "niveau[]=tle", "niveau[x]=tle", "niveau%5B%5D=tle"].map((query) => `mathematiques?${query}`),
+    ]
     for (const path of paths) expect((await read(path)).status, path).toBe(404)
     for (const path of ["mathematiques?niveau=", "mathematiques?niveau=%20&serie=", "mathematiques?page[]=2", "mathematiques?page=abc"])
       expect(await read(path), path).toMatchObject({ status: 200, json: { selectedLevel: null, page: 1 } })
-  }))
+  })())
 
 it("CC-13 : une matière sans cours publié se lit vide", () =>
   inRollback(async () => {
     await (await publicCatalog()).course("tle", "mathematiques", { status: "draft" })
     expect(await read("mathematiques")).toMatchObject({ status: 200, json: { totalCount: 0, levels: [], groups: [] } })
-  }))
+  })())
 
 it("CC-11 : 24 cartes par page, le compte du niveau reste entier, hors bornes la page la plus proche", () =>
   inRollback(async () => {
@@ -114,7 +117,7 @@ it("CC-11 : 24 cartes par page, le compte du niveau reste entier, hors bornes la
       expect([json.page, sizes(json)], query).toEqual([2, [["tle", 18, 6]]])
       expect(json.canonical).toBe("https://lnclass.com/matieres/mathematiques")
     }
-  }))
+  })())
 
 it("CC-20 : la même page pour tous, sans cache partagé, et un cours archivé disparaît", () =>
   inRollback(async () => {
@@ -126,4 +129,4 @@ it("CC-20 : la même page pour tous, sans cache partagé, et un cours archivé d
     expect(names(before.json)).toEqual(["Suites"])
     await unpublish(suites, "archived")
     expect(names((await read("mathematiques")).json)).toEqual([])
-  }))
+  })())

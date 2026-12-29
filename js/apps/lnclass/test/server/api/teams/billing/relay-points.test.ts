@@ -17,7 +17,7 @@ async function setup() {
   const school = await create("schools", { name: "Collège Saint Michel" })
   const other = await create("schools", { name: "Lycée Moderne" })
   const serve = (schoolId: number) => create("billing_relay_point_schools", { relay_point_id: awa.id, school_id: schoolId })
-  return { awa, batch, remit, school, other, serve, team: await signInAs("team"), show: `${PATH}/${awa.public_id}` }
+  return { awa, batch, remit, school, other, serve, team: await signInAs("team"), show: `${PATH}/${awa.public_id}` as const }
 }
 const check = (title: string, body: (given: Awaited<ReturnType<typeof setup>>) => Promise<void>) =>
   test(

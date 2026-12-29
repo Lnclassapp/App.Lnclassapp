@@ -15,7 +15,7 @@ export const PickerAlerts = ({ linkInvalid, errors, refusalId }: { linkInvalid: 
         <p>{linkInvalid}</p>
       </div>
     )}
-    {errors["base"] && errors["base"].length > 0 && (
+    {errors.base && errors.base.length > 0 && (
       <div
         id={refusalId}
         role="alert"
@@ -24,7 +24,7 @@ export const PickerAlerts = ({ linkInvalid, errors, refusalId }: { linkInvalid: 
         className="flex scroll-mt-24 items-start gap-2 rounded-ln bg-error-soft px-4 py-3 text-sm font-medium text-error outline-none"
       >
         <Icon name="exclamation-circle" variant="mini" size="sm" className="mt-0.5 shrink-0" />
-        <p>{toSentence(errors["base"])}</p>
+        <p>{toSentence(errors.base)}</p>
       </div>
     )}
   </>

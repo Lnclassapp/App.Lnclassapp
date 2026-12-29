@@ -55,6 +55,7 @@ export function Question({ question, draft, domId }: QuestionProps) {
               {t(".choose_count", { count: expected })}
             </p>
           )}
+          {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: role vaut radiogroup ou group, qui portent tous deux un nom */}
           <div className="ps-choices" role={expected === null ? "radiogroup" : "group"} aria-label={content} aria-describedby={instruction}>
             <Choices question={question} draft={draft} look="ps-choice" />
           </div>

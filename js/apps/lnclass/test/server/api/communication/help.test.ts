@@ -16,4 +16,4 @@ it("une personne connectée la lit dans son cadre, sauf l'enseignant sans école
     for (const role of ["student", "teacher", "school_admin", "team"] as const) expect(await inShell(role), role).toEqual({ inShell: true })
     expect(await inShell("teacher", {}, { schoolId: null })).toEqual({ inShell: false })
     expect(await inShell("team", {}, { isVerified: false })).toEqual({ inShell: false })
-  }))
+  })())

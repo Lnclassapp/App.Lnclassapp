@@ -26,7 +26,7 @@ it("hors ligne, une page répond 404, au visiteur comme à l'élève connecté",
     testApp(publicPages([]))
     expect(await statuses()).toEqual([404, 404, 404, 404])
     expect((await (await signInAs("student")).get("/api/mission")).status).toBe(404)
-  }))
+  })())
 
 it("une page mise en ligne laisse les autres à 404", async () => {
   testApp(publicPages(["mission"]))

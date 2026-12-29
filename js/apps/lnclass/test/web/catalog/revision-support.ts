@@ -41,7 +41,10 @@ export function lesson(notions: NotionInput[], options?: Options): RevisionLesso
         "Séparer la racine en deux racines.",
         "Calculer la racine du carré parfait.",
       ],
-      example: { statement: "Simplifier $\\sqrt{72}$.", steps: ["$72 = 36 \\times 2$.", "$\\sqrt{36} \\times \\sqrt{2}$.", "$6\\sqrt{2}$."] },
+      example: {
+        statement: "Simplifier $\\sqrt{72}$.",
+        steps: ["$72 = 36 \\times 2$.", "$\\sqrt{36} \\times \\sqrt{2}$.", "$6\\sqrt{2}$."],
+      },
       pitfall: "La racine ne se distribue pas sur une somme.",
       figure: figure ? "triangle-thales" : null,
       practice: practice && rawPractice(...practice),

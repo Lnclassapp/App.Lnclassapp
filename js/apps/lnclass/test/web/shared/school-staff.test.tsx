@@ -70,7 +70,9 @@ it("les directions retirées se disent dans leur genre ; « Restaurer » seuleme
   expect(text(part(html, "school_archived_staff_aya", "div"))).toBe(
     "Aya KonéRetirée le 5 novembre 2026 par Awa Bamba · Supprimée le 1er décembre 2026",
   )
-  expect(part(html, "school_archived_staff_kofi", "div")).toContain("Retiré le 5 novembre 2026 par Awa Bamba · Supprimé le 1er décembre 2026")
+  expect(part(html, "school_archived_staff_kofi", "div")).toContain(
+    "Retiré le 5 novembre 2026 par Awa Bamba · Supprimé le 1er décembre 2026",
+  )
   expect(html).toContain('action="/teams/schools/lycee/staff/aya/restoration"')
   expect(html).toContain('aria-label="Restaurer Kofi Yao"')
   expect(render(<ArchivedStaff schoolPublicId="lycee" rows={rows} canRestore={false} />)).not.toContain("Restaurer")

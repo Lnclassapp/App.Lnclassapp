@@ -36,6 +36,12 @@ describe("production", () => {
     expect(production({ JOBS_ENABLED: "true" }).jobs.enabled).toBe(true)
   })
 
+  it("PUSH_DELIVERY_ENABLED se lit comme un booléen de Rails", () => {
+    const enabled = (value?: string) => production({ PUSH_DELIVERY_ENABLED: value }).push.deliveryEnabled
+    expect(["true", "1", "on", "yes"].map(enabled)).toEqual([true, true, true, true])
+    expect([undefined, "", "0", "f", "false", "FALSE", "off"].map(enabled)).toEqual(Array(7).fill(false))
+  })
+
   it("une valeur hors liste est refusée", () => {
     expect(() => production({ LOG_LEVEL: "verbose" })).toThrow("LOG_LEVEL")
     expect(() => production({ PORT: "abc" })).toThrow("PORT")

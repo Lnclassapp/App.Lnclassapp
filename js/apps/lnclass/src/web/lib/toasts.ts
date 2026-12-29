@@ -33,8 +33,10 @@ export function toast(message: string, options: Omit<ToastItem, "id" | "message"
   set([...items, { ...options, id: `toast-${count}`, message, type: options.type ?? "info" }])
 }
 
-export const flashToast = ({ kind, message, title, action }: Flash): void =>
+export function flashToast({ kind, message, title, action, also = [] }: Flash): void {
   toast(message, { type: toastTypeFor(kind), title: title ?? null, action: action ?? null })
+  for (const next of also) toast(next.message, { type: toastTypeFor(next.kind) })
+}
 export const dismissToast = (id: string): void => set(items.filter((item) => item.id !== id))
 
 const subscribe = (listener: () => void) => {

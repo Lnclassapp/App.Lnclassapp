@@ -24,7 +24,7 @@ writeAssets()
 export default defineConfig({
   resolve: { alias: { "@figures": join(RAILS, "app/javascript/lib/figures"), "@fonts": join(RAILS, "app/assets/fonts") } },
   define: { __ASSETS_VERSION__: JSON.stringify(imagesVersion()) },
-  server: { fs: { allow: [RAILS] }, proxy: { "/api": process.env["API_URL"] ?? "http://127.0.0.1:4100" } },
+  server: { fs: { allow: [RAILS] }, proxy: { "/api": { target: process.env.API_URL ?? "http://127.0.0.1:4100", changeOrigin: false } } },
   // Chrome 111 : le plus ancien navigateur de la liste (ADR-0051).
   build: { target: "chrome111", assetsInlineLimit: 0 },
   // Le nom que charge src/server/main.ts.

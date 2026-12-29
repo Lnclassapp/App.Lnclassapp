@@ -8,7 +8,7 @@ import { Card } from "#web/components/card.tsx"
 import { SchoolLink } from "./follow-up.tsx"
 
 const t = scope(signals, "teams.crm.signals")
-const TONES: Readonly<Record<FollowUpReason, BadgeTone>> = {
+export const REASON_TONES: Readonly<Record<FollowUpReason, BadgeTone>> = {
   overdue: "error",
   usage_lost: "warning",
   demo_stalled: "info",
@@ -50,7 +50,7 @@ const ownerName = ({ ownerName: name = null }: SignalRow): string => (name === n
 
 const Reasons = ({ reasons }: SignalRow) =>
   reasons.map((reason) => (
-    <Badge key={reason} tone={TONES[reason]} size="sm">
+    <Badge key={reason} tone={REASON_TONES[reason]} size="sm">
       {t(`.reasons.${reason}`)}
     </Badge>
   ))

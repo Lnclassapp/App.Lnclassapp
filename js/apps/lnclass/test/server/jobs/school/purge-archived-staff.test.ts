@@ -29,7 +29,10 @@ withDatabase()
 const daysAgo = (days: number, minutes = 0) => new Date(Date.now() - days * 86_400_000 - minutes * 60_000)
 async function admin(first_name: string, archived_at: Date | null) {
   const user = await create("users", { role: "school_admin", first_name, last_name: "Yao" })
-  await create("school_staffs", { user_id: user.id, school_id: (await create("schools")).id, position: "educator", archived_at })
+  // Une contrainte de la base lie la date de l'archivage et son auteur.
+  const archived_by_id = archived_at ? (await create("users", { role: "team" })).id : null
+  const school_id = (await create("schools")).id
+  await create("school_staffs", { user_id: user.id, school_id, position: "educator", archived_at, archived_by_id })
   return { ...user, contact: user.contact ?? "" }
 }
 type Admin = Awaited<ReturnType<typeof admin>>
@@ -74,11 +77,7 @@ function logged(): unknown[] {
 it(
   "ID-22 : archivé depuis 30 jours et 1 minute, le compte est supprimé avec ses traces ; depuis 29 jours, il est gardé",
   inRollback(async () => {
-    const [due, kept, active] = [
-      await admin("Aya", daysAgo(30, 1)),
-      await admin("Koffi", daysAgo(29)),
-      await admin("Awa", null),
-    ]
+    const [due, kept, active] = [await admin("Aya", daysAgo(30, 1)), await admin("Koffi", daysAgo(29)), await admin("Awa", null)]
     await leaveTraces(due)
     await leaveTraces(kept)
 

@@ -50,7 +50,7 @@ export function NewStaffInvitation({ schoolPublicId, schoolName, schoolType }: N
           >
             {({ errors }) => (
               <>
-                <Alert messages={[...(errors["school"] ?? []), ...(errors["base"] ?? [])]} />
+                <Alert messages={[...(errors.school ?? []), ...(errors.base ?? [])]} />
                 <Field
                   name="contact"
                   label={attribute(".contact")}

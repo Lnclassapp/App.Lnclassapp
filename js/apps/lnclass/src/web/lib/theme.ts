@@ -16,7 +16,7 @@ function subscribe(listener: () => void): () => void {
 }
 
 const isDark = (): boolean => {
-  const chosen = document.documentElement.dataset["theme"]
+  const chosen = document.documentElement.dataset.theme
   return chosen ? chosen === "dark" : system().matches
 }
 
@@ -29,7 +29,7 @@ export function useDarkMode(): { dark: boolean; toggle(): void } {
 
 /** Un cookie, relu par le serveur au prochain rendu : la page arrive dans le bon thème, sans éclair. */
 function choose(theme: "light" | "dark"): void {
-  document.documentElement.dataset["theme"] = theme
+  document.documentElement.dataset.theme = theme
   document.querySelector('meta[name="color-scheme"]')?.setAttribute("content", theme)
   const secure = window.location.protocol === "https:" ? "; Secure" : ""
   // biome-ignore lint/suspicious/noDocumentCookie: cookieStore manque aux navigateurs visés

@@ -20,7 +20,7 @@ export function Subscription(page: SubscriptionModel) {
   const { access, relayPoints } = refusal ?? page
   return (
     <Shell title={t(".title")}>
-      <PageHeader title={t(".title")} back={{ label: t(".back"), href: "/students/home" }} />
+      <PageHeader title={t(".title")} back={{ label: t(".back"), href: "/students" }} />
       <div className="mx-auto w-full max-w-180 space-y-6">
         <Status access={access} />
         {access.status === "subscribed" ? (

@@ -62,11 +62,8 @@ it(
     const { url, intact } = await setup()
     const member = await field()
     refused(await member.patch(url, { position: "head" }), { position: ["Cet établissement a déjà un chef d'établissement actif."] })
-    for (const body of [{ position: "" }, {}]) {
-      const reply = await member.patch(url, body)
-      expect([400, 422]).toContain(reply.status)
-      if (reply.status === 422) refused(reply, { position: ["Choisissez une fonction."] })
-    }
+    refused(await member.patch(url, { position: "" }), { position: ["Choisissez une fonction."] })
+    expect((await member.patch(url, {})).status).toBe(400)
     await intact()
   }),
 )

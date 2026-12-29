@@ -57,7 +57,7 @@ export function InfoTip({ label, children }: { label: string; children: ReactNod
       onPointerLeave={leave}
       className="group inline-block align-middle"
     >
-      {/* biome-ignore lint/a11y/useKeyWithClickEvents: <summary> s'ouvre déjà avec Entrée et Espace */}
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: <summary> est interactif par nature */}
       <summary
         onClick={pin}
         className={`summary-plain inline-grid size-tap cursor-pointer place-items-center rounded-full text-mute transition hover:bg-ink/5 hover:text-ink ${FOCUS}`}

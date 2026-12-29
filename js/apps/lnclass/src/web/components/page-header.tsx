@@ -7,10 +7,11 @@ import { Icon } from "./icon.tsx"
 const t = scope(components, "components")
 
 /** `ui_back_link`. */
-export const BackLink = ({ label, href }: { label: ReactNode; href: string }) => (
+export const BackLink = ({ label, href, preload }: { label: ReactNode; href: string; preload?: boolean }) => (
   <nav aria-label={t(".back_link.label")} className="mb-4 text-sm">
     <A
       href={href}
+      preload={preload}
       className="inline-flex min-h-tap max-w-full items-center gap-1.5 font-medium text-mute transition hover:text-ink focus-visible:outline-2 focus-visible:outline-brand"
     >
       <Icon name="chevron-left" variant="mini" size="sm" />

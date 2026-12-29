@@ -68,7 +68,7 @@ check("retient mais peu utilisée : pousser ; ne retient pas : améliorer", asyn
   await use(1000, "offline_copy_downloaded", MONDAY)
   for (const n of range(20, 40)) await use(1000 + n, "offline_copy_synced", MONDAY)
   expect((await row("revision_sheets"))?.verdict).toBe("push")
-  expect((await row("offline_copy"))?.verdict).toBe("improve")
+  expect((await row("offline_copies"))?.verdict).toBe("improve")
 })
 
 check("les enseignants se lisent sur leur seul rôle", async () => {

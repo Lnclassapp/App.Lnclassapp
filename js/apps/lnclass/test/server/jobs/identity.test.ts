@@ -77,7 +77,7 @@ it("un échec est relevé et journalisé, jamais avalé", async () => {
   const lines = logged()
   await expect(purgeKnownDevices.perform({})).rejects.toThrow("panne")
   await new InlineQueue([purgeKnownDevices]).enqueue(purgeKnownDevices.name).catch(() => false)
-  expect(JSON.stringify(lines)).toMatch(/purge_known_devices.*panne/)
+  expect(lines).toMatchObject([{ level: "error", event: "job_failed", job: "identity/purge_known_devices", message: "panne" }])
 })
 
 it("chaque tâche passe une fois par jour, à l'heure de config/recurring.yml", () => {

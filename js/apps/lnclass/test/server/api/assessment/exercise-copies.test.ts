@@ -116,12 +116,14 @@ describe("rendre sa copie", () => {
   it(
     "un exercice de notion échoué ouvre la lacune ; un exercice de toute la leçon n'en ouvre pas",
     inRollback(async () => {
-      const { client, student, exercise, on } = await twoQuestions()
+      const { client, student, exercise, first, second, on } = await twoQuestions()
       const lesson = await exerciseWith({ essential_id: null, course_id: exercise.course_id })
-      await send(client, await session(student.id, lesson.id), {})
+      const other = await kindQuestion(lesson.id, "single_choice", ["vrai", { content: "faux", correct: false }])
+      const whole = await session(student.id, lesson.id)
       const gaps = () => db().selectFrom("knowledge_gaps").select(["essential_id", "student_id"]).execute()
+      expect(await send(client, whole, pick(whole, 1, other, [wrong(other)]))).toMatchObject(resultOf(whole))
       expect(await gaps()).toEqual([])
-      await send(client, on, {})
+      await send(client, on, { ...pick(on, 1, first, [wrong(first)]), ...pick(on, 2, second, [wrong(second)]) })
       expect(await gaps()).toEqual([{ essential_id: exercise.essential_id, student_id: student.id }])
     }),
   )
@@ -349,7 +351,11 @@ describe("les types de question", () => {
     "un devoir : la liste se note, la réponse rédigée se garde sans compter, le cahier n'est jamais lu",
     inRollback(async () => {
       const list = [{ content: "parallèles", correct: false }, "alignés"]
-      const { copy, on, first } = await sheetOf(["select", list, { content: "Ils sont ___." }], ["written", [], { points: 2 }], ["notebook", []])
+      const { copy, on, first } = await sheetOf(
+        ["select", list, { content: "Ils sont ___." }],
+        ["written", [], { points: 2 }],
+        ["notebook", []],
+      )
       const long = `${"x".repeat(995)}${"\r\n".repeat(10)}${"x".repeat(995)}` // 2 000 caractères une fois les fins de ligne ramenées à une
       const reply = await copy({
         1: { display_order: shown(on, first, [first.ids[1] ?? 0]) },
@@ -395,7 +401,8 @@ describe("une question à plusieurs cases (ADR-0120)", () => {
     { content: "3", blank: 0 },
     { content: "4", blank: 1 },
   ]
-  const thales = () => sheetOf(["numeric", TWO, { points: 2, content: "AN = ___  MN = ___" }], ["fill_blank", ["Abidjan"], { content: "Capitale ___" }])
+  const thales = () =>
+    sheetOf(["numeric", TWO, { points: 2, content: "AN = ___  MN = ___" }], ["fill_blank", ["Abidjan"], { content: "Capitale ___" }])
   const LIST = [
     { content: "mange", blank: 0 },
     { content: "dort", correct: false, blank: 0 },
@@ -404,7 +411,12 @@ describe("une question à plusieurs cases (ADR-0120)", () => {
   ]
   const list = async () => {
     const given = await sheetOf(["select", LIST, { points: 2, content: "Il ___ puis il ___." }])
-    const indexOf = (text: string) => shown(given.on, given.first, given.first.answers.filter(({ content }) => content === text).map(({ id }) => id))[0]
+    const indexOf = (text: string) =>
+      shown(
+        given.on,
+        given.first,
+        given.first.answers.filter(({ content }) => content === text).map(({ id }) => id),
+      )[0]
     return { ...given, indexOf }
   }
 
@@ -456,7 +468,11 @@ describe("une question à plusieurs cases (ADR-0120)", () => {
     "la proposition d'une autre case, ou une case en trop : 422",
     inRollback(async () => {
       const { copy, untouched, indexOf } = await list()
-      for (const blanks of [{ 0: indexOf("sort"), 1: "" }, { 0: "0", 1: "1", 2: "2" }]) expect((await copy({ 1: { blanks } })).status).toBe(422)
+      for (const blanks of [
+        { 0: indexOf("sort"), 1: "" },
+        { 0: "0", 1: "1", 2: "2" },
+      ])
+        expect((await copy({ 1: { blanks } })).status).toBe(422)
       await untouched()
     }),
   )
@@ -482,5 +498,14 @@ it(
       ["completed", 100, []],
       ["completed", 100, [second.id]],
     ])
+  }),
+)
+
+it(
+  "l'ancienne adresse d'une réponse question par question n'existe plus",
+  inRollback(async () => {
+    const { client, first, on, untouched } = await twoQuestions()
+    expect((await client.post(`/api/sessions/${on.public_id}/attempts`, { question_id: first.id })).status).toBe(404)
+    await untouched()
   }),
 )

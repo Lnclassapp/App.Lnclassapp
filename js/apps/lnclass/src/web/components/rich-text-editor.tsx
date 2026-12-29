@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useEffectEvent, useId, useRef, useState } from "react"
 import type { TrixAttachment, TrixEditorElement, TrixRange } from "trix"
+import trixSheet from "trix/dist/trix.css?url"
 import components from "#i18n/generated/shared/components.ts"
 import { scope } from "#i18n/index.ts"
 import { cx } from "#web/lib/cx.ts"
@@ -36,7 +37,8 @@ export type RichTextEditorProps = {
   onChange?: () => void
   /** Une image est posée dans le texte, avant son envoi. */
   onInserting?: (file: File) => void
-  onUploaded?: (image: UploadedImage, file: File) => void
+  /** Rendre un texte remplace l'annonce « Envoi de l'image… » du lecteur d'écran. */
+  onUploaded?: (image: UploadedImage, file: File) => unknown
   /** Une image déjà enregistrée revient (annulation, texte relu). */
   onAttached?: (sgid: string) => void
   onRemoved?: (sgid: string) => void
@@ -132,7 +134,8 @@ export function RichTextEditor(props: RichTextEditorProps) {
       const image = await sent
       if (!inText()) return true // retirée pendant l'envoi
       attachment.setAttributes({ sgid: image.sgid, url: image.url, width: image.width, height: image.height })
-      props.onUploaded?.(image, file)
+      const announced = props.onUploaded?.(image, file)
+      if (typeof announced === "string") setStatus(announced)
       return true
     } catch (error) {
       if (inText()) attachment.remove()
@@ -253,6 +256,7 @@ export function RichTextEditor(props: RichTextEditorProps) {
   )
   return (
     <div className={images ? "space-y-2" : "space-y-1.5"} aria-busy={busy || undefined}>
+      <link rel="stylesheet" href={trixSheet} precedence="default" />
       {images ? (
         <>
           <div className="flex flex-wrap items-end justify-between gap-3">

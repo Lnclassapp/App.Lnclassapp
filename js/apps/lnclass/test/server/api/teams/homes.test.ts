@@ -43,7 +43,7 @@ it(
     await expectRights("GET /api/teams", teamOnly(200))
     const member = await create("users", { role: "team", team_role: "admin" })
     const reply = await (await clientFor(member, { isVerified: false })).get("/api/teams")
-    expect(reply).toMatchObject({ status: 401, json: { redirect: expect.stringMatching(/^\/identity\/second-factor/) } })
+    expect(reply).toMatchObject({ status: 200, json: { redirect: "/identity/second-factor/enrollment/new" } })
   }),
 )
 
@@ -186,7 +186,7 @@ it(
 describe("les directions retirées (ID-21)", () => {
   const removed = async (school: { id: number }, days: number, user: Parameters<typeof create<"users">>[1] = {}) => {
     const { id } = await create("users", { role: "school_admin", ...user })
-    await create("school_staffs", { user_id: id, school_id: school.id, position: "head", archived_at: daysAgo(days) })
+    await create("school_staffs", { user_id: id, school_id: school.id, position: "head", archived_at: daysAgo(days), archived_by_id: id })
   }
 
   it(

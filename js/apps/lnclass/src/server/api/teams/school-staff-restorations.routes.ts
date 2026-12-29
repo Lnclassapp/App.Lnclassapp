@@ -18,7 +18,7 @@ export default (router: Router): void => {
     if (result.ok) return c.json({ flash: flashOf({ notice: t(`${SCOPE}.done`, { name: result.value.user?.displayName ?? "" }) }) })
     if (result.code !== "conflict") return refuseStaff(c, result.code)
     // 409 : le plafond des arrivées par le code, ou un autre chef d'établissement actif.
-    const reason = result.errors["base"]?.[0] === "head_taken" ? "head_taken" : "cap_reached"
+    const reason = result.errors.base?.[0] === "head_taken" ? "head_taken" : "cap_reached"
     return c.json({ flash: flashOf({ alert: t(`${SCOPE}.${reason}`) }) }, 409)
   })
 }

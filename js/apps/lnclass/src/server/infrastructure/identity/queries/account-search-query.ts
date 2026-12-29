@@ -6,6 +6,7 @@ import { systemClock } from "@lnclass/domain/shared/clock"
 import { isBlank, NaturalKey, strip } from "@lnclass/domain/shared/natural-key"
 import type { RawBuilder, SqlBool } from "kysely"
 import { clampPage, type PageParam } from "#server/infrastructure/catalog/queries/course-catalog-query.ts"
+import { ACCENTED, PLAIN } from "#server/infrastructure/shared/text-search.ts"
 
 const PER_PAGE = 20
 const MIN_LENGTH = 2
@@ -15,8 +16,6 @@ const ROLES = ["student", "teacher"]
 const NUMBER = /^[\d\t-\r .+-]+$/
 
 // La même table que la liste des établissements ; « œ » et « æ » n'y sont pas, contrairement à TextSearch.
-const ACCENTED = "àâäçéèêëîïôöùûüÿÀÂÄÇÉÈÊËÎÏÔÖÙÛÜŸ"
-const PLAIN = "aaaceeeeiioouuuyaaaceeeeiioouuuy"
 const searchable = (name: RawBuilder<unknown>) => sql`translate(lower(${name}), ${sql.lit(ACCENTED)}, ${sql.lit(PLAIN)})`
 
 /** Élève : classroomName, classroomsCount null ; enseignant : classroomName null, classes enseignées cette année. */

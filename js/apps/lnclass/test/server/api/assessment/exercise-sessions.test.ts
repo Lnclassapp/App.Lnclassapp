@@ -3,10 +3,19 @@ import { create, inRollback } from "@lnclass/db/testing"
 import { Access } from "@lnclass/domain/billing/entities/access"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import type { CopyModel } from "#contracts/assessment/exercise-sessions.ts"
-import routes from "#server/api/assessment/exercise-sessions.routes.ts"
 import { t } from "#i18n/server.ts"
+import routes from "#server/api/assessment/exercise-sessions.routes.ts"
 import { StudentAccessQuery } from "#server/infrastructure/billing/queries/student-access-query.ts"
-import { assignment, exerciseWith, image, kindQuestion, pairs, publishedEssential, session, update } from "../../../assessment/queries/support.ts"
+import {
+  assignment,
+  exerciseWith,
+  image,
+  kindQuestion,
+  pairs,
+  publishedEssential,
+  session,
+  update,
+} from "../../../assessment/queries/support.ts"
 import { clientFor, expectRights, testApp, visitor, withDatabase } from "../../../support/index.ts"
 import { classroomOf, opened, pupilElsewhere, pupilOf, questionOf, readCopy, reload } from "./copies-support.ts"
 
@@ -28,7 +37,13 @@ describe("démarrer", () => {
       const [row, ...others] = await sessions()
 
       expect(others).toEqual([])
-      expect(row).toMatchObject({ student_id: student.id, status: "started", question_count: 2, classroom_assignment_id: null, kind: "standard" })
+      expect(row).toMatchObject({
+        student_id: student.id,
+        status: "started",
+        question_count: 2,
+        classroom_assignment_id: null,
+        kind: "standard",
+      })
       expect(reply).toMatchObject(goes(`/sessions/${row?.public_id}`))
     }),
   )
@@ -93,7 +108,11 @@ describe("démarrer", () => {
     inRollback(async () => {
       const { exercise, start } = await opened()
       const open = await start()
-      await expectRights(`POST ${startPath(exercise) as `/${string}`}`, { visitor: 401, teacher: 403, school_admin: 403, team: 403 }, { body: {} })
+      await expectRights(
+        `POST ${startPath(exercise) as `/${string}`}`,
+        { visitor: 401, teacher: 403, school_admin: 403, team: 403 },
+        { body: {} },
+      )
       await expectRights(`GET /api/sessions/${open.public_id}`, { visitor: 401, teacher: 403, school_admin: 403, team: 403, student: 403 })
       expect((await visitor().post(startPath(exercise), {})).json).toEqual({ redirect: "/login" })
       expect(await sessions()).toHaveLength(1)
@@ -189,7 +208,8 @@ describe("la copie", () => {
     "les sept autres types : ce qu'il faut pour remplir, jamais la réponse, le corrigé ni la grille",
     inRollback(async () => {
       const { exercise, client, start } = await opened({ title: "Devoir" }, 0)
-      const ask = (type: string, answers: Parameters<typeof kindQuestion>[2], more: object = {}) => kindQuestion(exercise.id, type, answers, more)
+      const ask = (type: string, answers: Parameters<typeof kindQuestion>[2], more: object = {}) =>
+        kindQuestion(exercise.id, type, answers, more)
       const steps = ["Prophase", "Métaphase", "Anaphase", "Télophase"]
       const sides: [string, string][] = [
         ["3(x+1)", "3x+3"],
@@ -200,7 +220,9 @@ describe("la copie", () => {
       await ask("numeric", ["42,75"], { numeric_tolerance: "0.25", unit: "cm", content: "Calcule 171 ÷ 4." })
       await ask("ordering", steps)
       await ask("matching", pairs(...sides))
-      await ask("select", [{ content: "parallèles", correct: false }, "alignés", { content: "proportionnelles", correct: false }], { points: 2 })
+      await ask("select", [{ content: "parallèles", correct: false }, "alignés", { content: "proportionnelles", correct: false }], {
+        points: 2,
+      })
       await ask("written", [], { points: 2, starter: "Non, car…", explanation: "Corrigé secret : oui.", criteria: ["Je cite Thalès"] })
       await ask("notebook", [], { points: 2, explanation: "Corrigé du cahier." })
       const open = await start()
@@ -216,7 +238,13 @@ describe("la copie", () => {
         ["written", false],
         ["notebook", false],
       ])
-      expect([blank?.answers, numeric?.unit, numeric?.answers, written?.starter, notebook?.answers]).toEqual([[], "cm", [], "Non, car…", []])
+      expect([blank?.answers, numeric?.unit, numeric?.answers, written?.starter, notebook?.answers]).toEqual([
+        [],
+        "cm",
+        [],
+        "Non, car…",
+        [],
+      ])
       expect(ordering?.items.map(({ index }) => index)).toEqual([0, 1, 2, 3])
       expect(ordering?.items.map(({ content }) => content).sort()).toEqual([...steps].sort())
       expect(ordering?.items.map(({ content }) => content)).not.toEqual(steps)
@@ -245,7 +273,18 @@ describe("la copie", () => {
         key: "triangle-thales",
         kind: "geometry",
         description: "Un triangle ABC rectangle en A.",
-        params: { points: [{ id: "A", x: 0, y: 0 }, { id: "B", x: 8, y: 0 }, { id: "C", x: 0, y: 6 }], segments: [["A", "B"], ["B", "C"], ["C", "A"]] },
+        params: {
+          points: [
+            { id: "A", x: 0, y: 0 },
+            { id: "B", x: 8, y: 0 },
+            { id: "C", x: 0, y: 6 },
+          ],
+          segments: [
+            ["A", "B"],
+            ["B", "C"],
+            ["C", "A"],
+          ],
+        },
         controls: [],
       }
       await update("courses", exercise.course_id, { figures: jsonb([figure]) })

@@ -1,8 +1,8 @@
 import { inRollback } from "@lnclass/db/testing"
 import { beforeAll, describe, expect, it } from "vitest"
 import type { OpenedHintModel } from "#contracts/assessment/hints.ts"
-import routes from "#server/api/assessment/hints.routes.ts"
 import sessionRoutes from "#server/api/assessment/exercise-sessions.routes.ts"
+import routes from "#server/api/assessment/hints.routes.ts"
 import { session, update } from "../../../assessment/queries/support.ts"
 import { type Client, clientFor, expectRights, testApp, withDatabase } from "../../../support/index.ts"
 import { attempts, opened, pupilOf, readCopy, reload } from "./copies-support.ts"
@@ -60,7 +60,12 @@ describe("ouvrir un indice", () => {
       const done = await session(student.id, exercise.id, { status: "completed" })
       const abandoned = await session(student.id, exercise.id, { status: "abandoned" })
       const other = await clientFor(await pupilOf(classroom.id))
-      const replies = [await open(client, done), await open(client, abandoned), await open(other, on), await open(client, { public_id: "inconnu" })]
+      const replies = [
+        await open(client, done),
+        await open(client, abandoned),
+        await open(other, on),
+        await open(client, { public_id: "inconnu" }),
+      ]
       expect(replies.map(({ status, text }) => [status, text])).toEqual(Array(4).fill([404, '{"error":"not_found"}']))
       expect([await openedIn(done), await openedIn(abandoned), await openedIn(on)]).toEqual([[], [], []])
     }),

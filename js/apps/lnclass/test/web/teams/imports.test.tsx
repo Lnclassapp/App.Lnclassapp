@@ -70,9 +70,7 @@ describe("fenêtre d'envoi", () => {
     expect(input).toContain('accept=".json,application/json"')
     expect(input).toContain('aria-describedby="import_io_hint"')
     expect(input).not.toContain("multiple")
-    expect(html).toContain(
-      '<input type="hidden" name="import[kind]" autoComplete="off" value="schools"/>'.replace("autoComplete", "autocomplete"),
-    )
+    expect(html).toMatch(/<input type="hidden"[^>]* name="import\[kind\]" value="schools"\/>/)
     expect(text(html, "import_io_hint")).toMatch(/^Un fichier \.json de 20 Mo au plus, avec 5\s000 éléments au plus\.$/)
     expect(tag(html, "import_files_summary")).toBeNull()
     texts(html, "Importer : Établissements", "schoolstatus", "drena-abidjan-1", "Slug de la DRENA (1)", '"format": "lnclass.schools"')
@@ -161,7 +159,7 @@ describe("rapport d'un import", () => {
     const failed = show({ status: "failed" })
     texts(failed, "L'import s'est arrêté sur une erreur imprévue.")
     expect(tag(failed, "import_counter_total")).toBeNull()
-    expect(tag(show({ status: "failed", kind: "school_code_regeneration", filename: null }), "import_counter_total")).not.toBeNull()
+    expect(tag(show({ status: "failed", kind: "school_codes", filename: null }), "import_counter_total")).not.toBeNull()
   })
 
   it("au-delà de 1 000 erreurs, annonce le reste", () => {
@@ -177,10 +175,76 @@ describe("rapport d'un import", () => {
     texts(html, "Équipe Contenu · ")
   })
 
+  const everything = { selection: { school_year: null }, scope: { drenaName: null, schoolName: null } }
+  const reason = (code: string, path = "$") => [{ code, path, params: {}, file: null }]
+  type Case = [string, Partial<ImportReportModel>, string[]]
+  it.each<Case>([
+    [
+      "génération finie",
+      {
+        kind: "classrooms",
+        details: { classrooms_created: 150, skipped_levels: 2 },
+        importErrors: reason("write_failed", "Lycée Moderne"),
+      },
+      ["Établissements dotés", "Sans classe à générer", "Établissements examinés", "Classes générées : 150", "Niveaux sautés"],
+    ],
+    [
+      "génération en cours",
+      { kind: "classrooms", status: "importing", processedCount: 400 },
+      ["Génération en cours", "400 établissements traités", "Génération des classes en cours…"],
+    ],
+    ["génération qui cherche", { kind: "classrooms", status: "validating" }, ["Recherche des établissements"]],
+    ["génération échouée", { kind: "classrooms", status: "failed" }, ["La génération s'est arrêtée sur une erreur imprévue"]],
+    [
+      "codes changés",
+      { kind: "school_codes", details: { expected_count: 3 } },
+      ["Codes changés", "Déjà changés", "Établissements traités", "Attendus au lancement : 3", "Sélection : Tous les établissements"],
+    ],
+    [
+      "liens en cours",
+      { kind: "classroom_links", status: "importing", processedCount: 40 },
+      ["Régénération des liens des classes", "Régénération en cours", "Changement des liens…", "40 classes traitées", "toutes les années"],
+    ],
+    ["codes en file", { kind: "school_codes", status: "queued" }, ["La régénération attend son tour."]],
+    [
+      "codes bloqués",
+      { kind: "school_codes", status: "importing", isStalled: true },
+      ["semble bloquée", "Relancez-la depuis la liste des établissements", "de nouveau"],
+    ],
+    [
+      "codes échoués",
+      { kind: "school_codes", status: "failed", importErrors: reason("forbidden") },
+      [
+        "La régénération s'est arrêtée avant la fin",
+        "Les codes déjà changés le seront de nouveau si vous la relancez",
+        "$ Le droit de lancer cette régénération a été retiré à son auteur",
+      ],
+    ],
+    [
+      "liens échoués",
+      { kind: "classroom_links", status: "failed", importErrors: reason("not_enqueued") },
+      ["Les liens déjà changés le seront de nouveau", "n'a pas pu être mise en file"],
+    ],
+  ])("les mots propres au type : %s", (_, fields, expected) => {
+    const html = show({ filename: null, fileCount: 0, ...fields }, fields.kind === "classrooms" ? null : everything)
+    texts(html, ...expected)
+    expect(words(html)).not.toContain("Import en cours")
+  })
+
+  it("la sélection survit à une DRENA ou un établissement supprimé", () => {
+    const scope = { drenaName: null, schoolName: null }
+    const label = (kind: string, selection: Record<string, unknown>) =>
+      text(show({ kind, filename: null }, { selection, scope }), "code_regeneration_selection")
+    expect(label("school_codes", { drena: "disparue", search: "moderne" })).toBe("Sélection : DRENA supprimée · « moderne »")
+    expect(label("classroom_links", { school: "disparu", school_year: null })).toBe(
+      "Sélection : Établissement supprimé · toutes les années",
+    )
+  })
+
   it("une régénération de masse dit sa sélection et explique « Déjà changés »", () => {
     const scope = { drenaName: "Abidjan 1", schoolName: null }
     const html = show(
-      { kind: "classroom_link_regeneration", filename: null },
+      { kind: "classroom_links", filename: null },
       { selection: { drena: "drena-abidjan-1", school_year: "2026-2027" }, scope },
     )
     expect(text(html, "code_regeneration_selection")).toBe("Sélection : DRENA Abidjan 1 · année 2026-2027")

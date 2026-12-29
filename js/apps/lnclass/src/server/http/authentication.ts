@@ -14,6 +14,7 @@ import { UserRepository } from "#server/infrastructure/identity/repositories/use
 import type { AppContext, AppEnv } from "./env.ts"
 import { HOME_PATHS, SECOND_FACTOR_ENROLLMENT_PATH, SECOND_FACTOR_PATH } from "./paths.ts"
 import { redirectTo } from "./responses.ts"
+import { askCacheClearing } from "./visit-session.ts"
 
 export const SESSION_TOKEN_COOKIE = "session_token"
 export const DEVICE_COOKIE = "device_token"
@@ -92,7 +93,7 @@ export async function rememberDeviceAccount(c: AppContext): Promise<void> {
   if (result.ok) rememberKnownDeviceToken(c, result.value)
 }
 
-/** Ferme la session. Clear-Site-Data vide le cache HTTP ; jamais « storage », qui effacerait les files hors connexion d'autres comptes. */
+/** Ferme la session ; la page entière qui suit videra le cache HTTP du navigateur (servePage). */
 export async function terminateSession(c: AppContext): Promise<void> {
   await new SignOut({
     sessions: new SessionRepository(),
@@ -102,9 +103,9 @@ export async function terminateSession(c: AppContext): Promise<void> {
   }).call({ token: textCookie(c, SESSION_TOKEN_COOKIE) ?? "" })
   c.var.cookies.delete(SESSION_TOKEN_COOKIE)
   c.var.cookies.session.reset()
+  askCacheClearing(c)
   c.set("actor", null)
   c.set("session", null)
-  c.header("Clear-Site-Data", '"cache"')
   c.header(RELOAD_HEADER, "1")
 }
 

@@ -1,6 +1,7 @@
 import { db } from "@lnclass/db"
 import { create, inRollback } from "@lnclass/db/testing"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { terminateSession } from "#server/http/authentication.ts"
 import type { Router } from "#server/http/env.ts"
 import { recordInviteOpened, recordSignupStarted, registrationOrigin } from "#server/http/growth.ts"
 import { open, signedIn } from "#server/http/guards.ts"
@@ -26,6 +27,10 @@ const probe = (router: Router): void => {
     return c.json({})
   })
   router.get("/api/probe/me", signedIn(), (c) => c.json({ id: c.var.actor.userId }))
+  router.post("/api/probe/sign-out", signedIn(), async (c) => {
+    await terminateSession(c)
+    return c.json({})
+  })
   router.get("/api/probe/long", open(), (c) => c.json({ text: "é".repeat(5000) }))
   router.get("/api/probe/secret", open(), secret(), (c) => c.json({ code: "x" }))
 }
@@ -56,6 +61,21 @@ it(
   inRollback(async () => {
     const reply = await visitor().get("/longue", { headers: { "Accept-Encoding": "gzip" } })
     expect(reply.headers.get("Location")).toBe("/5000")
+  }),
+)
+
+it(
+  "après une déconnexion, la prochaine page réussie, et elle seule, vide le cache HTTP du navigateur",
+  inRollback(async () => {
+    const client = await signInAs("student")
+    await client.post("/api/probe/sign-out")
+    const cleared = async (path: string) => (await client.get(path)).headers.get("Clear-Site-Data")
+    expect([await cleared("/absente"), await cleared("/ailleurs"), await cleared("/"), await cleared("/")]).toEqual([
+      null,
+      null,
+      '"cache"',
+      null,
+    ])
   }),
 )
 

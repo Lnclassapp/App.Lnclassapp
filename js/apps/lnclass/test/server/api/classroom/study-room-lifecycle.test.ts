@@ -116,7 +116,7 @@ describe("la clôture d'une séance", () => {
     vi.spyOn(CloseStudyRoomSession.prototype, "call").mockResolvedValue(failure("unavailable"))
     await job.perform({ sessionId: session.id })
     expect(lines).toHaveLength(2)
-    for (const line of lines) expect(JSON.parse(line)).toMatchObject({ level: "warn", session_id: session.id, code: "not_found" })
+    for (const line of lines) expect(JSON.parse(line)).toMatchObject({ level: "warn", session_id: session.id, reason: "not_found" })
     expect(queue.scheduled).toEqual([])
   })
 

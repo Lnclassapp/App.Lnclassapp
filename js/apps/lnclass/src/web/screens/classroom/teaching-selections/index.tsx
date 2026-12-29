@@ -61,7 +61,7 @@ const Finish = () => (
     id="teacher-onboarding-form"
     className="sticky bottom-0 -mx-gutter mt-6 flex flex-col gap-2 border-t border-line bg-mist px-gutter py-3 lg:static lg:mx-0 lg:items-end lg:border-0 lg:bg-transparent lg:p-0"
   >
-    {({ errors }) => <FinishFields error={errors["base"]?.[0]} />}
+    {({ errors }) => <FinishFields error={errors.base?.[0]} />}
   </ActionForm>
 )
 

@@ -8,6 +8,8 @@ vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
 const HASH = "fiche-de-revision"
 const URL_VALUE = "/courses/maths/fiche"
 const replaced: string[] = []
+/** Le vrai stockage : une fois remplacé, `window.sessionStorage` rend le faux. */
+const storage = window.sessionStorage
 
 function Page({ url }: { url: string }) {
   useHashRedirect(HASH, url)
@@ -81,6 +83,6 @@ test.each([
   vi.stubGlobal("sessionStorage", { getItem: () => old, setItem })
   visit()
   visit()
-  vi.stubGlobal("sessionStorage", window.sessionStorage)
+  vi.stubGlobal("sessionStorage", storage)
   expect(replaced).toEqual([])
 })

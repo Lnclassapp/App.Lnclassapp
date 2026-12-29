@@ -30,13 +30,13 @@ describe("GET /niveaux", () => {
           { slug: "tle", name: "Tle", cycle: "second", count: 1, series: ["A1", "A2", "C", "D"] },
         ],
       })
-    }))
+    })())
 
   it("CC-02 : aucun niveau sans cours publié", () =>
     inRollback(async () => {
       await (await publicCatalog()).course("tle", "mathematiques", { status: "draft" })
       expect((await levels()).json.levels).toEqual([])
-    }))
+    })())
 })
 
 describe("GET /niveaux/:slug", () => {
@@ -53,7 +53,7 @@ describe("GET /niveaux/:slug", () => {
         ["svt", "SVT", 1],
         ["philosophie", "Philosophie", 1],
       ])
-    }))
+    })())
 
   it("CC-04 : six cartes par matière, le compte garde le total", () =>
     inRollback(async () => {
@@ -61,7 +61,7 @@ describe("GET /niveaux/:slug", () => {
       for (let index = 0; index < 9; index++) await course("tle", "mathematiques", { name: `Cours ${index}` })
       const [group] = (await level("tle")).json.groups
       expect([group?.count, group?.cards.length]).toEqual([9, 6])
-    }))
+    })())
 
   it("CC-05 : une série seulement si elle a un cours publié", () =>
     inRollback(async () => {
@@ -69,7 +69,7 @@ describe("GET /niveaux/:slug", () => {
       await course("tle", "mathematiques", { series: series("d") })
       await course("tle", "physique-chimie", { series: series("c"), status: "draft" })
       expect((await level("tle")).json.series).toEqual([{ slug: "d", name: "D" }])
-    }))
+    })())
 
   it("CC-06, CC-07 : ni brouillon, ni archivé, ni statut, ni adresse, ni contenu d'un cours", () =>
     inRollback(async () => {
@@ -84,7 +84,7 @@ describe("GET /niveaux/:slug", () => {
       expect(page.json.groups[0]?.cards).toEqual([{ name: "Suites", subtitle: "Arithmétiques et géométriques" }])
       expect(page.json.totalCount).toBe(1)
       expect(list.text + page.text).not.toMatch(/1ère|Intégrales|Limites|Brouillon secret|Cours retiré|Fiche des suites|published|draft/)
-    }))
+    })())
 
   it("CC-08 : la même page pour tous, sans redirection, l'enseignant sans école compris", () =>
     inRollback(async () => {
@@ -93,7 +93,7 @@ describe("GET /niveaux/:slug", () => {
       await expectRights("GET /api/niveaux", everyone)
       await expectRights("GET /api/niveaux/tle", everyone)
       expect((await (await signInAs("teacher", {}, { schoolId: null })).get("/api/niveaux/tle")).status).toBe(200)
-    }))
+    })())
 
   it("CC-20 : pas de cache partagé, et un cours retiré disparaît à la visite suivante", () =>
     inRollback(async () => {
@@ -102,13 +102,13 @@ describe("GET /niveaux/:slug", () => {
       for (const reply of [await levels(), await level("tle")]) expect(reply.headers.get("Cache-Control")).not.toMatch(/public/)
       await unpublish(suites)
       expect((await level("tle")).json).toMatchObject({ groups: [], totalCount: 0 })
-    }))
+    })())
 
   it.each(["inconnu", "tle%5B%5D"])("CC-12 : « %s » est introuvable", (slug) =>
     inRollback(async () => {
       await (await publicCatalog()).course("tle", "mathematiques")
       expect((await level(slug)).status).toBe(404)
-    }),
+    })(),
   )
 
   it("l'adresse canonique ne suit jamais l'hôte de la requête", () =>
@@ -116,5 +116,5 @@ describe("GET /niveaux/:slug", () => {
       await publicCatalog()
       const { json } = await visitor().get<LevelPageModel>("/api/niveaux/tle", { headers: { Host: "example.org" } })
       expect(json.canonical).toBe("https://lnclass.com/niveaux/tle")
-    }))
+    })())
 })

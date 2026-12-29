@@ -31,10 +31,10 @@ it(
   "l'équipe ajoute une période, puis la retire : retour à la section",
   inRollback(async () => {
     const team = await signInAs("team")
-    expect(await team.post(PATH, noel())).toMatchObject(backToSection("Période « Noël 2026 » ajoutée."))
+    expect(await team.post(PATH, noel())).toMatchObject(backToSection("Vacances ajoutées : Noël 2026."))
     expect(await saved()).toEqual([noel()])
     const { public_id } = await db().selectFrom("school_holidays").select("public_id").executeTakeFirstOrThrow()
-    expect(await team.delete(`${PATH}/${public_id}`)).toMatchObject(backToSection("Période « Noël 2026 » retirée."))
+    expect(await team.delete(`${PATH}/${public_id}`)).toMatchObject(backToSection("Vacances retirées : Noël 2026."))
     expect(await saved()).toEqual([])
   }),
 )

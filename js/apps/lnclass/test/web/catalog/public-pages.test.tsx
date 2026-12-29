@@ -27,7 +27,14 @@ const LEVELS = [
 ]
 const levels = (given = LEVELS) => <LevelPages canonical="https://lnclass.com/niveaux" levels={given} />
 const level = (given: Partial<LevelPageModel> = {}) => (
-  <LevelPage {...tle} canonical="https://lnclass.com/niveaux/tle" series={[]} groups={[group("mathematiques", 9), group("svt", 1)]} totalCount={10} {...given} />
+  <LevelPage
+    {...tle}
+    canonical="https://lnclass.com/niveaux/tle"
+    series={[]}
+    groups={[group("mathematiques", 9), group("svt", 1)]}
+    totalCount={10}
+    {...given}
+  />
 )
 const series = (given: Partial<SeriesPageModel> = {}) => (
   <SeriesPage
@@ -96,7 +103,9 @@ describe("/niveaux/:slug", () => {
     const groups = [group("mathematiques", 1), group("physique-chimie", 1), group("svt", 1)]
     const of = async (given: PublicGroupModel[]) => (await page(level({ groups: given }))).meta("description")
     expect(await of(groups)).toBe("Les fiches de cours de Tle sur Lnclass : Mathématiques, Physique-Chimie, SVT.")
-    expect(await of([...groups, group("francais", 1)])).toBe("Les fiches de cours de Tle sur Lnclass : Mathématiques, Physique-Chimie, SVT, ….")
+    expect(await of([...groups, group("francais", 1)])).toBe(
+      "Les fiches de cours de Tle sur Lnclass : Mathématiques, Physique-Chimie, SVT, ….",
+    )
   })
 
   it("CC-05 : une pastille par série donnée", async () => {

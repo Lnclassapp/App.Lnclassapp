@@ -90,7 +90,7 @@ export function Dropdown({ label, icon = "more", trigger, align = "end", fixed =
       return dismiss()
     }
     const all = items()
-    const at = all.findIndex((item) => item === document.activeElement)
+    const at = all.indexOf(document.activeElement as (typeof all)[number])
     const moves: Record<string, number> = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: all.length - 1 }
     const next = moves[event.key]
     if (next === undefined || all.length === 0) return
