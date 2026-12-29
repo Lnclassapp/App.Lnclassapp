@@ -29,11 +29,14 @@ test.each([
   ["2026/9/1", "2026-09-01"],
   ["2026-12-28T10:30", "2026-12-28"],
   ["28/12/2026 10:30:00", "2026-12-28"],
-  ["20261-12-28", null],
   ["2026-02-31", null],
   ["2026-13-01", null],
   ["2026-12.28", null],
   ["demain", null],
 ])("la date %j se lit %j, comme en Rails", (text, date) => {
   expect(input({ startsOn: text }).startsOn).toBe(date)
+})
+
+test.each(["20261228", "20261-12-28", "28 déc. 2026"])("la date %j, que Rails devine, est refusée (PORTAGE.md)", (text) => {
+  expect(input({ startsOn: text }).errors.toRecord()).toEqual({ starts_on: ["blank"] })
 })

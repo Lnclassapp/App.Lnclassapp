@@ -36,7 +36,7 @@ Résultat : code 1 s'il y a un écart, et deux fichiers dans `$LNCLASS_RESULTS` 
 - **Écritures** : chaque route est essayée sans saisie, par chaque rôle. Les vraies saisies s'ajoutent dans `actions/<lot>.ts`, avec les noms de champs de Rails ; `json` seulement si l'API en attend d'autres. `session[pin]` devient `{ pin }` ; `answers[…]`, `marks[…]` et `entries[…]` gardent leur nom : leurs clés sont des numéros, pas des champs.
 - **Réponses d'une copie** : Rails nomme `answers[<id interne>]`, Node `answers[<rang>]` ; les deux se lisent `answers[n° <ordre dans la page>]`.
 - **Captures** (`--screens`) : toute page entière dont le statut est le même des deux côtés, refus compris ; le port y est remplacé par 3000 dans les textes, les champs et les liens.
-- **Écart voulu** : une ligne dans `accepted.json` : `{ "path", "kind", "contains"?, "reason" }`.
+- **Écart voulu** : une ligne dans `accepted.json` : `{ "path", "kind", "contains"?, "action"?, "reason" }` ; `action` : le nom de la seule saisie visée.
 - **Preuve de l'outil** : `--self` compare Rails à lui-même (aucun écart) ; `--altered`, à un Rails faussé (tout est vu).
 
 Limites : les autres tâches de fond posées par Rails sont notées (`jobs`) mais pas comparées ; un bloc chargé après la page (`frame`) n'est comparé que par ses droits et son JSON, ou avec `--screens` dans sa page ; un formulaire refusé n'est pas photographié ; un QR code porte encore le port ; un envoi de fichier ne se décrit pas dans `actions/`.

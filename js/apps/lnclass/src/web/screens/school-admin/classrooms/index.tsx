@@ -51,7 +51,6 @@ export function Index({ home, arrivals, announcements }: DirectionClassroomsMode
   )
 }
 
-/** Le premier du mois s'écrit « 1er » (UDR-0056). */
 const viaOf = (joinedVia: string): string => (joinedVia === "code" ? t(".arrivals.via.code") : t(".arrivals.via.invitation"))
 
 const Arrivals = ({ arrivals }: { arrivals: ArrivalModel[] }) => (

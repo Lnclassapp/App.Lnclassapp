@@ -16,6 +16,8 @@ export type ToastItem = {
   title?: string | null
   persistent?: boolean
   action?: ToastAction | null
+  /** Suit la redirection de sa réponse : montrée sur la page d'arrivée. Les autres partent avec leur page. */
+  carried?: boolean
 }
 
 let items: readonly ToastItem[] = []
@@ -27,20 +29,26 @@ function set(next: readonly ToastItem[]): void {
   for (const listener of listeners) listener()
 }
 
-/** Ajoute une notification en tête, qui reste à l'écran d'une page à l'autre ; rend de quoi la fermer. */
+/** Ajoute une notification sous les autres, comme `turbo_stream_toast` ; rend de quoi la fermer. */
 export function toast(message: string, options: Omit<ToastItem, "id" | "message" | "type"> & { type?: ToastType } = {}): string {
   count += 1
   const id = `toast-${count}`
-  set([{ ...options, id, message, type: options.type ?? "info" }, ...items])
+  set([...items, { ...options, id, message, type: options.type ?? "info" }])
   return id
 }
 
-export function flashToast({ kind, message, title, action, also = [] }: Flash): void {
-  // La dernière ajoutée est en tête : les annexes d'abord, à rebours, pour finir par le message principal.
-  for (const next of also.toReversed()) toast(next.message, { type: toastTypeFor(next.kind) })
-  toast(message, { type: toastTypeFor(kind), title: title ?? null, action: action ?? null })
+export function flashToast({ kind, message, title, action, also = [] }: Flash, carried = false): void {
+  toast(message, { type: toastTypeFor(kind), title: title ?? null, action: action ?? null, carried })
+  for (const next of also) toast(next.message, { type: toastTypeFor(next.kind), carried })
 }
 export const dismissToast = (id: string): void => set(items.filter((item) => item.id !== id))
+
+/** La personne change de page : sans cela, une erreur la suivrait partout jusqu'à sa croix. */
+export const leaveToasts = (): void => set(items.filter((item) => item.carried))
+/** La page d'arrivée est là : ses notifications partiront avec elle. */
+export function settleToasts(): void {
+  if (items.some((item) => item.carried)) set(items.map((item) => ({ ...item, carried: false })))
+}
 
 const subscribe = (listener: () => void) => {
   listeners.add(listener)

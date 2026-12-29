@@ -138,8 +138,14 @@ const SHEET_FILTERS = [
 const QUERIES: Readonly<Record<string, readonly string[]>> = {
   "/teacher-signup": ["confirmed=1", "school_q=palmiers"],
   "/students/classroom/change/confirm": ["link_token=:link", "link_token=inconnu"],
-  // Révoqué, inconnu. Un code valable n'est pas ici : l'adresse sert aussi au POST, où seul Rails lit le code dans l'adresse (actions/salles-revision.ts).
-  "/salle-de-revision/rejoindre": ["code=e1e1000000000002", "code=0123456789abcdef", "code=inconnu"],
+  // Élève, enseignant invité, révoqué, inconnu, mal écrit.
+  "/salle-de-revision/rejoindre": [
+    "code=e1e1000000000001",
+    "code=acacacacacacacac00000000000000000000000000000002",
+    "code=e1e1000000000002",
+    "code=0123456789abcdef",
+    "code=inconnu",
+  ],
   "/classrooms/:classroom_public_id/assignments/new": ["assignable_key=ThaX8z11111111", "assignable_key=inconnu"],
   "/teams/schools/code-regenerations/new": ["target=school_codes", "target=classroom_links", "target=school_codes&status=active"],
   "/teams/imports": ["kind=course_tree", "kind=schools"],
@@ -217,16 +223,18 @@ const INVITATIONS = [
   "inconnue",
 ]
 
-export type Samples = (path: string) => string[]
+export type Samples = (method: string, path: string) => string[]
 
-export async function samplesFrom(copy: Copy): Promise<Samples> {
+export async function samplesFrom(copy: Pick<Copy, "query">): Promise<Samples> {
   const values: Record<string, readonly string[]> = { ...VALUES, "invitations/:token": INVITATIONS }
   for (const [key, sql] of Object.entries(LINKS))
     values[key] = [...(await copy.query<{ value: string }>(sql)).map((row) => row.value), "inconnu"]
   const link =
     (await copy.query<{ value: string }>("SELECT link_token AS value FROM classrooms WHERE public_id ~ '^C3e2' LIMIT 1"))[0]?.value ?? ""
-  return (path) => {
+  return (method, path) => {
     const addresses = expand(EXACT[path] ?? path, values)
+    // Une écriture à la même adresse n'a pas ces états : seul Rails y lirait les paramètres de l'adresse.
+    if (method !== "GET") return addresses
     return [
       ...addresses,
       ...(QUERIES[path] ?? []).flatMap((query) => addresses.slice(0, 2).map((address) => `${address}?${query.replace(":link", link)}`)),

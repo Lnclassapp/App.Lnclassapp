@@ -17,7 +17,7 @@ import { type Case, isBothBroken, isFailed, markdown, sortAccepted } from "../li
 import { encoded } from "../lib/request.ts"
 import { knownRole } from "../lib/roles.ts"
 import { type Route, routeOf } from "../lib/routes.ts"
-import { expand } from "../lib/samples.ts"
+import { expand, samplesFrom } from "../lib/samples.ts"
 
 const route = (path: string, kind: Route["kind"] = "page", method = "GET"): Route => ({ method, path, kind, lot: "x" })
 const answer = (changes: Partial<Answer>): Answer => ({
@@ -33,6 +33,12 @@ const answer = (changes: Partial<Answer>): Answer => ({
 })
 
 describe("appels", () => {
+  it("donne les paramètres d'une adresse à la lecture, jamais à l'écriture", async () => {
+    const samples = await samplesFrom({ query: async () => [] })
+    expect(samples("GET", "/salle-de-revision/rejoindre")).toContain("/salle-de-revision/rejoindre?code=e1e1000000000001")
+    expect(samples("POST", "/salle-de-revision/rejoindre")).toEqual(["/salle-de-revision/rejoindre"])
+  })
+
   it("varie un paramètre à la fois", () => {
     const values = { "a/:x": ["1", "2"], ":y": ["m", "n"] }
     expect(expand("/a/:x/b/:y", values)).toEqual(["/a/1/b/m", "/a/2/b/m", "/a/1/b/n"])
@@ -185,6 +191,7 @@ describe("réponses", () => {
     expect(isFullPage(raw, page, answer({ status: "ok" }))).toBe(false)
     expect(isFullPage(raw, { ...page, status: "500" }, answer({ status: "500" }))).toBe(false)
     expect(isFullPage(write, page, page)).toBe(false)
+    expect(isFullPage({ ...read, route: route("/a", "json") }, page, page)).toBe(false)
   })
 
   it("compte à part une panne des deux côtés", () => {
@@ -214,6 +221,15 @@ describe("réponses", () => {
         { kind: "liens", lines: ["- version"] },
       ],
     })
+  })
+
+  it("un écart accepté pour une saisie n'en couvre aucune autre", () => {
+    const differences = [{ kind: "statut" as const, lines: ["Rails → /a, Node 422"] }]
+    const rules = [{ path: "/a", kind: "statut" as const, action: "date devinée", reason: "voulu" }]
+    const left = (action?: string) => sortAccepted({ ...read, ...(action && { action }) }, differences, rules).differences
+    expect(left("date devinée")).toEqual([])
+    expect(left("date juste")).toEqual(differences)
+    expect(left()).toEqual(differences)
   })
 })
 

@@ -34,7 +34,7 @@ export const pathOf = (location: { pathname: string; searchStr: string }): strin
 function follow(href: string, body: unknown) {
   const flash = flashOf(body)
   if (serverRequest()) return redirect({ href, statusCode: 302, headers: flash ? { "Set-Cookie": flashCookie(flash) } : {} })
-  if (flash) flashToast(flash)
+  if (flash) flashToast(flash, true)
   return redirect({ href, reloadDocument: isExternal(href) })
 }
 

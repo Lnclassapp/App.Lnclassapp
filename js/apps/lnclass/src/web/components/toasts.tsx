@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import components from "#i18n/generated/shared/components.ts"
 import { scope } from "#i18n/index.ts"
 import { type Flash, type ToastType, toastTypeFor } from "#web/lib/flash.ts"
-import { dismissToast, type ToastAction, type ToastItem, useToasts } from "#web/lib/toasts.ts"
+import { useMaybeRouter } from "#web/lib/navigation-hooks.ts"
+import { dismissToast, leaveToasts, settleToasts, type ToastAction, type ToastItem, useToasts } from "#web/lib/toasts.ts"
 import { useAction } from "#web/lib/use-action.ts"
 import { Icon, type IconName } from "./icon.tsx"
 
@@ -83,19 +84,33 @@ const POSITION =
   // Comme `layouts/print` de Rails : jamais de notification sur une page à imprimer.
   "group-has-[.print-sheet]/body:hidden"
 
-/** Les notifications de la page, la plus récente en tête comme en Rails ; `flash` : celles que le serveur a rendues avec elle. Posé par la racine. */
+/** Les notifications de la page ; `flash` : celles que le serveur a rendues avec elle. Posé par la racine. */
 export function Toasts({ flash }: { flash: readonly Flash[] }) {
   const [served, setServed] = useState(() =>
     flash.map(({ kind, message, title }, index) => ({ id: `flash-${index}`, type: toastTypeFor(kind), message, title: title ?? null })),
   )
   const items = useToasts()
+  const router = useMaybeRouter()
+  useEffect(() => {
+    if (!router) return
+    const left = router.subscribe("onBeforeNavigate", ({ fromLocation, pathChanged }) => {
+      if (!fromLocation || !pathChanged) return
+      setServed([])
+      leaveToasts()
+    })
+    const arrived = router.subscribe("onResolved", settleToasts)
+    return () => {
+      left()
+      arrived()
+    }
+  }, [router])
   return (
     <div id="toasts" aria-live="polite" className={POSITION}>
-      {items.map((item) => (
-        <TimedToast key={item.id} {...item} dismiss={dismissToast} />
-      ))}
       {served.map((item) => (
         <TimedToast key={item.id} {...item} dismiss={(id) => setServed((list) => list.filter((other) => other.id !== id))} />
+      ))}
+      {items.map((item) => (
+        <TimedToast key={item.id} {...item} dismiss={dismissToast} />
       ))}
     </div>
   )

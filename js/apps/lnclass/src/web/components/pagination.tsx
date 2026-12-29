@@ -21,13 +21,13 @@ export function Pagination({ page, pages, param = "page" }: { page: number; page
   const next = current < pages ? href(current + 1) : undefined
   return (
     <nav aria-label={t(".label")} className="flex items-center justify-between gap-3">
-      <Button href={previous} variant="secondary" icon="chevron-left" rel={previous && "prev"}>
+      <Button href={previous} disabled={!previous} variant="secondary" icon="chevron-left" rel={previous && "prev"}>
         {t(".previous")}
       </Button>
       <p className="text-sm text-mute" aria-current="page">
         {t(".status", { page: current, pages })}
       </p>
-      <Button href={next} variant="secondary" iconEnd="chevron-right" rel={next && "next"}>
+      <Button href={next} disabled={!next} variant="secondary" iconEnd="chevron-right" rel={next && "next"}>
         {t(".next")}
       </Button>
     </nav>

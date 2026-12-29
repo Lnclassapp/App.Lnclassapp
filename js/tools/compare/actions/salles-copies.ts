@@ -82,7 +82,7 @@ export default [
   { ...publish, name: "un enseignant d'une autre école publie", role: "school_head", ...key({ q1: "Une division.", q2: "Vrai" }) },
 
   { ...grade, name: "note sans aucun champ", form: {} },
-  { ...grade, name: "marques sans appréciation envoyée", form: marks, json: { marks: { q1: "correct", q2: "wrong" } } },
+  { ...grade, name: "marques sans appréciation envoyée", form: marks },
   { ...grade, name: "appréciation de 1000 caractères accentués", form: { ...marks, comment: "é".repeat(1000) } },
   { ...grade, name: "appréciation en liste", form: { ...marks, "comment[]": ["Bien."] } },
   { ...grade, name: "marque imbriquée", form: { "marks[q1][x]": "correct", comment: "" } },

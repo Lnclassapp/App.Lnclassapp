@@ -204,9 +204,13 @@ export async function answerOf(side: Side, call: Call): Promise<Answer> {
 }
 const FAILED = "panne"
 
-/** Une page entière se photographie, quelle que soit la nature de la route : un refus aussi. Les morceaux de page n'ont pas de doctype. */
+/**
+ * Une page entière se photographie, un refus aussi. Pas un morceau de page (sans doctype), ni une route JSON : ouverte
+ * à la main, elle n'a pas d'écran.
+ */
 export const isFullPage = ({ route }: Call, left: Answer, right: Answer): boolean =>
   route.method === "GET" &&
+  route.kind !== "json" &&
   left.status === right.status &&
   ((left.status === "ok" && ["page", "modal"].includes(route.kind)) ||
     (/^(ok|4\d\d)$/.test(left.status) && /^\s*<!doctype html/i.test(left.html ?? "")))

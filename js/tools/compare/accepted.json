@@ -5,18 +5,6 @@
     "reason": "Le service worker est réécrit pour l'application Node : voir PORTAGE.md."
   },
   {
-    "path": "/exercises/:public_id/offline_copy",
-    "kind": "champs",
-    "contains": "| answers[",
-    "reason": "Les champs portent le rang de la question et non son identifiant interne (CONVENTIONS, règle 3) ; le serveur retrouve l'identifiant à l'envoi de la copie."
-  },
-  {
-    "path": "/sessions/:public_id",
-    "kind": "champs",
-    "contains": "| answers[",
-    "reason": "Les champs portent le rang de la question et non son identifiant interne (CONVENTIONS, règle 3) ; le serveur retrouve l'identifiant à l'envoi de la copie."
-  },
-  {
     "path": "/sessions/:public_id/result",
     "kind": "liens",
     "contains": "#question_review_",
@@ -167,27 +155,47 @@
     "reason": "Les deux écrans disent cette phrase : Node la tire de `linkInvalid` et non de `errors`. Tenu par student-registrations.test.ts (API) et student-signup.test.tsx (texte)."
   },
   {
-    "path": "/sessions/:public_id/copy",
-    "kind": "message",
-    "contains": "- Question ",
-    "reason": "L'API range chaque message sous le numéro de sa question ; l'écran écrit « Question 1 : » devant, comme Rails. Tenu par exercise-copies.test.ts (message et numéro) et exercise-session.test.tsx (phrase entière)."
-  },
-  {
     "path": "/invitations/:token",
     "kind": "message",
     "contains": "- Ce lien d'invitation n'est plus valable",
     "reason": "L'API répond { expired: true } en 422 ; l'écran remplace alors le formulaire par cette même phrase et le lien « Se connecter » (invitations/show.tsx, onExpired)."
   },
   {
-    "path": "/accounts/:user_public_id/photo",
+    "path": "/teacher-signup",
     "kind": "statut",
-    "contains": "Rails 500, Node 404",
-    "reason": "Le fichier de la photo manque dans le stockage : Rails plante, Node répond comme pour une photo absente et l'écrit au journal (account_photo_missing)."
+    "contains": "Rails 500, Node 400",
+    "reason": "Un caractère nul dans le nom d'un établissement ajouté : la base le refuse, Rails plante, Node répond que la requête est mal formée."
   },
   {
     "path": "/teams/schools/:public_id",
     "kind": "statut",
     "contains": "Rails 500, Node 400",
     "reason": "Un caractère nul dans le nom d'un établissement : la base le refuse, Rails plante, Node répond que la requête est mal formée."
+  },
+  {
+    "path": "/teams/referential/holidays",
+    "kind": "statut",
+    "contains": "Node 422",
+    "action": "dates sans tirets",
+    "reason": "Une date sans séparateur : Rails la devine, Node n'accepte que les formes du champ date et `jj/mm/aaaa` (PORTAGE.md)."
+  },
+  {
+    "path": "/teams/referential/holidays",
+    "kind": "base",
+    "action": "dates sans tirets",
+    "reason": "Conséquence du refus : aucune période, aucun audit."
+  },
+  {
+    "path": "/teams/referential/holidays",
+    "kind": "statut",
+    "contains": "Node 422",
+    "action": "année à cinq chiffres",
+    "reason": "Une année de plus de 4 chiffres : Rails l'enregistre, Node la refuse (PORTAGE.md)."
+  },
+  {
+    "path": "/teams/referential/holidays",
+    "kind": "base",
+    "action": "année à cinq chiffres",
+    "reason": "Conséquence du refus : aucune période, aucun audit."
   }
 ]

@@ -18,15 +18,15 @@ export type Case = {
   jobs: [string[], string[]]
   screens: Screen[]
 }
-export type Accepted = { path: string; kind: Difference["kind"]; reason: string; contains?: string }
+export type Accepted = { path: string; kind: Difference["kind"]; reason: string; contains?: string; action?: string }
 
-/** Un écart voulu (accepted.json) : une route, une sorte, un texte s'il ne vise qu'une ligne, et sa raison. */
+/** Un écart voulu (accepted.json) : une route, une sorte, sa raison ; un texte s'il ne vise qu'une ligne, une saisie s'il ne vise qu'elle. */
 export function sortAccepted(
   call: Call,
   differences: readonly Difference[],
   accepted: readonly Accepted[],
 ): Pick<Case, "accepted" | "differences"> {
-  const rules = accepted.filter((rule) => rule.path === call.route.path)
+  const rules = accepted.filter((rule) => rule.path === call.route.path && (rule.action ?? call.action) === call.action)
   const isAccepted = (kind: Difference["kind"], line: string): boolean =>
     rules.some((rule) => rule.kind === kind && line.includes(rule.contains ?? ""))
   const keep = (wanted: boolean): Difference[] =>

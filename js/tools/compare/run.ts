@@ -58,7 +58,7 @@ async function chosenCalls(copy: Copy): Promise<Call[]> {
   const listed = routes.filter((route) => options.all || options.lot.includes(route.lot))
   if (listed.length === 0) return addressed
   const samples = await samplesFrom(copy)
-  const matrix = listed.flatMap((route) => samples(route.path).flatMap((path) => calls(route, path)))
+  const matrix = listed.flatMap((route) => samples(route.method, route.path).flatMap((path) => calls(route, path)))
   return [...addressed, ...matrix, ...(await scriptedCalls(listed, roles))]
 }
 

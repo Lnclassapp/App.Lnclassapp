@@ -6,7 +6,7 @@ import { RemittanceFields } from "./form.tsx"
 
 const t = scope(billing, "teams.billing.remittances.new")
 
-/** Saisir un versement : la page en dessous (caisse ou fiche) se relit . */
+/** Saisir un versement : la page en dessous (caisse ou fiche) se relit. */
 export function NewRemittance({ relayPoints, values }: NewRemittanceModel) {
   return (
     <FormWindow

@@ -94,12 +94,12 @@ export function useAction<T = unknown>(options: ActionOptions<T> = {}): Action<T
           setState((before) => ({ ...before, accepted: true, errors: {} }))
           // Une connexion ou une déconnexion change tout le cadre : la page entière repart du serveur, qui garde le message.
           if (target && (status === 401 || reload)) return leave(target, flash, { ok, status, body })
-          if (flash) flashToast(flash)
+          const next = target ?? (keepOpen ? null : modal?.home)
+          if (flash) flashToast(flash, Boolean(next))
           if (!keepOpen) modal?.close()
           // Comme Turbo, plus rien de gardé n'est vrai après une écriture.
           router?.clearCache()
           markShellStale()
-          const next = target ?? (keepOpen ? null : modal?.home)
           if (next) await visit(next, { top, written: true })
           else await refresh()
           return outcome({ ok, status, body })
