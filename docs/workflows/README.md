@@ -88,6 +88,6 @@ Le plus petit modèle qui fait le travail ; on monte d'un cran dès qu'il faut d
 
 ## Déclencher
 
-`/feature`, `/bugfix`, `/refactor`, `/optimize`, `/hotfix` ou `/retouche`, suivi d'un `<slug>`. Sans Claude Code : `cp -r docs/chantiers/_TEMPLATE docs/chantiers/<slug>`.
+`/feature`, `/bugfix`, `/refactor`, `/optimize`, `/hotfix` ou `/retouche`, suivi d'un `<slug>`. `/autopilote <but>` mène les trois étapes seul, avec peu d'agents. Sans Claude Code : `cp -r docs/chantiers/_TEMPLATE docs/chantiers/<slug>`.
 
 **Chantiers ouverts avant le 2026-12-23** : leurs memo, PRD, plan et journal restent tels quels et ne se réécrivent pas. Leur suite ouvre une fiche.
