@@ -1,4 +1,7 @@
+import { createElement } from "react"
+import { renderToString } from "react-dom/server"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import { OfflineBanner } from "#web/components/offline-banner.tsx"
 import { type Asked, FakeCaches, type Network, ORIGIN, request, Worker } from "./worker.ts"
 
 const KEY = "0123456789abcdef"
@@ -28,7 +31,7 @@ beforeEach(async () => {
   caches = new FakeCaches()
   calls = []
   homeCopy = async () => received(new Response("", { status: 503 }), { url: `${ORIGIN}/` })
-  await (await caches.open("lnclass-offline-v3")).put("/offline.html", new Response("<html>Pas de connexion</html>"))
+  await (await caches.open("lnclass-offline-v4")).put("/offline.html", new Response("<html>Pas de connexion</html>"))
   boot()
 })
 
@@ -67,23 +70,23 @@ const stateOf = async (path: string) => (await (await caches.open("lnclass-state
 const homeOf = () => stateOf(`/__lnclass/home/${KEY}`)
 
 describe("installation", () => {
-  it("range la page « Pas de connexion » et ses deux fichiers", async () => {
+  it("range la page « Pas de connexion » et ses trois fichiers", async () => {
     caches = new FakeCaches()
     boot()
     await worker.dispatch("install")
-    expect(caches.paths("lnclass-offline-v3").sort()).toEqual(["/icon-192.png", "/offline.css", "/offline.html"])
+    expect(caches.paths("lnclass-offline-v4").sort()).toEqual(["/icon-192.png", "/offline.css", "/offline.html", "/offline.js"])
   })
 
   it("retire les anciennes versions et garde les pages du téléphone", async () => {
     for (const name of ["lnclass-shell-v1", "lnclass-assets-v0", PAGES]) await caches.open(name)
     await worker.dispatch("activate")
-    expect(await caches.keys()).toEqual(["lnclass-offline-v3", PAGES])
+    expect(await caches.keys()).toEqual(["lnclass-offline-v4", PAGES])
   })
 
   it("à la place du programme de Rails : ses pages, dont le JavaScript n'existe plus, partent aussi ; la clé reste", async () => {
     for (const name of ["lnclass-assets-v1", "lnclass-state-v1", PAGES]) await caches.open(name)
     await worker.dispatch("activate")
-    expect(await caches.keys()).toEqual(["lnclass-offline-v3", "lnclass-state-v1"])
+    expect(await caches.keys()).toEqual(["lnclass-offline-v4", "lnclass-state-v1"])
   })
 })
 
@@ -99,6 +102,25 @@ describe("page gardée", () => {
     expect(html).toContain("<title>Leçon</title>")
   })
 
+  it("servie hors ligne, elle porte déjà son bandeau et sa date ", async () => {
+    const saved = new Date(Date.now() - DAY)
+    saved.setHours(9, 7)
+    const date = `${saved.toLocaleDateString("fr", { day: "2-digit", month: "2-digit" })} à 09:07`
+    const banner = (role: "student" | "teacher") => renderToString(createElement(OfflineBanner, { role }))
+    await login()
+    const pages = await caches.open(PAGES)
+    const keep = (path: string, html: string) =>
+      pages.put(path, new Response(page("Leçon", KEY, "") + html, { headers: { "X-Lnclass-Saved-At": saved.toISOString() } }))
+    await keep("/student", banner("student"))
+    await keep("/teacher", banner("teacher"))
+    cut()
+    const shown = async (path: string) => /<div id="offline_status"([^>]*)>.*<span>(.*)<\/span>/s.exec((await read(path)) ?? "")?.slice(1)
+    const [attributes, text] = (await shown("/student")) ?? []
+    expect(attributes).not.toContain("hidden")
+    expect(text).toBe(`Hors ligne. Tu lis une page gardée sur ton téléphone. Gardée le ${date}`)
+    expect((await shown("/teacher"))?.[1]).toContain(`Vous lisez une page gardée sur votre téléphone. Gardée le ${date}`)
+  })
+
   it("une page demandée d'avance (fetch, text/html) se garde comme une visite", async () => {
     await login()
     serve(page("Copie"))
@@ -109,13 +131,14 @@ describe("page gardée", () => {
 
   it("elle vient avec ses fichiers, demandés une seule fois : sinon elle s'afficherait sans répondre", async () => {
     await login()
-    const files = ["/assets/new-D4xYz_-1.js", "/assets/exam_sheet-AbC.css"]
+    const files = ["/assets/new-D4xYz_-1.js", "/assets/exam_sheet-AbC.css", "/icons/mini.svg?v=1a2b"]
     const head = `<link rel="modulepreload" href="${files[0]}"/><script src="${files[0]}"></script><link rel="stylesheet" href="${files[1]}"/>`
-    network = async ({ url }) => (url.includes("/assets/") ? new Response("contenu") : respond(page("Copie", KEY, head)))
+    const icons = '<svg><use href="/icons/mini.svg?v=1a2b#check"/></svg><svg><use href="/icons/mini.svg?v=1a2b#flag"/></svg>'
+    network = async ({ url }) => (/assets|icons/.test(url) ? new Response("contenu") : respond(page("Copie", KEY, head + icons)))
     await worker.fetch("/exercises/e1/offline_copy")
     await worker.fetch("/exercises/e1/offline_copy")
     expect(caches.paths("lnclass-assets-v2")).toEqual(files)
-    expect(calls.filter((path) => path.startsWith("/assets/"))).toEqual(files)
+    expect(calls.filter((path) => /^.(?:assets|icons)/.test(path))).toEqual(files)
   })
 
   it("réseau d'abord : en ligne, la réponse du serveur est rendue telle quelle", async () => {
@@ -275,7 +298,7 @@ describe("fichiers à empreinte", () => {
 
   it("une image sans empreinte passe par le navigateur ; la page hors ligne garde son style", async () => {
     expect(await worker.fetch("/images/x.png", { accept: "image/*" })).toBeUndefined()
-    await (await caches.open("lnclass-offline-v3")).put("/offline.css", new Response("body{}"))
+    await (await caches.open("lnclass-offline-v4")).put("/offline.css", new Response("body{}"))
     cut()
     expect(await read("/offline.css", { accept: "text/css" })).toBe("body{}")
   })

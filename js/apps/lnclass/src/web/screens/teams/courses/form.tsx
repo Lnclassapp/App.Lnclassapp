@@ -1,5 +1,5 @@
 import { Course } from "@lnclass/domain/catalog/entities/course"
-import type { CourseOptions, CourseValues } from "#contracts/teams/courses.ts"
+import type { CourseCreated, CourseOptions, CourseValues } from "#contracts/teams/courses.ts"
 import courses from "#i18n/generated/teams/courses.ts"
 import { scope } from "#i18n/index.ts"
 import { ActionForm } from "#web/components/action-form.tsx"
@@ -10,13 +10,27 @@ import { RichTextEditor } from "#web/components/rich-text-editor.tsx"
 const t = scope(courses, "teams.courses.form")
 const label = scope(courses, "activemodel.attributes.dtos/catalog/course_input")
 
-type CourseFormProps = { action: string; method: "post" | "patch"; options: CourseOptions; values?: CourseValues }
+type CourseFormProps = {
+  action: string
+  method: "post" | "patch"
+  options: CourseOptions
+  values?: CourseValues
+  onSuccess?: (created: CourseCreated) => void
+}
 
 const choicesOf = (rows: readonly { slug: string; name: string }[]): Choice[] => rows.map(({ slug, name }) => [name, slug])
 
 /** La fiche d'une leçon ; le contenu est un texte mis en forme, sans image ni fichier. */
-export const CourseForm = ({ action, method, options, values }: CourseFormProps) => (
-  <ActionForm id="course-form" action={action} method={method} scope="course" values={values ?? {}} className="space-y-5">
+export const CourseForm = ({ action, method, options, values, onSuccess }: CourseFormProps) => (
+  <ActionForm
+    id="course-form"
+    action={action}
+    method={method}
+    scope="course"
+    values={values ?? {}}
+    onSuccess={onSuccess}
+    className="space-y-5"
+  >
     <Alert />
     <Field
       name="name"

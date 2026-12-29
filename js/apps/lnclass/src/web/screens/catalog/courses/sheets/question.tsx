@@ -5,6 +5,7 @@ import courses from "#i18n/generated/catalog/courses.ts"
 import { scope } from "#i18n/index.ts"
 import { MathText } from "#web/components/rich-html.tsx"
 import { cx } from "#web/lib/cx.ts"
+import { plainMarkup, unwrapParagraph } from "#web/lib/editor-markup.ts"
 import { KIND_FIELDS } from "#web/screens/assessment/exercise-sessions/kinds/index.tsx"
 import { RESPONSE_TEXT_MAX } from "#web/screens/assessment/exercise-sessions/kinds/props.ts"
 import { Choice } from "./choice.tsx"
@@ -33,10 +34,10 @@ export function Question({ question, draft, domId }: QuestionProps) {
       <div className="ps-question-row">
         <span className="ps-question-label">
           {kind !== "other" && <span className="ps-tag">{t(`.kinds.${kind}`)}</span>}{" "}
-          <MathText text={`${letterOf(question)}. ${content.replace(FillBlank.MARKER, "…")}`} />
+          <MathText text={`${letterOf(question)}. ${unwrapParagraph(content).replace(FillBlank.MARKER, "…")}`} />
         </span>
         {kind === "true_false" && (
-          <div className="ps-choices-vf" role="radiogroup" aria-label={content}>
+          <div className="ps-choices-vf" role="radiogroup" aria-label={plainMarkup(content)}>
             <Choices question={question} draft={draft} look="ps-choice-vf" />
           </div>
         )}
@@ -56,7 +57,12 @@ export function Question({ question, draft, domId }: QuestionProps) {
             </p>
           )}
           {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: role vaut radiogroup ou group, qui portent tous deux un nom */}
-          <div className="ps-choices" role={expected === null ? "radiogroup" : "group"} aria-label={content} aria-describedby={instruction}>
+          <div
+            className="ps-choices"
+            role={expected === null ? "radiogroup" : "group"}
+            aria-label={plainMarkup(content)}
+            aria-describedby={instruction}
+          >
             <Choices question={question} draft={draft} look="ps-choice" />
           </div>
         </>
@@ -107,7 +113,7 @@ function TextField({ question, draft, domId }: QuestionProps) {
       spellCheck={false}
       readOnly={draft.checked}
       maxLength={RESPONSE_TEXT_MAX}
-      aria-label={question.content.replace(FillBlank.MARKER, session(".kinds.fill_blank.blank"))}
+      aria-label={plainMarkup(question.content).replace(FillBlank.MARKER, session(".kinds.fill_blank.blank"))}
     />
   )
 }

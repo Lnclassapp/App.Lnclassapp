@@ -7,7 +7,7 @@ import { Icon } from "#web/components/icon.tsx"
 import { RevealMore, useReveal } from "#web/components/reveal.tsx"
 import { EmptyState } from "#web/components/states.tsx"
 import { dueForTeacher } from "#web/lib/due-date.ts"
-import { BADGE_PILL, MedalTag } from "#web/screens/assessment/badges-helper.ts"
+import { GradeWithMedal } from "#web/screens/assessment/badges-helper.ts"
 import { trendIcon, trendLabel } from "#web/screens/assessment/comprehension-helper.ts"
 
 const t = scope(classroomStudents, "classroom.classroom_students.assignments")
@@ -70,8 +70,8 @@ export function Assignments({ classroomPublicId, assignments, linked }: Assignme
   )
 }
 
-/** Fait : la médaille gagnée dans la classe (« À refaire » pour une copie vide ou presque vide), jamais la note. */
-function Status({ assignment: { status, medal, doneOn } }: { assignment: StudentFileAssignment }) {
+/** Fait : la meilleure note, puis la médaille gagnée dans la classe (« À refaire » seul pour une copie vide ou presque vide). */
+function Status({ assignment: { status, gradeOn20, medal, doneOn } }: { assignment: StudentFileAssignment }) {
   if (status === "overdue")
     return (
       <Badge tone="warning" dot>
@@ -82,9 +82,7 @@ function Status({ assignment: { status, medal, doneOn } }: { assignment: Student
   const date = l(doneOn, "due_short")
   return (
     <>
-      <p className={BADGE_PILL}>
-        <MedalTag level={medal} size="size-4" />
-      </p>
+      <GradeWithMedal grade={gradeOn20} level={medal} />
       <p className="mt-1 text-xs text-mute">{status === "late" ? t(".late_on", { date }) : t(".done_on", { date })}</p>
     </>
   )

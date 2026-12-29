@@ -2,12 +2,12 @@ import { Validated } from "../../identity/validation.ts"
 import { strip } from "../../shared/natural-key.ts"
 import { SessionDays } from "../entities/session-days.ts"
 
-/** Les cases « Lun. » à « Sam. » (…[weekdays][]), champ caché vide compris. */
+/** Les cases « Lun. » à « Ven. » (…[weekdays][]), champ caché vide compris. */
 export type WeekdaysEntry = string | readonly string[] | null
 
 export type SessionDaysFields = { readonly classroomPublicId?: string | null; readonly weekdays?: WeekdaysEntry }
 
-/** Jours de séance cochés par l'enseignant pour une classe (1 = lundi … 6 = samedi) ; au moins un (audit B-012). */
+/** Jours de séance cochés par l'enseignant pour une classe (1 = lundi … 5 = vendredi) ; au moins un (audit B-012). */
 export class SessionDaysInput extends Validated {
   static readonly modelKey = "dtos/classroom/session_days_input"
 
@@ -24,7 +24,7 @@ export class SessionDaysInput extends Validated {
     this.#areWeekdaysReadable = days !== null
   }
 
-  /** Les jours triés et dédoublonnés ; null si une valeur n'est pas un jour de 1 à 6. Partagé avec AssignmentInput. */
+  /** Les jours triés et dédoublonnés ; null si une valeur n'est pas un jour de 1 à 5. Partagé avec AssignmentInput. */
   static readWeekdays(value: WeekdaysEntry): readonly number[] | null {
     const entries = value === null ? [] : typeof value === "string" ? [value] : value
     const days = entries

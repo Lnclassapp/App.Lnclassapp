@@ -13,7 +13,7 @@ const NOTICE = "Généré par `pnpm assets` depuis Rails : ne pas modifier."
 
 const ICON_ROOTS = ["vendor/heroicons", "vendor/lnclass-icons"]
 const ICON_SETS = { outline: "24/outline", solid: "24/solid", mini: "20/solid" } as const
-const PUBLIC_FILES = ["apple-touch-icon.png", "favicon.ico", "icon-192.png", "icon-maskable.png", "icon.png", "offline.css", "offline.html"]
+const PUBLIC_FILES = ["apple-touch-icon.png", "favicon.ico", "icon-192.png", "icon-maskable.png", "icon.png", "offline.css"]
 
 /** N'écrit que ce qui change : sinon Vite, qui surveille ces fichiers, tournerait en rond. */
 function write(path: string, content: string): void {
@@ -104,9 +104,17 @@ function writeIcons(): void {
   )
 }
 
+/** Ici, « Retour » reste dans le même document : la page « Pas de connexion » charge de quoi se relire (public/offline.js). */
+export function withRetry(html: string): string {
+  const page = html.replace("\n</head>", '\n  <script src="/offline.js" defer></script>\n</head>')
+  if (page === html) throw new Error("La page hors ligne de Rails a changé de forme : relire scripts/assets.ts")
+  return page
+}
+
 function writePublic(): void {
   mkdirSync(PUBLIC, { recursive: true })
   for (const name of PUBLIC_FILES) copyFileSync(join(RAILS, "public", name), join(PUBLIC, name))
+  write(join(PUBLIC, "offline.html"), withRetry(readFileSync(join(RAILS, "public/offline.html"), "utf8")))
   // Un lien et non une copie : 730 Ko d'images qui restent au même endroit. Vite les recopie dans la sortie du build.
   const images = join(PUBLIC, "images")
   if (!existsSync(images)) symlinkSync(relative(PUBLIC, join(RAILS, "app/assets/images")), images)

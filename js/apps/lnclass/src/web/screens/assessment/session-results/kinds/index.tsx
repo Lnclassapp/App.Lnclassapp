@@ -5,6 +5,7 @@ import exercises from "#i18n/generated/assessment/exercises.ts"
 import messages from "#i18n/generated/assessment/session_results.ts"
 import { scope } from "#i18n/index.ts"
 import { MathText } from "#web/components/rich-html.tsx"
+import { unwrapParagraph } from "#web/lib/editor-markup.ts"
 import { BlanksReview } from "./blanks-review.tsx"
 import { ChoiceReview } from "./choice-review.tsx"
 
@@ -28,7 +29,7 @@ const FillBlankReview = ({ question, isRevealed }: Props) => {
       <Response text={question.responseText} />
       {isRevealed && question.solution.length > 0 && (
         <p className="mt-1 text-sm text-success" data-correct="">
-          {t(".accepted")} : <MathText className="font-bold" text={question.solution.join(" ; ")} />
+          {t(".accepted")} : <MathText className="font-bold" text={question.solution.map(unwrapParagraph).join(" ; ")} />
         </p>
       )}
     </>
@@ -43,7 +44,7 @@ const NumericReview = ({ question, isRevealed }: Props) => {
       <Response text={question.responseText} />
       {isRevealed && solution.length > 0 && (
         <p className="mt-1 text-sm text-success" data-correct="">
-          {t(".expected")} : <MathText className="font-bold" text={`${solution[0]}${unit ? ` ${unit}` : ""}`} />
+          {t(".expected")} : <MathText className="font-bold" text={`${unwrapParagraph(solution[0] ?? "")}${unit ? ` ${unit}` : ""}`} />
           {margin !== null && margin > 0 && ` ${tolerance(".tolerance", { tolerance: String(margin).replace(".", ",") })}`}
         </p>
       )}

@@ -30,7 +30,8 @@ export function reasonOf(errors: ErrorRecord): string {
   return reason
 }
 
-const publishCascade = () => {
+/** « Tout publier », sur les vrais adaptateurs : l'écran de l'équipe et le chargement des leçons du dépôt. */
+export const publishCascade = (): PublishCascade => {
   const dependencies = contentDependencies()
   const courses = new CourseRepository()
   const essentials = new EssentialRepository()

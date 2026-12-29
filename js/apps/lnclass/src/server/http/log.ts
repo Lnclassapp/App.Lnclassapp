@@ -37,18 +37,22 @@ export const log = {
   error: (event: string, entry: Entry = {}): void => write("error", event, entry),
 }
 
+/** Un message peut citer ce qu'il a lu : ni adresse ni numéro ne reste dans le journal. */
+const masked = (message: string): string =>
+  message.replace(/[^\s"'<>@]+@[^\s"'<>@]+/g, "[contact]").replace(/\+?\d(?:[ .]?\d){9,}/g, "[contact]")
+
+/** Un message sur plusieurs lignes déborde dans la pile : seules les vraies lignes de pile restent. */
+const callSites = (stack: string | undefined): string[] | undefined =>
+  stack
+    ?.split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line.startsWith("at "))
+    .slice(0, 5)
+
 /** PostgreSQL recopie parfois la valeur refusée dans son message : on n'en garde que le code. */
 export function describeError(error: unknown): Entry {
   if (error instanceof pg.DatabaseError)
     return { error: "database", sqlstate: error.code, constraint: error.constraint, table: error.table, routine: error.routine }
-  if (error instanceof Error)
-    return {
-      error: error.name,
-      message: error.message,
-      stack: error.stack
-        ?.split("\n")
-        .slice(1, 6)
-        .map((line) => line.trim()),
-    }
+  if (error instanceof Error) return { error: error.name, message: masked(error.message), stack: callSites(error.stack) }
   return { error: typeof error }
 }

@@ -4,6 +4,7 @@ import { scope } from "#i18n/index.ts"
 import { A } from "#web/components/a.tsx"
 import { ActionForm } from "#web/components/action-form.tsx"
 import { MathText } from "#web/components/rich-html.tsx"
+import { unwrapParagraph } from "#web/lib/editor-markup.ts"
 import { SheetCheckError } from "#web/screens/assessment/sheet-checks/error.tsx"
 import type { ExerciseDraft } from "./draft.ts"
 import { resultPath } from "./paper-bars.tsx"
@@ -62,7 +63,7 @@ export function Exercise({ exercise, draft, assignmentPublicId = null, returnTo,
               <div id={`hint-${publicId}`} className="ps-hint" hidden={!draft.hintOpen}>
                 <b>{t(".hint_label")}</b> {exercise.hint && <MathText text={exercise.hint} />}
                 {questionHints.map((question) => (
-                  <MathText key={question.number} as="div" text={`${letterOf(question)}. ${question.hint}`} />
+                  <MathText key={question.number} as="div" text={`${letterOf(question)}. ${unwrapParagraph(question.hint ?? "")}`} />
                 ))}
               </div>
             )}

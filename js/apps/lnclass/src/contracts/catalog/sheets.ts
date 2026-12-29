@@ -67,8 +67,9 @@ export type SheetTargets = { classrooms: SheetTarget[]; states: Record<string, R
 export type SheetSuccess = { presentCount: number; doneCount: number; passedCount: number }
 export type SheetTier = "gold" | "silver" | "bronze"
 export type SheetMedals = Partial<Record<SheetTier, number>>
-/** `done` : la meilleure copie de l'élève par exercice ; `due` : l'échéance de ses devoirs à rendre (null sans date). */
+/** `done` : la meilleure copie de l'élève par exercice ; `due` : l'échéance de ses devoirs à rendre (null sans date) ; `today` : la date du serveur. */
 export type SheetResults = {
+  today: string
   done: Record<string, { sessionPublicId: string; tier: SheetTier | null; gradeOn20: number }>
   due: Record<string, string | null>
 }

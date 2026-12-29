@@ -6,14 +6,12 @@ const DAY = 86_400_000
 
 /** Jours entre deux dates « AAAA-MM-JJ ». */
 const daysUntil = (dueOn: string, today: string): number => Math.round((Date.parse(dueOn) - Date.parse(today)) / DAY)
-/** `Time.zone.today` : l'application vit en UTC, comme la Côte d'Ivoire. */
-export const today = (): string => new Date().toISOString().slice(0, 10)
 
 export type DueTone = "warning" | "neutral"
-/** Ce que `DueBadge` affiche ; null sans échéance ou travail rendu. */
+/** Ce que `DueBadge` affiche ; null sans échéance ou travail rendu. `on` : aujourd'hui selon le serveur, jamais l'horloge du téléphone. */
 export function dueBadge(
   dueOn: string | null,
-  { on = today(), done = false } = {},
+  { on, done = false }: { on: string; done?: boolean },
 ): { label: string; tone: DueTone; icon: "exclamation-circle" | "clock" } | null {
   if (dueOn === null || done) return null
   const days = daysUntil(dueOn, on)
@@ -31,8 +29,7 @@ export function dueClosing(dueOn: string): string {
   return date.endsWith(".") ? date : `${date}.`
 }
 
-export const dueText = (dueOn: string | null, on: string = today()): string | null =>
-  dueOn === null ? null : dueLabel(daysUntil(dueOn, on), dueOn)
+export const dueText = (dueOn: string | null, on: string): string | null => (dueOn === null ? null : dueLabel(daysUntil(dueOn, on), dueOn))
 
 function dueLabel(days: number, dueOn: string): string {
   if (days === 0) return t(".badge.today")

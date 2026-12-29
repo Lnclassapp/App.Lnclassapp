@@ -13,6 +13,9 @@ export type NewSchoolClassroomModel = {
   maxStudents: number
 }
 
+/** POST /teams/schools/:school_public_id/classrooms : la fenêtre ouverte seule mène à la nouvelle classe. */
+export type SchoolClassroomCreated = { publicId: string }
+
 export const SchoolClassroomBody = someField(
   z.object({
     level_slug: sentText,

@@ -76,6 +76,8 @@ type Options = {
   writes: readonly [name: string, slug: string]
   cascade: Result<{ exercises: number; skipped: number }> | (() => Promise<never>)
   referential: Partial<ReferentialCompletion> | (() => Promise<never>)
+  /** Ce que la garde répond ; absente par défaut, comme au chargement général. */
+  guard: { mayRepublish?: boolean; mayReplace?: boolean }
 }
 
 /** Le use case sur des doubles ; calls, logs et rejections disent ce qu'il a fait. */
@@ -86,6 +88,7 @@ function setUp(options: Partial<Options> = {}) {
   const logs: [string, string][] = []
   const rejections: Parameters<ImportReportRepositoryPort["recordRejection"]>[0][] = []
   const failedRunning: unknown[] = []
+  const asked: [question: string, slug: string][] = []
   const completed = { calls: 0 }
   const keyOf = (name: string, seriesId: number | null = null) => courseKey(name, { levelId: 1, materialId: 2, seriesId })
   const slugs = new Map([
@@ -157,10 +160,23 @@ function setUp(options: Partial<Options> = {}) {
         return { ...nothing, ...referential }
       },
     },
+    ...(options.guard && {
+      guard: {
+        mayRepublish: async (slug) => {
+          asked.push(["mayRepublish", slug])
+          return options.guard?.mayRepublish ?? true
+        },
+        mayReplace: async (slug) => {
+          asked.push(["mayReplace", slug])
+          return options.guard?.mayReplace ?? true
+        },
+      },
+    }),
   })
   const load = (environmentName: string | null = "Staging", prEnvironment = false) => useCase.call({ environmentName, prEnvironment })
   return {
     calls,
+    asked,
     logs,
     rejections,
     failedRunning,
@@ -506,6 +522,46 @@ describe("LoadRepositoryLessons : Develop remplace entière", () => {
 
     expect(await statuses("Develop")).toEqual({ [lesson.importName]: "refused" })
     expect(steps()).toEqual(["start", "run_lesson"])
+  })
+})
+
+describe("LoadRepositoryLessons : une garde protège ce qu'une personne a décidé à l'écran", () => {
+  const lesson = programme("Pythagore")
+  const unchanged = { lessons: [lesson], loaded: { [whole(lesson)]: lesson.checksumSha256 } }
+
+  it.each([
+    ["archivée", { courseStatus: "archived" }],
+    ["avec un exercice en brouillon", { draftExercises: ["a"] }],
+  ] as const)("fichier inchangé, leçon %s : laissée ainsi quand la garde refuse, republiée quand elle accepte", async (_, state) => {
+    const refused = setUp({ ...unchanged, ...state, guard: { mayRepublish: false } })
+    expect(await refused.statuses("Develop")).toEqual({ [lesson.importName]: "unchanged" })
+    expect(refused.calls).toEqual([])
+    expect(refused.asked).toEqual([["mayRepublish", "pythagore"]])
+
+    const accepted = setUp({ ...unchanged, ...state, guard: { mayRepublish: true } })
+    expect(await accepted.statuses("Develop")).toEqual({ [lesson.importName]: "republished" })
+  })
+
+  test("leçon présente que la garde refuse de remplacer : rien n'est importé, le journal la nomme", async () => {
+    const { statuses, calls, logs, asked } = setUp({ lessons: [lesson], guard: { mayReplace: false } })
+
+    expect(await statuses("Develop")).toEqual({ [lesson.importName]: "ignored" })
+    expect(calls).toEqual([])
+    expect(asked).toEqual([["mayReplace", "pythagore"]])
+    expect(logs).toEqual([["info", "[contenus] Pythagore : leçon écrite à l'écran, laissée en place (pythagore)"]])
+  })
+
+  test("la garde accepte : remplacée ; leçon absente : créée sans rien lui demander", async () => {
+    expect(await setUp({ lessons: [lesson], guard: { mayReplace: true } }).statuses("Develop")).toEqual({ [lesson.importName]: "replaced" })
+
+    const absent = programme("Suites numériques")
+    const { statuses, asked } = setUp({
+      lessons: [absent],
+      writes: ["Suites numériques", "suites-numeriques"],
+      guard: { mayReplace: false },
+    })
+    expect(await statuses("Develop")).toEqual({ [absent.importName]: "created" })
+    expect(asked).toEqual([])
   })
 })
 

@@ -20,7 +20,7 @@ test("un seul jour (mercredi), assigné mercredi : la semaine d'après, jamais l
 test("sans jours, pas d'échéance", () => {
   expect(days().nextAfter(MONDAY)).toBeNull()
   expect(days().isNone).toBe(true)
-  expect(days(6).isNone).toBe(false)
+  expect(days(5).isNone).toBe(false)
 })
 
 test("les jours sont triés, dédoublonnés, lus depuis des chaînes, et figés", () => {
@@ -30,10 +30,14 @@ test("les jours sont triés, dédoublonnés, lus depuis des chaînes, et figés"
   expect(new SessionDays({ weekdays: null }).weekdays).toEqual([])
 })
 
-test.each([[[7]], [[0]], [[1, 7]], [["lundi"]]])("%j lève : dimanche, jour 0 ou valeur illisible", (weekdays) => {
+test.each([[[6]], [[7]], [[0]], [[1, 7]], [["lundi"]]])("%j lève : samedi, dimanche, jour 0 ou valeur illisible", (weekdays) => {
   expect(() => new SessionDays({ weekdays })).toThrow()
 })
 
-test("les jours vont du lundi au samedi", () => {
-  expect(SessionDays.WEEKDAYS).toEqual([1, 2, 3, 4, 5, 6])
+test("les jours vont du lundi au vendredi", () => {
+  expect(SessionDays.WEEKDAYS).toEqual([1, 2, 3, 4, 5])
+})
+
+test("après un vendredi, la séance suivante saute la fin de semaine", () => {
+  expect(days(1, 2, 3, 4, 5).nextAfter("2026-10-09")).toBe("2026-10-12")
 })

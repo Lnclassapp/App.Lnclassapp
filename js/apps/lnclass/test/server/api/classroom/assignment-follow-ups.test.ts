@@ -153,7 +153,7 @@ describe("les élèves", () => {
 
       const done = await read(client, `${quizPath}?filter=done`)
       expect(names(done)).toEqual(["Marc Baisse", "Inès Difficile", "Omar Difficile", "Fanta Fragile", "Ali Progres", "Léa Stable"])
-      expect(done.students[1]?.done).toEqual({ badge: "bronze", doneOn: "2026-10-03", packDeliveredAt: null })
+      expect(done.students[1]?.done).toEqual({ gradeOn20: 8, badge: "bronze", doneOn: "2026-10-03", packDeliveredAt: null })
       expect(names(await read(client, `${quizPath}?filter=gold`))).toEqual(["Marc Baisse", "Ali Progres"])
 
       for (const query of ["filter=platinum", "badge=bronze", "filter[]=gold", "filter[x]=1", "filter="])

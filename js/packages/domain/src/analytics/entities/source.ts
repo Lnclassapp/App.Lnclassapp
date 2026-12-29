@@ -1,3 +1,5 @@
+import { strip } from "../../shared/natural-key.ts"
+
 const KNOWN = ["facebook", "tiktok", "whatsapp", "ecole", "linkedin"] as const
 const ALL = [...KNOWN, "direct", "unknown"] as const
 
@@ -14,7 +16,7 @@ export const Source = {
     if (raw === null || raw === undefined) return "direct"
     if (typeof raw !== "string") return "unknown"
     // Les espaces de String#strip, et eux seuls : une espace insécable n'est pas « sans paramètre ».
-    const label = raw.replace(/^[\0\t\n\v\f\r ]+|[\0\t\n\v\f\r ]+$/g, "").toLowerCase()
+    const label = strip(raw).toLowerCase()
     if (label === "") return "direct"
     return KNOWN.find((known) => known === label) ?? "unknown"
   },

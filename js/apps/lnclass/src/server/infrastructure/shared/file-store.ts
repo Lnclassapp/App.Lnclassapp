@@ -43,11 +43,11 @@ const BASE36 = "0123456789abcdefghijklmnopqrstuvwxyz"
 /** SecureRandom.base36(28) : ActiveStorage::Blob.generate_unique_secure_token. */
 const newKey = (): string => Array.from({ length: KEY_LENGTH }, () => BASE36[randomInt(36)]).join("")
 
-/** ActiveStorage::Filename#sanitized. */
+/** ActiveStorage::Filename#sanitized. (?<!…) : un nom de 100 000 espaces se lit une seule fois. */
 export const sanitizedFilename = (name: string): string =>
   name
     .toWellFormed()
-    .replace(/^[\0\s]+|[\0\s]+$/g, "")
+    .replace(/^[\0\s]+|(?<![\0\s])[\0\s]+$/g, "")
     .replace(/[\u202E\0%$|:;/<>?*"\t\r\n\\]/g, "-")
 
 /** Les seules signatures qu'un fichier d'import mal nommé peut porter ; Marcel en connaît d'autres. */

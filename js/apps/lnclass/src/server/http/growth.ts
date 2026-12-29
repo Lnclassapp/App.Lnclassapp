@@ -71,6 +71,8 @@ const record = (origin: Origin, fact: Fact): Promise<boolean> =>
 
 type Arrival = { readonly throttled: boolean; readonly landed: (page: string | null) => Promise<void> }
 
+export const NO_ARRIVAL: Arrival = { throttled: false, landed: async () => {} }
+
 /** Le visiteur, reconnu ou nouveau : son cookie est prolongé et sa visite comptée. */
 async function welcome(c: AppContext): Promise<{ origin: Origin; throttled: boolean }> {
   const origin = readOrigin(c) ?? freshOrigin(c)
@@ -83,7 +85,7 @@ const countsItself = (page: string | null): boolean => page?.startsWith("catalog
 
 /** Avant une page HTML : pose ou prolonge le cookie d'origine d'un visiteur ; landed écrit la visite quand la page a réussi. */
 export async function arrive(c: AppContext): Promise<Arrival> {
-  if (!isTrackable(c)) return { throttled: false, landed: async () => {} }
+  if (!isTrackable(c)) return NO_ARRIVAL
   const { origin, throttled } = await welcome(c)
   return {
     throttled,

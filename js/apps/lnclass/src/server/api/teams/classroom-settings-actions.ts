@@ -28,10 +28,12 @@ export async function editClassroomSettings(c: AppContext, target: Target): Prom
   return sendResult(c, new ManageSchoolStructurePolicy().call({ actor: target.actor, school }), async () => {
     const settings = await settingsOf(target)
     if (settings === null) return notFound(c)
-    if (settings.isArchived) return { archived: true } satisfies ClassroomSettingsModel
+    const { levelSlug } = settings
+    if (settings.isArchived) return { archived: true, levelSlug } satisfies ClassroomSettingsModel
     const { name, prefix, suffix, suffixMax, isFreeName: freeName, maxStudents, headcount } = settings
     return {
       archived: false,
+      levelSlug,
       settings: { name, prefix, suffix, suffixMax, freeName, maxStudents, maxStudentsLimit: Classroom.MAX_STUDENTS_LIMIT, headcount },
     } satisfies ClassroomSettingsModel
   })

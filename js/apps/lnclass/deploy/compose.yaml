@@ -14,7 +14,7 @@ x-prudent: &prudent
     driver: json-file
     options: { max-size: 5m, max-file: "2" }
 
-# Commun à « preparation » et à « application ».
+# Commun aux services qui font tourner l'application.
 x-code: &code
   <<: *prudent
   image: node:26-slim
@@ -80,6 +80,7 @@ services:
     environment:
       REVISION: ${REVISION:?REVISION manquant}
       ARCHIVE_URL: https://codeload.github.com/Lnclassapp/App.Lnclassapp-26-dec-2026/tar.gz/${REVISION}
+      GH_DEPLOY_TOKEN: ${GH_DEPLOY_TOKEN:-} # facultatif : le dépôt est public
       CI: "true"
       TMPDIR: /home/node
       XDG_CACHE_HOME: /home/node/cache
@@ -93,7 +94,7 @@ services:
         rm -rf ./tmp.*
         if [ ! -d "$$REVISION" ]; then
           work="$$(mktemp -d)"
-          node -e 'fetch(process.env.ARCHIVE_URL).then(async (r) => { if (!r.ok) throw new Error("archive : " + r.status); require("fs").writeFileSync(process.argv[1], Buffer.from(await r.arrayBuffer())) })' "$$work/source.tgz"
+          node -e 'const { ARCHIVE_URL, GH_DEPLOY_TOKEN: t } = process.env; fetch(ARCHIVE_URL, { headers: t ? { Authorization: "Bearer " + t } : {} }).then(async (r) => { if (!r.ok) throw new Error("archive : " + r.status); require("fs").writeFileSync(process.argv[1], Buffer.from(await r.arrayBuffer())) })' "$$work/source.tgz"
           mkdir "$$work/source"
           tar xzf "$$work/source.tgz" -C "$$work/source" --strip-components=1
           cd "$$work/source/js"
@@ -106,6 +107,7 @@ services:
           cd /home/node
           mv "$$work/source" "$$REVISION" # ce nom n'apparaît qu'une fois tout construit
         fi
+        node "$$REVISION/js/apps/lnclass/deploy/prepare/download-lessons.ts" || echo "LECONS : pas téléchargées, mise en ligne quand même"
         touch "$$REVISION"
         ls -dt */ | grep -Ex '[0-9a-f]{40}/' | tail -n +3 | xargs -r rm -rf
         echo "CONSTRUCTION OK $$REVISION"
@@ -130,7 +132,7 @@ services:
       interval: 10s
       retries: 6
 
-  # Base vide : schéma et données fictives, et le SEUL journal qui montre les accès. Base déjà prête : ne change rien.
+  # Base vide : schéma, données fictives, et le SEUL journal qui montre les accès. Base prête : ne change rien.
   # RENEW_CODES=1 : de nouveaux codes pour les mêmes comptes.
   preparation:
     <<: *code
@@ -167,6 +169,16 @@ services:
       interval: 15s
       start_period: 60s
       retries: 4
+
+  # Les vraies leçons et les données d'essai, pendant que le site tourne. Coupé, il reprend où il en était ; il n'arrête jamais le site.
+  lecons:
+    <<: *code
+    restart: on-failure:3
+    networks: [interne]
+    mem_limit: 512m
+    cpus: 1.0
+    depends_on: { application: { condition: service_started } }
+    command: [sh, -euc, *demarrer, --max-old-space-size=256, deploy/prepare/load-lessons.ts]
 
 networks:
   interne: { internal: true }

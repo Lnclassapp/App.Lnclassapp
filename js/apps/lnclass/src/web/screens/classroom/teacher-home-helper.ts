@@ -2,7 +2,6 @@ import { LevelShortName } from "@lnclass/domain/classroom/entities/level-short-n
 import teacherHomes from "#i18n/generated/classroom/teacher_homes.ts"
 import { l, scope } from "#i18n/index.ts"
 import type { IconName } from "#web/components/icon.tsx"
-import { today } from "#web/lib/due-date.ts"
 
 const t = scope(teacherHomes, "classroom.teacher_homes.today.chase")
 
@@ -42,7 +41,7 @@ export function courseLevelPastilles<T>(levels: readonly T[], { fixed = 1 } = {}
 }
 
 /** « échu lundi » jusqu'à 7 jours, « échu le 1 déc. » au-delà. */
-export function overdueWhen(dueOn: string, on: string = today()): string {
+export function overdueWhen(dueOn: string, on: string): string {
   const days = (Date.parse(on) - Date.parse(dueOn)) / DAY
   return days > WEEKDAY_DAYS ? t(".due_on", { date: l(dueOn, "%-d %b") }) : t(".due_day", { day: l(dueOn, "%A") })
 }

@@ -3,7 +3,7 @@ import components from "#i18n/generated/shared/components.ts"
 import { scope } from "#i18n/index.ts"
 import { type Flash, type ToastType, toastTypeFor } from "#web/lib/flash.ts"
 import { useMaybeRouter } from "#web/lib/navigation-hooks.ts"
-import { dismissToast, leaveToasts, settleToasts, type ToastAction, type ToastItem, useToasts } from "#web/lib/toasts.ts"
+import { dismissToast, leaveToasts, settleToasts, showHeldFlash, type ToastAction, type ToastItem, useToasts } from "#web/lib/toasts.ts"
 import { useAction } from "#web/lib/use-action.ts"
 import { Icon, type IconName } from "./icon.tsx"
 
@@ -93,10 +93,12 @@ export function Toasts({ flash }: { flash: readonly Flash[] }) {
   const router = useMaybeRouter()
   useEffect(() => {
     if (!router) return
-    const left = router.subscribe("onBeforeNavigate", ({ fromLocation, pathChanged }) => {
-      if (!fromLocation || !pathChanged) return
-      setServed([])
-      leaveToasts()
+    const left = router.subscribe("onBeforeNavigate", ({ fromLocation, toLocation, pathChanged }) => {
+      if (fromLocation && pathChanged) {
+        setServed([])
+        leaveToasts()
+      }
+      showHeldFlash(toLocation.state.flash, true)
     })
     const arrived = router.subscribe("onResolved", settleToasts)
     return () => {

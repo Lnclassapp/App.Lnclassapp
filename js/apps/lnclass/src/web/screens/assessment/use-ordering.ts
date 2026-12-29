@@ -25,6 +25,20 @@ export function useOrdering(steps: readonly number[], initial: readonly string[]
   const [moved, setMoved] = useState<{ rank: number; direction: "up" | "down" } | null>(null)
   useInputSignal(root, order)
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: une fois, à l'arrivée du JavaScript : l'ordre choisi avant lui dans les listes
+  useLayoutEffect(() => {
+    const lists = [...(root.current?.querySelectorAll("select") ?? [])]
+    const chosen = orderFrom(
+      lists.map(({ value }) => value),
+      order,
+    )
+    // Un ordre impossible (la même étape deux fois) laisse place à l'ordre affiché, que React croit déjà écrit.
+    lists.forEach((select, rank) => {
+      select.value = String(chosen[rank])
+    })
+    if (chosen.some((step, rank) => step !== order[rank])) setOrder(chosen)
+  }, [])
+
   useLayoutEffect(() => {
     if (!moved) return
     const item = list.current?.children[moved.rank]

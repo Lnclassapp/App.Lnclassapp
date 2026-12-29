@@ -1,5 +1,6 @@
+import { parameterize } from "@lnclass/domain/shared/natural-key"
 import { createContext, type KeyboardEvent, type ReactNode, useContext, useLayoutEffect, useRef, useState } from "react"
-import { cx, parameterize } from "#web/lib/cx.ts"
+import { cx } from "#web/lib/cx.ts"
 import { openDialog } from "#web/lib/dialog.ts"
 import { isCurrent } from "#web/lib/navigation.ts"
 import { useCurrentPath } from "#web/lib/shell-context.tsx"

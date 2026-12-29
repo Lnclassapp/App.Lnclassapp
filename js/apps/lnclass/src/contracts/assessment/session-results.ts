@@ -37,8 +37,11 @@ export type ReviewQuestionModel = {
 
 export type ProgressModel = {
   readonly trend: Trend | null
-  readonly firstMedal: BadgeLevel | null
-  readonly bestMedal: BadgeLevel | null
+  /** Les notes sur 20 des copies qui en ont une (UDR-0207) ; null, aucune. */
+  readonly firstGrade: number | null
+  readonly bestGrade: number | null
+  /** null : cette copie est « À refaire », sans note. */
+  readonly currentGrade: number | null
   readonly currentMedal: BadgeLevel | null
   /** Cette copie donne la toute première médaille. */
   readonly medalDebut: boolean
@@ -82,6 +85,8 @@ export type SessionResultModel = {
   readonly courseSlug: string
   /** null : un exercice de toute la leçon. */
   readonly essential: { readonly slug: string; readonly name: string } | null
+  /** La note sur 20 de cette copie ; null sans médaille (« À refaire ») ou sans question corrigée automatiquement. */
+  readonly gradeOn20: number | null
   /** La médaille de cette copie, jamais celle que l'élève détient. */
   readonly badgeLevel: BadgeLevel | null
   readonly earnedNow: boolean

@@ -1,5 +1,6 @@
 import type { CalendarDate } from "../../shared/calendar-date.ts"
 import { strip } from "../../shared/natural-key.ts"
+import { withoutTags } from "../../shared/plain-text.ts"
 import { exchangeLines, fingerprintOf, interactionPayload, type PromptInteraction, type PromptMessage } from "./briefing-prompt.ts"
 
 export type WhatsappDraftPromptFields = {
@@ -49,8 +50,7 @@ export class WhatsappDraftPrompt {
   /** Texte seul de 600 caractères au plus, coupé à une limite de mot ; null si la réponse est vide. */
   static compose(text: string | null): string | null {
     const cleaned = strip(
-      (text ?? "")
-        .replace(/<[^>]*>/g, "")
+      withoutTags(text ?? "", "")
         .replace(/[ \t]+/g, " ")
         .replace(/ ?\n ?/g, "\n")
         .replace(/\n{3,}/g, "\n\n"),

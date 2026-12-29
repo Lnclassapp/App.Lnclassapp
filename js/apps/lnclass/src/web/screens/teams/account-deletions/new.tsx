@@ -11,7 +11,7 @@ const t = scope(accountDeletions, "teams.account_deletions.new")
 const field = scope(accountDeletions, "activemodel.attributes.dtos/identity/deletion_request_input")
 
 /** « Supprimer le compte » d'un élève : ce qui est effacé, et la date de la demande reçue par le support. */
-export function NewAccountDeletion({ publicId, displayName, requestedOn }: NewAccountDeletionModel) {
+export function NewAccountDeletion({ publicId, displayName, requestedOn, today }: NewAccountDeletionModel) {
   const title = t(".title", { name: displayName })
   return (
     <Shell title={title}>
@@ -42,6 +42,7 @@ export function NewAccountDeletion({ publicId, displayName, requestedOn }: NewAc
           values={{ requested_on: requestedOn }}
           label={field(".requested_on")}
           hint={t(".requested_on_hint")}
+          today={today}
           onSuccess={(data) => announceDeletion(data.requestedOn)}
         />
       </Modal>

@@ -91,6 +91,13 @@ check("les envois depuis le début de la fenêtre sont comptés par statut", asy
   expect((await read()).push).toEqual({ delivered: 2, gone: 1 })
 })
 
+check("des exercices annoncés ensemble à un élève sont un seul envoi", async () => {
+  const { id: user_id } = await create("users")
+  for (const object_key of ["a", "b"])
+    await create("push_deliveries", { user_id, motive: "assignment_new", object_key, status: "delivered", sent_at: HOUR })
+  expect((await read()).push).toEqual({ delivered: 1 })
+})
+
 check("les tâches en échec sont comptées par classe, quel que soit leur âge", async () => {
   for (const name of [ROLLUP, PUSH, PUSH]) await failedJob(name)
   const { failedJobs } = await read()

@@ -2,6 +2,7 @@ import messages from "#i18n/generated/assessment/exercises.ts"
 import { scope } from "#i18n/index.ts"
 import { Icon } from "#web/components/icon.tsx"
 import { MathText } from "#web/components/rich-html.tsx"
+import { unwrapParagraph } from "#web/lib/editor-markup.ts"
 
 const t = scope(messages, "assessment.exercises.solution")
 
@@ -62,7 +63,7 @@ function Answer({ kind, answers, numericTolerance }: SolutionQuestion) {
         <ul className="mt-1 space-y-0.5">
           {answers.map(({ content, matchContent }, rank) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: une solution ne bouge pas
-            <MathText key={rank} text={`${content} → ${matchContent ?? ""}`} as="li" />
+            <MathText key={rank} text={`${unwrapParagraph(content)} → ${unwrapParagraph(matchContent ?? "")}`} as="li" />
           ))}
         </ul>
       )

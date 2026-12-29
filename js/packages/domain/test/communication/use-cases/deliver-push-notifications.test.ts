@@ -40,14 +40,20 @@ type Options = {
   /** [élève, motif, clé] déjà partis ; count : envois du jour, par date ou pour toutes. */
   sent?: [number, string, string][]
   count?: number | Record<string, number>
+  /** Les notifications d'exercices déjà reçues, par date, et la dernière. */
+  exerciseCount?: Record<string, number>
+  lastExerciseAt?: Date | null
   isRecorded?: boolean
   brokenFor?: number[]
+  /** Les clés dont l'écriture échoue. */
+  unwritable?: string[]
 }
 
 async function pass(options: Options = {}) {
   const { candidates = [candidate()], reread = candidates, subs = [sub(10)], off = [], now = NOON, enabled = true } = options
   const { automatic = PushMotive.ALL, failureCounts = {}, isRecordSuccessBroken = false } = options
-  const { sent = [], count = 0, isRecorded = true, brokenFor = [] } = options
+  const { sent = [], count = 0, isRecorded = true, brokenFor = [], unwritable = [] } = options
+  const { exerciseCount = {}, lastExerciseAt = null } = options
   const answers = [...(options.answers ?? ["delivered"])]
   const out = {
     reads: [] as unknown[],
@@ -88,11 +94,14 @@ async function pass(options: Options = {}) {
         if (brokenFor.includes(userId)) throw new Error("base indisponible")
         return sent.some((it) => it[0] === userId && it[1] === motive && it[2] === objectKey)
       },
-      sentCount: async ({ userId, onDate }) => {
+      lastSentAt: async ({ motive }) => (motive === "assignment_new" ? lastExerciseAt : null),
+      sentCount: async ({ userId, onDate, motive }) => {
+        if (motive === "assignment_new") return exerciseCount[onDate] ?? 0
         out.counted.push([userId, onDate])
         return typeof count === "number" ? count : (count[onDate] ?? 0)
       },
       record: async ({ userId, motive, objectKey, status }) => {
+        if (unwritable.includes(objectKey)) throw new Error(`écriture refusée : ${objectKey}`)
         out.rows.push([userId, motive, objectKey, status])
         return isRecorded
       },
@@ -326,4 +335,72 @@ test("second passage : le motif le plus urgent déjà envoyé, le suivant part",
   expect(first.tally).toEqual({ delivered: 1 })
   expect(second).toMatchObject({ tally: { delivered: 1 }, rows: [[1, "quiz_prep", "quiz", "delivered"]] })
   expect(second.calls).toHaveLength(1)
+})
+
+const exercise = (key: string, material: string, count: number, validUntil: Date | null = null) =>
+  new PushCandidate({
+    userId: 1,
+    motive: "assignment_new",
+    objectKey: key,
+    url: `/students/classroom#devoir-${key}`,
+    variables: { material, count },
+    validUntil,
+  })
+
+test("un envoi groupé dont la première écriture échoue : les autres sont notées, la première erreur est signalée", async () => {
+  const candidates = [exercise("a", "Maths", 2), exercise("b", "Anglais", 1), exercise("c", "SVT", 1)]
+  const { calls, rows, reports, tally } = await pass({ candidates, unwritable: ["a", "c"] })
+
+  expect(calls).toHaveLength(1)
+  expect(rows).toEqual([[1, "assignment_new", "b", "delivered"]])
+  expect(reports.map(({ error }) => error)).toEqual([new Error("écriture refusée : a")])
+  expect(tally).toEqual({})
+})
+
+test("les exercices de plusieurs professeurs partent en une seule notification, et chacun est noté", async () => {
+  const candidates = [exercise("a", "Maths", 2), exercise("b", "Anglais", 1), exercise("c", "Maths", 1)]
+  const { tally, calls, rows } = await pass({ candidates })
+
+  expect(tally).toEqual({ delivered: 1 })
+  expect(calls).toEqual([[10, PushMessage.forAssignments(candidates, translate).with({ url: "/students/classroom?push=a" })]])
+  expect(rows).toEqual(["a", "b", "c"].map((key) => [1, "assignment_new", key, "delivered"]))
+})
+
+test("un exercice déjà annoncé, expiré ou retiré entre-temps n'entre pas dans le groupe", async () => {
+  const [told, old, gone, fresh] = ["told", "old", "gone", "fresh"].map((key) => exercise(key, "SVT", 1, key === "old" ? after(-1) : null))
+  if (!told || !old || !gone || !fresh) throw new Error("exercices manquants")
+  const { calls, rows } = await pass({
+    candidates: [told, old, gone, fresh],
+    reread: [told, old, fresh],
+    sent: [[1, "assignment_new", "told"]],
+  })
+
+  expect(rows).toEqual([[1, "assignment_new", "fresh", "delivered"]])
+  expect(calls).toMatchObject([[10, { url: "/students/classroom?push=fresh#devoir-fresh" }]])
+})
+
+test.each<[string, Options]>([
+  ["trois notifications d'exercices déjà reçues ce jour", { exerciseCount: { "2026-11-18": 3 }, lastExerciseAt: after(-300) }],
+  ["une notification d'exercices reçue il y a moins de 2 h", { exerciseCount: { "2026-11-18": 1 }, lastExerciseAt: after(-119) }],
+])("%s : les exercices attendent, un autre motif part", async (_case, limits) => {
+  const waiting = await pass({ candidates: [exercise("a", "Maths", 1)], ...limits })
+  expect({ tally: waiting.tally, calls: waiting.calls, rows: waiting.rows }).toEqual({ tally: {}, ...NOTHING })
+
+  const { rows } = await pass({ candidates: [exercise("a", "Maths", 1), candidate({ motive: "result", key: "r" })], ...limits })
+  expect(rows).toEqual([[1, "result", "r", "delivered"]])
+})
+
+test("le lendemain, ce qui a attendu part ensemble", async () => {
+  const candidates = [exercise("a", "Maths", 1), exercise("b", "SVT", 1)]
+  const limits = { exerciseCount: { "2026-11-18": 3 }, lastExerciseAt: NOON }
+
+  expect((await pass({ candidates, ...limits, now: utc(2026, 11, 19, 0, 15) })).rows).toEqual([])
+  expect((await pass({ candidates, ...limits, now: utc(2026, 11, 19, 6) })).rows).toHaveLength(2)
+})
+
+test("un groupe que le navigateur n'a pas reçu reste à envoyer en entier", async () => {
+  const { tally, rows } = await pass({ candidates: [exercise("a", "Maths", 1), exercise("b", "SVT", 1)], answers: ["retry"] })
+
+  expect(tally).toEqual({ retry: 1 })
+  expect(rows).toEqual(["a", "b"].map((key) => [1, "assignment_new", key, "retry"]))
 })

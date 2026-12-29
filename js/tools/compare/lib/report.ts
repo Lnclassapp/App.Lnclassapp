@@ -18,23 +18,41 @@ export type Case = {
   jobs: [string[], string[]]
   screens: Screen[]
 }
-export type Accepted = { path: string; kind: Difference["kind"]; reason: string; contains?: string; action?: string }
+export type Accepted = {
+  path: string
+  kind: Difference["kind"]
+  reason: string
+  contains?: string
+  /** La ligne entière, quand un morceau en couvrirait d'autres. */
+  line?: string
+  /** L'autre moitié d'un déplacement ou d'un remplacement : sans elle, la ligne a vraiment disparu. */
+  with?: string
+  /** La ou les seules saisies visées ; null : l'envoi sans saisie. */
+  action?: string | readonly (string | null)[]
+}
 
-/** Un écart voulu (accepted.json) : une route, une sorte, sa raison ; un texte s'il ne vise qu'une ligne, une saisie s'il ne vise qu'elle. */
+/** Un écart voulu (accepted.json) : une route, une sorte, sa raison ; le reste le restreint à une ligne, à une paire ou à une saisie. */
 export function sortAccepted(
   call: Call,
   differences: readonly Difference[],
   accepted: readonly Accepted[],
 ): Pick<Case, "accepted" | "differences"> {
-  const rules = accepted.filter((rule) => rule.path === call.route.path && (rule.action ?? call.action) === call.action)
-  const isAccepted = (kind: Difference["kind"], line: string): boolean =>
-    rules.some((rule) => rule.kind === kind && line.includes(rule.contains ?? ""))
+  const rules = accepted.filter((rule) => rule.path === call.route.path && aimsAt(rule, call.action))
+  const isAccepted = (kind: Difference["kind"], line: string, lines: readonly string[]): boolean =>
+    rules.some(
+      (rule) =>
+        rule.kind === kind &&
+        line.includes(rule.contains ?? "") &&
+        line === (rule.line ?? line) &&
+        (rule.with === undefined || lines.includes(rule.with)),
+    )
   const keep = (wanted: boolean): Difference[] =>
     differences
-      .map(({ kind, lines }) => ({ kind, lines: lines.filter((line) => isAccepted(kind, line) === wanted) }))
+      .map(({ kind, lines }) => ({ kind, lines: lines.filter((line) => isAccepted(kind, line, lines) === wanted) }))
       .filter(({ lines }) => lines.length > 0)
   return { accepted: keep(true), differences: keep(false) }
 }
+const aimsAt = ({ action }: Accepted, sent: string | undefined): boolean => action === undefined || [action].flat().includes(sent ?? null)
 
 /** « espaces » est un avis, pas un échec. */
 export const isFailed = (entry: Case): boolean => entry.differences.some(({ kind }) => kind !== "espaces")

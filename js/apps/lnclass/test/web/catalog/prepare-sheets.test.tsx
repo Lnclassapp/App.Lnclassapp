@@ -61,7 +61,7 @@ const model: PrepareSheetModel = {
   exercises: [paper(1), paper(2)],
   mode: "reading",
   targets: null,
-  results: { done: {}, due: {} },
+  results: { today: "2026-12-09", done: {}, due: {} },
   studentsDone: null,
   studyRoomAvailable: false,
 }

@@ -41,6 +41,7 @@ export function GapOutcomeCard({ outcome, courseSlug, essential, redoHref, propo
                 href={`/courses/${courseSlug}/feuilles/${sheet}#sheet-exercise-${proposedExercise}`}
                 iconEnd="arrow-right"
                 preload={false}
+                className="max-w-full whitespace-normal"
               >
                 {t(".redo_proposal")}
               </Button>

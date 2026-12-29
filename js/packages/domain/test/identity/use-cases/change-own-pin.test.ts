@@ -106,7 +106,7 @@ test("un code actuel faux est refusé, compte comme une connexion ratée et n'é
 })
 
 test("le code faux qui atteint le seuil verrouille le compte", async () => {
-  const { change, expectNothingWritten } = setup({ attempts: fakeAttempts(4, later(NOW, -MINUTE)) })
+  const { change, expectNothingWritten } = setup({ attempts: fakeAttempts(4) })
   expect(refusal(await change({ currentPin: "9753" }))).toEqual(["locked", { retry_after: ["until_recovery"] }])
   expectNothingWritten()
 })

@@ -156,6 +156,9 @@ export default [
     "material[category]": "science",
   }),
   send("relier, série en liste", "POST", "/levels/2nde/series", { "series_slug[]": ["d"] }),
+  send("relier, plusieurs séries en liste", "POST", "/levels/2nde/series", { "series_slug[]": ["d", "a2"] }),
+  send("relier, plusieurs séries, une inconnue", "POST", "/levels/2nde/series", { "series_slug[]": ["inconnue", "d"] }),
+  send("relier, plusieurs séries, la première déjà reliée", "POST", "/levels/2nde/series", { "series_slug[]": ["d", "a"] }),
   send("plan, public en liste", "PATCH", "/classroom-plan/3eme", {
     "classroom_plan_line[public_count][]": ["8"],
     "classroom_plan_line[private_count]": "3",

@@ -1,5 +1,5 @@
 import { lazyRouteComponent } from "@tanstack/react-router"
-import { lazy, Suspense, useEffect, useState } from "react"
+import { lazy, type ReactNode, Suspense, useEffect, useState } from "react"
 import type { StudentClassroomChoiceModel } from "#contracts/classroom/student-classroom-choices.ts"
 import type { HomeHistoryModel, StudentHomeModel } from "#contracts/classroom/student-homes.ts"
 import studentHomes from "#i18n/generated/classroom/student_homes.ts"
@@ -12,7 +12,6 @@ import { useShell } from "#web/lib/shell-context.tsx"
 import { toast } from "#web/lib/toasts.ts"
 import { HomeNotice } from "../../billing/subscriptions/home-notice.tsx"
 import { Carousel } from "../../communication/messages/views.ts"
-import { PendingCopies } from "../../shared/offline/pending-copies.tsx"
 import { isPickerPage } from "../use-picker-page.ts"
 import { Band } from "./band.tsx"
 import { Head } from "./head.tsx"
@@ -32,6 +31,12 @@ const RefusedChoice = lazyRouteComponent(() => import("../student-classroom-choi
 const History = lazy(() =>
   import("./history.tsx").then(
     (screen) => ({ default: screen.History }),
+    () => ({ default: () => null }),
+  ),
+)
+const PendingCopies = lazy(() =>
+  import("../../shared/offline/pending-copies.tsx").then(
+    (screen): { default: () => ReactNode } => ({ default: screen.PendingCopies }),
     () => ({ default: () => null }),
   ),
 )
@@ -96,7 +101,9 @@ function Home({ model, onRefusal }: { model: StudentHomeModel; onRefusal: (data:
         {/* Accès bloqué : c'est la carte qui le dit, un seul avis. */}
         <div className="space-y-3 px-5 empty:hidden lg:px-0">
           {!(home && access.status === "blocked") && <HomeNotice access={access} />}
-          <PendingCopies />
+          <Suspense>
+            <PendingCopies />
+          </Suspense>
         </div>
       </div>
       <Suspense>{announcements.anyReadable && <Carousel carousel={announcements} student />}</Suspense>

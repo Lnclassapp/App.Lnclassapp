@@ -5,7 +5,9 @@ import { Row } from "#web/components/screens.tsx"
 import { classroomAssignmentRow, classroomStudentRow } from "#web/screens/classroom/classroom-screen-helper.ts"
 import { render } from "../communication/support.tsx"
 
-beforeEach(() => vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-09T10:00:00Z") }))
+// Le jour du serveur ; l'horloge du téléphone, elle, a trois ans d'avance.
+const today = "2026-12-09"
+beforeEach(() => vi.useFakeTimers({ toFake: ["Date"], now: new Date("2029-12-09T10:00:00Z") }))
 afterEach(() => vi.useRealTimers())
 
 const assignment = (given: Partial<ClassroomAssignmentRow> = {}): ClassroomAssignmentRow => ({
@@ -37,7 +39,7 @@ it.each([
   ["échu, tout rendu : aucun retard", { dueOn: "2026-12-08", counts: { done: 40, pending: 0 } }, true, /40\/40 faits$/, /retard/],
   ["sans droit de suivi : ni lien, ni nombres, ni retard", { dueOn: "2026-12-08", counts: null }, false, /^Méiose/, /\/|retard|faits/],
 ])("un devoir %s", async (_, given, linked, said, unsaid) => {
-  const { id, href, text } = await rowOf(classroomAssignmentRow(assignment(given), "cls1"))
+  const { id, href, text } = await rowOf(classroomAssignmentRow(assignment(given), "cls1", today))
   expect([id, href]).toEqual(["assignment_asg1", linked ? "/classrooms/cls1/assignments/asg1" : null])
   expect(text).toMatch(said)
   expect(text).not.toMatch(unsaid)

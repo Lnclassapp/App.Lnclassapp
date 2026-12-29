@@ -56,6 +56,8 @@ async function open(flash: readonly Flash[] = []) {
   await act(async () => mounted.render(<RouterProvider router={router as never} />))
   return {
     messages: () => texts(host, "#toasts p.text-mute"),
+    hover: (href: string) => act(async () => void (await router.preloadRoute({ href } as never))),
+    back: () => act(async () => router.history.back()),
     go: (href: string) => act(async () => router.navigate({ href })),
     refresh: () => act(async () => router.invalidate()),
     send: async () => {
@@ -111,4 +113,19 @@ it("le message d'une page redirigée se lit sur la page d'arrivée", async () =>
   const { messages, go } = await open()
   await go("/detour")
   expect(messages()).toEqual(["Page réservée"])
+})
+
+it("survoler un lien qui sera redirigé ne dit rien ; le message vient après le clic, une seule fois", async () => {
+  vi.stubGlobal("fetch", async () => Response.json({ redirect: "/arrivee", flash: { kind: "alert", message: "Séance terminée" } }))
+  const { messages, hover, go, back } = await open()
+  await hover("/detour")
+  expect(messages()).toEqual([])
+  await go("/arrivee")
+  expect(messages()).toEqual([])
+  await go("/depart")
+  await go("/detour")
+  expect(messages()).toEqual(["Séance terminée"])
+  await go("/depart")
+  await back()
+  expect(messages()).toEqual([])
 })

@@ -132,6 +132,35 @@ describe("pg-boss", () => {
     expect(left).toEqual([])
   }, 40_000)
 
+  it("un échec et une tâche trop longue se lisent au journal : tâche, identifiant de la file, erreur sans contact", async () => {
+    await jobsWith(1)
+    vi.spyOn(errorReporter, "report").mockImplementation(() => {})
+    const lines: string[] = []
+    captureLogs((line) => lines.push(line))
+    const logged = (event: string) => lines.map((line) => JSON.parse(line)).filter((entry) => entry.event === event)
+    let free = () => {}
+    const held = new Promise<void>((resolve) => (free = resolve))
+    const boss = await startJobs([
+      defineJob({ name: "probe/leaking", perform: () => Promise.reject(new Error("lu :\n+225 07 00 00 00 01, awa@exemple.ci")) }),
+      defineJob({ name: "probe/late", expireInSeconds: 1, perform: () => held }),
+    ])
+    try {
+      await enqueue("probe/leaking")
+      await enqueue("probe/late")
+      await until(() => logged("job_failed").length === 1 && logged("job_expired").length === 1)
+      const { rows } = await sql<{ name: string; id: string }>`SELECT name, id::text FROM lnclass_js_jobs.job`.execute(db())
+      const idOf = (name: string) => rows.find((row) => row.name === name)?.id
+      expect(logged("job_failed")).toMatchObject([
+        { level: "error", job: "probe/leaking", id: idOf("probe/leaking"), error: "Error", message: "lu :\n[contact], [contact]" },
+      ])
+      expect(logged("job_expired")).toMatchObject([{ level: "error", job: "probe/late", id: idOf("probe/late"), seconds: 1 }])
+      expect(lines.join()).not.toMatch(/07 00|awa@/)
+    } finally {
+      free()
+      await boss.stop()
+    }
+  }, 40_000)
+
   it("JOB_CONCURRENCY=0 : la tâche est mise en file, jamais jouée", async () => {
     await jobsWith(0)
     const perform = vi.fn(async () => {})
@@ -191,7 +220,7 @@ describe("pg-boss", () => {
     expect(enqueued).toBe(true)
     expect(await Promise.all(["probe/long", "probe/short", "probe/later"].map(stateOf))).toEqual([["retry"], ["completed"], ["created"]])
     expect(lines.map((line) => JSON.parse(line)).filter(({ event }) => event === "job_interrupted")).toMatchObject([
-      { level: "error", job: "probe/long", requeued: true },
+      { level: "error", job: "probe/long", id: expect.any(String), requeued: true },
     ])
     expect(reported).toHaveBeenCalledOnce()
     free()

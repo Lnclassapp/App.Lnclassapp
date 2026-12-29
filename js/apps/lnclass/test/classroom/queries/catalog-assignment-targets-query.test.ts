@@ -99,13 +99,18 @@ describe("CatalogAssignmentTargetsQuery", () => {
     inRollback(async () => {
       const { teacher, declare, tleD1, targets } = await setup()
       const withDays = await declare("Tle D 2")
-      for (const weekday of [4, 1]) await create("classroom_session_days", { teacher_id: teacher.id, classroom_id: withDays.id, weekday })
+      for (const weekday of [4, 6, 1])
+        await create("classroom_session_days", { teacher_id: teacher.id, classroom_id: withDays.id, weekday })
       const colleague = await create("teacher_classrooms", { classroom_id: tleD1.id })
       await create("classroom_session_days", { teacher_id: colleague.teacher_id, classroom_id: tleD1.id, weekday: 2 })
+
+      const saturdayOnly = await declare("Tle D 3")
+      await create("classroom_session_days", { teacher_id: teacher.id, classroom_id: saturdayOnly.id, weekday: 6 })
 
       expect((await targets()).classrooms).toEqual([
         new Target({ publicId: tleD1.public_id, name: "Tle D 1", needsSessionDays: true }),
         new Target({ publicId: withDays.public_id, name: "Tle D 2", needsSessionDays: false, weekdays: [1, 4] }),
+        new Target({ publicId: saturdayOnly.public_id, name: "Tle D 3", needsSessionDays: true }),
       ])
     }),
   )

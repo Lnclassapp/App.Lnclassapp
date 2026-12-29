@@ -35,6 +35,8 @@ export type StoredCopy = {
   readonly submitted_at: string
   readonly answers: Readonly<Record<string, unknown>>
   readonly provisional_percent: number
+  /** Faux : copie presque vide, sans note (« À refaire »). Reste sur le téléphone. */
+  readonly earns_grade?: boolean
   readonly status: CopyStatus
   readonly reason?: string | null
   readonly server_percent?: number | null

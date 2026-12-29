@@ -12,7 +12,7 @@ import { queryParam } from "./body.ts"
 import { lnclassApp, userAgent } from "./client.ts"
 import type { AppContext, AppEnv, PageVisit, Router } from "./env.ts"
 import { errorPage, overloaded } from "./error-pages.ts"
-import { arrive } from "./growth.ts"
+import { arrive, NO_ARRIVAL } from "./growth.ts"
 import { describeError, log } from "./log.ts"
 import { markSecret } from "./protection.ts"
 import { railsAction } from "./rails-routes.ts"
@@ -53,6 +53,9 @@ const HIDING = [
   ["Referrer-Policy", "no-referrer"],
 ] as const
 
+/** Une image du blog n'est pas une page d'arrivée, même absente (ArticleImagesController) : ni cookie d'origine, ni visite. */
+const NOT_AN_ARRIVAL = "communication/article_images#show"
+
 const isHtmlRequest = (c: AppContext): boolean => /^$|\*\/\*|text\/html|application\/xhtml\+xml/.test(c.req.header("accept") ?? "")
 
 /** Le rendu d'une page que personne ne lira s'arrête : sans lecteur, son flux resterait deux minutes en mémoire. */
@@ -66,7 +69,7 @@ export const servePage =
     if (!isHtmlRequest(c)) return c.notFound()
     const action = railsAction(c.req.method, c.req.path)
     c.set("route", action)
-    const arrival = await arrive(c)
+    const arrival = action === NOT_AN_ARRIVAL ? NO_ARRIVAL : await arrive(c)
     await recordAppOpen(c)
 
     const { actor, session } = c.var
@@ -74,6 +77,8 @@ export const servePage =
     let holdsSecret = false
     const hidden = new Map<string, string>()
     const apiFetch: PageContext["apiFetch"] = async (path, init = {}) => {
+      // Le fichier est déjà refusé : le cadre reçoit ce refus, et la page rend « Accès interdit » en 403.
+      if (c.var.refused) return Response.json({ error: "forbidden" }, { status: 403 })
       const headers = new Headers(c.req.raw.headers)
       for (const name of NOT_FORWARDED) headers.delete(name)
       for (const [name, value] of new Headers(init.headers)) headers.set(name, value)

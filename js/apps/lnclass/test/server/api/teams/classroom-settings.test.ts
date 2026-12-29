@@ -50,6 +50,7 @@ it(
     const edit = async (classroom: Target) => (await member.get(`${path(classroom)}/edit`)).json
     expect(await edit(final)).toEqual({
       archived: false,
+      levelSlug: "tle",
       settings: {
         name: "Tle D 3",
         prefix: "Tle D",
@@ -62,7 +63,7 @@ it(
       },
     })
     expect(await edit(await open("Bilingue"))).toMatchObject({ settings: { name: "Bilingue", suffix: "", freeName: true } })
-    expect(await edit(await open("6ème 9", "6eme", { status: "archived" }))).toEqual({ archived: true })
+    expect(await edit(await open("6ème 9", "6eme", { status: "archived" }))).toEqual({ archived: true, levelSlug: "6eme" })
   }),
 )
 

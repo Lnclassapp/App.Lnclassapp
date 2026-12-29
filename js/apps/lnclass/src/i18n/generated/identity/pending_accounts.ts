@@ -27,7 +27,7 @@ export default {
           pending: {
             title: "Votre demande est en cours de validation",
             description:
-              "Établissement : %{school}. Demandez à un collègue déjà inscrit sur Lnclass de confirmer votre demande depuis son accueil, ou attendez la validation de l'équipe Lnclass.",
+              "Établissement : %{school}. Votre demande est en attente. Vous pouvez aussi rejoindre un établissement dès maintenant, ci-dessous.",
           },
           rejected: {
             title: "Votre demande n'a pas été acceptée",

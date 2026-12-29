@@ -36,7 +36,7 @@ type AppOptions = {
 export async function createApp({ routes, pages = null, assets = null }: AppOptions = {}): Promise<Router> {
   const app: Router = new Hono<AppEnv>()
   app.onError(renderError)
-  app.notFound((c) => refuse(c, 404, "not_found"))
+  app.notFound((c) => (c.var.refused ? refuse(c, 403, "forbidden") : refuse(c, 404, "not_found")))
 
   app.use(observe)
   app.use(compress())
@@ -45,6 +45,7 @@ export async function createApp({ routes, pages = null, assets = null }: AppOpti
   app.use(pullRequestGate)
   app.get("/up", (c) => c.body(null, 200))
   if (assets) app.use(assets)
+  app.use(readableAddress)
   app.use(cookies)
   app.use(forgeryProtection)
   app.use(authentication)
@@ -72,6 +73,7 @@ const observe: MiddlewareHandler<AppEnv> = async (c, next) => {
   c.set("route", null)
   c.set("actor", null)
   c.set("session", null)
+  c.set("refused", false)
   await next()
   // Un appel fait par le rendu d'une page est compté avec elle, comme une seule requête de Rails.
   if (c.env?.page || c.req.path === "/up") return
@@ -84,6 +86,19 @@ const observe: MiddlewareHandler<AppEnv> = async (c, next) => {
 /** « catalog/courses#show » : la page et son API portent la même mesure. Rien pour une adresse inconnue. */
 const measuredAs = (c: AppContext): string | null =>
   c.var.route ? railsAction(c.req.method, c.req.path.replace(/^\/api(?=\/)/, "")) : null
+
+/** Rails : « /courses/%ff » et « ?q=%ff » ne sont pas de l'UTF-8 : 400. Un « % » seul reste un texte dans le chemin, pas après « ? ». */
+const readableAddress: MiddlewareHandler<AppEnv> = async (c, next) => {
+  const { pathname, search } = new URL(c.req.url)
+  try {
+    if (/%(?![\da-f]{2})/i.test(search)) return refuse(c, 400, "refused")
+    for (const [bytes] of `${pathname}${search}`.matchAll(/(?:%[\da-f]{2})+/gi)) decodeURIComponent(bytes)
+  } catch (error) {
+    if (error instanceof URIError) return refuse(c, 400, "refused")
+    throw error
+  }
+  return next()
+}
 
 /** Les cookies de Rails : lus à la demande, écrits à la fin. Une erreur n'en pose aucun. */
 const cookies: MiddlewareHandler<AppEnv> = async (c, next) => {

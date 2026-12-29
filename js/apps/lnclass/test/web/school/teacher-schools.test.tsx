@@ -182,23 +182,33 @@ describe("le compte sans accueil", () => {
   })
 
   it.each([
-    ["pending", "Votre demande est en cours de validation"],
-    ["rejected", REFUSED.title],
-  ] as const)("demande %s : l'établissement nommé", (status, title) => {
-    const html = page({ stage: "join_request", status, schoolName: "Lycée de Bouaké", errors: {} })
-    expect(textOf(html, "#pending_account h1")).toBe(title)
-    expect(textOf(html, "#pending_account h1 + p")).toContain("Établissement : Lycée de Bouaké.")
-    expect(actions(html)).toEqual(["Se déconnecter"])
+    ["pending", { pendingAt: "Lycée de Bouaké" }, "Votre demande est en cours de validation"],
+    ["rejected", { rejectedBy: "Lycée de Bouaké" }, REFUSED.title],
+  ] as const)("demande %s : l'établissement nommé, et la recherche reste ouverte", (status, asked, title) => {
+    const html = page({ stage: "school_join", rejectedBy: null, pendingAt: null, search, errors: {}, ...asked })
+    expect(textOf(html, `#join_request_${status}`)).toContain(`${title}Établissement : Lycée de Bouaké.`)
+    expect(actions(html)).toContain("Rejoindre cet établissement")
+    expect(actions(html)).toContain("Se déconnecter")
+  })
+
+  it("une demande en attente ne fait attendre personne : son texte dit de rejoindre un établissement dès maintenant", () => {
+    const html = page({ stage: "school_join", rejectedBy: null, pendingAt: "Lycée de Bouaké", search, errors: {} })
+    expect(textOf(html, "#join_request_pending")).toContain("Vous pouvez aussi rejoindre un établissement dès maintenant, ci-dessous.")
+    expect(textOf(html, "#join_request_pending")).not.toContain("attendez")
   })
 
   it("sans établissement : il cherche le sien ; un refus passé se dit au-dessus ; trop de tentatives ferme la recherche", () => {
-    const join = { stage: "school_join", rejectedBy: null, search, errors: {} } as const
+    const join = { stage: "school_join", rejectedBy: null, pendingAt: null, search, errors: {} } as const
     const html = page(join)
     expect(textOf(html, "#pending_account h1")).toBe("Vous n'êtes rattaché à aucun établissement")
     expect(html.querySelector("form#school-join-search")?.getAttribute("action")).toBe("/account/pending")
     expect(html.querySelector("#school-join-form")?.getAttribute("action")).toBe("/account/pending/school")
     expect(textOf(html, "#school-join-form > button")).toBe("Rejoindre cet établissement")
     expect(html.querySelector("#join_request_rejected")).toBeNull()
+    expect(html.querySelector("#join_request_pending")).toBeNull()
+    const waiting = page({ ...join, pendingAt: "Lycée de Bouaké" })
+    expect(textOf(waiting, "#join_request_pending")).toContain("Établissement : Lycée de Bouaké.")
+    expect(waiting.querySelector("#school-join-form")).not.toBeNull()
     expect(textOf(page({ ...join, rejectedBy: "Lycée de Bouaké" }), "#join_request_rejected")).toBe(
       `${REFUSED.title}Établissement : Lycée de Bouaké. ${REFUSED.text}`,
     )

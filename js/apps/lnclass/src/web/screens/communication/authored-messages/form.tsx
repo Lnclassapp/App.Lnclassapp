@@ -5,6 +5,7 @@ import authored from "#i18n/generated/communication/authored_messages.ts"
 import messages from "#i18n/generated/communication/messages.ts"
 import { scope, toSentence } from "#i18n/index.ts"
 import { ActionForm } from "#web/components/action-form.tsx"
+import { Alert } from "#web/components/alert.tsx"
 import { Button } from "#web/components/button.tsx"
 import { CheckboxGroup, RadioGroup } from "#web/components/choice-group.tsx"
 import { Field, type FieldProps } from "#web/components/field.tsx"
@@ -61,6 +62,7 @@ function Fields({ model, announcement, refusals }: Required<FormProps> & { refus
   const reselect = Object.keys(errors).length > 0 ? ` ${t(".reselect")}` : ""
   return (
     <>
+      <Alert />
       {published && <div className={NOTICE}>{t(".published_notice")}</div>}
       <CountedField name="title" label={label(".title")} hint={t(".hints.title")} max={Message.TITLE_MAX} />
       <CountedField name="body" label={label(".body")} hint={t(".hints.body")} max={Message.BODY_MAX} as="textarea" rows={3} />

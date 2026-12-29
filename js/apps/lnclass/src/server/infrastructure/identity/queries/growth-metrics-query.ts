@@ -1,5 +1,6 @@
 import { db, sql } from "@lnclass/db"
 import { ViralCoefficient } from "@lnclass/domain/identity/entities/viral-coefficient"
+import { isUnattached } from "#server/infrastructure/shared/unattached.ts"
 
 const TOP = 5
 const LEADERBOARD = 10
@@ -91,9 +92,10 @@ export class GrowthMetricsQuery {
  */
 async function counters({ from, to }: Period): Promise<Counters> {
   const inPeriod = sql`created_at >= ${from} AND created_at < ${to}`
-  // Un compte en attente ou refusé n'est pas (encore) un enseignant : ni inscription, ni cohorte (m7).
+  // Un compte en attente ou refusé n'est pas (encore) un enseignant : ni inscription, ni cohorte (m7). Rattaché depuis, il l'est.
   const cohort = sql`u.role = 'teacher' AND u.created_at >= ${from} AND u.created_at < ${to}
-    AND NOT EXISTS (SELECT 1 FROM school_join_requests j WHERE j.teacher_id = u.id AND j.status <> 'approved')`
+    AND NOT (${isUnattached("u.id")}
+      AND EXISTS (SELECT 1 FROM school_join_requests j WHERE j.teacher_id = u.id AND j.status <> 'approved'))`
   const { rows } = await sql<Counters>`
     SELECT
       (SELECT COUNT(*) FROM referral_shares WHERE ${inPeriod}) AS shares,
@@ -108,7 +110,9 @@ async function counters({ from, to }: Period): Promise<Counters> {
       (SELECT COUNT(DISTINCT cs.student_id) FROM classroom_students cs JOIN users u ON u.id = cs.student_id
         WHERE cs.joined_at >= ${from} AND cs.joined_at < ${to} AND u.anonymized_at IS NULL) AS "studentsJoined",
       (SELECT COUNT(DISTINCT teacher_id) FROM teacher_schools WHERE "primary") AS "activeTeachers",
-      (SELECT COUNT(*) FROM school_join_requests WHERE status = 'pending') AS "pendingCount"`.execute(db())
+      (SELECT COUNT(*) FROM school_join_requests WHERE status = 'pending' AND ${isUnattached("school_join_requests.teacher_id")}) AS "pendingCount"`.execute(
+    db(),
+  )
   const [row] = rows
   if (!row) throw new Error("compteurs de croissance sans ligne")
   return row
@@ -141,6 +145,7 @@ const oldestPending = (): Promise<GrowthPendingRow[]> =>
     .selectFrom("school_join_requests as request")
     .innerJoin("schools", "schools.id", "request.school_id")
     .where("request.status", "=", "pending")
+    .where(isUnattached("request.teacher_id"))
     .orderBy("request.created_at")
     .orderBy("request.id")
     .limit(TOP)

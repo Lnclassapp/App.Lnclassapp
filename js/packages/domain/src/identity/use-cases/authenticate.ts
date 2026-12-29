@@ -9,6 +9,7 @@ import type { AuditLogPort } from "../ports/audit-log-port.ts"
 import type { LoginAttemptRepositoryPort } from "../ports/login-attempt-repository-port.ts"
 import type { SessionRepositoryPort } from "../ports/session-repository-port.ts"
 import type { UserRepositoryPort } from "../ports/user-repository-port.ts"
+import { countedAttempt } from "./counted-attempt.ts"
 import { eventRole } from "./event-role.ts"
 import { openSession } from "./open-session.ts"
 import { present } from "./present.ts"
@@ -50,15 +51,16 @@ export class Authenticate {
     if (!dto.isValid) return failure("invalid", dto.errors.toRecord())
 
     const now = this.#deps.clock.now()
-    const failures = await this.#deps.loginAttempts.consecutiveFailures({ contact: dto.attemptKey, kind: Authenticate.KIND })
-    const retryAfter = Lockout.retryAfter({ failures: failures.count, lastFailedAt: failures.lastFailedAt, now })
-    if (retryAfter) return failure("locked", { retry_after: [retryAfter] })
+    const attempt = await countedAttempt(
+      this.#deps.loginAttempts,
+      { contact: dto.attemptKey, userId: null, ip: dto.ip, kind: Authenticate.KIND, at: now },
+      () => this.#deps.users.authenticate({ contact: present(dto.contact), pin: present(dto.pin) }),
+    )
+    if (attempt.refusal) return attempt.refusal
 
-    const user = await this.#deps.users.authenticate({ contact: present(dto.contact), pin: present(dto.pin) })
-    if (!user) return this.#reject(dto, failures.count + 1, now)
-
-    // Le PIN était juste : la tentative compte comme réussie, même refusée par la coque.
-    await this.#record(dto, user.id, now)
+    // Un PIN juste compte comme une réussite, même refusé ensuite par la coque.
+    const user = attempt.passed
+    if (!user) return this.#reject(dto, attempt.failures, now)
     if (!dto.admits(user.role)) return this.#wrongApp(user)
 
     const { token } = await openSession(this.#deps, { userId: user.id, origin: dto, now })
@@ -67,7 +69,6 @@ export class Authenticate {
   }
 
   async #reject(dto: CredentialsInput, failures: number, now: Date): Promise<Result<Authenticated>> {
-    await this.#record(dto, null, now)
     if (Lockout.isTierReached(failures)) {
       const subject = await this.#deps.users.findByContact({ contact: present(dto.contact) })
       await this.#deps.auditLog.record({
@@ -86,12 +87,6 @@ export class Authenticate {
   #wrongApp(user: User): Result<Authenticated> {
     const app = Authenticate.WRONG_APP_FOR[user.role] ?? Authenticate.WRONG_APP_DEFAULT
     return failure("conflict", { base: [Authenticate.WRONG_APP], app: [app] })
-  }
-
-  /** userId null : la tentative a échoué. */
-  async #record(dto: CredentialsInput, userId: number | null, now: Date): Promise<void> {
-    const succeeded = userId !== null
-    await this.#deps.loginAttempts.record({ contact: dto.attemptKey, userId, ip: dto.ip, succeeded, kind: Authenticate.KIND, at: now })
   }
 
   /** Se connecter n'est pas apprendre : jamais d'active_day ici. Le journal ne fait jamais échouer la connexion (il rend false). */

@@ -1,5 +1,7 @@
 import { ReadPublishedPolicy } from "@lnclass/domain/catalog/policies/read-published-policy"
 import type { Actor } from "@lnclass/domain/identity/entities/actor"
+import { toCalendarDate } from "@lnclass/domain/shared/calendar-date"
+import { systemClock } from "@lnclass/domain/shared/clock"
 import type { FillSheetModel, PrepareSheetHeading, PrepareSheetModel } from "#contracts/catalog/prepare-sheets.ts"
 import type { SheetResults } from "#contracts/catalog/sheets.ts"
 import { t } from "#i18n/server.ts"
@@ -67,7 +69,7 @@ async function studentResults({ userId }: Actor, { exercises }: PrepareSheet): P
     exercisePublicIds: exercises.map(({ publicId }) => publicId),
     duePublicIds: exercises.filter((exercise) => exercise.due).map(({ publicId }) => publicId),
   })
-  return { done: Object.fromEntries(done), due: Object.fromEntries(due) }
+  return { today: toCalendarDate(systemClock.now()), done: Object.fromEntries(done), due: Object.fromEntries(due) }
 }
 
 const studentsDone = async ({ exercises }: PrepareSheet): Promise<Record<string, number>> =>

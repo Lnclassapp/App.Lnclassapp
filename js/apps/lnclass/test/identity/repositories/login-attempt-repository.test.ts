@@ -7,9 +7,13 @@ import { after, count, MINUTE, student, withDatabase } from "./support.ts"
 
 const repository = new LoginAttemptRepository()
 const CONTACT = "0101020304"
-const attempt = (succeeded: boolean, minutesAgo: number, options: { contact?: string; kind?: LoginAttemptKind; userId?: number } = {}) => {
-  const { contact = CONTACT, kind = "pin", userId = null } = options
-  return repository.record({ contact, userId, ip: "10.0.0.1", succeeded, kind, at: after(-minutesAgo * MINUTE) })
+type Options = { contact?: string; kind?: LoginAttemptKind; userId?: number }
+const claim = (minutesAgo: number, { contact = CONTACT, kind = "pin", userId }: Options = {}, isAllowed = (_failures: number) => true) =>
+  repository.claim({ contact, userId: userId ?? null, ip: "10.0.0.1", kind, at: after(-minutesAgo * MINUTE), isAllowed })
+/** Un essai évalué : réservé comme un échec, puis passé en succès s'il est juste. */
+const attempt = async (succeeded: boolean, minutesAgo: number, options: Options = {}) => {
+  const { attemptId } = await claim(minutesAgo, options)
+  if (succeeded && attemptId !== null) await repository.confirm({ attemptId, userId: options.userId ?? (await student()).id })
 }
 const failures = (contact = CONTACT, kind: LoginAttemptKind = "pin") => repository.consecutiveFailures({ contact, kind })
 const contacts = async () => (await db().selectFrom("login_attempts").select("contact").execute()).map((row) => row.contact)
@@ -51,6 +55,31 @@ it(
     await attempt(false, 1, { contact: "x".repeat(40) })
     expect(await contacts()).toEqual(["x".repeat(20)])
     expect((await failures("x".repeat(40))).count).toBe(1)
+  }),
+)
+
+it(
+  "claim compte les échecs d'avant et réserve l'essai, ou n'écrit rien si l'essai est refusé",
+  inRollback(async () => {
+    const isAllowed = (failures: number) => failures < 1
+    expect(await claim(365 * 24 * 60, {}, isAllowed)).toEqual({ attemptId: expect.any(Number), failures: 0 })
+    // Un an après, l'échec compte encore : seul un succès ou une récupération le lève.
+    expect(await claim(0, {}, isAllowed)).toEqual({ attemptId: null, failures: 1 })
+    expect(await count("login_attempts")).toBe(1)
+  }),
+)
+
+it(
+  "confirm fait de l'essai un succès du compte ; release l'efface",
+  inRollback(async () => {
+    const userId = (await student()).id
+    const [first, second] = [await claim(3), await claim(2)]
+    expect(await repository.release({ attemptId: first.attemptId as number })).toBe(true)
+    expect(await repository.confirm({ attemptId: second.attemptId as number, userId })).toBe(true)
+    expect(await db().selectFrom("login_attempts").select(["succeeded", "user_id"]).execute()).toEqual([
+      { succeeded: true, user_id: userId },
+    ])
+    expect((await failures()).count).toBe(0)
   }),
 )
 

@@ -1,0 +1,10 @@
+# Écarts de texte avec Rails : fusionnés par-dessus config/locales par `pnpm i18n`.
+# UDR-0207 : la note sur 20 d'abord, la médaille en récompense.
+fr:
+  assessment:
+    session_results:
+      show:
+        no_medal: "Réponds à au moins la moitié des questions pour avoir une note et une médaille."
+      progress:
+        stable: "Tu confirmes ton niveau : %{current}."
+        decline: "Ta meilleure note reste %{best}. Relis la correction, tu peux la retrouver."

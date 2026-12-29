@@ -28,7 +28,7 @@ export default {
         student: "Session de %{name}",
         exercise: "Exercice : %{title}",
         next_medal: "Prochaine médaille : %{medal}",
-        no_medal: "Réponds à au moins la moitié des questions pour gagner une médaille.",
+        no_medal: "Réponds à au moins la moitié des questions pour avoir une note et une médaille.",
         grade: "Note",
         score: "Score",
         score_value: "%{score} %",
@@ -83,8 +83,8 @@ export default {
       progress: {
         progress: "Tu passes de %{first} à %{current}. Bravo !",
         first_medal: "Tu gagnes ta première médaille : %{current}. Bravo !",
-        stable: "Tu confirmes ta médaille %{current}.",
-        decline: "Ta meilleure médaille reste %{best}. Relis la correction, tu peux la retrouver.",
+        stable: "Tu confirmes ton niveau : %{current}.",
+        decline: "Ta meilleure note reste %{best}. Relis la correction, tu peux la retrouver.",
       },
       badge: { label: "Médaille %{level}", "new": "Nouvelle médaille !", none: "À refaire", help: "Médailles" },
       gap_outcome: {

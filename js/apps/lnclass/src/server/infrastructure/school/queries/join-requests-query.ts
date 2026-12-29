@@ -1,5 +1,6 @@
 import { db } from "@lnclass/db"
 import { type MaterialTag, TeacherMaterialsQuery } from "#server/infrastructure/identity/queries/teacher-materials-query.ts"
+import { isUnattached } from "#server/infrastructure/shared/unattached.ts"
 import { fullName } from "./sql.ts"
 
 /** materials : toutes les listes du demandeur, sans doublon (il n'a aucun rattachement, ADR-0103 §4.3). */
@@ -70,6 +71,7 @@ const pending = () =>
     .selectFrom("school_join_requests")
     .innerJoin("users", "users.id", "school_join_requests.teacher_id")
     .where("school_join_requests.status", "=", "pending")
+    .where(isUnattached("school_join_requests.teacher_id"))
     .orderBy("school_join_requests.created_at")
     .orderBy("school_join_requests.id")
     .select(["school_join_requests.public_id as publicId", "school_join_requests.created_at as createdAt"])

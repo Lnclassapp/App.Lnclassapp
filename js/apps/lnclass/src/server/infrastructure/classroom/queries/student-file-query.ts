@@ -173,14 +173,14 @@ async function assignmentRows(
       const status = dueOn !== null && dueOn < today ? "overdue" : "pending"
       return { ...row, ...NOT_DONE, status, medal }
     }
-    const best = Math.max(...student.scores)
+    const { best, graded } = student
     return {
       ...row,
       status: dueOn !== null && doneOn > dueOn ? "late" : "done",
       doneOn,
       best,
       category: Comprehension.categoryFor(best),
-      trend: Comprehension.trendFor(student.scores),
+      trend: Comprehension.trendFor(graded),
       sessionsCount: student.scores.length,
       bestSessionPublicId: sessions.get(student.bestSessionId) ?? null,
       medal,

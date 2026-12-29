@@ -2,6 +2,7 @@ import messages from "#i18n/generated/shared/offline.ts"
 import { scope } from "#i18n/index.ts"
 import { Button } from "#web/components/button.tsx"
 import { Icon } from "#web/components/icon.tsx"
+import { gradeOrRedo } from "../../assessment/badges-helper.ts"
 import { type Queue, useQueue } from "../../offline/use-queue.ts"
 
 const t = scope(messages, "offline.queue")
@@ -24,9 +25,9 @@ export function CopyQueue({ pending, sending, failed, sent, rejected, onDismiss 
         {failed && pending > 0 && t(".send_failed")}
       </p>
       <div className="space-y-1 text-sm text-ink" role="status" hidden={sent.length === 0}>
-        {sent.map((percent, index) => (
+        {sent.map((grade, index) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: la liste ne fait que s'allonger
-          <p key={index}>{t(".synced", { percent })}</p>
+          <p key={index}>{t(".synced", { grade: gradeOrRedo(grade) })}</p>
         ))}
       </div>
       <ul className="space-y-2" hidden={rejected.length === 0}>

@@ -115,6 +115,7 @@ describe("l'en-tête et le lien", () => {
       studentsCount: 2,
       sessionDays: [],
       noMaterial: false,
+      today: new Date().toISOString().slice(0, 10),
       assignments: [],
       gaps: [],
       link: {

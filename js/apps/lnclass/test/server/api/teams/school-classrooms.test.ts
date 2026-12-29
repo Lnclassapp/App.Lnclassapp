@@ -55,11 +55,12 @@ it(
   inRollback(async () => {
     const { school, levels, d } = await structure()
     const member = await signInAs("team")
-    expect(seen(await member.post(path(school), form()))).toEqual({
-      status: 200,
-      json: { flash: { kind: "notice", message: "La classe Tle D 7 est créée." } },
-    })
+    const reply = seen(await member.post(path(school), form()))
     const created = await db().selectFrom("classrooms").selectAll().executeTakeFirstOrThrow()
+    expect(reply).toEqual({
+      status: 200,
+      json: { publicId: created.public_id, flash: { kind: "notice", message: "La classe Tle D 7 est créée." } },
+    })
     const expected = { school_id: school.id, level_id: levels.tle.id, series_id: d.id, name: "Tle D 7", max_students: 60 }
     expect(created).toMatchObject({ ...expected, status: "active", school_year: YEAR })
     expect(created.link_token).toMatch(/^[0-9a-f]{12}$/)

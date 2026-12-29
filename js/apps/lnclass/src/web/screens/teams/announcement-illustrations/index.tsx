@@ -6,6 +6,7 @@ import messages from "#i18n/generated/communication/messages.ts"
 import texts from "#i18n/generated/teams/announcement_illustrations.ts"
 import { scope } from "#i18n/index.ts"
 import { ActionForm } from "#web/components/action-form.tsx"
+import { Alert } from "#web/components/alert.tsx"
 import { Button } from "#web/components/button.tsx"
 import { Card } from "#web/components/card.tsx"
 import { Field } from "#web/components/field.tsx"
@@ -84,6 +85,7 @@ function AddForm() {
       className="grid max-w-form gap-5"
       onFailure={({ errors }) => Object.keys(errors).length > 0 && setRefusals((count) => count + 1)}
     >
+      <Alert />
       <Field name="name" label={label(".name")} maxLength={Illustration.NAME_MAX} required hint={t(".name_hint")} />
       <Field
         key={refusals}

@@ -41,7 +41,7 @@ export default (router: Router): void => {
       clock: systemClock,
     })
     const result = await useCase.call({ actor: c.var.actor, dto })
-    // La vue ne dit que deux raisons : aucun jour coché, ou un jour hors du lundi au samedi.
+    // La vue ne dit que deux raisons : aucun jour coché, ou un jour hors du lundi au vendredi.
     if (!result.ok && result.errors.weekdays) {
       const key = result.errors.weekdays.includes("blank") ? "blank" : "invalid"
       return sendErrors(c, { weekdays: [t(`${scope}.edit.${key}`)] })

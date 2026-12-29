@@ -2,6 +2,7 @@ import { ReadFilePolicy } from "@lnclass/domain/communication/policies/read-file
 import type { ByteRange, StoredFile } from "@lnclass/domain/communication/ports/attachment-store-port"
 import { ReadMessageFile } from "@lnclass/domain/communication/use-cases/read-message-file"
 import { systemClock } from "@lnclass/domain/shared/clock"
+import { orErrorPage } from "#server/api/shared/error-page.ts"
 import type { Router } from "#server/http/env.ts"
 import { signedIn } from "#server/http/guards.ts"
 import { log } from "#server/http/log.ts"
@@ -16,16 +17,16 @@ const RANGE = /^bytes=(\d*)-(\d*)$/
 
 export default (router: Router): void => {
   // ADR-0078 : l'image et l'audio d'une annonce ne se servent qu'à ceux qui la lisent ; l'audio se lit par morceaux.
-  router.get("/api/announcements/:public_id/:kind{image|audio}", signedIn(), alsoAtRailsPath(), async (c) => {
+  router.get("/api/announcements/:public_id/:kind{image|audio}", signedIn(), alsoAtRailsPath(), async (c, next) => {
     const { public_id: publicId, kind } = c.req.param()
     const range = requestedRange(c.req.header("range"))
     try {
       const result = await read().call({ actor: c.var.actor, publicId, kind, range })
-      return sendResult(c, result, (file) => serve(file, kind))
+      return orErrorPage(c, next, await sendResult(c, result, (file) => serve(file, kind)))
     } catch (error) {
       if (!(error instanceof FileNotFoundError)) throw error
       log.error("message_file_missing", { publicId, kind })
-      return notFound(c)
+      return orErrorPage(c, next, notFound(c))
     }
   })
 }

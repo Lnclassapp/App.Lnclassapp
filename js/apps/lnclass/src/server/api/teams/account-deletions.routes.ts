@@ -2,6 +2,7 @@ import { databaseTransaction } from "@lnclass/db"
 import { DeletionRequestInput } from "@lnclass/domain/identity/dtos/deletion-request-input"
 import { DeleteUserPolicy } from "@lnclass/domain/identity/policies/delete-user-policy"
 import { AnonymizeUser } from "@lnclass/domain/identity/use-cases/anonymize-user"
+import { toCalendarDate } from "@lnclass/domain/shared/calendar-date"
 import { systemClock } from "@lnclass/domain/shared/clock"
 import { type AccountDeleted, AccountDeletionBody, type NewAccountDeletionModel } from "#contracts/teams/account-deletions.ts"
 import { t } from "#i18n/server.ts"
@@ -31,7 +32,8 @@ export default (router: Router): void => {
     if (account instanceof Response) return account
     const request = await new DeletionRequestRepository().pendingFor({ userId: account.id })
     const { publicId, displayName } = account
-    return c.json({ publicId, displayName, requestedOn: request?.requestedOn ?? null } satisfies NewAccountDeletionModel)
+    const today = toCalendarDate(systemClock.now())
+    return c.json({ publicId, displayName, requestedOn: request?.requestedOn ?? null, today } satisfies NewAccountDeletionModel)
   })
 
   router.post("/api/teams/accounts/:user_public_id/deletion", team(), async (c) => {

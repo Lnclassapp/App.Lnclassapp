@@ -119,7 +119,7 @@ describe("qui lit le résultat", () => {
 
 describe("l'élève", () => {
   it(
-    "sa médaille, sa réponse, la bonne et l'explication ; ni score, ni note, ni identifiant, ni ce que lit l'enseignant",
+    "sa note, sa médaille, sa réponse, la bonne et l'explication ; ni pourcentage, ni identifiant, ni ce que lit l'enseignant",
     inRollback(async () => {
       const { copy, client, exercise, essential, slug, student } = await setup()
       const { json, text } = await client.get<SessionResultModel>(path(copy))
@@ -128,6 +128,7 @@ describe("l'élève", () => {
         exercise: { publicId: exercise.public_id, title: "Méiose" },
         courseSlug: slug,
         essential: { slug: essential.slug, name: "Division cellulaire" },
+        gradeOn20: 10,
         badgeLevel: "bronze",
         appreciation: "fair",
         weakNumbers: [1],
@@ -157,24 +158,41 @@ describe("l'élève", () => {
   )
 
   it(
-    "la médaille et le ton suivent le score affiché",
+    "la note, la médaille et le ton suivent le score ; 68 % se lit 14/20 (ADR-0106)",
     inRollback(async () => {
       const { copy, client } = await setup()
       const cases = [
-        [20, "bronze", "needs_work", "error"],
-        [40, "bronze", "needs_work", "error"],
-        [67, "bronze", "good", "error"],
-        [68, "silver", "good", "success"],
-        [70, "silver", "good", "success"],
-        [80, "gold", "very_good", "success"],
-        [98, "gold", "very_good", "success"],
-        [100, "diamond", "very_good", "success"],
+        [20, 4, "bronze", "needs_work", "error"],
+        [40, 8, "bronze", "needs_work", "error"],
+        [67, 13, "bronze", "good", "error"],
+        [68, 14, "silver", "good", "success"],
+        [70, 14, "silver", "good", "success"],
+        [80, 16, "gold", "very_good", "success"],
+        [98, 20, "gold", "very_good", "success"],
+        [100, 20, "diamond", "very_good", "success"],
       ] as const
-      for (const [score, level, headline, cheer] of cases) {
+      for (const [score, grade, level, headline, cheer] of cases) {
         await update("exercise_sessions", copy.id, { score_percent: score })
-        const { badgeLevel, appreciation, owner, isPerfect } = await read(client, copy)
-        expect([score, badgeLevel, appreciation, owner?.cheer, isPerfect]).toEqual([score, level, headline, cheer, score === 100])
+        const { gradeOn20, badgeLevel, appreciation, owner, isPerfect } = await read(client, copy)
+        expect([score, gradeOn20, badgeLevel, appreciation, owner?.cheer, isPerfect]).toEqual([
+          score,
+          grade,
+          level,
+          headline,
+          cheer,
+          score === 100,
+        ])
       }
+    }),
+  )
+
+  it(
+    "rien de corrigé automatiquement : pas de note inventée",
+    inRollback(async () => {
+      const { copy, client, exercise } = await setup()
+      expect((await read(client, copy)).gradeOn20).toBe(10)
+      for (const { id } of exercise.questions) await update("questions", id, { question_type: "written" })
+      expect((await read(client, copy)).gradeOn20).toBeNull()
     }),
   )
 
@@ -294,10 +312,10 @@ describe("l'élève", () => {
 
 describe("le progrès", () => {
   it.each<[string, number[], object | null]>([
-    ["30 puis 90", [30, 90], { trend: "progress", firstMedal: "bronze", currentMedal: "gold" }],
+    ["30 puis 90", [30, 90], { trend: "progress", firstGrade: 6, bestGrade: 18, currentGrade: 18, currentMedal: "gold" }],
     ["60 puis 60", [60, 60], { trend: "stagnant" }],
     ["80 puis 80", [80, 80], { trend: "stable", currentMedal: "gold" }],
-    ["30, 90 puis 40", [30, 90, 40], { trend: "decline", bestMedal: "gold" }],
+    ["30, 90 puis 40", [30, 90, 40], { trend: "decline", firstGrade: 6, bestGrade: 18, currentGrade: 8 }],
     ["une seule copie", [30], null],
   ])("%s", (_, [first = 0, ...scores], expected) =>
     inRollback(async () => {
@@ -316,7 +334,7 @@ describe("le progrès", () => {
   )
 
   it(
-    "une remédiation compte ; une copie presque vide n'a pas de médaille, la première est fêtée",
+    "une remédiation compte ; une copie presque vide n'a ni médaille ni note, la première médaille est fêtée",
     inRollback(async () => {
       const { client, student, essential, copy, complete } = await setup()
       await update("exercise_sessions", copy.id, { score_percent: 25 })
@@ -324,7 +342,8 @@ describe("le progrès", () => {
       later()
       expect((await read(client, await complete(75, { knowledge_gap_id: opening.id }))).owner?.progress).toMatchObject({
         trend: "progress",
-        firstMedal: "bronze",
+        firstGrade: 5,
+        currentGrade: 15,
         currentMedal: "silver",
       })
 
@@ -337,10 +356,14 @@ describe("le progrès", () => {
       }
       await answered(1, 0)
       const [sparse, gold, same, again] = [await answered(1, 20), await answered(5, 80), await answered(5, 80), await answered(1, 20)]
-      expect(await read(client, sparse)).toMatchObject({ badgeLevel: null, owner: { progress: { bestMedal: null } } })
-      expect((await read(client, gold)).owner?.progress).toMatchObject({ medalDebut: true, currentMedal: "gold" })
-      expect((await read(client, same)).owner?.progress).toMatchObject({ medalDebut: false, currentMedal: "gold", firstMedal: "gold" })
-      expect((await read(client, again)).owner?.progress).toMatchObject({ currentMedal: null, bestMedal: "gold" })
+      expect(await read(client, sparse)).toMatchObject({
+        badgeLevel: null,
+        gradeOn20: null,
+        owner: { progress: { firstGrade: null, bestGrade: null, currentGrade: null } },
+      })
+      expect((await read(client, gold)).owner?.progress).toMatchObject({ medalDebut: true, firstGrade: 16, currentMedal: "gold" })
+      expect((await read(client, same)).owner?.progress).toMatchObject({ medalDebut: false, currentMedal: "gold", firstGrade: 16 })
+      expect((await read(client, again)).owner?.progress).toMatchObject({ currentMedal: null, currentGrade: null, bestGrade: 16 })
     }),
   )
 })

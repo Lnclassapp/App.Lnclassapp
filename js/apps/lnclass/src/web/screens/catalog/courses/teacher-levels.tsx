@@ -1,7 +1,8 @@
+import { parameterize } from "@lnclass/domain/shared/natural-key"
 import type { TeacherLessonRow } from "#contracts/catalog/courses.ts"
 import courses from "#i18n/generated/catalog/courses.ts"
 import { scope } from "#i18n/index.ts"
-import { cx, parameterize } from "#web/lib/cx.ts"
+import { cx } from "#web/lib/cx.ts"
 import { levelName } from "./course-names.ts"
 import { LessonTile } from "./lesson-tile.tsx"
 

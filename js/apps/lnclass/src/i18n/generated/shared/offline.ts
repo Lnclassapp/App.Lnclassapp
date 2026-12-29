@@ -25,7 +25,7 @@ export default {
       pending: { one: "1 copie à envoyer", other: "%{count} copies à envoyer" },
       sending: "Envoi…",
       dismiss: "J'ai compris",
-      synced: "Copie envoyée · %{percent} %",
+      synced: "Copie envoyée · %{grade}",
       send_failed: "Envoi impossible pour l’instant. Les copies repartiront toutes seules.",
       rejected: {
         stale: "Exercice modifié depuis : copie non comptée.",

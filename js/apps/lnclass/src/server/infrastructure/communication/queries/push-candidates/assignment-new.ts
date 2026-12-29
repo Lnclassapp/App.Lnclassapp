@@ -13,11 +13,12 @@ import {
 } from "./assigned-sheets.ts"
 import { Subscribers } from "./subscribers.ts"
 
-const WINDOW = 24 * 3_600_000
+/** Ce que la cadence retient un soir part encore le lendemain (AssignmentPace). */
+const WINDOW = 48 * 3_600_000
 
 /**
- * Motif assignment_new : exercices donnés depuis moins de 24 h à la classe principale de l'élève (de son niveau), pas encore tous
- * rendus. Un envoi de plusieurs exercices ne fait qu'une notification.
+ * Motif assignment_new : exercices donnés depuis moins de 48 h à la classe principale de l'élève (de son niveau), pas encore tous
+ * rendus ; seuls ceux qui restent à faire se comptent. Un envoi de plusieurs exercices ne fait qu'un candidat.
  */
 export class AssignmentNew implements PushCandidatesPort {
   async for({ now, userIds = null }: { now: Date; userIds?: readonly number[] | null }): Promise<PushCandidate[]> {
@@ -38,7 +39,9 @@ export class AssignmentNew implements PushCandidatesPort {
     return members.flatMap(({ studentId, classroomId }) =>
       (sheets.get(classroomId) ?? []).flatMap((all) => {
         const sheet = sheetFor(all, audienceOf.get(studentId) ?? [])
-        if (!sheet || isHandedIn(studentId, sheet)) return []
+        if (!sheet) return []
+        const left = sheet.filter((row) => !isHandedIn(studentId, [row]))
+        if (left.length === 0) return []
         const key = sheetKey(sheet)
         return [
           new PushCandidate({
@@ -46,7 +49,7 @@ export class AssignmentNew implements PushCandidatesPort {
             motive: "assignment_new",
             objectKey: `assignment_new:${key}`,
             url: sheetUrl(key),
-            variables: { material: sheet[0].materialName, count: sheet.length },
+            variables: { material: sheet[0].materialName, count: left.length },
             validUntil: new Date(Math.min(...sheet.map((row) => row.assignedAt.getTime())) + WINDOW),
           }),
         ]

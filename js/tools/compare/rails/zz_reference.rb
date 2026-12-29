@@ -23,6 +23,15 @@ module ReferenceClock
   DateTime.singleton_class.prepend(Module.new { def now(*) = ReferenceClock.instant.to_datetime })
 end
 
+# Les fichiers aussi : ceux de l'exécution qui appelle (lib/files.ts), sinon ceux de la graine.
+module ReferenceFiles
+  def root = ActiveSupport::IsolatedExecutionState[:reference_files] || super
+end
+ActiveSupport.on_load(:active_storage_blob) do
+  require "active_storage/service/disk_service"
+  ActiveStorage::Service::DiskService.prepend(ReferenceFiles)
+end
+
 # X-Reference-Database : la base de l'exécution qui appelle. Un seul Rails sert ainsi tous les agents, chacun sur ses copies.
 class ReferenceDatabase
   NAME = /\Alnclass_cmp_[a-z0-9_]{1,40}\z/
@@ -43,13 +52,21 @@ class ReferenceDatabase
     return [ 400, { "content-type" => "text/plain" }, [ "X-Reference-Database manque" ] ] unless NAME.match?(name)
 
     connect(name)
+    ActiveSupport::IsolatedExecutionState[:reference_files] = files_of(name)
     ActiveRecord::Base.connected_to(role: :writing, shard: name.to_sym) { @app.call(env) }
+  ensure
+    ActiveSupport::IsolatedExecutionState.delete(:reference_files)
   end
 
   private
 
   def monotonic = Process.clock_gettime(Process::CLOCK_MONOTONIC)
   def handler = ActiveRecord::Base.connection_handler
+
+  def files_of(name)
+    folder = File.join(ENV.fetch("REF"), "#{name}.files", "storage")
+    folder if File.directory?(folder)
+  end
 
   def connect(name)
     return unless @known.add?(name)

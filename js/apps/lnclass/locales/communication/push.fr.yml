@@ -1,0 +1,10 @@
+# Écarts de texte avec Rails : fusionnés par-dessus config/locales par `pnpm i18n`.
+fr:
+  communication:
+    push:
+      messages:
+        assignment_new:
+          # Plusieurs envois d'exercices en une seule notification, ou plusieurs matières.
+          grouped:
+            one: "%{count} nouvel exercice t'attend : %{materials}."
+            other: "%{count} nouveaux exercices t'attendent : %{materials}."

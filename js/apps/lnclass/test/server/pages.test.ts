@@ -1,13 +1,15 @@
 import { db } from "@lnclass/db"
 import { create, inRollback } from "@lnclass/db/testing"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { orErrorPage } from "#server/api/shared/error-page.ts"
 import { terminateSession } from "#server/http/authentication.ts"
 import type { Router } from "#server/http/env.ts"
 import { recordInviteOpened, recordSignupStarted, registrationOrigin } from "#server/http/growth.ts"
 import { open, signedIn } from "#server/http/guards.ts"
 import { captureLogs } from "#server/http/log.ts"
 import type { PageContext } from "#server/http/pages.ts"
-import { secret } from "#server/http/protection.ts"
+import { alsoAtRailsPath, secret } from "#server/http/protection.ts"
+import { forbidden, notFound } from "#server/http/responses.ts"
 import { EventLogRepository } from "#server/infrastructure/analytics/repositories/event-log-repository.ts"
 import { type Client, events, signInAs, testApp, visitor, withDatabase } from "../support/index.ts"
 
@@ -36,6 +38,8 @@ const probe = (router: Router): void => {
   router.get("/api/probe/crash", open(), () => {
     throw new Error("panne")
   })
+  router.get("/api/accounts/:id/photo", open(), alsoAtRailsPath(), (c, next) => orErrorPage(c, next, forbidden(c)))
+  router.get("/api/blog/images/:id", open(), alsoAtRailsPath(), (c, next) => orErrorPage(c, next, notFound(c)))
   router.get("/api/probe/secret", open(), secret(), (c) => c.json({ code: "x" }))
 }
 
@@ -46,6 +50,11 @@ const abandoned = vi.fn<(path: string) => Promise<void>>(() => Promise.reject(ne
 async function render(request: Request, { apiFetch, nonce }: PageContext): Promise<Response> {
   const url = new URL(request.url)
   if (url.pathname === "/absente") return new Response("", { status: 404, headers: HTML })
+  // Comme le cadre : une adresse sans écran, ou le refus que l'API lui rend.
+  if (/^\/(accounts|blog\/images)\//.test(url.pathname)) {
+    const { status } = await apiFetch("/api/probe/long")
+    return new Response(`<h1>${status}</h1>`, { status: status === 200 ? 404 : status, headers: HTML })
+  }
   if (url.pathname.startsWith("/abandon/")) {
     await apiFetch("/api/probe/crash")
     const body = new ReadableStream({ cancel: () => abandoned(url.pathname) })
@@ -99,6 +108,24 @@ it(
     for (const path of paths) expect((await visitor().get(path)).status, path).toBe(Number(path.slice(-3)))
     captureLogs(null)
     expect(abandoned.mock.calls.flat()).toEqual(paths)
+  }),
+)
+
+it(
+  "un fichier refusé, ouvert dans un navigateur : la page de l'application, en 403, dont le cadre reçoit le refus",
+  inRollback(async () => {
+    const page = await visitor().get("/accounts/abc/photo", { headers: { Accept: "text/html" } })
+    expect([page.status, page.text]).toEqual([403, "<h1>403</h1>"])
+  }),
+)
+
+it(
+  "une image de blog absente n'est pas une arrivée : 404 sans cookie d'origine ni visite",
+  inRollback(async () => {
+    const page = await visitor().get("/blog/images/absente", { headers: { Accept: "text/html" } })
+    expect([page.status, originCookie(page.headers)]).toEqual([404, ""])
+    // La même absence ailleurs pose le cookie : c'est bien l'adresse qui compte.
+    expect(originCookie((await visitor().get("/absente")).headers)).not.toBe("")
   }),
 )
 

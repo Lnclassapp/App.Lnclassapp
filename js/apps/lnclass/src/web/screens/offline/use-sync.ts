@@ -2,7 +2,8 @@ import { useEffect } from "react"
 import { registerBeforePurge } from "./store.ts"
 import { flush } from "./sync.ts"
 
-const send = (): Promise<void> =>
+/** Envoie la file ; un échec se dit dans la console, les copies attendent l'envoi suivant. */
+export const send = (): Promise<void> =>
   flush().then(
     ({ error }) => {
       if (error) console.warn("Envoi des copies hors ligne impossible", error)

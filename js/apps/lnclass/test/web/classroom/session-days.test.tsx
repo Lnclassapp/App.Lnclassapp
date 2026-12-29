@@ -35,20 +35,20 @@ const submit = (root: HTMLElement) =>
 it.each([
   ["le jour même ne compte pas : le lundi suivant", [1], "2026-10-12"],
   ["le premier des jours cochés", [4, 1], "2026-10-08"],
-  ["le samedi", [6], "2026-10-10"],
+  ["le samedi n'est jamais une séance", [6], undefined],
+  ["un samedi coché à côté du lundi est ignoré", [6, 1], "2026-10-12"],
   ["aucun jour", [], undefined],
-  ["un dimanche n'est pas un jour de séance", [0, 7], "2026-10-11"],
+  ["un dimanche n'est pas un jour de séance", [0, 7], undefined],
 ])("la prochaine séance — %s", (_, weekdays, date) => {
-  // 7 = dimanche ne se coche pas : la fonction, comme le contrôleur Stimulus, ne filtre pas les valeurs.
   expect(nextSessionAfter(today, weekdays)?.toISOString().slice(0, 10)).toBe(date)
 })
 
-it("« Assigner » : six jours vides, « Annuler » et « Assigner », jamais « Plus tard »", async () => {
+it("« Assigner » : cinq jours vides, « Annuler » et « Assigner », jamais « Plus tard »", async () => {
   const root = await render(<New {...model} fromCard={false} />, teacher)
   const dialog = one(root, "dialog#session-days-modal.dialog-sheet[open]")
   expect(one(dialog, "h2").textContent).toBe(t(".title", { classroom: "3e 1" }))
-  expect(texts(dialog, "label [aria-hidden]")).toEqual(["Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam."])
-  expect(texts(dialog, "label span.sr-only")).toEqual(["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"])
+  expect(texts(dialog, "label [aria-hidden]")).toEqual(["Lun.", "Mar.", "Mer.", "Jeu.", "Ven."])
+  expect(texts(dialog, "label span.sr-only")).toEqual(["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi"])
   expect(dialog.querySelectorAll("input[type=checkbox][checked]")).toHaveLength(0)
   expect(texts(dialog, "[data-autofocus-footer] button")).toEqual([t(".cancel"), t(".submit")])
   expect(one(dialog, "button[type=submit]").getAttribute("form")).toBe("assignment-days-form")

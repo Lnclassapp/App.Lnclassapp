@@ -32,8 +32,14 @@ async function keepPack(exercisePublicId: string): Promise<void> {
     if (!copy.ok) return console.warn(`exercice hors ligne : copie non gardée (${copy.status})`)
 
     const response = await fetch(paths.pack, { credentials: "same-origin", headers: { Accept: "application/json" } })
-    if (response.ok) await putPack(key, (await response.json()) as OfflinePackModel)
-    else if (REFUSALS.includes(response.status)) await deletePack(key, exercisePublicId)
+    if (response.ok) {
+      const pack = (await response.json()) as OfflinePackModel
+      await putPack(key, pack)
+      // Le résultat s'affichera hors ligne : le programme d'arrière-plan garde ici son code.
+      await import("../assessment/offline-copies/result.tsx")
+      // Les formules du corrigé se dessineront hors ligne : le programme d'arrière-plan garde ici leur code.
+      if (JSON.stringify(pack).includes("$")) await import("#web/lib/math.ts")
+    } else if (REFUSALS.includes(response.status)) await deletePack(key, exercisePublicId)
     else console.warn(`exercice hors ligne : paquet non rangé (${response.status})`)
   } catch (error) {
     console.warn("exercice hors ligne : paquet non rangé", error)

@@ -67,6 +67,9 @@ test.each([
   " https://fcm.googleapis.com/x",
   "https://fcm.googleapis.com/x\n",
   "https://fcm.googleapis.com/é",
+  // Des hôtes que la RFC 3986 admet et que `new URL`, donc l'envoi, refuse.
+  "https://%00.notify.windows.com/x",
+  "https://evil.example%2F.push.apple.com/x",
 ])("l'adresse %j, hors de la liste fermée des services de push, est invalide", async (endpoint) => {
   expect(refusal(await register({ endpoint }))).toEqual({ code: "invalid", errors: { endpoint: ["invalid"] } })
   expect(registered).toEqual([])

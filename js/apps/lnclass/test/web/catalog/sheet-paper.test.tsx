@@ -41,7 +41,7 @@ const first = exercise(1, [
   question(6, { content: "Calcule AM.", unit: "cm" }),
 ])
 const second = exercise(2, [question(1, { points: 2 }), question(2, { points: 2 })])
-const results: SheetResults = { done: {}, due: {} }
+const results: SheetResults = { today: "2026-12-09", done: {}, due: {} }
 const base: PaperProps = {
   kind: "devoirs",
   number: 1,
@@ -135,7 +135,9 @@ describe("la barre de chaque exercice", () => {
 
   it("l'élève : « Commencer » à l'ancre de l'exercice, ou « Voir ma correction » et sa médaille", async () => {
     const done = { exo2: { sessionPublicId: "ses2", tier: "gold" as const, gradeOn20: 16 } }
-    const root = await show({ student: { results: { done, due: { exo1: null } }, fillPath: "/courses/thales/feuilles/sujet-1/remplir" } })
+    const root = await show({
+      student: { results: { today: "2026-12-09", done, due: { exo1: null } }, fillPath: "/courses/thales/feuilles/sujet-1/remplir" },
+    })
     const start = one(root, "#sheet-exercise-exo1 a.ps-xcard-go")
     expect([start.textContent, start.getAttribute("href")]).toEqual([
       "Commencer",
@@ -172,4 +174,21 @@ describe("la barre de chaque exercice", () => {
     expect(root.querySelector(".ps-xcard, .ps-paper--cards, [id^=assignment_], a.ps-xcard-go")).toBeNull()
     expect(texts(root, "h2").map((title) => title.trim())).toEqual(["Exercice 1 (6 points)", "Exercice 2 (4 points)"])
   })
+})
+
+it("le HTML de l'éditeur dans les tableaux : rendu, jamais de balise affichée ; « a < b » et <script> restent du texte", async () => {
+  const section = await only([
+    question(1, { kind: "true_false", content: "<p>Le <strong>narrateur</strong> parle.</p>" }),
+    mcq(2, { content: "<p>Si a < b <script>x()</script></p>", choices: ["<p>Le <em>héros</em></p>", "<ul><li>un</li></ul>"] }),
+    question(3, { content: "<p>Cite deux temps.</p>", lists: [["<p>passé</p>"]] }),
+  ])
+  const statement = one(section, ".ps-paper-table--tf td")
+  expect(statement.querySelector("strong")?.textContent).toBe("narrateur")
+  expect(statement.querySelector("p, .block")).toBeNull()
+  expect(section.textContent).not.toMatch(/<\/?(p|strong|em|ul|li)>/)
+  expect(section.querySelector("script")).toBeNull()
+  expect(texts(section, ".ps-paper-table--mcq tbody td")[0]).toBe("Si a < b <script>x()</script>")
+  expect(one(section, "td[data-letter=A] em").textContent).toBe("héros")
+  expect(one(section, "td[data-letter=B] ul li").textContent).toBe("un")
+  expect(texts(section, ".ps-paper-items li")).toEqual(["passé"])
 })

@@ -383,4 +383,12 @@ describe("en direct", () => {
     expect(one(root, "#announcement_image")).not.toBe(before)
     expect([one<HTMLInputElement>(root, "#announcement_title").value, checked(root, "audience")]).toEqual(["Fête", ["teachers"]])
   })
+
+  it("un envoi trop lourd (413) dit pourquoi en tête du formulaire", async () => {
+    const errors = { base: ["Le fichier est trop volumineux."] }
+    stubApi({ "POST /api/announcements": { status: 413, body: { error: "too_large", errors } } })
+    const root = await mount(blank({ values: { title: "Fête", body: "Samedi.", audience: "teachers" } }), NEW)
+    await press(one(root, "button[value=publish]"))
+    expect(texts(root, "#announcement-form [role=alert]")).toEqual(["Le fichier est trop volumineux."])
+  })
 })

@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useRef, useState } from "react"
+import { type FormEvent, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { flushSync } from "react-dom"
 import messages from "#i18n/generated/assessment/exercise_sessions.ts"
 import { scope } from "#i18n/index.ts"
@@ -25,7 +25,16 @@ export function useCopy({ sessionPublicId, total }: { sessionPublicId: string; t
   const count = () => {
     if (form.current) setAnswered(total - emptyQuestions(form.current).length)
   }
-  useEffect(() => setDraft(parseDraft(readStored("local", key))), [key])
+  /** Garde les réponses de la feuille dans le navigateur. */
+  const keep = (answers: Draft) => store("local", key, JSON.stringify(answers))
+  // Avant tout signal des listes : un brouillon déjà gardé l'emporte sur les réponses touchées avant l'arrivée du JavaScript.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: une fois par copie
+  useLayoutEffect(() => {
+    const kept = parseDraft(readStored("local", key))
+    setDraft(kept)
+    const answers = form.current && draftOf(form.current)
+    if (!kept && answers && Object.values(answers).some((values) => values.some((value) => value !== ""))) keep(answers)
+  }, [key])
   // biome-ignore lint/correctness/useExhaustiveDependencies: recompte une fois les réponses du brouillon remises dans les champs
   useEffect(count, [draft])
 
@@ -54,7 +63,7 @@ export function useCopy({ sessionPublicId, total }: { sessionPublicId: string; t
 
   const save = () => {
     count()
-    if (form.current) store("local", key, JSON.stringify(draftOf(form.current)))
+    if (form.current) keep(draftOf(form.current))
   }
 
   const submit = (event: FormEvent<HTMLFormElement>) => {

@@ -28,6 +28,7 @@ const Send = () => {
 
 /** Une fenêtre à l'adresse `/formulaire`, dont la page de retour est `/liste`. */
 async function visit(start: string, form: ReactNode, reply: { status?: number; body: unknown } = { body: {} }) {
+  const reads: string[] = []
   vi.stubGlobal("fetch", async () => Response.json(reply.body, { status: reply.status ?? 200 }))
   const root = createRootRoute({
     component: () => (
@@ -36,7 +37,8 @@ async function visit(start: string, form: ReactNode, reply: { status?: number; b
       </ModalHost>
     ),
   })
-  const route = (path: string, component: () => ReactNode) => createRoute({ getParentRoute: () => root, path, component })
+  const route = (path: string, component: () => ReactNode) =>
+    createRoute({ getParentRoute: () => root, path, component, loader: () => void reads.push(path) })
   const router = createRouter({
     routeTree: root.addChildren([
       route("/liste", () => <p>Liste</p>),
@@ -63,7 +65,7 @@ async function visit(start: string, form: ReactNode, reply: { status?: number; b
     await act(async () => host.querySelector<HTMLElement>(`#${id}`)?.click())
     await act(async () => new Promise((resolve) => setTimeout(resolve, 30)))
   }
-  return { host, press, path: () => router.state.location.pathname }
+  return { host, press, reads, path: () => router.state.location.pathname }
 }
 
 const form = (
@@ -97,6 +99,14 @@ it("ouverte par-dessus une page, la fenêtre se ferme et la page reste", async (
   await press("envoyer")
   expect(path()).toBe("/page")
   expect(host.querySelector("#formulaire")).toBeNull()
+})
+
+it("l'envoi relit la page du dessous, pas la fenêtre fermée : son écran peut ne plus exister", async () => {
+  const { press, reads } = await visit("/page", form)
+  await press("lien")
+  expect(reads).toEqual(["/page", "/formulaire"])
+  await press("envoyer")
+  expect(reads).toEqual(["/page", "/formulaire", "/page"])
 })
 
 it("une confirmation dans la fenêtre mène à la même page", async () => {

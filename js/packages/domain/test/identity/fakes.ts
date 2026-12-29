@@ -212,15 +212,34 @@ export const fakeSessions = (state: SessionState | null = null, journal?: Journa
     destroyAllExcept: async () => 1,
   })
 
-export const fakeAttempts = (count = 0, lastFailedAt: Date | null = null) =>
-  fake<LoginAttemptRepositoryPort>({
-    consecutiveFailures: async () => ({ count, lastFailedAt }),
-    record: async () => true,
+/** Garde le nombre d'échecs, comme le dépôt : un essai s'écrit en échec avant d'être évalué. */
+export const fakeAttempts = (count = 0) => {
+  const rows = new Map<number, Omit<Attempt, "isAllowed"> & { succeeded: boolean }>()
+  let [failures, lastId] = [count, 0]
+  const attempts = fake<LoginAttemptRepositoryPort>({
+    claim: async ({ isAllowed, ...attempt }) => {
+      if (!isAllowed(failures)) return { attemptId: null, failures }
+      rows.set(++lastId, { ...attempt, succeeded: false })
+      return { attemptId: lastId, failures: failures++ }
+    },
+    confirm: async ({ attemptId, userId }) => {
+      const row = rows.get(attemptId)
+      if (!row) return false
+      rows.set(attemptId, { ...row, userId, succeeded: true })
+      failures = 0
+      return true
+    },
+    release: async ({ attemptId }) => {
+      if (rows.delete(attemptId)) failures--
+      return true
+    },
     clearFailures: async () => 1,
     destroyAllFor: async () => 1,
   })
-export const outcomes = (attempts: Fake<LoginAttemptRepositoryPort>): boolean[] =>
-  (attempts.received("record") as { succeeded: boolean }[]).map((attempt) => attempt.succeeded)
+  return Object.assign(attempts, { rows: () => [...rows.values()] })
+}
+type Attempt = Parameters<LoginAttemptRepositoryPort["claim"]>[0]
+export const outcomes = (attempts: ReturnType<typeof fakeAttempts>): boolean[] => attempts.rows().map((row) => row.succeeded)
 export const actions = (audit: Fake<AuditLogPort>): string[] =>
   (audit.received("record") as { action: string }[]).map((entry) => entry.action)
 

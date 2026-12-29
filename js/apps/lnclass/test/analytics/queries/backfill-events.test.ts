@@ -166,13 +166,17 @@ check("cartes, versements et envois reviennent avec leurs montants figés", asyn
   const remittance = await create("billing_remittances", { amount_xof: 5_000, recorded_by_id: team.id, created_at: AT })
   const delivery = await create("push_deliveries", { user_id: student.id, status: "delivered", sent_at: AT })
   await create("push_deliveries", { user_id: student.id, status: "failed", sent_at: AT })
+  // Deux exercices annoncés ensemble : une seule notification.
+  const grouped = { user_id: student.id, motive: "assignment_new", status: "delivered", sent_at: AT }
+  const announced = await create("push_deliveries", { ...grouped, object_key: "assignment_new:a" })
+  await create("push_deliveries", { ...grouped, object_key: "assignment_new:b" })
   await backfill()
   expect(new Set(await keysOf("card_activated"))).toEqual(new Set([`card:${on.public_id}:on`, `card:${off.public_id}:on`]))
   expect((await events("card_activated")).map(properties)).toEqual([{ price_xof: 10_000 }, { price_xof: 10_000 }])
   expect(sole(await events("card_cancelled"))).toMatchObject({ dedup_key: `card:${off.public_id}:off`, user_id: team.id, role: "team" })
   const paid = sole(await events("remittance_recorded"))
   expect([paid.dedup_key, properties(paid)]).toEqual([`remit:${remittance.id}`, { amount_xof: 5_000 }])
-  expect(await keysOf("push_sent")).toEqual([`push:${delivery.id}`])
+  expect(await keysOf("push_sent")).toEqual([`push:${delivery.id}`, `push:${announced.id}`])
 })
 
 check("classes, parrainages, invitations, partages et visites reviennent, ceux sans clé une seule fois", async () => {

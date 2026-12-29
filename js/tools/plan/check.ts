@@ -44,7 +44,7 @@ const ROLES = [
 ]
 const NAMING = {
   api_files: /^js\/apps\/lnclass\/src\/(server\/api|contracts)\/([a-z0-9-]+\/)+[a-z0-9-]+(\.routes)?\.ts$/,
-  screen_files: /^js\/apps\/lnclass\/src\/web\/(screens|pwa)\/([a-z0-9-]+\/)*[a-z0-9]([a-z0-9-]*)\.tsx?$/,
+  screen_files: /^js\/apps\/lnclass\/src\/web\/(screens|pwa|components|lib)\/([a-z0-9-]+\/)*[a-z0-9]([a-z0-9-]*)\.tsx?$/,
   web_route_files: /^js\/apps\/lnclass\/src\/web\/routes\/([\w{}$-]+\/)*index\.tsx$/,
   job_files: /^js\/apps\/lnclass\/src\/server\/jobs\/([a-z0-9-]+\/)+[a-z0-9-]+(\.job)?\.ts$/,
 } as const

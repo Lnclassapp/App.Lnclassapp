@@ -2,6 +2,7 @@ import type { EditProfilePhotoModel } from "#contracts/identity/profile-photos.t
 import texts from "#i18n/generated/identity/profile_photos.ts"
 import { scope } from "#i18n/index.ts"
 import { ActionForm } from "#web/components/action-form.tsx"
+import { Alert } from "#web/components/alert.tsx"
 import { Avatar } from "#web/components/avatar.tsx"
 import { Button } from "#web/components/button.tsx"
 import { FieldError, RequiredMark } from "#web/components/field.tsx"
@@ -33,6 +34,7 @@ export function EditProfilePhoto({ displayName, photoUrl }: EditProfilePhotoMode
         onSubmit={picker.onSubmit}
         onFailure={({ status }) => status === 422 && picker.reset()}
       >
+        <Alert />
         <div className="flex justify-center">
           <div hidden={picker.preview !== null}>
             <Avatar name={displayName} src={photoUrl} size="xl" />

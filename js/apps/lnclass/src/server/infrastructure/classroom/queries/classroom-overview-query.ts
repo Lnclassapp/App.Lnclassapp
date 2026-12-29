@@ -1,6 +1,7 @@
 import { db, sql } from "@lnclass/db"
 import { type BadgeLevel, Grading } from "@lnclass/domain/assessment/entities/grading"
 import { RosterGrade } from "@lnclass/domain/classroom/entities/roster-grade"
+import { SessionDays } from "@lnclass/domain/classroom/entities/session-days"
 import { Contact } from "@lnclass/domain/identity/entities/contact"
 import { addDays, type CalendarDate, startOfDay, toCalendarDate } from "@lnclass/domain/shared/calendar-date"
 import { systemClock } from "@lnclass/domain/shared/clock"
@@ -87,7 +88,7 @@ type Roster = {
   notYetTotal: number | null
 }
 /**
- * sessionDays : jours (1 = lundi … 6 = samedi) de l'enseignant pour la classe, [] s'il ne les a pas renseignés ; null pour l'équipe.
+ * sessionDays : jours (1 = lundi … 5 = vendredi) de l'enseignant pour la classe, [] s'il ne les a pas renseignés ; null pour l'équipe.
  * noMaterial : l'enseignant n'a déclaré aucune matière dans l'établissement de la classe (faux pour l'équipe).
  */
 export type Overview = Roster & {
@@ -274,8 +275,8 @@ async function readStandings(classroomId: number, today: CalendarDate, materialI
   const assignmentIds = visible.map((row) => row.id)
   const bests = new Map<number, Map<number, number>>()
   for (const [assignmentId, rows] of await AssignmentScores.for({ classroomId, assignmentIds })) {
-    for (const { studentId, scores } of rows) {
-      bests.set(studentId, (bests.get(studentId) ?? new Map()).set(assignmentId, Math.max(...scores)))
+    for (const { studentId, best } of rows) {
+      bests.set(studentId, (bests.get(studentId) ?? new Map()).set(assignmentId, best))
     }
   }
   // Les élèves qui détiennent une médaille gagnée par une session de ces assignations (ADR-0097 §4.5).
@@ -398,6 +399,7 @@ async function sessionDays(teacherId: number, classroomId: number): Promise<numb
     .selectFrom("classroom_session_days")
     .where("teacher_id", "=", teacherId)
     .where("classroom_id", "=", classroomId)
+    .where("weekday", "in", SessionDays.WEEKDAYS)
     .orderBy("weekday")
     .select("weekday")
     .execute()

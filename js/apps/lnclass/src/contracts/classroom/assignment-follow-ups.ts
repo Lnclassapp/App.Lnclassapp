@@ -5,11 +5,11 @@ export type FollowUpMedal = "bronze" | "silver" | "gold" | "diamond"
 export type FollowUpBadge = "none" | FollowUpMedal
 export type FollowUpFilter = "pending" | "done" | FollowUpMedal
 
-/** done : null pour un élève qui n'a pas encore fait l'exercice ; packDeliveredAt : le corrigé hors connexion reçu avant sa copie. */
+/** done : null pour un élève qui n'a pas encore fait l'exercice ; gradeOn20 : sa meilleure note, null sans médaille gagnée ; packDeliveredAt : le corrigé hors connexion reçu avant sa copie. */
 export type FollowUpStudent = {
   publicId: string
   displayName: string
-  done: { badge: FollowUpBadge; doneOn: CalendarDate; packDeliveredAt: string | null } | null
+  done: { gradeOn20: number | null; badge: FollowUpBadge; doneOn: CalendarDate; packDeliveredAt: string | null } | null
 }
 
 /** content : le texte de l'énoncé sans balise HTML ; ses formules et son gras restent à sheetText. */

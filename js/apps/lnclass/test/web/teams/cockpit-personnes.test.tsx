@@ -481,7 +481,8 @@ describe("écran Support et santé", () => {
     expect(read).toContain(`3,4${NBSP}s`)
     expect(read).toContain(`1${NBSP}200`)
     expect(read).toContain("Catalog::ImportJob")
-    expect(count(html, 'href="/teams/jobs"')).toBe(2)
+    // L'écran des tâches en échec n'est pas porté : aucun lien n'y mène.
+    expect(html).not.toContain("/teams/jobs")
     expect(html).not.toContain("data-empty")
   })
 

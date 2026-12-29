@@ -7,5 +7,5 @@ const t = scope(texts, "school_admin.classroom_settings.edit")
 
 /** « Modifier la classe », depuis la page d'un niveau. */
 export const EditClassroomSettings = (model: ClassroomSettingsModel & { url: string }) => (
-  <ClassroomSettingsWindow {...model} home="/school-admin/classrooms" titleOf={(name) => t(".title", { name })} />
+  <ClassroomSettingsWindow {...model} home={`/school-admin/levels/${model.levelSlug}`} titleOf={(name) => t(".title", { name })} />
 )

@@ -4,7 +4,7 @@ import { z } from "zod"
 export type EditSessionDaysModel = {
   classroomPublicId: string
   classroomName: string
-  /** 1 = lundi … 6 = samedi. */
+  /** 1 = lundi … 5 = vendredi. */
   weekdays: number[]
   today: CalendarDate
 }

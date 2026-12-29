@@ -82,7 +82,12 @@ function isUnsafeAttribute(qualified: string): boolean {
 }
 
 /** Sous un préfixe non déclaré, le nom est entier (« x:script ») : seul ce qui suit le dernier « : » est comparé. */
-const local = (name: string): string => name.toLowerCase().replace(/:+$/, "").split(":").at(-1) ?? ""
+const local = (name: string): string =>
+  name
+    .toLowerCase()
+    .replace(/(?<!:):+$/, "")
+    .split(":")
+    .at(-1) ?? ""
 
 /** \75 rl( se lit url( en CSS : un échappement est rendu à son caractère ASCII (au-delà, à un caractère de contrôle, retiré). */
 function isUnsafeValue(value: string): boolean {

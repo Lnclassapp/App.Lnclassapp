@@ -316,6 +316,19 @@ it("réseau coupé : la copie et son brouillon restent, l'élève peut renvoyer 
   expect(root.querySelector("[role=alert]")).toBeNull()
 })
 
+it("deux appuis coup sur coup sur « Vérifier ma copie » : un seul envoi", async () => {
+  const calls = stubApi({ [COPY]: { body: { redirect: "/sessions/copie1/result" } } })
+  const root = await live([choice(1)])
+  await press(one(root, "#q1-answer_0"))
+  const submit = one(root, "#copy-form > div > button[type=submit]")
+  // Dans le même geste : le bouton n'a pas encore eu le temps de se griser.
+  await act(async () => {
+    submit.click()
+    submit.click()
+  })
+  expect(calls).toEqual([COPY])
+})
+
 it("« Continuer ma copie » referme la fenêtre, ne rend rien et ramène à la première question vide", async () => {
   const calls = stubApi({})
   const root = await live([choice(1), choice(2)])

@@ -17,7 +17,7 @@ export const studyRoomSessionPath = (room: { kind: StudyRoomKind; publicId: stri
 export const studyRoomDraftKey = (sessionPublicId: string, offlineKey: string | null): string =>
   `lnclass:study-room:${sessionPublicId}:${offlineKey ?? ""}`
 
-/** L'heure aujourd'hui, « hier », sinon la date. */
+/** L'heure aujourd'hui, « hier », sinon la date. À écrire avec `suppressHydrationWarning` : une page gardée peut dater de la veille. */
 export function studyRoomTime(at: string, now = new Date()): string {
   const day = (moment: Date) => Math.floor(moment.getTime() / DAY_MS)
   const age = day(now) - day(toDate(at))

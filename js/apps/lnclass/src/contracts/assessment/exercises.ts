@@ -48,8 +48,8 @@ export type ExerciseModel = {
   readonly progress: {
     readonly startedSessionPublicId: string | null
     readonly isDone: boolean
-    /** La médaille détenue ; level null : « À refaire ». */
-    readonly best: { readonly level: BadgeLevel | null } | null
+    /** La meilleure note et la médaille détenue (UDR-0207) ; sans médaille, « À refaire » et pas de note. */
+    readonly best: { readonly gradeOn20: number | null; readonly level: BadgeLevel | null } | null
     /** L'heure de reprise, en pause seulement. */
     readonly resumeAt: string | null
   } | null

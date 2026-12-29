@@ -5,6 +5,8 @@ import { createRoot } from "react-dom/client"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { ModalHost, ModalLink } from "#web/components/frame.tsx"
 import { Modal } from "#web/components/modal.tsx"
+import { Toasts } from "#web/components/toasts.tsx"
+import { loadScreen } from "#web/lib/load-screen.ts"
 
 const scroll = vi.fn()
 let unmount: () => Promise<void>
@@ -24,13 +26,16 @@ async function openForm(): Promise<HTMLElement> {
   const root = createRootRoute({
     component: () => (
       <ModalHost>
+        <Toasts flash={[]} />
         <Outlet />
       </ModalHost>
     ),
   })
   const route = (path: string, component: () => ReactNode) => createRoute({ getParentRoute: () => root, path, component })
+  const lost = createRoute({ getParentRoute: () => root, path: "/perdu", loader: () => loadScreen("/perdu") })
   const router = createRouter({
     routeTree: root.addChildren([
+      lost,
       route("/page", () => (
         <ModalLink href="/formulaire" id="lien">
           Inviter
@@ -40,6 +45,9 @@ async function openForm(): Promise<HTMLElement> {
         <Modal title="Formulaire" id="formulaire" open>
           <ModalLink href="/resultat" id="suite">
             Suite
+          </ModalLink>
+          <ModalLink href="/perdu" id="perdu">
+            Ancien
           </ModalLink>
         </Modal>
       )),
@@ -82,4 +90,13 @@ it("la seconde fenêtre d'un cadre rend le focus à ce qui a ouvert la première
   await act(async () => host.querySelector<HTMLDialogElement>("#resultat")?.close())
   expect(host.querySelector("dialog")).toBeNull()
   expect(document.activeElement?.id).toBe("lien")
+})
+
+it("redirigée hors du cadre avec un message, la fenêtre se ferme et le message se lit une fois sur la page", async () => {
+  vi.stubGlobal("fetch", async () => Response.json({ redirect: "/page", flash: { kind: "alert", message: "Déjà traité" } }))
+  const host = await openForm()
+  await act(async () => host.querySelector<HTMLElement>("#perdu")?.click())
+  await act(async () => vi.waitFor(() => expect(host.querySelector("dialog")).toBeNull()))
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 30)))
+  expect([...host.querySelectorAll("#toasts [role=alert]")].map((shown) => shown.textContent?.includes("Déjà traité"))).toEqual([true])
 })

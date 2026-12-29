@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react"
+import { gradeOf } from "./grade.ts"
 import { currentKey, deleteCopy, getPack, listCopies, type StoredCopy } from "./store.ts"
 import { QUEUE_EVENT, SENDING_EVENT, type SyncSummary } from "./sync.ts"
 
@@ -8,7 +9,7 @@ export type Queue = {
   readonly sending: boolean
   /** Le dernier envoi a échoué. */
   readonly failed: boolean
-  /** Les notes des copies envoyées depuis l'ouverture de la page. */
+  /** Les notes sur 20 des copies envoyées depuis l'ouverture de la page ; null, une copie à refaire. */
   readonly sent: readonly (number | null)[]
   readonly rejected: readonly RejectedCopy[]
 }
@@ -27,7 +28,7 @@ export function useQueue(): Queue & { dismiss: (id: string) => Promise<void> } {
       if (!key) return setQueue(EMPTY_QUEUE)
       const copies = await listCopies(key)
       for (const copy of copies.filter(({ status }) => status === "synced")) {
-        sent.set(copy.client_copy_id, copy.server_percent ?? null)
+        sent.set(copy.client_copy_id, gradeOf(copy.server_percent ?? copy.provisional_percent, copy.earns_grade))
         await deleteCopy(key, copy.client_copy_id)
       }
       const rejected = await Promise.all(copies.filter(({ status }) => status === "rejected").map((copy) => rejectedCopy(key, copy)))

@@ -6,6 +6,7 @@ export default {
       banner: {
         switch_off: "L'envoi est coupé sur cet environnement : rien ne part, même coché.",
         not_configured: "L'envoi n'est pas configuré sur cet environnement : rien ne part.",
+        nothing_checked: "Aucune notification ne part tant que rien n'est coché.",
       },
       modes: {
         title: "Réglages",

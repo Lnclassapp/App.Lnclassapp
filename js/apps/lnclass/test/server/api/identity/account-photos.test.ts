@@ -9,6 +9,7 @@ import accountPhotos from "#server/api/identity/account-photos.routes.ts"
 import { config, configure } from "#server/config.ts"
 import { captureLogs } from "#server/http/log.ts"
 import { ProfilePhotoStore } from "#server/infrastructure/identity/repositories/profile-photo-store.ts"
+import { expectForbiddenPage, expectNotFoundPage } from "../../../support/error-page.ts"
 import { type Client, clientFor, signInAs, testApp, type UserRow, visitor, withDatabase } from "../../../support/index.ts"
 
 const PHOTO = join(import.meta.dirname, "../../../../../../../test/fixtures/files/photos/photo.jpg")
@@ -80,6 +81,13 @@ it("un compte sans photo, ou inconnu : 404", async () => {
   const team = await signInAs("team")
   expect((await photoOf(team, (await create("users")).public_id)).status).toBe(404)
   expect((await photoOf(team, "inconnu")).status).toBe(404)
+})
+
+it("ouverte dans un navigateur, une photo absente montre « Page introuvable » ; une photo refusée, une page en 403", async () => {
+  const team = await signInAs("team")
+  for (const publicId of [(await create("users")).public_id, "inconnu"]) await expectNotFoundPage(team, `/accounts/${publicId}/photo`)
+  const stranger = await signInAs("student")
+  await expectForbiddenPage(stranger, `/accounts/${student.public_id}/photo`)
 })
 
 it("une photo dont le fichier a disparu du stockage : 404 comme une photo absente, et le journal le dit", async () => {

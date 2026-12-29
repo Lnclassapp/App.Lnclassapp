@@ -48,6 +48,25 @@ test(
   }),
 )
 
+test(
+  "des exercices annoncés ensemble sont une notification ; un autre motif compte chaque envoi, même au même instant",
+  inRollback(async () => {
+    const { userId, record } = await setup()
+    const morning = new Date("2026-11-18T08:00:00Z")
+    for (const key of ["a", "b", "c"]) await record("delivered", { key, motive: "assignment_new", at: morning })
+    await record("delivered", { key: "d", motive: "assignment_new", at: AT })
+    await record("retry", { key: "e", motive: "assignment_new", at: shift(AT, HOUR) })
+    for (const key of ["f", "g"]) await record("delivered", { key, motive: "result", at: shift(AT, 2 * HOUR) })
+
+    const onDate = "2026-11-18"
+    expect(await deliveries.sentCount({ userId, onDate, motive: "assignment_new" })).toBe(2)
+    expect(await deliveries.sentCount({ userId, onDate })).toBe(4)
+    expect(await deliveries.lastSentAt({ userId, motive: "assignment_new" })).toEqual(AT)
+    expect(await deliveries.lastSentAt({ userId })).toEqual(shift(AT, 2 * HOUR))
+    expect(await deliveries.lastSentAt({ userId, motive: "inactive" })).toBeNull()
+  }),
+)
+
 test.each(["delivered", "gone", "failed"] as const)("%s est définitif : envoyé, rien ne le remplace", (status) =>
   inRollback(async () => {
     const { record, isSent, row } = await setup()

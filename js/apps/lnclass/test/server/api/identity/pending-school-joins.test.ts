@@ -93,19 +93,20 @@ it(
     const { a, b, teacher, join } = await setup()
     for (let index = 0; index < 10; index++) expect((await join(a)).status).toBe(422)
     const { status, json } = await join(b)
-    expect([status, json]).toEqual([429, { stage: "school_join", rejectedBy: null, search: null, errors: {} }])
+    expect([status, json]).toEqual([429, { stage: "school_join", rejectedBy: null, pendingAt: null, search: null, errors: {} }])
     expect(await attachments(teacher.user.id)).toEqual([])
   }),
 )
 
 it(
-  "GD-26 : une demande en attente : 403, elle reste en attente ; refusée, elle reste dite après une erreur",
+  "GD-26 : une demande en attente ne retient pas ; refusée ou en attente, elle reste dite après une erreur",
   inRollback(async () => {
     const { a, b, join } = await setup()
     const pending = await signInAs("teacher", {}, { schoolId: null })
     await create("school_join_requests", { teacher_id: pending.user.id, school_id: a.id })
-    expect((await join(b, pending)).status).toBe(403)
-    expect(await attachments(pending.user.id)).toEqual([])
+    expect((await pending.post<Reply>("/api/account/pending/school")).json).toMatchObject({ rejectedBy: null, pendingAt: a.name })
+    expect((await join(b, pending)).json.redirect).toBe("/teachers")
+    expect(await attachments(pending.user.id)).toEqual([[b.id, true]])
 
     const rejected = await signInAs("teacher", {}, { schoolId: null })
     const decided = { status: "rejected", decided_at: new Date(), decided_via: "team" }

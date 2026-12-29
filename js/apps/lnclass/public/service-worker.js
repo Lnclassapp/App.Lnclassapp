@@ -1,13 +1,13 @@
 // Programme d'arrière-plan : réseau d'abord ; garde les écrans que le serveur marque « Lnclass-Offline: keep », par clé d'appareil,
 // ouvre l'application installée sans attendre le serveur, et montre les notifications. Sans dépendance ni étape de build.
-// Le numéro augmente à chaque changement de offline.html ou de offline.css.
-const CACHE = "lnclass-offline-v3"
+// Le numéro augmente à chaque changement de offline.html, de offline.css ou de offline.js.
+const CACHE = "lnclass-offline-v4"
 const ASSETS = "lnclass-assets-v2"
 /** Celui de Rails : là où il existe, les pages gardées sont celles de Rails, et leur JavaScript n'est plus servi. */
 const RAILS_ASSETS = "lnclass-assets-v1"
 const STATE = "lnclass-state-v1"
 const PAGES_PREFIX = "lnclass-pages-"
-const OFFLINE_FILES = ["/offline.html", "/offline.css", "/icon-192.png"]
+const OFFLINE_FILES = ["/offline.html", "/offline.css", "/offline.js", "/icon-192.png"]
 const KEEP_HEADER = "Lnclass-Offline"
 const KEY_HEADER = "Lnclass-Offline-Key"
 const SAVED_AT = "X-Lnclass-Saved-At"
@@ -17,12 +17,14 @@ const HOME_URL = "/__lnclass/home"
 const LAUNCH_PARAM = "source"
 const LAUNCH_SOURCE = "app"
 const LAUNCH_SERVED = "lnclass-launch-served"
+/** Le bandeau « Hors ligne », caché et vide, tel que le serveur l'écrit (components/offline-banner.tsx). */
+const BANNER = /(<div id="offline_status") hidden=""([^>]* data-kept="([^"]*)"[^>]*>)(.*?)<span><\/span>/s
 /** L'écran à ouvrir depuis une page gardée. */
 const NEXT_PARAM = "lnclass_next"
 const API = "/api"
 const KEY_PATTERN = /^[0-9a-f]{16}$/
 const PAGE_KEY = /<meta name="lnclass-offline-key" content="([0-9a-f]{16})"/
-const PAGE_ASSETS = /\/assets\/[\w.-]+\.(?:js|css|woff2)/g
+const PAGE_ASSETS = /\/assets\/[\w.-]+\.(?:js|css|woff2)|\/icons\/[\w.-]+\.svg\?v=[\w.-]+/g
 const MAX_PAGES = 60
 const MAX_ASSETS = 200
 const MAX_AGE_MS = 30 * 24 * 3600 * 1000
@@ -294,8 +296,18 @@ async function cachedPage(request, marker = "lnclass-offline-served") {
   const kept = await keptEntry(request)
   if (!kept) return null
   const meta = `<meta name="${marker}" content="${kept.savedAt}">`
-  const html = await kept.hit.text()
+  const page = await kept.hit.text()
+  const html = marker === LAUNCH_SERVED ? page : withBanner(page, new Date(kept.savedAt))
   return servedAs(/<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (head) => head + meta) : meta + html, kept)
+}
+
+/** Le bandeau « Hors ligne » est déjà dans la page servie : posé après elle, il ferait descendre l'écran sous le doigt. */
+function withBanner(html, date) {
+  const values = { day: date.getDate(), month: date.getMonth() + 1, hour: date.getHours(), minute: date.getMinutes() }
+  return html.replace(BANNER, (_match, start, attributes, text, icon) => {
+    const filled = text.replace(/%\{(\w+)\}/g, (_mark, name) => String(values[name]).padStart(2, "0"))
+    return `${start}${attributes}${icon}<span>${filled}</span>`
+  })
 }
 
 /** Un écran ouvert dans l'application n'a laissé que ses données : une page gardée s'ouvre et y mène. */

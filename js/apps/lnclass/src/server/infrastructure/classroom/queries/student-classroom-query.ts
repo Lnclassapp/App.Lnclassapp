@@ -1,6 +1,7 @@
 import { db, sql } from "@lnclass/db"
 import type { BadgeLevel } from "@lnclass/domain/assessment/entities/grading"
 import type { RawBuilder, SqlBool } from "kysely"
+import { Medals } from "#server/infrastructure/assessment/queries/medals.ts"
 import { AudienceFilter } from "#server/infrastructure/catalog/queries/audience-filter.ts"
 import { StudentAudienceQuery } from "#server/infrastructure/catalog/queries/student-audience-query.ts"
 import { type StudentHomeGapRow, StudentHomeQuery } from "./student-home-query.ts"
@@ -21,7 +22,7 @@ export type StudentClassroomTreatedRow = {
   materialName: string
   materialSlug: string
   materialCategory: string
-  bestScorePercent: number
+  bestScorePercent: number | null
   lastSessionPublicId: string
   lastCompletedAt: Date
   exerciseType: string
@@ -126,7 +127,7 @@ function courses(classroomId: number, ownLevel: RawBuilder<SqlBool>): Promise<St
     .execute()
 }
 
-/** DISTINCT ON garde, par exercice, la dernière session terminée ; la fenêtre lit le meilleur score avant ce tri. */
+/** DISTINCT ON garde, par exercice, la dernière session terminée ; la fenêtre lit avant ce tri le meilleur score noté (UDR-0207). */
 async function treatedExercises(studentId: number, ownLevel: RawBuilder<SqlBool>): Promise<StudentClassroomTreatedRow[]> {
   const rows = await db()
     .selectFrom("exercise_sessions")
@@ -146,7 +147,11 @@ async function treatedExercises(studentId: number, ownLevel: RawBuilder<SqlBool>
       "materials.name as materialName",
       "materials.slug as materialSlug",
       "materials.category as materialCategory",
-      sql<number>`MAX(exercise_sessions.score_percent) OVER (PARTITION BY exercise_sessions.exercise_id)`.as("bestScorePercent"),
+      sql<
+        number | null
+      >`MAX(exercise_sessions.score_percent) FILTER (WHERE ${Medals.EARNED_SQL}) OVER (PARTITION BY exercise_sessions.exercise_id)`.as(
+        "bestScorePercent",
+      ),
       "exercise_sessions.public_id as lastSessionPublicId",
       "exercise_sessions.completed_at as lastCompletedAt",
       "exercises.exercise_type as exerciseType",

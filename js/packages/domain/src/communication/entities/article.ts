@@ -1,6 +1,7 @@
 import { CONTENT_STATUSES, type ContentStatus } from "../../shared/content-status.ts"
 import { type ErrorRecord, Errors } from "../../shared/errors.ts"
 import { charLength, isBlank, strip } from "../../shared/natural-key.ts"
+import { withoutTags } from "../../shared/plain-text.ts"
 import { ArticleImage } from "./article-image.ts"
 
 export type ArticleFields = {
@@ -32,7 +33,6 @@ export class Article {
   /** Caractères de HTML. */
   static readonly BODY_MAX = 100_000
   static readonly SIGNATURES: readonly string[] = ["team", "author"]
-  static readonly TAGS = /<[^>]*>/g
   static readonly SPACES = /&nbsp;|\u00a0/g
 
   errors = new Errors()
@@ -108,7 +108,7 @@ export class Article {
     const errors = this.#validate()
     if (strip(this.excerpt ?? "") === "") errors.add("excerpt", "blank")
     if (this.cover && strip(this.coverAlt ?? "") === "") errors.add("cover_alt", "blank")
-    const text = (this.body ?? "").replace(Article.TAGS, " ").replace(Article.SPACES, " ")
+    const text = withoutTags(this.body ?? "", " ").replace(Article.SPACES, " ")
     if (strip(text) === "") errors.add("body", "blank")
     if (this.images.length > ArticleImage.MAX_PER_ARTICLE)
       errors.add("body", { code: "too_many_images", count: ArticleImage.MAX_PER_ARTICLE })

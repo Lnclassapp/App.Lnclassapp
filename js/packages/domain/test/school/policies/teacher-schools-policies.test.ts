@@ -1,6 +1,5 @@
 import { describe, expect, test } from "vitest"
 import { Actor } from "../../../src/identity/entities/actor.ts"
-import { JoinRequest } from "../../../src/school/entities/join-request.ts"
 import { JoinSchoolWithCodePolicy } from "../../../src/school/policies/join-school-with-code-policy.ts"
 import { LeaveSchoolPolicy } from "../../../src/school/policies/leave-school-policy.ts"
 import { SwitchCurrentSchoolPolicy } from "../../../src/school/policies/switch-current-school-policy.ts"
@@ -12,9 +11,7 @@ const others = [actor("student"), actor("school_admin"), actor("team"), null]
 const forbidden = failure("forbidden")
 
 describe("rejoindre un établissement (ADR-0071 §4.1, 0094 §4.3)", () => {
-  const request = new JoinRequest({ id: 1, publicId: "r", teacherId: 7, schoolId: 7, status: "pending", teacherName: "Awa Koné" })
-  const call = (who: Actor | null, schoolsCount: number, pendingRequest: JoinRequest | null = null) =>
-    new JoinSchoolWithCodePolicy().call({ actor: who, pendingRequest, schoolsCount })
+  const call = (who: Actor | null, schoolsCount: number) => new JoinSchoolWithCodePolicy().call({ actor: who, schoolsCount })
 
   test("autorise l'enseignant sans établissement, avec un ou avec deux", () => {
     expect(call(actor("teacher", null), 0)).toEqual(success())
@@ -23,10 +20,6 @@ describe("rejoindre un établissement (ADR-0071 §4.1, 0094 §4.3)", () => {
 
   test("ME-04 : refuse un quatrième établissement, en le disant", () => {
     expect(call(actor(), 3)).toEqual(failure("forbidden", { base: ["schools_limit"] }))
-  })
-
-  test("refuse l'enseignant qui a une demande en attente", () => {
-    expect(call(actor("teacher", null), 0, request)).toEqual(forbidden)
   })
 
   test("refuse l'élève, la direction, l'équipe et l'anonyme", () => {

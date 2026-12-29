@@ -16,7 +16,7 @@ import { Shell } from "#web/layouts/shell.tsx"
 import { useStart } from "#web/screens/offline/use-start.ts"
 import examSheet from "#web/styles/generated/exam_sheet.css?url"
 import { Figure } from "../../catalog/figures/figure.tsx"
-import { MedalTag } from "../badges-helper.ts"
+import { gradeText, MedalTag } from "../badges-helper.ts"
 import { BLANK_MARKER } from "../blanks-helper.ts"
 import { Blocks } from "../statement-blocks/blocks.tsx"
 import { SHEET_KINDS } from "./sheet-kinds/index.tsx"
@@ -201,8 +201,15 @@ function Actions({ exercisePublicId, progress: { startedSessionPublicId, isDone,
         <>
           {!resumeAt && <StartForm exercisePublicId={exercisePublicId} isDone={isDone} />}
           {best && (
-            <p id="exercise_best" className="text-center text-sm text-mute">
-              {t(".best")} <MedalTag level={best.level} size="size-4" />
+            <p id="exercise_best" className="flex flex-wrap items-center justify-center gap-x-2 text-sm text-mute">
+              {best.gradeOn20 === null ? (
+                t(".best_redo")
+              ) : (
+                <span>
+                  {t(".best")} <span className="text-base font-medium text-ink tabular-nums">{gradeText(best.gradeOn20)}</span>
+                </span>
+              )}{" "}
+              <MedalTag level={best.level} size="size-4" />
             </p>
           )}
         </>

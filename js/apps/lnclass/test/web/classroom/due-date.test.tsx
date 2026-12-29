@@ -40,9 +40,10 @@ describe("l'étiquette de l'élève", () => {
     expect(render(<DueBadge dueOn={on} on={on} size="md" />)).toContain("ui-badge-md")
   })
 
-  it("aujourd'hui est la date d'Abidjan par défaut", () => {
-    vi.useFakeTimers({ now: Date.UTC(2026, 9, 5, 23, 30) })
-    expect(dueBadge(on)?.label).toBe("À rendre aujourd'hui")
+  it("aujourd'hui est la date reçue du serveur : un téléphone mal réglé n'y change rien", () => {
+    vi.useFakeTimers({ now: Date.UTC(2030, 0, 1) })
+    expect(dueBadge(on, { on })?.label).toBe("À rendre aujourd'hui")
+    expect(render(<DueBadge dueOn={on} on={on} />)).toContain("À rendre aujourd")
   })
 })
 

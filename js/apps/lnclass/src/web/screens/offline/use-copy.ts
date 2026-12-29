@@ -3,7 +3,10 @@ import { gradeCopy, type Outcome } from "@lnclass/grader"
 import { type FormEvent, useEffect, useRef, useState } from "react"
 import type { OfflinePackModel, OfflinePackQuestion } from "#contracts/assessment/offline-packs.ts"
 import { answersIn, draftOf, fieldsOf } from "../assessment/copy-sheet.ts"
+import { earnsGrade } from "./grade.ts"
 import { currentKey, getPack, listCopies, putCopy } from "./store.ts"
+import { QUEUE_EVENT } from "./sync.ts"
+import { send } from "./use-sync.ts"
 
 const STREAK = 3
 const PAUSE_WINDOW_MS = 30 * 60 * 1000
@@ -51,7 +54,12 @@ export type ResultRow = {
   readonly solution: string
   readonly explanation: string
 }
-export type OfflineResultModel = { readonly percent: number; readonly rows: readonly ResultRow[] }
+export type OfflineResultModel = {
+  readonly copyId: string
+  readonly percent: number
+  readonly earned: boolean
+  readonly rows: readonly ResultRow[]
+}
 
 /** Une ligne du résultat par question du paquet. */
 export const resultRows = ({ questions }: Pick<OfflinePackModel, "questions">, { results }: Pick<Outcome, "results">): ResultRow[] =>
@@ -80,23 +88,26 @@ async function keepCopy(
   exercisePublicId: string,
   startedAt: string,
   form: HTMLFormElement,
-): Promise<{ pack: OfflinePackModel; outcome: Outcome }> {
+): Promise<{ copyId: string; pack: OfflinePackModel; outcome: Outcome; earned: boolean }> {
   const key = currentKey()
   const pack = key && (await getPack(key, exercisePublicId))
   if (!pack) throw new Error("paquet de corrigé absent")
   // Un paquet reçu de Rails porte les identifiants des questions, la feuille leurs numéros : on corrige par numéro.
   const questions = pack.questions.map((question, index) => ({ ...question, id: index + 1 }))
   const outcome = gradeCopy(questions, answersOf(form))
+  const earned = earnsGrade(pack, outcome)
+  const copyId = crypto.randomUUID()
   await putCopy(key, {
-    client_copy_id: crypto.randomUUID(),
+    client_copy_id: copyId,
     exercise_public_id: exercisePublicId,
     pack_token: pack.token,
     started_at: startedAt,
     submitted_at: new Date().toISOString(),
     answers: outcome.answers,
     provisional_percent: outcome.percent,
+    earns_grade: earned,
   })
-  return { pack, outcome }
+  return { copyId, pack, outcome, earned }
 }
 
 /** L'heure de reprise si trois copies viennent d'être rendues hors ligne ; le serveur la rejoue à l'envoi. */
@@ -108,6 +119,23 @@ async function pauseOf(exercisePublicId: string): Promise<number | null> {
     .filter((copy) => copy.exercise_public_id === exercisePublicId && copy.status !== "rejected")
     .map((copy) => Date.parse(copy.submitted_at))
   return resumeAt(times.filter(Number.isFinite), Date.now())
+}
+
+/** La note du serveur dès que la copie est envoyée ; null tant qu'elle attend. L'accueil la dira aussi, puis la retirera du téléphone. */
+export function useServerPercent(copyId: string): number | null {
+  const [percent, setPercent] = useState<number | null>(null)
+  useEffect(() => {
+    const read = async () => {
+      const key = currentKey()
+      const copy = key && (await listCopies(key, { status: "synced" })).find((one) => one.client_copy_id === copyId)
+      if (copy) setPercent(copy.server_percent ?? null)
+    }
+    const refresh = () => void read().catch((error: unknown) => console.error("copie hors ligne : envoi non vérifié", error))
+    window.addEventListener(QUEUE_EVENT, refresh)
+    refresh()
+    return () => window.removeEventListener(QUEUE_EVENT, refresh)
+  }, [copyId])
+  return percent
 }
 
 export function useOfflineCopy(exercisePublicId: string) {
@@ -143,9 +171,11 @@ export function useOfflineCopy(exercisePublicId: string) {
     isStoring.current = true
     setSending(true)
     try {
-      const { pack, outcome } = await keepCopy(exercisePublicId, startedAt.current, sheet)
+      const { copyId, pack, outcome, earned } = await keepCopy(exercisePublicId, startedAt.current, sheet)
+      // Le réseau a pu revenir pendant la copie : elle part tout de suite, sans attendre la page suivante.
+      if (navigator.onLine !== false) void send()
       try {
-        setResult({ percent: outcome.percent, rows: resultRows(pack, outcome) })
+        setResult({ copyId, percent: outcome.percent, earned, rows: resultRows(pack, outcome) })
       } catch (error) {
         // La copie est gardée : seule la note ne s'affiche pas.
         console.error("copie hors ligne : note non affichée", error)

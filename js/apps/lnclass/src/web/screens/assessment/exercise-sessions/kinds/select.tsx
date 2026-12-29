@@ -4,6 +4,7 @@ import messages from "#i18n/generated/assessment/exercise_sessions.ts"
 import { scope } from "#i18n/index.ts"
 import { MathText } from "#web/components/rich-html.tsx"
 import { cx } from "#web/lib/cx.ts"
+import { plainMarkup, unwrapParagraph } from "#web/lib/editor-markup.ts"
 import { BLANK_MARKER, blankSegments, splitAtBlank } from "../../blanks-helper.ts"
 import { type KindProps, LINE_BOX, letter } from "./props.ts"
 import { SelectPropositions } from "./select-propositions.tsx"
@@ -22,7 +23,7 @@ const Menu = ({ answers, isLettered, className, ...select }: ComponentProps<"sel
     <option value="">{t(".kinds.select.choose")}</option>
     {answers.map(({ index, content }, rank) => (
       <option key={index} value={index}>
-        {isLettered ? letter(rank) : content}
+        {isLettered ? letter(rank) : plainMarkup(content)}
       </option>
     ))}
   </select>
@@ -39,7 +40,7 @@ function Blanks({ question: { content, answers, blanks }, name, number, values =
   return (
     <>
       <div className={LINE_BOX}>
-        {blankSegments(content).map(([kind, part], at) =>
+        {blankSegments(unwrapParagraph(content)).map(([kind, part], at) =>
           kind === "text" ? (
             // biome-ignore lint/suspicious/noArrayIndexKey: les morceaux d'une phrase ne bougent pas
             <MathText key={at} text={part} />
@@ -72,7 +73,7 @@ function Blanks({ question: { content, answers, blanks }, name, number, values =
 }
 
 function Single({ question: { content, answers }, name, number, values = {}, isLettered }: KindProps & { isLettered: boolean }) {
-  const { before, after } = splitAtBlank(content)
+  const { before, after } = splitAtBlank(unwrapParagraph(content))
   const menu = (
     <Menu
       answers={answers}
@@ -80,7 +81,7 @@ function Single({ question: { content, answers }, name, number, values = {}, isL
       name={`${name}[display_order][]`}
       id={`q${number}-display_order`}
       defaultValue={values.display_order?.[0]}
-      aria-label={content.replace(BLANK_MARKER, t(".kinds.select.blank"))}
+      aria-label={plainMarkup(content).replace(BLANK_MARKER, t(".kinds.select.blank"))}
       className={after === null ? "w-full" : "mx-1 max-w-full"}
     />
   )

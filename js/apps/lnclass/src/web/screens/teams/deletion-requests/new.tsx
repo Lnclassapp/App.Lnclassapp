@@ -9,7 +9,7 @@ import { RequestedOnForm } from "./requested-on-form.tsx"
 const t = scope(deletionRequests, "teams.deletion_requests.new")
 
 /** « Enregistrer une demande de suppression » : envoyée, la fenêtre se ferme et le bloc de la fiche se relit. */
-export function NewDeletionRequest({ publicId, displayName }: NewDeletionRequestModel) {
+export function NewDeletionRequest({ publicId, displayName, contact, today }: NewDeletionRequestModel) {
   const title = t(".title", { name: displayName })
   return (
     <Shell title={title}>
@@ -18,7 +18,7 @@ export function NewDeletionRequest({ publicId, displayName }: NewDeletionRequest
         id="deletion-request-modal"
         size="sm"
         open
-        home="/teams/accounts"
+        home={contact === null ? "/teams/accounts" : `/teams/accounts?${new URLSearchParams({ contact })}`}
         documentTitle={title}
         footer={
           <>
@@ -34,6 +34,7 @@ export function NewDeletionRequest({ publicId, displayName }: NewDeletionRequest
           action={`/teams/accounts/${publicId}/deletion-request`}
           scope="deletion_request"
           label={t(".requested_on")}
+          today={today}
         />
       </Modal>
     </Shell>

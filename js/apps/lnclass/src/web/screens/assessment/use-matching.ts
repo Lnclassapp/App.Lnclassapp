@@ -1,4 +1,4 @@
-import { useRef, useState } from "react"
+import { useLayoutEffect, useRef, useState } from "react"
 import { useInputSignal } from "./use-input-signal.ts"
 
 /** pairs : rang à gauche → indice d'affichage à droite ; active : l'élément de gauche qui attend le sien. */
@@ -28,6 +28,17 @@ export function useMatching(rights: readonly number[], initial: readonly string[
   const root = useRef<HTMLDivElement>(null)
   const [state, setState] = useState<MatchingState>(() => ({ pairs: pairsFrom(initial, rights), active: null }))
   useInputSignal(root, state)
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: une fois, à l'arrivée du JavaScript : les paires choisies avant lui dans les listes
+  useLayoutEffect(() => {
+    const lists = [...(root.current?.querySelectorAll("select") ?? [])]
+    const pairs = pairsFrom(
+      lists.map(({ value }) => value),
+      rights,
+    )
+    if (lists.some((_, left) => pairs.get(left) !== state.pairs.get(left))) setState({ pairs, active: null })
+  }, [])
+
   const choose = (left: number, value: string) =>
     setState(({ pairs }) => {
       const next = without(pairs, (other) => other === left)

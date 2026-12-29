@@ -2,6 +2,7 @@ import type { ComponentProps } from "react"
 import messages from "#i18n/generated/assessment/exercise_sessions.ts"
 import { scope } from "#i18n/index.ts"
 import { MathText } from "#web/components/rich-html.tsx"
+import { plainMarkup, unwrapParagraph } from "#web/lib/editor-markup.ts"
 import { BLANK_MARKER, blankSegments, splitAtBlank } from "../../blanks-helper.ts"
 import { type KindProps, LINE_BOX, RESPONSE_TEXT_MAX } from "./props.ts"
 
@@ -24,7 +25,7 @@ export function FillBlank({ question: { content, blanks }, name, number, values 
   if (blanks > 1)
     return (
       <div className={LINE_BOX}>
-        {blankSegments(content).map(([kind, part], at) =>
+        {blankSegments(unwrapParagraph(content)).map(([kind, part], at) =>
           kind === "text" ? (
             // biome-ignore lint/suspicious/noArrayIndexKey: les morceaux d'une phrase ne bougent pas
             <MathText key={at} text={part} />
@@ -42,7 +43,7 @@ export function FillBlank({ question: { content, blanks }, name, number, values 
       </div>
     )
 
-  const { before, after } = splitAtBlank(content)
+  const { before, after } = splitAtBlank(unwrapParagraph(content))
   return (
     <div className={LINE_BOX}>
       <MathText text={before} />
@@ -50,7 +51,7 @@ export function FillBlank({ question: { content, blanks }, name, number, values 
         name={`${name}[response_text]`}
         id={`q${number}-response_text`}
         defaultValue={values.response_text}
-        aria-label={content.replace(BLANK_MARKER, t(".kinds.fill_blank.blank"))}
+        aria-label={plainMarkup(content).replace(BLANK_MARKER, t(".kinds.fill_blank.blank"))}
       />
       {after && <MathText text={after} />}
     </div>

@@ -11,10 +11,13 @@ export interface PushDeliveryRepositoryPort {
   record(input: { userId: number; motive: string; objectKey: string; status: PushDeliveryStatus; at: Date }): Promise<boolean>
   /** true pour un statut définitif seulement : un motif noté disabled ou not_configured n'est pas « brûlé ». */
   isSent(input: { userId: number; motive: string; objectKey: string }): Promise<boolean>
-  /** Le dernier envoi réellement parti (delivered). */
-  lastSentAt(input: { userId: number }): Promise<Date | null>
-  /** Les envois delivered de ce jour d'Abidjan (= jour UTC), pour le plafond de dix par jour. */
-  sentCount(input: { userId: number; onDate: CalendarDate }): Promise<number>
+  /** Le dernier envoi réellement parti (delivered), de ce motif s'il est donné. */
+  lastSentAt(input: { userId: number; motive?: string | null }): Promise<Date | null>
+  /**
+   * Les notifications reçues ce jour d'Abidjan (= jour UTC), de ce motif s'il est donné. Des exercices partis ensemble (même
+   * instant) sont une seule notification.
+   */
+  sentCount(input: { userId: number; onDate: CalendarDate; motive?: string | null }): Promise<number>
   /** L'envoi delivered de cet élève pour cette clé d'objet : le journal écrit push_sent et push_opened sous sa clé. */
   findDelivered(input: { userId: number; objectKey: string }): Promise<{ readonly id: number; readonly motive: string } | null>
   /** → nombre supprimé. */

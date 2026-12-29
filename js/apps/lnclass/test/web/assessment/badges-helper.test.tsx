@@ -8,7 +8,9 @@ import {
   badgesTip,
   badgeTone,
   GradeAndMedal,
+  GradeWithMedal,
   gradeLabel,
+  gradeOrRedo,
   MedalTag,
   nextMedal,
 } from "#web/screens/assessment/badges-helper.ts"
@@ -47,6 +49,8 @@ it("la médaille : trophée, palier et « Médaille Or » pour les lecteurs d'é
 it("la note au-dessus de la médaille ; sans médaille, jamais de « 0/20 »", () => {
   expect(words(<GradeAndMedal score={70} level="silver" />)).toBe("14/20ArgentMédaille Argent")
   expect(words(<GradeAndMedal score={0} level={null} />)).toBe("À refaire")
+  expect(words(<GradeWithMedal grade={14} level="silver" />)).toBe("14/20ArgentMédaille Argent")
+  expect([14, 0, null].map(gradeOrRedo)).toEqual(["14/20", "0/20", "À refaire"])
   expect([70, 100, 0, 67, 68].map(gradeLabel)).toEqual(["14/20", "20/20", "0/20", "13/20", "14/20"])
 })
 

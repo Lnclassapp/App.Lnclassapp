@@ -12,6 +12,8 @@ export class SessionDaysRepository implements SessionDaysRepositoryPort {
       .select("weekday")
       .where("teacher_id", "=", teacherId)
       .where("classroom_id", "=", classroomId)
+      // Un samedi enregistré avant son retrait reste en base jusqu'au prochain enregistrement : il ne se lit pas.
+      .where("weekday", "in", SessionDays.WEEKDAYS)
       .orderBy("weekday")
       .execute()
     return new SessionDays({ weekdays: rows.map((row) => row.weekday) })

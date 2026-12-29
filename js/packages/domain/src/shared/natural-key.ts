@@ -1,5 +1,8 @@
-/** String#strip de Ruby : les espaces ASCII et l'octet nul. */
-export const strip = (text: string): string => text.replace(/^[\0\t-\r ]+|[\0\t-\r ]+$/g, "")
+/**
+ * String#strip de Ruby : les espaces ASCII et l'octet nul. (?<!…) : sans lui, chaque blanc d'une longue suite relance la
+ * recherche, et 100 000 espaces au milieu d'un texte bloquent le serveur plusieurs secondes.
+ */
+export const strip = (text: string): string => text.replace(/^[\0\t-\r ]+|(?<![\0\t-\r ])[\0\t-\r ]+$/g, "")
 /** String#squish et blank? de Rails : les espaces d'Unicode ([[:space:]]). */
 export const squish = (text: string): string => strip(text.replace(/\p{White_Space}+/gu, " "))
 export const isBlank = (text: string | null): boolean => text === null || /^\p{White_Space}*$/u.test(text)

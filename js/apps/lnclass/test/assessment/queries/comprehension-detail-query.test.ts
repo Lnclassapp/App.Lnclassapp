@@ -78,7 +78,11 @@ describe("ComprehensionDetailQuery", () => {
     "les médailles et la synthèse des signes, sans les élèves d'une seule session",
     inRollback(async () => {
       const { detail, pupil } = await setup()
-      for (const scores of [[30, 90], [72, 72], [60, 65], [90, 40], [40], [30], []]) await pupil(scores)
+      for (const scores of [[30, 90], [72, 72], [60, 65], [90, 40], [40], [30], []])
+        await pupil(
+          scores,
+          scores.map(() => ({ 1: true, 2: false })),
+        )
 
       const result = await detail()
       expect(result).toMatchObject({ done: 6, present: 7, category: "acquired", readable: true, selected: null })

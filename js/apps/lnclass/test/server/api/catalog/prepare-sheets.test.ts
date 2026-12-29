@@ -90,7 +90,7 @@ describe("l'élève", () => {
         sheet: { domId: sheetId, kind: "subject", number: 1, title: "Sujet 1 · Démontrer", total: 1, note: "Thalès" },
         mode: "reading",
         targets: null,
-        results: { done: {}, due: {} },
+        results: { today: new Date().toISOString().slice(0, 10), done: {}, due: {} },
         studentsDone: null,
         studyRoomAvailable: false,
       })
@@ -134,7 +134,11 @@ describe("l'élève", () => {
     withLesson(async ({ client, classroom, devoirs: [first], devoirSheet }) => {
       const due_on = new Date(Date.now() + 3 * DAY).toISOString().slice(0, 10)
       await assignment(classroom.id, first.id, { due_on })
-      expect((await read(client, devoirSheet)).results).toEqual({ done: {}, due: { [first.public_id]: due_on } })
+      expect((await read(client, devoirSheet)).results).toEqual({
+        today: new Date().toISOString().slice(0, 10),
+        done: {},
+        due: { [first.public_id]: due_on },
+      })
     }),
   )
 

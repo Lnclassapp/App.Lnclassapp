@@ -10,6 +10,8 @@ const TEXTS: Record<string, string> = {
   "messages.assignment_due.body": "Un devoir de %{material} est à rendre demain.",
   "messages.assignment_new.body":
     "Ton prof de %{material} t'a donné %{count} exercice.|Ton prof de %{material} t'a donné %{count} exercices.",
+  "messages.assignment_new.grouped":
+    "%{count} nouvel exercice t'attend : %{materials}.|%{count} nouveaux exercices t'attendent : %{materials}.",
   "messages.quiz_prep.body":
     "Prépare ton interro de %{material} de demain : %{count} exercice.|Prépare ton interro de %{material} de demain : %{count} exercices.",
   "messages.announcement.body": "Nouvelle annonce de Lnclass.",
@@ -69,4 +71,32 @@ test.each(CASES)("%s : aucune donnée de l'élève n'entre dans le texte, même 
 
 test("un résultat sans sa nature est refusé", () => {
   expect(() => messageFor("result", { material: "Maths" })).toThrow("kind")
+})
+
+const assignment = (key: string, material: string, count: number) =>
+  new PushCandidate({
+    userId: 1,
+    motive: "assignment_new",
+    objectKey: key,
+    url: `/students/classroom#devoir-${key}`,
+    variables: { material, count },
+  })
+
+test("plusieurs envois d'exercices : le nombre total, chaque matière une fois, le lien de la page des devoirs", () => {
+  const group = [assignment("a", "Maths", 2), assignment("b", "SVT", 1), assignment("c", "Maths", 1), assignment("d", "Anglais", 1)]
+
+  expect(PushMessage.forAssignments(group, translate)).toEqual(
+    new PushMessage({
+      title: "Lnclass",
+      body: "5 nouveaux exercices t'attendent : Maths, SVT et Anglais.",
+      url: "/students/classroom",
+      tag: "assignment_new",
+    }),
+  )
+})
+
+test("un seul envoi garde son texte et son lien", () => {
+  const only = assignment("a", "Maths", 3)
+
+  expect(PushMessage.forAssignments([only], translate)).toEqual(PushMessage.for(only, translate))
 })

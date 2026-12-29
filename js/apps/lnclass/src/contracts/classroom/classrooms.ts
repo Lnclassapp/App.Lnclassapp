@@ -50,6 +50,8 @@ export type ClassroomModel = {
   /** null : la personne ne peut pas voir le lien. */
   link: ClassroomLinkModel | null
   noMaterial: boolean
+  /** La date du serveur, d'où se comptent les retards. */
+  today: string
   assignments: ClassroomAssignmentRow[]
   gaps: ClassroomGap[]
   /** null : pas de droit sur la liste nominative, ou classe sans élève. */

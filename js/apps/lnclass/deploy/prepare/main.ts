@@ -30,7 +30,6 @@ async function main(): Promise<void> {
   const done = await prepare(settings.database.url, { renew })
   if (done.status === "ready") {
     console.log("PREPARATION OK : base déjà prête, rien n'a changé")
-    if (!done.isSchemaCurrent) console.warn("ATTENTION : schema.sql a changé depuis la préparation ; cette base garde l'ancien schéma")
     return
   }
   if (done.status === "prepared") {

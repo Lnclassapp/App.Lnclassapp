@@ -8,6 +8,7 @@ import type { AuditLogPort } from "../ports/audit-log-port.ts"
 import type { LoginAttemptRepositoryPort } from "../ports/login-attempt-repository-port.ts"
 import type { UserRepositoryPort } from "../ports/user-repository-port.ts"
 import { Authenticate } from "./authenticate.ts"
+import { countedAttempt, lockedAfter } from "./counted-attempt.ts"
 import { present } from "./present.ts"
 
 type Dependencies = {
@@ -39,14 +40,12 @@ export class VerifyOwnPin {
     const { KIND } = VerifyOwnPin
     const contact = present(user.contact)
     const now = clock.now()
-    const failures = await loginAttempts.consecutiveFailures({ contact, kind: KIND })
-    const locked = this.#locked(failures.count, failures.lastFailedAt, now)
-    if (locked) return locked
-
-    const succeeded = (await users.authenticate({ contact, pin })) !== null
+    const attempt = await countedAttempt(loginAttempts, { contact, userId: user.id, ip, kind: KIND, at: now }, () =>
+      users.authenticate({ contact, pin }),
+    )
+    if (attempt.refusal) return attempt.refusal
     // Un succès remet le compteur à zéro, comme une connexion réussie.
-    await loginAttempts.record({ contact, userId: user.id, ip, succeeded, kind: KIND, at: now })
-    return succeeded ? success() : this.#reject(user.id, failures.count + 1, ip, now)
+    return attempt.passed ? success() : this.#reject(user.id, attempt.failures, ip, now)
   }
 
   /** Le verrouillage que la connexion suivante trouverait : l'API ferme alors la session en cours. */
@@ -62,11 +61,6 @@ export class VerifyOwnPin {
         at: now,
       })
     }
-    return this.#locked(failures, now, now) ?? failure("invalid", VerifyOwnPin.INVALID)
-  }
-
-  #locked(failures: number, lastFailedAt: Date | null, now: Date): Failure | null {
-    const retryAfter = Lockout.retryAfter({ failures, lastFailedAt, now })
-    return retryAfter ? failure("locked", { retry_after: [retryAfter] }) : null
+    return lockedAfter(failures) ?? failure("invalid", VerifyOwnPin.INVALID)
   }
 }

@@ -11,6 +11,10 @@ export default {
             one: "Ton prof de %{material} t'a donné %{count} exercice.",
             other: "Ton prof de %{material} t'a donné %{count} exercices.",
           },
+          grouped: {
+            one: "%{count} nouvel exercice t'attend : %{materials}.",
+            other: "%{count} nouveaux exercices t'attendent : %{materials}.",
+          },
         },
         quiz_prep: {
           body: {

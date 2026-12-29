@@ -45,13 +45,15 @@ export class RepositoryLessonSource implements LessonSourcePort {
     const path = join(this.#root, level, material, file)
     try {
       const bytes = await readFile(path)
-      const content = new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes)
-      const course = this.#v3Course(content, path)
+      const course = this.#v3Course(decode(bytes), path)
       if (!course) return null
       return {
         importName: `${PREFIX}-${level}-${material}-${file}`,
         checksumSha256: createHash("sha256").update(bytes).digest("hex"),
-        content,
+        // Décodé à la demande : 497 leçons gardées en texte prennent 200 Mo du tas, et Node passe alors son temps à le nettoyer.
+        get content() {
+          return decode(bytes)
+        },
         levelDirectory: level,
         subjects: isPresent(course.subjects),
       }
@@ -76,6 +78,8 @@ export class RepositoryLessonSource implements LessonSourcePort {
 }
 
 type LessonSourceOptions = { readonly root?: string; readonly logger?: { warn(message: string): void } }
+
+const decode = (bytes: Buffer): string => new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes)
 
 const visible = async (directory: string): Promise<string[]> => {
   try {

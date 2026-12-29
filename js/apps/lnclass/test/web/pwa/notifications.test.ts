@@ -25,7 +25,7 @@ it("le programme : six écouteurs, sans dépendance, sans synchronisation d'arri
   expect(Object.keys(worker.listeners).sort()).toEqual(["activate", "fetch", "install", "message", "notificationclick", "push"])
   expect(SOURCE).not.toMatch(/\bimport\b|importScripts/)
   // Le numéro augmente avec offline.html ; le nom des pages est aussi celui que la page purge (store.ts).
-  for (const line of ['const CACHE = "lnclass-offline-v3"', 'const PAGES_PREFIX = "lnclass-pages-"']) expect(SOURCE).toContain(line)
+  for (const line of ['const CACHE = "lnclass-offline-v4"', 'const PAGES_PREFIX = "lnclass-pages-"']) expect(SOURCE).toContain(line)
 })
 
 describe("push", () => {

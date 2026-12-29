@@ -498,7 +498,10 @@ describe("les formulaires", () => {
       maxStudentsLimit: 150,
       headcount: 0,
     }
-    const { texts, attributes } = await page(<EditClassroomSettings url={url} archived={false} settings={settings} />, shell)
+    const { texts, attributes } = await page(
+      <EditClassroomSettings url={url} archived={false} levelSlug="tle" settings={settings} />,
+      shell,
+    )
     expect(attributes("form#classroom-settings-form", "action")).toEqual([url])
     expect(texts("form#classroom-settings-form").join()).toContain("Tle D")
     expect(attributes("form#classroom-settings-form input", "value")).toEqual(["2", "80"])
@@ -506,7 +509,7 @@ describe("les formulaires", () => {
       "classroom_settings[suffix]",
       "classroom_settings[max_students]",
     ])
-    const closed = await page(<EditClassroomSettings url={url} archived />, shell)
+    const closed = await page(<EditClassroomSettings url={url} archived levelSlug="tle" />, shell)
     expect(closed.count("form#classroom-settings-form")).toBe(0)
     expect(closed.texts("main").join()).toMatch(/archivée/)
   })

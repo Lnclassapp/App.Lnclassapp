@@ -25,7 +25,7 @@ export function RoomRow({ room: { publicId, name, preview }, kind, onOpen, ...ro
       detail={preview && studyRoomPreview(preview)}
       trailing={
         preview && (
-          <time dateTime={preview.at} className="text-sm text-mute">
+          <time dateTime={preview.at} className="text-sm text-mute" suppressHydrationWarning>
             {studyRoomTime(preview.at)}
           </time>
         )

@@ -18,7 +18,12 @@ it(
   inRollback(async () => {
     const [student, admin] = [await person(), await signInAs("team")]
     expect((await admin.get(path(student))).json).toEqual({ request: null })
-    expect((await admin.get(`${path(student)}/new`)).json).toEqual({ publicId: student.public_id, displayName: "Awa Koné" })
+    expect((await admin.get(`${path(student)}/new`)).json).toEqual({
+      publicId: student.public_id,
+      displayName: "Awa Koné",
+      contact: student.contact,
+      today: "2026-10-02",
+    })
 
     expect(await admin.post(path(student), body)).toMatchObject({
       status: 200,

@@ -33,6 +33,17 @@ it(
 )
 
 it(
+  "une classe enregistrée avec samedi se lit sans lui et se réenregistre",
+  inRollback(async () => {
+    const { client, path, teacher, classroom } = await setup()
+    await create("classroom_session_days", { teacher_id: teacher.id, classroom_id: classroom.id, weekday: 6 })
+    expect(await client.get(`${path}/edit`)).toMatchObject({ status: 200, json: { weekdays: [1, 4] } })
+    expect((await client.patch(path, { weekdays: ["1", "4"] })).status).toBe(200)
+    expect(await daysOf(teacher)).toEqual([1, 4])
+  }),
+)
+
+it(
   "enregistrer remplace les jours et garde les échéances déjà données",
   inRollback(async () => {
     const { client, path, teacher, classroom, newExercise } = await setup()
@@ -46,8 +57,10 @@ it(
 
 it.each([
   [[""], "Cochez au moins un jour."],
-  [["7"], "Choisissez des jours du lundi au samedi."],
-  [["1", "dimanche"], "Choisissez des jours du lundi au samedi."],
+  [["6"], "Choisissez des jours du lundi au vendredi."],
+  [["1", "6"], "Choisissez des jours du lundi au vendredi."],
+  [["7"], "Choisissez des jours du lundi au vendredi."],
+  [["1", "dimanche"], "Choisissez des jours du lundi au vendredi."],
 ])("%j : 422, les jours restent", (weekdays, message) =>
   inRollback(async () => {
     const { client, path, teacher } = await setup()

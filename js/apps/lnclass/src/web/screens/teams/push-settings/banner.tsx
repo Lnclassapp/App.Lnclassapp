@@ -5,9 +5,15 @@ import { Icon } from "#web/components/icon.tsx"
 
 const t = scope(texts, "teams.push_settings.banner")
 
+function blockingReason({ switchOn, configured, modes }: Pick<PushSettingsModel, "switchOn" | "configured" | "modes">) {
+  if (!switchOn) return "switch_off"
+  if (!configured) return "not_configured"
+  return modes.some(({ automatic }) => automatic) ? null : "nothing_checked"
+}
+
 /** `teams/push_settings/_banner` : le premier cas qui empêche l'envoi ; rien s'il peut partir. */
-export function PushBanner({ switchOn, configured }: Pick<PushSettingsModel, "switchOn" | "configured">) {
-  const reason = !switchOn ? "switch_off" : !configured ? "not_configured" : null
+export function PushBanner(model: Pick<PushSettingsModel, "switchOn" | "configured" | "modes">) {
+  const reason = blockingReason(model)
   if (reason === null) return null
   return (
     <div

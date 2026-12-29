@@ -1,11 +1,12 @@
-// Les règles de texte de Ruby. Pas de lookbehind : les vieux Safari le refusent.
+// Les règles de texte de Ruby. (?<!…) : sans lui, chaque espace d'une longue suite relance la recherche de la fin du texte, et
+// 100 000 espaces au milieu d'une réponse bloquent le serveur plusieurs secondes.
 
 // [[:space:]] de Ruby, plus étroit que \s de JavaScript (qui prend aussi U+FEFF).
 const SPACE = "\\t-\\r \\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000"
-const EDGE_SPACES = new RegExp(`^[${SPACE}]+|[${SPACE}]+$`, "gu")
+const EDGE_SPACES = new RegExp(`^[${SPACE}]+|(?<![${SPACE}])[${SPACE}]+$`, "gu")
 const ANY_SPACES = new RegExp(`[${SPACE}]+`, "gu")
 // String#strip de Ruby : espaces ASCII et nul seulement.
-const STRIPPED = /^[\t-\r \0]+|[\t-\r \0]+$/g
+const STRIPPED = /^[\t-\r \0]+|(?<![\t-\r \0])[\t-\r \0]+$/g
 
 export const toText = (value: unknown): string => String(value ?? "")
 export const strip = (text: string): string => text.replace(STRIPPED, "")

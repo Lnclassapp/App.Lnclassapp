@@ -2,7 +2,7 @@ import { AsyncLocalStorage } from "node:async_hooks"
 import handler, { createServerEntry } from "@tanstack/react-start/server-entry"
 import { CLEAR_FLASH, readCookie, readFlash } from "./lib/flash.ts"
 import { renderMath } from "./lib/math.ts"
-import { bindServerRequest, type ServerRequest } from "./lib/server-request.ts"
+import { bindServerRequest, type ServerRequest, wholeAddress } from "./lib/server-request.ts"
 
 type PageContext = Pick<ServerRequest, "nonce" | "apiFetch">
 
@@ -43,8 +43,7 @@ const developmentContext = (request: Request): PageContext => ({
   },
 })
 
-/** Ce que charge `src/server/main.ts` : `fetch(request, { context: { nonce, apiFetch } })`. */
-export default createServerEntry({
+const entry = createServerEntry({
   fetch(request, options) {
     const given = (options as { context?: PageContext } | undefined)?.context
     if (given) return handlePage(request, given)
@@ -52,3 +51,9 @@ export default createServerEntry({
     return handlePage(request, developmentContext(request))
   },
 })
+
+/**
+ * Ce que charge `src/server/main.ts` : `fetch(request, { context: { nonce, apiFetch } })`.
+ * L'adresse est relue avant TanStack Start, qui refuse sinon un « % » seul (400).
+ */
+export default { fetch: ((request, options) => entry.fetch(wholeAddress(request), options)) satisfies typeof entry.fetch }

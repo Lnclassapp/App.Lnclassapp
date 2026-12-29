@@ -21,7 +21,7 @@ const settings = {
 const edit = (model: ClassroomSettingsModel) => render(<EditClassroomSettings url={url} home="/teams/schools/e1" {...model} />)
 
 it("« Modifier la classe » : préfixe fixe, suffixe et plafond préremplis, l'effectif dans l'aide", () => {
-  const html = edit({ archived: false, settings })
+  const html = edit({ archived: false, levelSlug: "tle", settings })
   expect(part(html, "classroom-settings-modal", "h2")).toContain("Modifier la classe Tle D 3")
   expect(part(html, "classroom-settings-prefix", "span")).toContain("Tle D")
   const suffix = tag(html, 'id="classroom_settings_suffix"')
@@ -34,10 +34,10 @@ it("« Modifier la classe » : préfixe fixe, suffixe et plafond préremplis, l'
 })
 
 it("un nom libre : suffixe vide, l'aide dit qu'il sera remplacé ; une classe archivée n'a pas de formulaire", () => {
-  const free = edit({ archived: false, settings: { ...settings, name: "Bilingue", suffix: "", freeName: true } })
+  const free = edit({ archived: false, levelSlug: "tle", settings: { ...settings, name: "Bilingue", suffix: "", freeName: true } })
   expect(tag(free, 'id="classroom_settings_suffix"')).toContain('value=""')
   expect(part(free, "classroom_settings_suffix_hint", "p")).toContain("Le nom actuel, « Bilingue », sera remplacé.")
-  const archived = edit({ archived: true })
+  const archived = edit({ archived: true, levelSlug: "tle" })
   expect(archived).toContain("Cette classe est archivée : restaurez-la pour la modifier.")
   expect(archived).not.toContain("classroom-settings-form")
 })

@@ -11,7 +11,7 @@ const t = scope(messages, "assessment.exercise_sessions.kinds.written")
 /** Réponse rédigée : le début de phrase est un exemple dans la zone, jamais une valeur. */
 export function Written({ question, name, number, values = {} }: KindProps) {
   const isReady = useHydrated()
-  const { count, max, onInput } = useCounter(values.response_text ?? "", WRITTEN_TEXT_MAX)
+  const { field, count, max, onInput } = useCounter(values.response_text ?? "", WRITTEN_TEXT_MAX)
   const id = `q${number}-response_text`
   return (
     <div className="space-y-2">
@@ -19,6 +19,7 @@ export function Written({ question, name, number, values = {} }: KindProps) {
         {t(".label")}
       </label>
       <textarea
+        ref={field}
         name={`${name}[response_text]`}
         id={id}
         defaultValue={values.response_text}

@@ -4,6 +4,7 @@ import messages from "#i18n/generated/assessment/session_results.ts"
 import { numberWithPrecision, scope } from "#i18n/index.ts"
 import { Badge } from "#web/components/badge.tsx"
 import { MathText } from "#web/components/rich-html.tsx"
+import { unwrapParagraph } from "#web/lib/editor-markup.ts"
 import { blankSegments } from "../../blanks-helper.ts"
 
 const t = scope(messages, "assessment.session_results.question_review")
@@ -18,7 +19,7 @@ export const BlanksReview = ({ question, blanks, isRevealed, unit = null }: Prop
     {/* En Rails, chaque morceau est sur sa propre ligne : le paragraphe garde les retours à la ligne. */}
     <p className="leading-loose whitespace-pre-line text-ink">
       {"\n"}
-      {blankSegments(question.content).map(([kind, part], index) => (
+      {blankSegments(unwrapParagraph(question.content)).map(([kind, part], index) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: une copie rendue ne bouge pas
         <Fragment key={index}>
           {kind === "text" ? (

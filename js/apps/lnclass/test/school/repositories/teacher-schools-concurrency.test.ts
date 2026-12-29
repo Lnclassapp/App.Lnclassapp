@@ -51,7 +51,6 @@ function twoGestures(user: UserRow, admin?: UserRow) {
     teachings: new TeachingRepository(),
     assignments: new AssignmentRepository(),
     departures: new TeacherDepartureRepository(),
-    joinRequests: new JoinRequestRepository(),
     inviteLinks: new InviteLinkRepository(),
     sessions: new SessionRepository(),
     teacherMaterials: new TeacherMaterialRepository(),

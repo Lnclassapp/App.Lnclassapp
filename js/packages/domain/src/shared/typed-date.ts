@@ -2,7 +2,8 @@ import type { CalendarDate } from "./calendar-date.ts"
 
 const YEAR_FIRST = /^(\d{4}|[1-9]\d{4,5})([-/.])(\d{1,2})\2(\d{1,2})$/
 const DAY_FIRST = /^(\d{1,2})([-/.])(\d{1,2})\2(\d{4})$/
-const TIME = /[t\s]+\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:z|[-+]\d{2}:?\d{2})?$/i
+/** (?<!…) : une longue suite de blancs se lit une seule fois (voir strip). */
+const TIME = /(?<![t\s])[t\s]+\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:z|[-+]\d{2}:?\d{2})?$/i
 
 /**
  * « 2026-09-01 » (le champ date du navigateur) ou « 01/09/2026 », heure ignorée ; le reste, y compris un 30 février, vaut null.

@@ -95,6 +95,21 @@ describe("GrowthMetricsQuery", () => {
   )
 
   it(
+    "une demande en attente ou refusée, puis un rattachement par ailleurs : une inscription, et plus rien en attente",
+    inRollback(async () => {
+      const { lycee } = await seed()
+      const signups = (await metrics()).teacherSignups
+      await request(await teacher({ school: lycee, created_at: daysAgo(5) }), "pending", { created_at: daysAgo(4) })
+      await request(await teacher({ school: lycee, created_at: daysAgo(5) }), "rejected")
+
+      const row = await metrics()
+
+      expect([row.teacherSignups, row.viral.cohortSize]).toEqual([signups + 2, signups + 2])
+      expect([row.pendingCount, row.oldestPending.map(({ createdAt }) => createdAt)]).toEqual([1, [daysAgo(3)]])
+    }),
+  )
+
+  it(
     "m7 : un établissement inactif n'est pas classé",
     inRollback(async () => {
       const { lycee } = await seed()

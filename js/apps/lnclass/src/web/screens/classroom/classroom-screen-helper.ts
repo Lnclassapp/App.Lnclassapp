@@ -8,7 +8,7 @@ import { Avatar } from "#web/components/avatar.tsx"
 import { Badge } from "#web/components/badge.tsx"
 import type { Row } from "#web/components/screens.tsx"
 import { asset } from "#web/lib/asset.ts"
-import { dueForTeacher, today } from "#web/lib/due-date.ts"
+import { dueForTeacher } from "#web/lib/due-date.ts"
 import { subjectIllustration } from "#web/lib/subjects.ts"
 
 const t = scope(classrooms, "classroom.classrooms")
@@ -17,11 +17,11 @@ const tType = scope(exercises, "assessment.exercises.show.exercise_types")
 
 type RowProps = ComponentProps<typeof Row>
 
-/** Un devoir de la page d'une classe. Sans droit de suivi (counts null) : ni lien, ni nombres, ni retard. */
-export function classroomAssignmentRow(row: ClassroomAssignmentRow, classroomPublicId: string): RowProps {
+/** Un devoir de la page d'une classe, en retard selon le jour du serveur (`today`). Sans droit de suivi (counts null) : ni lien, ni nombres, ni retard. */
+export function classroomAssignmentRow(row: ClassroomAssignmentRow, classroomPublicId: string, today: string): RowProps {
   const { counts, dueOn } = row
   const { path, tint } = subjectIllustration(row.materialSlug)
-  const lateCount = counts && dueOn !== null && dueOn < today() ? counts.pending : 0
+  const lateCount = counts && dueOn !== null && dueOn < today ? counts.pending : 0
   // La date reste absolue : une capture d'écran reste juste le lendemain.
   const due = dueForTeacher(dueOn)
   const type = `${tType.dynamic(`.${row.exerciseType}`)} · ${due.charAt(0).toLowerCase()}${due.slice(1)}`

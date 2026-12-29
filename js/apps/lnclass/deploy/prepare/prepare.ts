@@ -1,6 +1,7 @@
 // Prépare la base une seule fois : schéma, données fictives, accès, puis la marque « prête », dans UNE transaction.
 // Coupée au milieu, la base revient vide et le passage suivant recommence ; une base déjà prête n'est jamais touchée.
-// Une base qui a des tables sans cette marque n'est pas à nous : on refuse, sans rien écrire.
+// Une base qui a des tables sans cette marque n'est pas à nous, et une base prête sur un autre schéma ne va pas à ce code :
+// dans les deux cas on refuse, sans rien écrire.
 import { createHash } from "node:crypto"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
@@ -19,7 +20,7 @@ const ROWS_PER_QUERY = 500
 export type Prepared =
   | { readonly status: "prepared"; readonly accesses: Access[]; readonly rows: number; readonly files: number; readonly days: number }
   | { readonly status: "renewed"; readonly accesses: Access[] }
-  | { readonly status: "ready"; readonly isSchemaCurrent: boolean }
+  | { readonly status: "ready" }
 
 type Options = {
   now?: Date
@@ -53,10 +54,15 @@ async function work(client: pg.Client, { now, renew, onStep }: Required<Options>
   const version = createHash("sha256").update(schema).digest("hex")
 
   const preparedWith = await marker(client)
-  if (preparedWith !== null)
-    return renew
-      ? { status: "renewed", accesses: await renewAccounts(client) }
-      : { status: "ready", isSchemaCurrent: preparedWith === version }
+  if (preparedWith !== null) {
+    // Rien ne porte ici une base d'un schéma à l'autre : l'application neuve casserait sur l'ancien, à la première colonne absente.
+    if (preparedWith !== version)
+      throw new Error(
+        "schema.sql a changé depuis la préparation de cette base. Rien n'a été écrit, les comptes et les codes sont intacts. " +
+          "Remettez la REVISION précédente, ou repartez d'une base neuve (README, « Quand le schéma de la base change »)",
+      )
+    return renew ? { status: "renewed", accesses: await renewAccounts(client) } : { status: "ready" }
+  }
   await refuseForeignDatabase(client)
 
   // Les clés étrangères viennent après les lignes : l'ordre des tables ne compte plus.

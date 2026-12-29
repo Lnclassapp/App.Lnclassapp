@@ -101,7 +101,7 @@ export function useAction<T = unknown>(options: ActionOptions<T> = {}): Action<T
           router?.clearCache()
           markShellStale()
           if (next) await visit(next, { top, written: true })
-          else await refresh()
+          else await refresh({ frameClosed: !keepOpen && modal?.closesFrame === true })
           return outcome({ ok, status, body })
         }
       } finally {
@@ -116,7 +116,7 @@ export function useAction<T = unknown>(options: ActionOptions<T> = {}): Action<T
       if (isStale(body)) {
         modal?.close()
         router?.clearCache()
-        await refresh()
+        await refresh({ frameClosed: modal?.closesFrame === true })
       }
       if (!errors && !flash) {
         const refusal = REFUSALS[status]

@@ -31,7 +31,8 @@ function isEndpoint(value: unknown): value is string {
   if (typeof value !== "string" || value.length > MAX_ENDPOINT || !/^[\0-\x7f]*$/.test(value)) return false
 
   const [, host = "", port = ""] = HTTPS_URI.exec(value) ?? []
-  return (port === "" || Number(port) === 443) && isPushHost(host.toLowerCase())
+  // L'envoi lit l'adresse avec `new URL` : un hôte comme « %00.push.apple.com » passe la RFC mais ferait échouer chaque envoi.
+  return (port === "" || Number(port) === 443) && isPushHost(host.toLowerCase()) && URL.canParse(value)
 }
 
 const isKey = (value: unknown): value is string => typeof value === "string" && !isBlank(value) && charLength(value) <= MAX_KEY

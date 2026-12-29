@@ -1,5 +1,6 @@
 import { db } from "@lnclass/db"
 import { ClassRemediation } from "@lnclass/domain/assessment/entities/class-remediation"
+import { strip } from "@lnclass/domain/shared/natural-key"
 import { AssignmentFollowUpQuery } from "#server/infrastructure/classroom/queries/assignment-follow-up-query.ts"
 import { ClassroomGapsQuery } from "./classroom-gaps-query.ts"
 
@@ -107,6 +108,6 @@ function pitfallOf(sheet: unknown): string {
   const pitfall = typeof sheet === "object" && sheet !== null && "pitfall" in sheet ? sheet.pitfall : null
   if (pitfall === null) return ""
   // String#strip : les blancs ASCII et NUL seulement, pas l'espace insécable.
-  const text = String(pitfall).replace(/^[\0\t\n\v\f\r ]+|[\0\t\n\v\f\r ]+$/g, "")
+  const text = strip(String(pitfall))
   return text.replace(/^L.erreur fréquente[ \t\r\n\f\v]*:[ \t\r\n\f\v]*/i, "")
 }

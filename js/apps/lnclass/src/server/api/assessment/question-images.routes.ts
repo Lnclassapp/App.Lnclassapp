@@ -1,6 +1,7 @@
 import { type ReadableQuestionImage, ReadQuestionImage } from "@lnclass/domain/assessment/use-cases/read-question-image"
 import { ReadPublishedPolicy } from "@lnclass/domain/catalog/policies/read-published-policy"
 import { refuseOutOfLevel } from "#server/api/catalog/reads-own-level.ts"
+import { orErrorPage } from "#server/api/shared/error-page.ts"
 import type { AppContext, Router } from "#server/http/env.ts"
 import { signedIn } from "#server/http/guards.ts"
 import { log } from "#server/http/log.ts"
@@ -14,18 +15,19 @@ const NEVER_KEPT = "private, no-store"
 
 export default (router: Router): void => {
   // ADR-0105 §4.5 : l'image d'une question se sert sous la règle de lecture de son exercice.
-  router.get("/api/images/questions/:public_id", signedIn(), alsoAtRailsPath(), async (c) => {
+  router.get("/api/images/questions/:public_id", signedIn(), alsoAtRailsPath(), async (c, next) => {
     const publicId = c.req.param("public_id")
     const result = await new ReadQuestionImage({
       images: new QuestionImageStore(),
       exercises: new ExerciseRepository(),
       policy: new ReadPublishedPolicy(),
     }).call({ actor: c.var.actor, publicId })
-    return sendResult(c, result, async (image) => {
+    const response = await sendResult(c, result, async (image) => {
       const { exercisePublicId } = image
       const refusal = exercisePublicId === null ? null : await refuseOutOfLevel(c, { exercisePublicId })
       return refusal ?? serve(c, publicId, image)
     })
+    return orErrorPage(c, next, response)
   })
 }
 

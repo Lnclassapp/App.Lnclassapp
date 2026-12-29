@@ -3,6 +3,7 @@ import { scope } from "#i18n/index.ts"
 import { FIELD_INPUT, FIELD_VALID } from "#web/components/field.tsx"
 import { MathText } from "#web/components/rich-html.tsx"
 import { cx } from "#web/lib/cx.ts"
+import { plainMarkup } from "#web/lib/editor-markup.ts"
 import { useHydrated } from "#web/lib/shell-context.tsx"
 import { useMatching } from "../../use-matching.ts"
 import type { KindProps } from "./props.ts"
@@ -94,7 +95,7 @@ export function Matching({ question: { prompts, items }, name, number, values = 
                 <option value="">{t(".choose")}</option>
                 {items.map(({ index, content }) => (
                   <option key={index} value={index}>
-                    {content}
+                    {plainMarkup(content)}
                   </option>
                 ))}
               </select>

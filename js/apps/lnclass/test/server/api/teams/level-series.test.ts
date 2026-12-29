@@ -55,6 +55,17 @@ it(
 )
 
 it(
+  "plusieurs séries envoyées : une seule est reliée, la première par nom de celles qui existent",
+  scenario(async ({ team }) => {
+    await createSeries("A")
+    expect(await team.post(PATH, { series_slug: ["inconnue", "d"] })).toMatchObject(said("Tle × D : série ouverte au niveau."))
+    expect(await team.post(PATH, { series_slug: ["d", "a"] })).toMatchObject(said("Tle × A : série ouverte au niveau."))
+    expect(await countOf("level_series")).toBe(2)
+    expect((await team.post(PATH, { series_slug: ["inconnue", "absente"] })).status).toBe(404)
+  }),
+)
+
+it(
   "décocher un couple libre le défait",
   scenario(async ({ team, tle, d }) => {
     await linkLevelSeries(tle, d)

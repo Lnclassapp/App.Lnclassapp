@@ -161,7 +161,7 @@ export class ComprehensionDetailQuery {
       .select(["id", "public_id", "first_name", "last_name"])
       .execute()
     return users.map((user) => {
-      const best = Math.max(...fetch(byStudent, user.id).scores)
+      const { best } = fetch(byStudent, user.id)
       return {
         publicId: user.public_id,
         displayName: `${user.first_name} ${user.last_name}`,
@@ -179,14 +179,15 @@ const dominant = (scores: StudentScores[]): Mastery | null =>
   Comprehension.dominant(
     tally(
       { struggling: 0, fragile: 0, acquired: 0 },
-      scores.map((student) => Comprehension.categoryFor(Math.max(...student.scores))),
+      scores.map((student) => Comprehension.categoryFor(student.best)),
     ),
   )
 
+/** Le signe compare des notes : une copie « À refaire » n'en a pas, elle ne compte pas. */
 const trendCounts = (scores: StudentScores[]): Record<TrendGroup, number> =>
   tally(
     { progress: 0, flat: 0, decline: 0 },
-    scores.flatMap((student) => TREND_GROUPS[Comprehension.trendFor(student.scores) ?? ""] ?? []),
+    scores.flatMap((student) => TREND_GROUPS[Comprehension.trendFor(student.graded) ?? ""] ?? []),
   )
 
 function tally<K extends string>(zero: Record<K, number>, values: K[]): Record<K, number> {

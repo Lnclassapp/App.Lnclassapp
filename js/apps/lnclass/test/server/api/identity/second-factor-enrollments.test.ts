@@ -90,7 +90,9 @@ it(
       refused(reply, { code: [message] })
       expectSecret(reply)
     }
-    expect((await client.post(PATH, {})).status).toBe(400)
+    // Un code envoyé comme liste manque : seul, le formulaire est vide ; avec le secret du formulaire de Rails, le champ est vide.
+    for (const body of [{}, { code: ["123456"] }]) expect((await client.post(PATH, body)).status).toBe(400)
+    refused(await client.post(PATH, { code: ["123456"], secret }), { code: ["doit être rempli(e)"] })
     expect(cipher.decrypt((await credential(user.id)).secret)).toBe(secret)
     expect((await credential(user.id)).confirmed_at).toBeNull()
   }),

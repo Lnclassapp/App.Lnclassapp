@@ -61,8 +61,14 @@ async function setup() {
   const current = await completed(50)
   await attempt(current, { questionId: first.id, correct: false })
   await attempt(current, { questionId: second.id })
+  // Une copie dont une question sur deux a une réponse : elle a une médaille et une note.
+  const answered = async (...copy: Parameters<typeof completed>) => {
+    const made = await completed(...copy)
+    await attempt(made, { questionId: first.id })
+    return made
+  }
   const score = (value: number) => update("exercise_sessions", current.id, { score_percent: value })
-  return { awa, essential, exercise, first, second, current, completed, score }
+  return { awa, essential, exercise, first, second, current, completed, answered, score }
 }
 
 /** Une copie de l'élève sur un exercice sans question ; les questions s'ajoutent avant la copie. */
@@ -421,9 +427,9 @@ describe("SessionResultQuery : le progrès (UDR-0073)", () => {
   it(
     "null à la première session ; 30, 90 puis 40 : déclin sur la troisième, progrès sur la deuxième rouverte",
     inRollback(async () => {
-      const { current, completed, score } = await setup()
+      const { current, answered, score } = await setup()
       await score(30)
-      const [second, third] = [await completed(90), await completed(40)]
+      const [second, third] = [await answered(90), await answered(40)]
 
       expect(await progressOf(current)).toBeNull()
       expect(grades(await progressOf(second))).toEqual(["progress", 6, 18, 18])
@@ -432,15 +438,16 @@ describe("SessionResultQuery : le progrès (UDR-0073)", () => {
   )
 
   it(
-    "la médaille de chaque session ; une copie vide n'en a pas",
+    "la médaille et la note de chaque session ; une copie vide n'a ni l'une ni l'autre",
     inRollback(async () => {
       const { first, completed, score } = await setup()
       await score(30)
       const blank = await completed(90)
-      expect(await progressOf(blank)).toMatchObject({ firstMedal: "bronze", bestMedal: "bronze", currentMedal: null, medalDebut: false })
+      expect(await progressOf(blank)).toMatchObject({ currentMedal: null, medalDebut: false })
+      expect(grades(await progressOf(blank))).toEqual(["progress", 6, 6, null])
 
       await attempt(blank, { questionId: first.id })
-      expect(await progressOf(blank)).toMatchObject({ firstMedal: "bronze", bestMedal: "gold", currentMedal: "gold", medalDebut: false })
+      expect(await progressOf(blank)).toMatchObject({ currentMedal: "gold", medalDebut: false })
     }),
   )
 
@@ -452,16 +459,16 @@ describe("SessionResultQuery : le progrès (UDR-0073)", () => {
       const copy = await completed(90)
       await attempt(copy, { questionId: first.id })
 
-      expect(await progressOf(copy)).toMatchObject({ firstMedal: "gold", currentMedal: "gold", medalDebut: true })
+      expect(await progressOf(copy)).toMatchObject({ currentMedal: "gold", medalDebut: true })
     }),
   )
 
   it(
     "sans écart de 10 points : stagnant sous la maîtrise, stable au-dessus",
     inRollback(async () => {
-      const { completed, score } = await setup()
+      const { answered, score } = await setup()
       await score(60)
-      const again = await completed(60)
+      const again = await answered(60)
       expect(grades(await progressOf(again))).toEqual(["stagnant", 12, 12, 12])
 
       await score(80)
@@ -473,8 +480,8 @@ describe("SessionResultQuery : le progrès (UDR-0073)", () => {
   it(
     "à la même heure de fin, l'id départage, et la session suivante ne compte pas",
     inRollback(async () => {
-      const { current, completed, score } = await setup()
-      const later = await completed(90, { completed_at: current.completed_at })
+      const { current, answered, score } = await setup()
+      const later = await answered(90, { completed_at: current.completed_at })
       // Écrite après l'autre : sans tri par id, la base la rendrait en second.
       await score(30)
 
@@ -486,19 +493,20 @@ describe("SessionResultQuery : le progrès (UDR-0073)", () => {
   it(
     "ni commencée, ni abandonnée, ni autre élève, ni autre exercice ; deux devoirs de deux classes, un seul historique",
     inRollback(async () => {
-      const { awa, essential, exercise, current, completed, score } = await setup()
+      const { awa, essential, exercise, first, current, answered, score } = await setup()
       await score(30)
       const classroomAssignment = async () => (await assignment((await create("classrooms")).id, exercise.id)).id
       await update("exercise_sessions", current.id, { classroom_assignment_id: await classroomAssignment() })
       const knowledge_gap_id = (await gapRow(awa.id, essential.id)).id
       // À 100, chacune changerait la meilleure note si elle comptait.
-      await completed(100, { status: "abandoned" })
-      await completed(100, { status: "abandoned", knowledge_gap_id })
+      await answered(100, { status: "abandoned" })
+      await answered(100, { status: "abandoned", knowledge_gap_id })
       await session(awa.id, exercise.id, { knowledge_gap_id })
-      await completed(100, {}, (await student()).id)
-      await done(awa.id, (await exerciseWith({ essential_id: essential.id })).id, 100, { completed_at: current.completed_at })
+      await answered(100, {}, (await student()).id)
+      const elsewhere = await exerciseWith({ essential_id: essential.id })
+      await attempt(await done(awa.id, elsewhere.id, 100, { completed_at: current.completed_at }), { questionId: first.id })
 
-      expect(grades(await progressOf(await completed(90, { classroom_assignment_id: await classroomAssignment() })))).toEqual([
+      expect(grades(await progressOf(await answered(90, { classroom_assignment_id: await classroomAssignment() })))).toEqual([
         "progress",
         6,
         18,
@@ -510,13 +518,13 @@ describe("SessionResultQuery : le progrès (UDR-0073)", () => {
   it(
     "la remédiation compte : 25, 75, 25, 75 puis 50, le meilleur 15/20 reste",
     inRollback(async () => {
-      const { awa, essential, completed, score } = await setup()
+      const { awa, essential, answered, score } = await setup()
       await score(25)
       const knowledge_gap_id = (await gapRow(awa.id, essential.id)).id
-      const second = await completed(75, { knowledge_gap_id })
-      const third = await completed(25)
-      await completed(75, { knowledge_gap_id })
-      const fifth = await completed(50)
+      const second = await answered(75, { knowledge_gap_id })
+      const third = await answered(25)
+      await answered(75, { knowledge_gap_id })
+      const fifth = await answered(50)
 
       expect(second.kind).toBe("remediation")
       expect(grades(await progressOf(second))).toEqual(["progress", 5, 15, 15])

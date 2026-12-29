@@ -6,6 +6,7 @@ import { captureLogs } from "#server/http/log.ts"
 import { ArticleImageStore } from "#server/infrastructure/communication/repositories/article-image-store.ts"
 import { fileStore } from "#server/infrastructure/shared/file-store.ts"
 import { createArticle, createArticleImage, type ImageRow, photo } from "../../../communication/repositories/support.ts"
+import { expectNotFoundPage } from "../../../support/error-page.ts"
 import { type Client, signInAs, testApp, upload, visitor, withDatabase } from "../../../support/index.ts"
 import { check, testStorage } from "./support.ts"
 
@@ -90,6 +91,11 @@ check("304 sans lire le stockage pour l'image déjà reçue ; une autre, ou un E
 check("une adresse inconnue répond 404 à tous", async () => {
   for (const client of [visitor(), await signInAs("team", { team_role: "content" })])
     expect((await get(client, { public_id: "inconnue" })).status).toBe(404)
+})
+
+check("ouverte dans un navigateur, une image inconnue ou d'un brouillon montre la page « Page introuvable »", async () => {
+  const images = [{ public_id: "inconnue" }, ...(await hidden())]
+  for (const image of images) await expectNotFoundPage(visitor(), path(image))
 })
 
 check("une ligne sans pièce jointe, ou dont le fichier manque au stockage : 404 jamais gardé, et le journal le dit", async () => {

@@ -31,6 +31,7 @@ it(
       status: 200,
       json: {
         archived: false,
+        levelSlug: "tle",
         settings: {
           name: "Tle D 2",
           prefix: "Tle D",
@@ -130,7 +131,7 @@ it(
     const { classroom, stored, head } = await setup()
     await update("classrooms", classroom, { status: "archived", archived_at: daysAgo(0) })
     const admin = await head()
-    expect((await admin.get(`${path(classroom)}/edit`)).json).toEqual({ archived: true })
+    expect((await admin.get(`${path(classroom)}/edit`)).json).toEqual({ archived: true, levelSlug: "tle" })
     expect(seen(await admin.patch(path(classroom), settings({ suffix: "Bilingue" })))).toEqual(
       refusal(422, "info", "Cette classe est archivée : restaurez-la pour la modifier.", true),
     )

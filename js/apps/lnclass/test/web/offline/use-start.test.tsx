@@ -9,6 +9,11 @@ const store = vi.hoisted(() => ({
   isBroken: false,
   isReady: Promise.resolve(),
 }))
+const math = vi.hoisted(() => ({ loaded: 0 }))
+vi.mock("#web/lib/math.ts", () => {
+  math.loaded += 1
+  return {}
+})
 vi.mock("#web/screens/offline/store.ts", () => ({
   currentKey: () => "0123456789abcdef",
   getPack: async (_: string, exercise: string) => {
@@ -101,6 +106,16 @@ it("en ligne : la copie est demandée, puis le paquet rangé ; le formulaire par
   await submit()
   expect([sent, assign.mock.calls]).toEqual([1, []])
   expect(warn).not.toHaveBeenCalled()
+})
+
+it("le code des formules se charge d'avance, seulement si le corrigé en a", async () => {
+  replies[PACK_URL] = () => Response.json({ ...PACK, questions: [{ content: "Calcule" }] })
+  await open(true)
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
+  expect([store.packs.has("EX1"), math.loaded]).toEqual([true, 0])
+  replies[PACK_URL] = () => Response.json({ ...PACK, questions: [{ content: "Calcule $2 + 2$" }] })
+  await open(true)
+  await vi.waitFor(() => expect(math.loaded).toBe(1))
 })
 
 it("la copie ne répond pas : aucun paquet ; hors ligne, le bouton est désactivé", async () => {

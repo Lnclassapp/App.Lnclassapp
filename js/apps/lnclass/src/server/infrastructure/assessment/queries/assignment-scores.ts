@@ -1,11 +1,21 @@
 import { db } from "@lnclass/db"
 import { AssignmentFollowUpQuery } from "#server/infrastructure/classroom/queries/assignment-follow-up-query.ts"
+import { Medals } from "./medals.ts"
 
 /**
  * scores : score_percent des sessions faites, ordre (completed_at, id) ; firstSessionId : la première ;
- * bestSessionId : la session de score maximal, la plus récente à égalité (ADR-0079 §4.5).
+ * graded : les seuls scores notés, dans le même ordre. Une copie « À refaire » (Medals.EARNED_SQL) n'a pas de note (UDR-0207) ;
+ * best et bestSessionId : la copie notée de score maximal, la plus récente à égalité (ADR-0079 §4.5). Sans copie notée, la
+ * meilleure copie « À refaire » : l'enseignant peut l'ouvrir, sa note ne s'affiche pas.
  */
-export type StudentScores = { studentId: number; scores: number[]; firstSessionId: number; bestSessionId: number }
+export type StudentScores = {
+  studentId: number
+  scores: number[]
+  graded: number[]
+  firstSessionId: number
+  best: number
+  bestSessionId: number
+}
 
 export const AssignmentScores = {
   /**
@@ -29,21 +39,30 @@ export const AssignmentScores = {
       .orderBy("student_id")
       .orderBy("completed_at")
       .orderBy("id")
-      .select(["classroom_assignment_id", "student_id", "id", "score_percent"])
+      .select(["classroom_assignment_id", "student_id", "id", "score_percent", Medals.EARNED_SQL.as("earned")])
       .$narrowType<{ classroom_assignment_id: number; score_percent: number }>()
       .execute()
     const byAssignment = new Map<number, Map<number, StudentScores>>()
-    for (const { classroom_assignment_id, student_id, id, score_percent } of sessions) {
+    for (const { classroom_assignment_id, student_id, id, score_percent, earned } of sessions) {
       const students = byAssignment.get(classroom_assignment_id) ?? new Map<number, StudentScores>()
       byAssignment.set(classroom_assignment_id, students)
-      const student = students.get(student_id)
-      if (!student) {
-        students.set(student_id, { studentId: student_id, scores: [score_percent], firstSessionId: id, bestSessionId: id })
-        continue
-      }
-      if (score_percent >= Math.max(...student.scores)) student.bestSessionId = id
+      const student = students.get(student_id) ?? firstCopy(student_id, id, score_percent)
+      students.set(student_id, student)
+      // Une première note remplace toute copie « À refaire » ; après une note, seule une note compte.
+      const isBest = student.graded.length === 0 ? earned || score_percent >= student.best : earned && score_percent >= student.best
+      if (isBest) Object.assign(student, { best: score_percent, bestSessionId: id })
       student.scores.push(score_percent)
+      if (earned) student.graded.push(score_percent)
     }
     return new Map([...byAssignment].map(([id, students]) => [id, [...students.values()]]))
   },
 }
+
+const firstCopy = (studentId: number, id: number, score: number): StudentScores => ({
+  studentId,
+  scores: [],
+  graded: [],
+  firstSessionId: id,
+  best: score,
+  bestSessionId: id,
+})

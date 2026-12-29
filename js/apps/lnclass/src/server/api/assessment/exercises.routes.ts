@@ -1,4 +1,5 @@
 import type { Exercise } from "@lnclass/domain/assessment/entities/exercise"
+import { Grading } from "@lnclass/domain/assessment/entities/grading"
 import { RestartPause } from "@lnclass/domain/assessment/entities/restart-pause"
 import { RevealAnswersPolicy } from "@lnclass/domain/assessment/policies/reveal-answers-policy"
 import { StartSessionPolicy } from "@lnclass/domain/assessment/policies/start-session-policy"
@@ -17,7 +18,7 @@ import {
   type ExerciseDetailQuestion,
   type ExerciseDetailRow,
 } from "#server/infrastructure/assessment/queries/exercise-detail-query.ts"
-import { ExerciseProgressQuery } from "#server/infrastructure/assessment/queries/exercise-progress-query.ts"
+import { ExerciseProgressQuery, type ExerciseProgressRow } from "#server/infrastructure/assessment/queries/exercise-progress-query.ts"
 import { ExerciseRepository } from "#server/infrastructure/assessment/repositories/exercise-repository.ts"
 import { ExerciseSessionRepository } from "#server/infrastructure/assessment/repositories/exercise-session-repository.ts"
 import { CatalogAssignmentTargetsQuery, stateKey } from "#server/infrastructure/classroom/queries/catalog-assignment-targets-query.ts"
@@ -100,11 +101,15 @@ async function progressOf(studentId: number, exerciseId: number): Promise<Exerci
   return {
     startedSessionPublicId: progress.startedSessionPublicId,
     isDone: progress.completedCount > 0,
-    best: progress.bestScorePercent === null ? null : { level: progress.badgeLevel },
+    best: bestOf(progress),
     // ADR-0115 : en pause de « Recommencer » sur cet exercice.
     resumeAt: RestartPause.resumeAt({ completions, now: new Date() })?.toISOString() ?? null,
   }
 }
+
+/** null, jamais fait ; gradeOn20 null, « À refaire ». */
+const bestOf = ({ completedCount, bestScorePercent: score, badgeLevel: level }: ExerciseProgressRow) =>
+  completedCount === 0 ? null : { gradeOn20: score === null || level === null ? null : Grading.gradeOn20(score), level }
 
 /** UDR-0069 §3.8 : l'enseignant seul ; l'équipe n'a pas de classe, l'élève n'assigne pas. */
 async function targetsOf(actor: Actor, courseSlug: string, exercisePublicId: string): Promise<ExerciseModel["targets"]> {

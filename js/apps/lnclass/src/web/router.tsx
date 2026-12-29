@@ -1,7 +1,10 @@
-import { type AnyRoute, createRouter } from "@tanstack/react-router"
+import { type AnyRoute, createBrowserHistory, createMemoryHistory, createRouter } from "@tanstack/react-router"
 import { ErrorPage } from "./components/error-page.tsx"
 import { screenErrorStatus } from "./lib/api.ts"
+import { pathOf } from "./lib/load-screen.ts"
+import { showServed } from "./lib/served.ts"
 import { serverRequest } from "./lib/server-request.ts"
+import { wholePath } from "./lib/whole-path.ts"
 import { routeTree } from "./routeTree.gen.ts"
 
 export type RouterContext = {
@@ -29,6 +32,16 @@ const searchAsWritten = {
   },
 }
 
+/** L'adresse du navigateur, lue comme au serveur (`wholePath`) ; celle qu'il affiche ne change pas. */
+function browserHistory() {
+  const parseLocation = () => {
+    const { location, history } = window
+    const read = createMemoryHistory({ initialEntries: [wholePath(location) + location.search + location.hash] }).location
+    return { ...read, state: history.state ?? read.state }
+  }
+  return createBrowserHistory({ parseLocation })
+}
+
 export function getRouter() {
   const server = serverRequest()
   const router = createRouter({
@@ -36,6 +49,7 @@ export function getRouter() {
     context: { frame: false },
     ...searchAsWritten,
     ...(server && { ssr: { nonce: server.nonce } }),
+    ...(typeof window !== "undefined" && { history: browserHistory() }),
     // Chaque visite relit le serveur, et l'écran n'apparaît qu'avec ses données : jamais une page périmée.
     defaultStaleTime: 0,
     defaultStaleReloadMode: "blocking",
@@ -49,6 +63,8 @@ export function getRouter() {
   for (const route of Object.values(router.routesById) as AnyRoute[]) {
     if (route.options.loader && !route.isRoot) route.options.loaderDeps ??= ({ search }: { search: object }) => ({ search })
   }
+  // En même temps que l'écran, jamais à sa lecture : une page lue au survol ne change pas le bandeau « Hors ligne » de celle affichée.
+  if (!server) router.subscribe("onBeforeRouteMount", ({ toLocation }) => showServed(pathOf(toLocation)))
   return router
 }
 

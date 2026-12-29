@@ -24,27 +24,9 @@ import { ExerciseSessionRepository } from "#server/infrastructure/assessment/rep
 import { KnowledgeGapRepository } from "#server/infrastructure/assessment/repositories/knowledge-gap-repository.ts"
 import { MembershipRepository } from "#server/infrastructure/classroom/repositories/membership-repository.ts"
 import { PushPass } from "#server/infrastructure/communication/gateways/push-pass.ts"
+import { postedAnswers } from "./posted-answers.ts"
 
 const ATTRIBUTES = "activemodel.errors.models.dtos/assessment/attempt_input.attributes"
-/** Une clé que CopyInput refuse : la copie entière ne se lit pas. */
-const UNREADABLE = "inconnue"
-
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value)
-
-/**
- * Ce que l'élève a posté, champ par champ : ni plus de quatre champs par question, ni autre clé que celles que la saisie lit.
- * L'écran poste le numéro de la question ; son identifiant se retrouve ici et ne sort jamais.
- */
-function postedAnswers(posted: unknown, play: SessionPlayCopy): Record<string, unknown> {
-  if (!isRecord(posted)) return {}
-  const ids = new Map(play.questions.map(({ number, id }) => [String(number), String(id)]))
-  return Object.fromEntries(
-    Object.entries(posted).map(([number, fields]) => [
-      ids.get(number) ?? `${UNREADABLE}-${number}`,
-      isRecord(fields) ? Object.fromEntries(CopyInput.FIELDS.filter((name) => name in fields).map((name) => [name, fields[name]])) : {},
-    ]),
-  )
-}
 
 /** Les messages par numéro de question ; « base » pour une copie qui ne se lit pas. */
 function copyErrors({ errors }: Failure): FormErrors {
@@ -106,7 +88,7 @@ export default (router: Router): void => {
     const refusal = play.studentId === actor.userId ? await refuseOutOfLevel(c, { sessionPublicId }) : null
     if (refusal) return refusal
 
-    const dto = new CopyInput({ sessionPublicId, answers: postedAnswers(answers, play) })
+    const dto = new CopyInput({ sessionPublicId, answers: postedAnswers(answers, play.questions) })
     const result = await submitCopy().call({ actor, dto })
     if (!result.ok && result.code === "invalid") return sendErrors(c, copyErrors(result))
     if (!result.ok && result.code === "conflict") return leaveCopy(c, result, play)

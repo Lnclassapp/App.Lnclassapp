@@ -16,7 +16,7 @@ import { Shell } from "#web/layouts/shell.tsx"
 import { cx } from "#web/lib/cx.ts"
 import examSheet from "#web/styles/generated/exam_sheet.css?url"
 import { PushInvitation } from "../../communication/push-subscriptions/invitation.tsx"
-import { badgeLabel, nextMedal } from "../badges-helper.ts"
+import { badgeLabel, gradeText, nextMedal } from "../badges-helper.ts"
 import { Blocks } from "../statement-blocks/blocks.tsx"
 import { useConfetti } from "../use-confetti.ts"
 import { SessionBadge } from "./badge.tsx"
@@ -32,8 +32,8 @@ const REVIEW_STEP = 3
 const formatPoints = (points: number): string => numberWithPrecision(points, { precision: 1, stripInsignificantZeros: true })
 
 /**
- * AS-11 à AS-13 : le résultat d'une copie, la médaille puis la correction question par question. L'élève lit sa médaille et la
- * prochaine à viser ; l'enseignant et l'équipe, un compte de réponses justes. Jamais une note.
+ * AS-11 à AS-13 : le résultat d'une copie, la note, la médaille gagnée puis la correction question par question
+ * (UDR-0207). L'élève lit aussi la prochaine médaille à viser ; l'enseignant et l'équipe, un compte de réponses justes.
  */
 export function SessionResultShow(result: SessionResultModel) {
   const { exercise, statementBlocks, owner } = result
@@ -84,7 +84,9 @@ function cheerFor({ cheer }: OwnerResult, sessionPublicId: string): string {
   return cheers[byteSum(sessionPublicId) % cheers.length] ?? ""
 }
 
-function Summary({ sessionPublicId, exercise, badgeLevel, earnedNow, appreciation, manualPoints, owner, reader }: SessionResultModel) {
+/** UDR-0207 : la note, puis son appréciation ; la médaille vient en récompense. Sans note, « À refaire » seul. */
+function Summary(result: SessionResultModel) {
+  const { sessionPublicId, exercise, gradeOn20, badgeLevel, earnedNow, appreciation, manualPoints, owner, reader } = result
   const points = reader?.points ?? null
   return (
     <section
@@ -93,7 +95,12 @@ function Summary({ sessionPublicId, exercise, badgeLevel, earnedNow, appreciatio
       className="rounded-card border border-line bg-white p-5 text-center shadow-card sm:p-6"
     >
       <div className="flex flex-col items-center gap-3">
-        <SessionBadge level={badgeLevel} earnedNow={earnedNow} />
+        {gradeOn20 !== null && (
+          <p id="session_grade" className="flex flex-col items-center gap-1 animate-slide-up">
+            <span className="text-2xs font-medium tracking-wide text-mute uppercase">{t(".grade")}</span>
+            <span className="font-display text-5xl font-medium tracking-tight tabular-nums">{gradeText(gradeOn20)}</span>
+          </p>
+        )}
         <div className="space-y-2">
           <h1 id="session_result_title" className="font-display text-3xl font-medium tracking-tight">
             {t(`.headline.${appreciation}`)}
@@ -103,6 +110,7 @@ function Summary({ sessionPublicId, exercise, badgeLevel, earnedNow, appreciatio
           <p className="text-sm text-mute">{t(".exercise", { title: exercise.title })}</p>
           {reader && <OfflineMarks {...reader} />}
         </div>
+        <SessionBadge level={badgeLevel} earnedNow={earnedNow} />
       </div>
       {owner && <NextMedal level={badgeLevel} />}
       {reader && (

@@ -26,10 +26,11 @@ const reading = (attributes: Partial<FollowUpComprehension> = {}): FollowUpCompr
   weakestQuestion: null,
   ...attributes,
 })
+const GRADES = { none: null, bronze: 11, silver: 14, gold: 17, diamond: 20 } as const
 const pupil = (displayName: string, badge?: FollowUpBadge, packDeliveredAt: string | null = null): FollowUpStudent => ({
   publicId: `st-${displayName.split(" ")[0]?.toLowerCase()}`,
   displayName,
-  done: badge ? { badge, doneOn: "2026-10-22", packDeliveredAt } : null,
+  done: badge ? { gradeOn20: GRADES[badge], badge, doneOn: "2026-10-22", packDeliveredAt } : null,
 })
 const followUp = (attributes: Partial<AssignmentFollowUpModel> = {}): AssignmentFollowUpModel => ({
   classroomPublicId: "cls1",
@@ -213,12 +214,15 @@ describe("« Élèves »", () => {
     expect(texts(late, "#comprehension_students .ui-badge")).toEqual(Array(4).fill(t(".student.late")))
   })
 
-  it("faits : « Fait le 22 oct. » et la médaille seule, jamais une note ; « À refaire » sans trophée", async () => {
+  it("faits : « Fait le 22 oct. » puis la note et la médaille ; « À refaire » seul, sans note ni trophée", async () => {
     const root = await show({ filter: "done", students: [pupil("Awa Koné", "gold"), pupil("Bakary Yao", "none")] })
     const [gold, redo] = [...root.querySelectorAll("#comprehension_students li")]
-    expect([gold?.textContent, redo?.textContent]).toEqual(["AKAwa KonéFait le 22 oct.Or", "BYBakary YaoFait le 22 oct.À refaire"])
+    expect([gold?.textContent, redo?.textContent]).toEqual([
+      "AKAwa KonéFait le 22 oct.17/20OrMédaille Or",
+      "BYBakary YaoFait le 22 oct.À refaire",
+    ])
     expect([gold?.querySelectorAll("svg.text-gold").length, redo?.querySelector("svg")]).toEqual([1, null])
-    expect(one(root, "#comprehension_students").textContent).not.toMatch(/\/20|%/)
+    expect(one(root, "#comprehension_students").textContent).not.toMatch(/%|moyenne/i)
   })
 
   it("le corrigé reçu avant la copie se dit sur cette ligne seulement", async () => {

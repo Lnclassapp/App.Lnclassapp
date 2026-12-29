@@ -14,12 +14,14 @@ function groupTitle(assignments: readonly ClassroomAssignmentRow[]): string {
   return t(".title_one", { material: material === material.toUpperCase() ? material : material.toLowerCase() })
 }
 
-export function Assignments({ classroomPublicId, assignments }: { classroomPublicId: string; assignments: ClassroomAssignmentRow[] }) {
+type Props = { classroomPublicId: string; assignments: ClassroomAssignmentRow[]; today: string }
+
+export function Assignments({ classroomPublicId, assignments, today }: Props) {
   if (assignments.length === 0) return null
   return (
     <Group id="assigned_exercises" title={groupTitle(assignments)} total={assignments.length}>
       {assignments.map((assignment, index) => (
-        <Row key={assignment.publicId} {...classroomAssignmentRow(assignment, classroomPublicId)} folded={index >= REVEAL_LIMIT} />
+        <Row key={assignment.publicId} {...classroomAssignmentRow(assignment, classroomPublicId, today)} folded={index >= REVEAL_LIMIT} />
       ))}
     </Group>
   )

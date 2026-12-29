@@ -1,4 +1,4 @@
-import type { AssignmentFollowUpModel, FollowUpBadge, FollowUpFilter, FollowUpStudent } from "#contracts/classroom/assignment-follow-ups.ts"
+import type { AssignmentFollowUpModel, FollowUpFilter, FollowUpStudent } from "#contracts/classroom/assignment-follow-ups.ts"
 import comprehensionTexts from "#i18n/generated/assessment/comprehension.ts"
 import followUps from "#i18n/generated/classroom/assignment_follow_ups.ts"
 import offline from "#i18n/generated/shared/offline.ts"
@@ -6,11 +6,11 @@ import { l, scope } from "#i18n/index.ts"
 import { A } from "#web/components/a.tsx"
 import { avatarInitials } from "#web/components/avatar.tsx"
 import { Badge } from "#web/components/badge.tsx"
-import { Icon } from "#web/components/icon.tsx"
 import { REVEAL_LIMIT, useReveal } from "#web/components/reveal.tsx"
 import { Row, Unfolded } from "#web/components/screens.tsx"
 import { SearchResults } from "#web/components/search-form.tsx"
 import { cx } from "#web/lib/cx.ts"
+import { GradeWithMedal } from "#web/screens/assessment/badges-helper.ts"
 import { MoreButton } from "./more-button.tsx"
 import { badgeLabel, medalsOf } from "./reading.ts"
 
@@ -20,8 +20,6 @@ const pack = scope(offline, "offline.teacher")
 
 const CHIP =
   "flex min-h-tap shrink-0 items-center rounded-full border px-4 text-sm whitespace-nowrap focus-visible:outline-2 focus-visible:outline-brand"
-/** La pastille est neutre : la couleur du palier va sur le trophée seul. */
-const TROPHY = { bronze: "text-warning", silver: "text-mute", gold: "text-gold", diamond: "text-info" } as const
 
 /** « Élèves » : des filtres chiffrés dans l'adresse, puis la liste ; changer de filtre ne remonte pas la page. */
 export function Students({ followUp }: { followUp: AssignmentFollowUpModel }) {
@@ -80,7 +78,9 @@ function List({ classroomPublicId, students, late }: ListProps) {
               icon={avatarInitials(displayName)}
               tint="bg-mist"
               detail={<Detail done={done} />}
-              trailing={done ? <GradeBadge badge={done.badge} /> : late && <LateBadge />}
+              trailing={
+                done ? <GradeWithMedal grade={done.gradeOn20} level={done.badge === "none" ? null : done.badge} /> : late && <LateBadge />
+              }
               folded={index >= REVEAL_LIMIT}
             />
           ))}
@@ -111,13 +111,5 @@ function Detail({ done }: Pick<FollowUpStudent, "done">) {
 const LateBadge = () => (
   <Badge tone="warning" dot>
     {student(".late")}
-  </Badge>
-)
-
-/** La médaille seule, « À refaire » sans médaille ; jamais la note. */
-const GradeBadge = ({ badge }: { badge: FollowUpBadge }) => (
-  <Badge>
-    {badge !== "none" && <Icon name="trophy" variant="mini" size="sm" className={TROPHY[badge]} />}
-    <span className="text-ink">{badgeLabel(badge)}</span>
   </Badge>
 )

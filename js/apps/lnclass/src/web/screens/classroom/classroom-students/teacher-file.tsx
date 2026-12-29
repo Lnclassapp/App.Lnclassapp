@@ -4,7 +4,7 @@ import { l, scope } from "#i18n/index.ts"
 import { Badge } from "#web/components/badge.tsx"
 import { REVEAL_LIMIT } from "#web/components/reveal.tsx"
 import { Group, InnerHeader, Row } from "#web/components/screens.tsx"
-import { MedalTag } from "#web/screens/assessment/badges-helper.ts"
+import { GradeWithMedal } from "#web/screens/assessment/badges-helper.ts"
 import { Manage } from "./manage.tsx"
 import type { StudentFileProps } from "./show.tsx"
 import { LEVELS } from "./summary.tsx"
@@ -58,7 +58,7 @@ export function TeacherFile({ file }: StudentFileProps) {
                 title={row.exerciseTitle}
                 href={`/sessions/${row.sessionPublicId}/result`}
                 detail={l(row.completedOn, "due_short")}
-                trailing={<MedalTag level={row.medal} size="size-4" />}
+                trailing={<GradeWithMedal grade={row.gradeOn20} level={row.medal} />}
                 folded={index >= REVEAL_LIMIT}
               />
             ))}

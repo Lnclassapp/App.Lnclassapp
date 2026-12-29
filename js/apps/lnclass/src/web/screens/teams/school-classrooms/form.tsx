@@ -1,5 +1,5 @@
 import { Classroom } from "@lnclass/domain/classroom/entities/classroom"
-import type { NewSchoolClassroomModel } from "#contracts/teams/school-classrooms.ts"
+import type { NewSchoolClassroomModel, SchoolClassroomCreated } from "#contracts/teams/school-classrooms.ts"
 import texts from "#i18n/generated/teams/school_classrooms.ts"
 import { scope } from "#i18n/index.ts"
 import { ActionForm } from "#web/components/action-form.tsx"
@@ -10,13 +10,16 @@ const t = scope(texts, "teams.school_classrooms.form")
 const tLabels = scope(texts, "activemodel.attributes.dtos/classroom/classroom_input")
 const choicesOf = (options: readonly { slug: string; name: string }[]) => options.map(({ slug, name }): Choice => [name, slug])
 
+type ClassroomFormProps = NewSchoolClassroomModel & { onSuccess?: (created: SchoolClassroomCreated) => void }
+
 /** Les séries sont rangées sous leur niveau ; le lien de la classe est tiré à la création, jamais saisi. */
-export const ClassroomForm = ({ schoolPublicId, levels, seriesGroups, maxStudents }: NewSchoolClassroomModel) => (
+export const ClassroomForm = ({ schoolPublicId, levels, seriesGroups, maxStudents, onSuccess }: ClassroomFormProps) => (
   <ActionForm
     id="classroom-form"
     action={`/teams/schools/${schoolPublicId}/classrooms`}
     scope="classroom"
     values={{ max_students: maxStudents }}
+    onSuccess={onSuccess}
     className="space-y-5"
   >
     <Alert />

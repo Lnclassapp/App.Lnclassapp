@@ -42,8 +42,8 @@ export default (router: Router): void => {
   router.get("/api/teams/accounts/:user_public_id/deletion-request/new", team(), async (c) => {
     const account = await deletableStudent(c)
     if (account instanceof Response) return account
-    const { publicId, displayName } = account
-    return c.json({ publicId, displayName } satisfies NewDeletionRequestModel)
+    const { publicId, displayName, contact } = account
+    return c.json({ publicId, displayName, contact, today: today() } satisfies NewDeletionRequestModel)
   })
 
   router.get("/api/teams/accounts/:user_public_id/deletion-request", team(), async (c) => {
@@ -77,11 +77,13 @@ export default (router: Router): void => {
   })
 }
 
+const today = () => toCalendarDate(systemClock.now())
+
 type Pending = { requestedOn: CalendarDate; dueOn: CalendarDate; stage(today: CalendarDate): DeletionRequestStage }
 const pendingModel = (request: Pending): PendingDeletionRequest => ({
   requestedOn: request.requestedOn,
   dueOn: request.dueOn,
-  stage: request.stage(toCalendarDate(systemClock.now())),
+  stage: request.stage(today()),
 })
 
 const dependencies = () => ({

@@ -15,16 +15,14 @@ import { type SessionPlayPair, studentPairs } from "./session-play-query.ts"
 export type SessionResultPoints = { earned: number; graded: number; manual: number; weighted: boolean }
 
 /**
- * trend : Comprehension.trendFor ; les trois notes sur 20, du premier, du meilleur et du dernier score (cette session).
- * firstMedal : la première médaille gagnée ; medalDebut : cette session donne la toute première.
+ * trend : Comprehension.trendFor ; les notes sur 20 de la première copie qui en a une, de la meilleure, et de cette session.
+ * medalDebut : cette session donne la toute première médaille.
  */
 export type SessionResultProgress = {
   trend: Trend | null
-  firstGrade: number
-  bestGrade: number
-  currentGrade: number
-  firstMedal: BadgeLevel | null
-  bestMedal: BadgeLevel | null
+  firstGrade: number | null
+  bestGrade: number | null
+  currentGrade: number | null
   currentMedal: BadgeLevel | null
   medalDebut: boolean
 }
@@ -323,20 +321,19 @@ async function progress(sessionId: number, studentId: number, exerciseId: number
     .select(["score_percent as score", Medals.EARNED_SQL.as("earned")])
     .$narrowType<{ score: number }>()
     .execute()
-  const [first, last] = [sessions.at(0), sessions.at(-1)]
-  if (sessions.length < 2 || !first || !last) return null
+  const last = sessions.at(-1)
+  if (sessions.length < 2 || !last) return null
 
   // La médaille de chaque session, comme badgeLevel : une copie vide ou presque vide n'en a aucune.
   const medals = sessions.map(({ score, earned }) => Grading.sessionMedal(score, { earned }))
   const won = medals.filter((medal) => medal !== null)
-  const scores = sessions.map(({ score }) => score)
+  // Et sa note, comme l'élève l'a lue : une copie « À refaire » n'en a pas (UDR-0207).
+  const grades = sessions.filter(({ earned }) => earned).map(({ score }) => Grading.gradeOn20(score))
   return {
-    trend: Comprehension.trendFor(scores),
-    firstGrade: Grading.gradeOn20(first.score),
-    bestGrade: Grading.gradeOn20(Math.max(...scores)),
-    currentGrade: Grading.gradeOn20(last.score),
-    firstMedal: won[0] ?? null,
-    bestMedal: Grading.BADGE_ORDER.findLast((level) => won.includes(level)) ?? null,
+    trend: Comprehension.trendFor(sessions.map(({ score }) => score)),
+    firstGrade: grades[0] ?? null,
+    bestGrade: grades.length === 0 ? null : Math.max(...grades),
+    currentGrade: last.earned ? Grading.gradeOn20(last.score) : null,
     currentMedal: medals.at(-1) ?? null,
     medalDebut: (medals.at(-1) ?? null) !== null && won.length === 1,
   }

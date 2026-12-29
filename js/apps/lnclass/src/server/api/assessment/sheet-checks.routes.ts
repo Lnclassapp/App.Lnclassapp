@@ -1,5 +1,4 @@
 import { databaseTransaction } from "@lnclass/db"
-import { CopyInput } from "@lnclass/domain/assessment/dtos/copy-input"
 import { Question } from "@lnclass/domain/assessment/entities/question"
 import { StartSessionPolicy } from "@lnclass/domain/assessment/policies/start-session-policy"
 import { SubmitAttemptPolicy } from "@lnclass/domain/assessment/policies/submit-attempt-policy"
@@ -31,13 +30,10 @@ import { AssignmentRepository } from "#server/infrastructure/classroom/repositor
 import { MembershipRepository } from "#server/infrastructure/classroom/repositories/membership-repository.ts"
 import { PushPass } from "#server/infrastructure/communication/gateways/push-pass.ts"
 import { errorReporter } from "#server/infrastructure/health/error-reporter.ts"
+import { isRecord, postedAnswers } from "./posted-answers.ts"
 
 /** L'ancre d'une feuille : notion-<slug>, toute-la-lecon, sujet-<n>, devoir-<envoi>. */
 const SHEET_ANCHOR = /^[a-z0-9_-]{1,255}$/
-/** Une clé que CopyInput refuse : la copie entière ne se lit pas. */
-const UNREADABLE = "inconnue"
-
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value)
 
 export default (router: Router): void => {
   // « Vérifier ma réponse » et « Rendre à l'enseignant » : une copie rendue, puis sa page de résultat ; un refus se dit dans l'exercice.
@@ -53,7 +49,7 @@ export default (router: Router): void => {
     try {
       const detail = await new ExerciseDetailQuery().call({ publicId: exercisePublicId, reveal: false })
       const questions = detail?.questions ?? []
-      const answers = postedAnswers(isRecord(copy) ? copy.answers : null, questions)
+      const answers = postedAnswers(isRecord(copy) ? copy.answers : null, numbered(questions))
       const result = await checkExercise().call({ actor, exercisePublicId, answers, assignmentPublicId })
       if (result.ok) {
         // Deux retours seulement, jamais une adresse.
@@ -79,23 +75,11 @@ export default (router: Router): void => {
   })
 }
 
+/** Une feuille numérote les questions dans leur ordre. */
+const numbered = (questions: readonly ExerciseDetailQuestion[]) => questions.map(({ id }, index) => ({ number: index + 1, id }))
+
 /** 422 sans erreur de champ : le message se montre dans l'exercice, réponses gardées. */
 const refused = (c: AppContext, refusal: SheetCheckRefusal): Response => sendErrors(c, {}, 422, refusal)
-
-/**
- * Ce que l'élève a posté, champ par champ, sans autre clé que celles que la saisie lit. La feuille poste le numéro de la question ;
- * son identifiant se retrouve ici et ne sort jamais.
- */
-function postedAnswers(posted: unknown, questions: readonly ExerciseDetailQuestion[]): Record<string, unknown> {
-  if (!isRecord(posted)) return {}
-  const ids = new Map(questions.map(({ id }, index) => [String(index + 1), String(id)]))
-  return Object.fromEntries(
-    Object.entries(posted).map(([number, fields]) => [
-      ids.get(number) ?? `${UNREADABLE}-${number}`,
-      isRecord(fields) ? Object.fromEntries(CopyInput.FIELDS.filter((name) => name in fields).map((name) => [name, fields[name]])) : {},
-    ]),
-  )
-}
 
 function codeOf({ code, errors }: Failure): SheetCheckCode {
   const base = errors.base ?? []

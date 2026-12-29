@@ -11,6 +11,7 @@ import { MathText, SimpleFormat } from "#web/components/rich-html.tsx"
 import { EmptyState } from "#web/components/states.tsx"
 import { Shell } from "#web/layouts/shell.tsx"
 import { cx } from "#web/lib/cx.ts"
+import { unwrapParagraph } from "#web/lib/editor-markup.ts"
 import { Blocks } from "#web/screens/assessment/statement-blocks/blocks.tsx"
 import { ContentStatusBadge } from "#web/screens/catalog/content-status-helper.ts"
 import { Figure } from "#web/screens/catalog/figures/figure.tsx"
@@ -91,7 +92,9 @@ function QuestionKey({ question }: { question: AnswerKeyQuestion }) {
         {"\n"}
       </p>
       <RightAnswers question={question} />
-      {isPresent(hint) && <MathText as="p" className="mt-2 text-sm text-mute" text={tSession(".hint_text", { text: hint })} />}
+      {isPresent(hint) && (
+        <MathText as="p" className="mt-2 text-sm text-mute" text={tSession(".hint_text", { text: unwrapParagraph(hint) })} />
+      )}
       {isPresent(explanation) && !isWritten && (
         <Explanation title={t(".correction")} text={explanation} className="mt-3 rounded-card bg-mist p-3" />
       )}
@@ -119,7 +122,7 @@ function RightAnswers({ question }: { question: AnswerKeyQuestion }) {
         <span className="text-ink">
           {t(".expected_value")} :{" "}
           <strong>
-            <MathText text={`${answers[0]?.content ?? ""}${unitSuffix}`} />
+            <MathText text={`${unwrapParagraph(answers[0]?.content ?? "")}${unitSuffix}`} />
           </strong>{" "}
           {tolerance && `(${t(".tolerance", { tolerance })})`}
         </span>
@@ -131,7 +134,9 @@ function RightAnswers({ question }: { question: AnswerKeyQuestion }) {
     <AnswerList
       className="mt-2 space-y-1"
       answers={answers}
-      textOf={({ content, matchContent }) => (isPresent(matchContent) ? `${content} → ${matchContent}` : content)}
+      textOf={({ content, matchContent }) =>
+        isPresent(matchContent) ? `${unwrapParagraph(content)} → ${unwrapParagraph(matchContent ?? "")}` : content
+      }
     />
   )
 }
@@ -144,7 +149,7 @@ const Blanks = ({ question: { position, kind, tolerance, blanks }, unitSuffix }:
         return (
           <li key={label}>
             <p className="text-sm font-medium text-mute">{label}</p>
-            <AnswerList className="space-y-1" answers={answers} textOf={({ content }) => `${content}${unitSuffix}`} />
+            <AnswerList className="space-y-1" answers={answers} textOf={({ content }) => `${unwrapParagraph(content)}${unitSuffix}`} />
           </li>
         )
       })}

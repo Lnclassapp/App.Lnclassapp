@@ -10,7 +10,7 @@ export type StudentFileStudent = {
   photoUrl: string | null
   joinedOn: string
 }
-/** Un devoir de la classe, vu par la fiche d'un élève ; jamais sa note. */
+/** Un devoir de la classe, vu par la fiche d'un élève ; gradeOn20 : sa meilleure note, null sans médaille gagnée. */
 export type StudentFileAssignment = {
   publicId: string
   exerciseTitle: string
@@ -24,6 +24,7 @@ export type StudentFileAssignment = {
   /** null sans session faite, comme bestSessionPublicId. */
   sessionsCount: number | null
   bestSessionPublicId: string | null
+  gradeOn20: number | null
   medal: BadgeLevel | null
 }
 export type SelfPractice = {
@@ -32,6 +33,7 @@ export type SelfPractice = {
   materialName: string
   materialCategory: string
   completedOn: string
+  gradeOn20: number | null
   medal: BadgeLevel | null
 }
 

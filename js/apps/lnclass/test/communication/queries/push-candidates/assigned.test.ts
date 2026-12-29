@@ -182,7 +182,7 @@ test(
 )
 
 test(
-  "assignment_new : trois exercices donnés il y a 2 h, un seul candidat valable 24 h après l'envoi, branché dans PushCandidates",
+  "assignment_new : trois exercices donnés il y a 2 h, un seul candidat valable 48 h après l'envoi, branché dans PushCandidates",
   inRollback(async () => {
     const { classroomId, send } = await world()
     const awa = await subscriber(classroomId)
@@ -195,7 +195,7 @@ test(
       objectKey: `assignment_new:${batchId("LOT")}`,
       url: `/students/classroom#devoir-${batchId("LOT").toLowerCase()}`,
       variables: { material: "Mathématiques", count: 3 },
-      validUntil: ago(-22 * HOUR),
+      validUntil: ago(-46 * HOUR),
     })
     expect(textOf(found)).toBe("Ton prof de Mathématiques t'a donné 3 exercices.")
     expect(await new PushCandidates().for({ now: NOW })).toEqual([found])
@@ -203,10 +203,10 @@ test(
 )
 
 test(
-  "assignment_new : le singulier ; plus de 24 h, dans le futur, élève injoignable ou d'une autre classe : rien",
+  "assignment_new : le singulier ; plus de 48 h, dans le futur, élève injoignable ou d'une autre classe : rien",
   inRollback(async () => {
     const { classroomId, send } = await world()
-    await send(2, { due_on: null, assigned_at: ago(DAY + MINUTE), batch_public_id: batchId("VIEUX") })
+    await send(2, { due_on: null, assigned_at: ago(2 * DAY + MINUTE), batch_public_id: batchId("VIEUX") })
     await send(2, { due_on: null, assigned_at: ago(-MINUTE), batch_public_id: batchId("FUTUR") })
     await unreachable(classroomId)
     await subscriber((await classroom()).id)
@@ -219,7 +219,7 @@ test(
 )
 
 test(
-  "assignment_new : tous rendus, rien ; un seul rendu sur trois, l'envoi reste annoncé",
+  "assignment_new : tous rendus, rien ; un seul rendu sur trois, l'envoi annonce les deux qui restent",
   inRollback(async () => {
     const { classroomId, send } = await world()
     const awa = await subscriber(classroomId)
@@ -227,6 +227,8 @@ test(
     const [first] = await send(3, { assigned_at: ago(HOUR), batch_public_id: batchId("PART") })
     for (const each of [...all, ...(first ? [first] : [])]) await handIn(awa.id, each)
 
-    expect(keys(await fresh())).toEqual([`assignment_new:${batchId("PART")}`])
+    const left = sole(await fresh())
+    expect(left.objectKey).toBe(`assignment_new:${batchId("PART")}`)
+    expect(textOf(left)).toBe("Ton prof de Mathématiques t'a donné 2 exercices.")
   }),
 )

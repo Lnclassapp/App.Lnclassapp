@@ -8,7 +8,6 @@ import { Drena } from "../../../src/school/entities/drena.ts"
 import { TeacherDeparture } from "../../../src/school/entities/teacher-departure.ts"
 import { JoinSchoolWithCodePolicy } from "../../../src/school/policies/join-school-with-code-policy.ts"
 import type { DrenaRepositoryPort } from "../../../src/school/ports/drena-repository-port.ts"
-import type { JoinRequestRepositoryPort } from "../../../src/school/ports/join-request-repository-port.ts"
 import type { SchoolRepositoryPort } from "../../../src/school/ports/school-repository-port.ts"
 import type { TeacherDepartureRepositoryPort } from "../../../src/school/ports/teacher-departure-repository-port.ts"
 import { JoinSchoolWithCode } from "../../../src/school/use-cases/join-school-with-code.ts"
@@ -21,7 +20,6 @@ import {
   FakeEventLog,
   FakeTeacherMaterials,
   FakeTransaction,
-  joinRequest,
   school,
   stub,
   teacher,
@@ -57,8 +55,6 @@ type Options = {
   drena?: string
   actor?: Actor | null
   departures?: TeacherDeparture[]
-  /** Le statut de sa demande ; le dépôt ne rend que celle en attente. */
-  request?: string
   refuseAttach?: string
   already?: number[]
   /** Ce que le dépôt décide sous le verrou, quand un autre onglet a changé ses établissements depuis la lecture. */
@@ -66,7 +62,7 @@ type Options = {
 }
 
 async function call(dto: SchoolJoinInput | SchoolInviteJoinInput, options: Options) {
-  const { actor = TEACHER, departures = [], request, refuseAttach, already = [], posed } = options
+  const { actor = TEACHER, departures = [], refuseAttach, already = [], posed } = options
   const attached: { schoolId: number; primary: boolean }[] = []
   const moves: unknown[] = []
   const asked: number[] = []
@@ -77,7 +73,10 @@ async function call(dto: SchoolJoinInput | SchoolInviteJoinInput, options: Optio
     schools: stub<SchoolRepositoryPort>({
       findByPublicId: async ({ publicId }) => SCHOOLS.find((row) => row.publicId === publicId) ?? null,
       findById: async ({ id }) => SCHOOLS.find((row) => row.id === id) ?? null,
-      schoolIdsFor: async () => already,
+      async schoolIdsFor({ teacherId }) {
+        asked.push(teacherId)
+        return already
+      },
       // Le principal se décide ici, sous le verrou (ADR-0094 §4.5) : le premier établissement.
       async attachTeacherWithinCap(input) {
         if (refuseAttach) return failure("conflict", { base: [refuseAttach] })
@@ -90,12 +89,6 @@ async function call(dto: SchoolJoinInput | SchoolInviteJoinInput, options: Optio
     departures: stub<TeacherDepartureRepositoryPort>({
       openFor: async ({ teacherId, schoolId }) =>
         departures.find((row) => row.teacherId === teacherId && row.schoolId === schoolId && row.isOpen) ?? null,
-    }),
-    joinRequests: stub<JoinRequestRepositoryPort>({
-      async pendingFor({ teacherId }) {
-        asked.push(teacherId)
-        return request === "pending" ? joinRequest({ teacherId }) : null
-      },
     }),
     inviteLinks: stub<InviteLinkRepositoryPort>({ resolve: async ({ token }) => LINKS[token] ?? null }),
     sessions: stub<SessionRepositoryPort>({
@@ -225,17 +218,6 @@ test("IE-18 : le même établissement avec sa vraie DRENA est rejoint", async ()
 test("GD-27 : réintégré puis retiré de nouveau, A est refusé ; un départ clos n'empêche pas", async () => {
   expect((await join("sch-31", { departures: [CLOSED, departure()] })).result).toMatchObject({ code: "invalid" })
   expect((await join("sch-31", { departures: [CLOSED] })).result.ok).toBe(true)
-})
-
-test("GD-26 : une demande en attente : forbidden, sans chercher l'établissement", async () => {
-  const { result, asked, attached } = await join("sch-32", { request: "pending" })
-  expect(result).toMatchObject({ code: "forbidden" })
-  expect(asked).toEqual([50])
-  expect(attached).toEqual([])
-})
-
-test.each(["rejected", "approved"])("une demande %s n'empêche pas", async (request) => {
-  expect((await join("sch-32", { request })).result.ok).toBe(true)
 })
 
 test.each([

@@ -1,4 +1,5 @@
 import { strip } from "../../shared/natural-key.ts"
+import { withoutTags } from "../../shared/plain-text.ts"
 import { isOneOf } from "../one-of.ts"
 import { Contact } from "./contact.ts"
 import { Interaction, type InteractionKind, type InteractionOutcome } from "./interaction.ts"
@@ -35,7 +36,7 @@ const keepDecimal = (key: string, value: unknown, context?: { source?: string })
 const decode = (text: string | null): unknown => {
   const body = strip(text ?? "")
     .replace(/^```(?:json)?[\t-\r ]*/i, "")
-    .replace(/[\t-\r ]*```$/, "")
+    .replace(/(?<![\t-\r ])[\t-\r ]*```$/, "")
   if (repeatsKey(body)) return null
   try {
     return JSON.parse(body, keepDecimal)
@@ -113,7 +114,7 @@ export class DictationDraft {
 
   /** Le texte brut (ou le champ de texte d'une réponse hors schéma), sans balise ni caractère de contrôle, coupé à la longueur de la note. */
   static #transcription(preferred: unknown, raw: string | null): DictationDraft {
-    const text = strip((typeof preferred === "string" ? preferred : (raw ?? "")).replace(/<[^>]*>/g, "").replace(/(?![\n\t])\p{Cc}/gu, ""))
+    const text = strip(withoutTags(typeof preferred === "string" ? preferred : (raw ?? ""), "").replace(/(?![\n\t])\p{Cc}/gu, ""))
     return new DictationDraft({
       kind: null,
       outcome: null,

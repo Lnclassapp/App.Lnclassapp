@@ -54,6 +54,8 @@ export class WebPushGateway implements PushGatewayPort {
     { title, body, url, tag }: PushMessage,
     vapid: { publicKey: string; privateKey: string; subject: string },
   ): Promise<Outcome | null> {
+    // Une adresse illisible, enregistrée avant qu'on la refuse : l'abonnement est mort, les autres élèves reçoivent la leur.
+    if (!URL.canParse(endpoint)) return { answer: "gone", level: "warn", error: "InvalidSubscriptionAddress" }
     const address = new URL(endpoint)
     const payload = attempt(() => encrypt(p256dh, auth, JSON.stringify({ title, body, url, tag }), "aes128gcm").cipherText)
     // Clés d'abonnement illisibles : cet abonnement ne marchera jamais.

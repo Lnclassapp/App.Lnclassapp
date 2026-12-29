@@ -1,7 +1,8 @@
+import { parameterize } from "@lnclass/domain/shared/natural-key"
 import { type MouseEvent, type ReactNode, useContext, useEffect, useEffectEvent, useMemo, useRef } from "react"
 import components from "#i18n/generated/shared/components.ts"
 import { scope } from "#i18n/index.ts"
-import { cx, parameterize } from "#web/lib/cx.ts"
+import { cx } from "#web/lib/cx.ts"
 import { closeDialog, focusFirst, openDialog } from "#web/lib/dialog.ts"
 import { useFrame } from "#web/lib/frame.ts"
 import { ModalContext } from "#web/lib/modal-context.ts"
@@ -113,12 +114,13 @@ export function Modal(props: ModalProps) {
   const context = useMemo(
     () => ({
       home: frame ? undefined : (home ?? parent?.home),
+      closesFrame: startsOpen || Boolean(parent?.closesFrame),
       close() {
         dialog.current?.close()
         parent?.close()
       },
     }),
-    [parent, frame, home],
+    [parent, frame, home, startsOpen],
   )
   const show = (event?: MouseEvent) => {
     event?.preventDefault()

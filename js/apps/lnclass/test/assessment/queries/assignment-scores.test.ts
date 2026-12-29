@@ -1,7 +1,7 @@
 import { create, inRollback } from "@lnclass/db/testing"
 import { describe, expect, it } from "vitest"
 import { AssignmentScores } from "#server/infrastructure/assessment/queries/assignment-scores.ts"
-import { assignment, database, done, exerciseWith, gap, leave, queriesOf, session, student, update } from "./support.ts"
+import { assignment, database, done, exerciseWith, gap, leave, queriesOf, session, student, treated, update } from "./support.ts"
 
 database()
 const OCT = (day: number, hour = 10): Date => new Date(Date.UTC(2026, 9, day, hour))
@@ -12,9 +12,12 @@ async function setup() {
   const given = await assignment(classroom.id, exercise.id)
   const essentialId = exercise.essential_id ?? 0
   const handIn = (studentId: number, score: number, at: Date, attributes = {}) =>
-    done(studentId, exercise.id, score, { classroom_assignment_id: given.id, completed_at: at, ...attributes })
+    treated(studentId, exercise.id, score, { classroom_assignment_id: given.id, completed_at: at, ...attributes })
+  /** Une copie « À refaire » : rendue sans assez de réponses, donc sans note (UDR-0207). */
+  const toRedo = (studentId: number, score: number, at: Date) =>
+    done(studentId, exercise.id, score, { classroom_assignment_id: given.id, completed_at: at })
   const scores = (assignmentIds = [given.id]) => AssignmentScores.for({ classroomId: classroom.id, assignmentIds })
-  return { classroom, exercise, given, essentialId, handIn, scores }
+  return { classroom, exercise, given, essentialId, handIn, toRedo, scores }
 }
 
 describe("AssignmentScores", () => {
@@ -28,7 +31,21 @@ describe("AssignmentScores", () => {
       await handIn(awa.id, 60, OCT(8))
 
       expect(await scores()).toEqual(
-        new Map([[given.id, [{ studentId: awa.id, scores: [30, 60, 90], firstSessionId: first.id, bestSessionId: third.id }]]]),
+        new Map([
+          [
+            given.id,
+            [
+              {
+                studentId: awa.id,
+                scores: [30, 60, 90],
+                graded: [30, 60, 90],
+                firstSessionId: first.id,
+                best: 90,
+                bestSessionId: third.id,
+              },
+            ],
+          ],
+        ]),
       )
     }),
   )
@@ -46,8 +63,22 @@ describe("AssignmentScores", () => {
       const after = await handIn(twin.id, 70, OCT(9))
 
       const rows = new Map((await scores()).get(given.id)?.map((row) => [row.studentId, row]))
-      expect(rows.get(awa.id)).toEqual({ studentId: awa.id, scores: [80, 50, 80], firstSessionId: first.id, bestSessionId: latest.id })
-      expect(rows.get(twin.id)).toEqual({ studentId: twin.id, scores: [70, 70], firstSessionId: before.id, bestSessionId: after.id })
+      expect(rows.get(awa.id)).toEqual({
+        studentId: awa.id,
+        scores: [80, 50, 80],
+        graded: [80, 50, 80],
+        firstSessionId: first.id,
+        best: 80,
+        bestSessionId: latest.id,
+      })
+      expect(rows.get(twin.id)).toEqual({
+        studentId: twin.id,
+        scores: [70, 70],
+        graded: [70, 70],
+        firstSessionId: before.id,
+        best: 70,
+        bestSessionId: after.id,
+      })
     }),
   )
 
@@ -63,7 +94,12 @@ describe("AssignmentScores", () => {
       await session(awa.id, exercise.id, { classroom_assignment_id: given.id })
 
       expect(await scores()).toEqual(
-        new Map([[given.id, [{ studentId: awa.id, scores: [100], firstSessionId: remediation.id, bestSessionId: remediation.id }]]]),
+        new Map([
+          [
+            given.id,
+            [{ studentId: awa.id, scores: [100], graded: [100], firstSessionId: remediation.id, best: 100, bestSessionId: remediation.id }],
+          ],
+        ]),
       )
     }),
   )
@@ -77,8 +113,31 @@ describe("AssignmentScores", () => {
       const remediation = await handIn(awa.id, 75, OCT(8), { knowledge_gap_id: (await gap(awa.id, essentialId)).id })
 
       expect((await scores()).get(given.id)).toEqual([
-        { studentId: awa.id, scores: [25, 75], firstSessionId: first.id, bestSessionId: remediation.id },
+        { studentId: awa.id, scores: [25, 75], graded: [25, 75], firstSessionId: first.id, best: 75, bestSessionId: remediation.id },
       ])
+    }),
+  )
+
+  it(
+    "une copie « À refaire » n'est jamais la meilleure devant une copie notée, même moins forte ; seule, elle reste ouvrable",
+    inRollback(async () => {
+      const { classroom, given, handIn, toRedo, scores } = await setup()
+      const [awa, yao] = [await student(classroom.id), await student(classroom.id)]
+      const before = await toRedo(awa.id, 25, OCT(6))
+      const graded = await handIn(awa.id, 0, OCT(7))
+      await toRedo(awa.id, 25, OCT(8))
+      const stronger = await toRedo(yao.id, 25, OCT(7))
+      await toRedo(yao.id, 10, OCT(8))
+
+      const rows = new Map((await scores()).get(given.id)?.map((row) => [row.studentId, row]))
+      expect(rows.get(awa.id)).toMatchObject({
+        scores: [25, 0, 25],
+        graded: [0],
+        firstSessionId: before.id,
+        best: 0,
+        bestSessionId: graded.id,
+      })
+      expect(rows.get(yao.id)).toMatchObject({ scores: [25, 10], graded: [], best: 25, bestSessionId: stronger.id })
     }),
   )
 

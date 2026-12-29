@@ -1,34 +1,55 @@
-import { db } from "@lnclass/db"
+import { db, sql, transaction } from "@lnclass/db"
 import {
+  type AttemptClaim,
   LOGIN_ATTEMPT_KINDS,
+  type LoginAttempt,
   type LoginAttemptKind,
   type LoginAttemptRepositoryPort,
-  type LoginFailures,
 } from "@lnclass/domain/identity/ports/login-attempt-repository-port"
 import { boundedPresence, firstCharacters } from "./bounded-text.ts"
+
+type LoginFailures = { readonly count: number; readonly lastFailedAt: Date | null }
 
 /** Un numéro non normalisé est gardé brut, coupé à la taille de la colonne. */
 const stored = (contact: string): string => firstCharacters(contact, 20)
 
 export class LoginAttemptRepository implements LoginAttemptRepositoryPort {
-  async record(input: {
-    contact: string
-    userId: number | null
-    ip: string | null
-    succeeded: boolean
-    kind: LoginAttemptKind
-    at: Date
-  }): Promise<boolean> {
-    const { contact, userId, ip, succeeded, kind, at } = input
+  /**
+   * Verrou consultatif de transaction sur (numéro, type) : des envois simultanés passent un par un, chacun lit les échecs réservés
+   * par les autres. Il ne couvre que la lecture et l'écriture, jamais le calcul du code.
+   */
+  async claim(input: LoginAttempt & { isAllowed: (failures: number) => boolean }): Promise<AttemptClaim> {
+    const { userId, ip, kind, at, isAllowed } = input
     if (!LOGIN_ATTEMPT_KINDS.includes(kind)) throw new RangeError(`type de tentative inconnu : ${kind}`)
-    await db()
-      .insertInto("login_attempts")
-      .values({ contact: stored(contact), user_id: userId, succeeded, kind, ip_address: boundedPresence(ip, 45), created_at: at })
-      .execute()
-    return true
+    const contact = stored(input.contact)
+    return transaction(async () => {
+      await sql`SELECT pg_advisory_xact_lock(hashtextextended(${`login_attempt:${kind}:${contact}`}, 0))`.execute(db())
+      const { count: failures } = await this.consecutiveFailures({ contact, kind })
+      if (!isAllowed(failures)) return { attemptId: null, failures }
+      const { id } = await db()
+        .insertInto("login_attempts")
+        .values({ contact, user_id: userId, succeeded: false, kind, ip_address: boundedPresence(ip, 45), created_at: at })
+        .returning("id")
+        .executeTakeFirstOrThrow()
+      return { attemptId: id, failures }
+    })
   }
 
-  /** Le dernier succès se compare en base : lu en JavaScript, il perdrait ses microsecondes. */
+  async confirm({ attemptId, userId }: { attemptId: number; userId: number }): Promise<boolean> {
+    const updated = await db()
+      .updateTable("login_attempts")
+      .set({ succeeded: true, user_id: userId })
+      .where("id", "=", attemptId)
+      .executeTakeFirst()
+    return updated.numUpdatedRows > 0
+  }
+
+  async release({ attemptId }: { attemptId: number }): Promise<boolean> {
+    const deleted = await db().deleteFrom("login_attempts").where("id", "=", attemptId).executeTakeFirst()
+    return deleted.numDeletedRows > 0
+  }
+
+  /** Échecs de ce type depuis le dernier succès du contact. Le dernier succès se compare en base : lu en JavaScript, il perdrait ses microsecondes. */
   async consecutiveFailures({ contact, kind }: { contact: string; kind: LoginAttemptKind }): Promise<LoginFailures> {
     const attempts = db().selectFrom("login_attempts").where("contact", "=", stored(contact)).where("kind", "=", kind)
     const lastSuccess = attempts.where("succeeded", "=", true).select((eb) => eb.fn.max("created_at").as("at"))

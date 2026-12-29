@@ -1,6 +1,7 @@
 import { databaseTransaction } from "@lnclass/db"
 import { RecordUsagePolicy } from "@lnclass/domain/analytics/policies/record-usage-policy"
 import { RecordView } from "@lnclass/domain/analytics/use-cases/record-view"
+import { Grading } from "@lnclass/domain/assessment/entities/grading"
 import { ManageClassroomMembersPolicy } from "@lnclass/domain/classroom/policies/manage-classroom-members-policy"
 import { ReadClassroomPolicy } from "@lnclass/domain/classroom/policies/read-classroom-policy"
 import { RemoveStudent } from "@lnclass/domain/classroom/use-cases/remove-student"
@@ -21,6 +22,10 @@ import { MembershipRepository } from "#server/infrastructure/classroom/repositor
 import { UserRepository } from "#server/infrastructure/identity/repositories/user-repository.ts"
 
 const PATH = "/api/classrooms/:classroom_public_id/students/:student_public_id"
+
+/** Aucune médaille gagnée : la copie est « À refaire », sans note. */
+const gradeOf = (best: number | null, medal: string | null): number | null =>
+  medal === null || best === null ? null : Grading.gradeOn20(best)
 
 export default (router: Router): void => {
   // La policy passe avant toute lecture de l'élève : un enseignant d'une autre classe reçoit 403, jamais un indice de présence (ADR-0097).
@@ -55,10 +60,14 @@ export default (router: Router): void => {
         doneCount: counts.done,
         assignedCount: counts.assigned,
         badgeCounts: file.badgeCounts,
-        // Ni la note, ni le palier de maîtrise : la fiche montre la médaille seule.
-        assignments: file.assignments.map(({ best: _best, category: _category, ...assignment }) => assignment),
-        selfPractice: file.selfPractice.map(({ scorePercent: _score, completedAt, ...row }) => ({
+        // La note et la médaille de chaque exercice (UDR-0207) ; ni palier de maîtrise, ni moyenne.
+        assignments: file.assignments.map(({ best, category: _category, ...assignment }) => ({
+          ...assignment,
+          gradeOn20: gradeOf(best, assignment.medal),
+        })),
+        selfPractice: file.selfPractice.map(({ scorePercent, completedAt, ...row }) => ({
           ...row,
+          gradeOn20: gradeOf(scorePercent, row.medal),
           completedOn: toCalendarDate(completedAt),
         })),
         selfPracticeTotal: file.selfPracticeTotal,

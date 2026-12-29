@@ -88,7 +88,9 @@ it(
   inRollback(async () => {
     const { tle, d, svt } = await referential()
     const team = await signInAs("team")
-    expect(await team.post(PATH, input())).toMatchObject(said("Fiche de cours « génétique et évolution » créée (brouillon)."))
+    const reply = await team.post(PATH, input())
+    expect(reply).toMatchObject(said("Fiche de cours « génétique et évolution » créée (brouillon)."))
+    expect(reply.json).toMatchObject({ slug: "genetique-et-evolution" })
     const course = await db().selectFrom("courses").selectAll().executeTakeFirstOrThrow()
     expect(course).toMatchObject({
       name: "génétique et évolution",

@@ -17,6 +17,8 @@ type Variables = {
   /** « GET /api/courses/:slug » : le modèle de l'adresse, jamais l'adresse reçue (elle peut porter un jeton). */
   route: string | null
   guarded: boolean
+  /** Un fichier refusé, ouvert dans un navigateur : la page est « Accès interdit » (orErrorPage). */
+  refused: boolean
 }
 
 /** La page en cours de rendu, transmise aux appels d'API faits dans le même processus. */

@@ -1,5 +1,7 @@
 import { FollowAssignmentPolicy } from "@lnclass/domain/classroom/policies/follow-assignment-policy"
 import { ReadClassroomPolicy } from "@lnclass/domain/classroom/policies/read-classroom-policy"
+import { toCalendarDate } from "@lnclass/domain/shared/calendar-date"
+import { systemClock } from "@lnclass/domain/shared/clock"
 import { type ClassroomModel, ClassroomQueryParams, type ClassroomRoster } from "#contracts/classroom/classrooms.ts"
 import { accountPhotoUrl } from "#server/api/identity/account-photo-url.ts"
 import { readQuery } from "#server/http/body.ts"
@@ -48,6 +50,7 @@ export default (router: Router): void => {
           sessionDays: overview.sessionDays,
           link: linkModel(c, classroom, actor),
           noMaterial: overview.noMaterial,
+          today: toCalendarDate(systemClock.now()),
           assignments: overview.assignments.map(({ publicId, exerciseTitle, exerciseType, materialName, materialSlug, dueOn, counts }) => ({
             publicId,
             exerciseTitle,

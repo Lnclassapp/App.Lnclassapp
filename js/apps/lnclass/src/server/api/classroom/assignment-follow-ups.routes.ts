@@ -89,7 +89,12 @@ const pendingStudent = ({ publicId, displayName }: { publicId: string; displayNa
 const doneStudent = (row: ComprehensionDetail["students"][number]): FollowUpStudent => ({
   publicId: row.publicId,
   displayName: row.displayName,
-  done: { badge: row.badge, doneOn: row.doneOn, packDeliveredAt: row.packDeliveredAt?.toISOString() ?? null },
+  done: {
+    gradeOn20: row.badge === "none" ? null : row.grade,
+    badge: row.badge,
+    doneOn: row.doneOn,
+    packDeliveredAt: row.packDeliveredAt?.toISOString() ?? null,
+  },
 })
 
 /** De la moins à la plus réussie, à égalité l'ordre de l'énoncé ; toute la classe, jamais le filtre d'élèves. */

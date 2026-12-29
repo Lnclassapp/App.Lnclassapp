@@ -342,7 +342,11 @@ const SOURCES: readonly Source[] = [
     "push_deliveries",
     ({ after, limit }) => sql<Row & { motive: string }>`
       SELECT d.id, d.sent_at AS at, d.user_id, 'student' AS role, NULL AS school_id, NULL AS classroom_id, d.motive
-      FROM push_deliveries d WHERE d.status = 'delivered' AND d.id > ${after} ORDER BY d.id LIMIT ${limit}`,
+      FROM push_deliveries d WHERE d.status = 'delivered' AND d.id > ${after} AND NOT EXISTS (
+        -- Des exercices annoncés ensemble, une ligne chacun au même instant : une seule notification.
+        SELECT 1 FROM push_deliveries g WHERE d.motive = 'assignment_new' AND g.motive = d.motive AND g.status = d.status
+          AND g.user_id = d.user_id AND g.sent_at = d.sent_at AND g.id < d.id)
+      ORDER BY d.id LIMIT ${limit}`,
     (row) => [event("push_sent", row, { dedupKey: `push:${row.id}`, properties: { motive: row.motive } })],
   ),
   source(

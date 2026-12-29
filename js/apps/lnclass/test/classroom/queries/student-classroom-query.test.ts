@@ -1,7 +1,7 @@
 import { create } from "@lnclass/db/testing"
 import { expect } from "vitest"
 import { StudentClassroomQuery } from "#server/infrastructure/classroom/queries/student-classroom-query.ts"
-import { done, gap, leave, queriesOf, session, student, update } from "../../assessment/queries/support.ts"
+import { done, gap, leave, queriesOf, session, student, treated, update } from "../../assessment/queries/support.ts"
 import {
   createClassroom,
   createEssential,
@@ -125,9 +125,9 @@ test("CA-E3 : les fiches à revoir de l'élève, la plus récente d'abord, de so
 test("CA-6 : les exercices traités, avec le meilleur score et la dernière session, le plus récemment terminé d'abord", async () => {
   const { awa, exercise, call } = await setup()
   const twice = await exercise("Refait")
-  await done(awa.id, twice.id, 80, { completed_at: ago(0, 3) })
-  const last = await done(awa.id, twice.id, 40, { completed_at: ago(0, 1) })
-  await done(awa.id, (await exercise("Une fois")).id, 65, { completed_at: ago(0, 2) })
+  await treated(awa.id, twice.id, 80, { completed_at: ago(0, 3) })
+  const last = await treated(awa.id, twice.id, 40, { completed_at: ago(0, 1) })
+  await treated(awa.id, (await exercise("Une fois")).id, 65, { completed_at: ago(0, 2) })
   await session(awa.id, (await exercise("Commencé")).id)
   await session(awa.id, (await exercise("Abandonné")).id, { status: "abandoned" })
   await done((await student()).id, (await exercise("Autre élève")).id, 100)

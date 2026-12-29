@@ -10,6 +10,7 @@ import type { LoginAttemptRepositoryPort } from "../ports/login-attempt-reposito
 import type { SecondFactorRepositoryPort } from "../ports/second-factor-repository-port.ts"
 import type { SessionRepositoryPort } from "../ports/session-repository-port.ts"
 import type { UserRepositoryPort } from "../ports/user-repository-port.ts"
+import { countedAttempt } from "./counted-attempt.ts"
 import { present } from "./present.ts"
 import { sessionAccount } from "./session-account.ts"
 
@@ -45,13 +46,12 @@ export class VerifySecondFactor {
 
     const now = clock.now()
     const contact = present((await sessionAccount(users, session)).contact)
-    const failures = await loginAttempts.consecutiveFailures({ contact, kind: KIND })
-    const retryAfter = Lockout.retryAfter({ failures: failures.count, lastFailedAt: failures.lastFailedAt, now })
-    if (retryAfter) return failure("locked", { retry_after: [retryAfter] })
-
-    const succeeded = await this.#accepts(session.userId, dto, ip, now)
-    await loginAttempts.record({ contact, userId: session.userId, ip, succeeded, kind: KIND, at: now })
-    if (!succeeded) return this.#reject(session.userId, failures.count + 1, ip, now)
+    const { userId } = session
+    const attempt = await countedAttempt(loginAttempts, { contact, userId, ip, kind: KIND, at: now }, async () =>
+      (await this.#accepts(userId, dto, ip, now)) ? { id: userId } : null,
+    )
+    if (attempt.refusal) return attempt.refusal
+    if (!attempt.passed) return this.#reject(userId, attempt.failures, ip, now)
 
     await sessions.markSecondFactorVerified({ id: session.id, at: now })
     return success()

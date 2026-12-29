@@ -13,13 +13,14 @@ export type StudentAssignedSheet = {
 /** exercisePublicId : l'exercice à refaire ; null, la notion de la leçon. */
 export type StudentPendingGap = { essentialName: string; essentialSlug: string; courseSlug: string; exercisePublicId: string | null }
 export type StudentClassroomCourse = { slug: string; name: string; materialName: string; materialSlug: string; assignedCount: number }
+/** bestScorePercent : null, que des copies « À refaire », sans note. */
 export type StudentTreatedExercise = {
   lastSessionPublicId: string
   title: string
   materialName: string
   materialSlug: string
   exerciseType: string
-  bestScorePercent: number
+  bestScorePercent: number | null
   medal: "bronze" | "silver" | "gold" | "diamond" | null
 }
 

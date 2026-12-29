@@ -94,19 +94,19 @@ describe("débloquer un compte", () => {
 
 describe("suppression d'un compte élève", () => {
   it("la fenêtre dit ce qui est effacé et reprend la date de la demande enregistrée", async () => {
-    const html = await render(<NewAccountDeletion publicId="abc" displayName="Awa Koné" requestedOn="2026-09-28" />)
+    const html = await render(<NewAccountDeletion publicId="abc" displayName="Awa Koné" requestedOn="2026-09-28" today="2026-10-02" />)
     texts(html, "Supprimer le compte de Awa Koné ?", "Le nom, le numéro, le code secret et la photo sont effacés", "Date de la demande")
     texts(tag(html, "account-deletion-form"), 'action="/teams/accounts/abc/deletion"')
-    texts(tag(html, "account_deletion_requested_on"), 'type="date"', "required", 'max="', 'value="2026-09-28"')
-    const blank = await render(<NewAccountDeletion publicId="abc" displayName="Awa Koné" requestedOn={null} />)
+    texts(tag(html, "account_deletion_requested_on"), 'type="date"', "required", 'max="2026-10-02"', 'value="2026-09-28"')
+    const blank = await render(<NewAccountDeletion publicId="abc" displayName="Awa Koné" requestedOn={null} today="2026-10-02" />)
     expect(tag(blank, "account_deletion_requested_on")).not.toMatch(/value="\d/)
   })
 
   it("enregistrer une demande : la date de réception", async () => {
-    const html = await render(<NewDeletionRequest publicId="abc" displayName="Awa Koné" />)
+    const html = await render(<NewDeletionRequest publicId="abc" displayName="Awa Koné" contact={null} today="2026-10-02" />)
     texts(html, "Demande de suppression de Awa Koné", "Date de réception")
     texts(tag(html, "deletion-request-form"), 'action="/teams/accounts/abc/deletion-request"')
-    texts(tag(html, "deletion_request_requested_on"), 'type="date"', "required", 'max="')
+    texts(tag(html, "deletion_request_requested_on"), 'type="date"', "required", 'max="2026-10-02"')
   })
 
   it("le bloc de la fiche : enregistrer, ou la demande reçue et son annulation", async () => {

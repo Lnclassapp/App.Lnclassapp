@@ -9,6 +9,7 @@ import { UpdateCourse } from "@lnclass/domain/catalog/use-cases/update-course"
 import type { Result } from "@lnclass/domain/shared/result"
 import {
   CourseBody,
+  type CourseCreated,
   type CourseDeletionModel,
   type CourseOptions,
   type EditCourseModel,
@@ -18,7 +19,7 @@ import { t } from "#i18n/server.ts"
 import { readJson } from "#server/http/body.ts"
 import type { AppContext, Router } from "#server/http/env.ts"
 import { team } from "#server/http/guards.ts"
-import { notFound, redirectTo, sendResult } from "#server/http/responses.ts"
+import { flashOf, notFound, redirectTo, sendResult } from "#server/http/responses.ts"
 import { ReferentialOptionsQuery, type ReferentialOptionsRow } from "#server/infrastructure/catalog/queries/referential-options-query.ts"
 import { CourseRepository } from "#server/infrastructure/catalog/repositories/course-repository.ts"
 import { TaxonomyRepository } from "#server/infrastructure/catalog/repositories/taxonomy-repository.ts"
@@ -68,9 +69,14 @@ export default (router: Router): void => {
   router.post(PATH, team(), async (c) => {
     const dto = await courseInput(c)
     const result = await new CreateCourse(writing()).call({ actor: c.var.actor, dto })
-    return sendResult(c, result, (course) => (course ? done(c, t("teams.courses.create.created", { name: course.name })) : notFound(c)), {
-      input: dto,
-    })
+    const created = (course: Course | null) =>
+      course === null
+        ? notFound(c)
+        : {
+            ...({ slug: course.slug } satisfies CourseCreated),
+            flash: flashOf({ notice: t("teams.courses.create.created", { name: course.name }) }),
+          }
+    return sendResult(c, result, created, { input: dto })
   })
 
   router.get(`${PATH}/:slug/edit`, team(), async (c) => {

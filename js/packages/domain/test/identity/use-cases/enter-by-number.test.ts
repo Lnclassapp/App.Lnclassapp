@@ -3,20 +3,7 @@ import { StudentEntryInput } from "../../../src/identity/dtos/student-entry-inpu
 import { Authenticate } from "../../../src/identity/use-cases/authenticate.ts"
 import { EnterByNumber } from "../../../src/identity/use-cases/enter-by-number.ts"
 import { fixedClock } from "../../../src/shared/clock.ts"
-import {
-  codeOf,
-  errorKeys,
-  fakeAttempts,
-  fakeAudit,
-  fakeSessions,
-  fakeUsers,
-  granted,
-  later,
-  MINUTE,
-  outcomes,
-  refusal,
-  user,
-} from "../fakes.ts"
+import { codeOf, errorKeys, fakeAttempts, fakeAudit, fakeSessions, fakeUsers, granted, outcomes, refusal, user } from "../fakes.ts"
 
 const NOW = new Date("2026-11-20T09:00:00Z")
 const STUDENT = user("student", 1, { contact: "0701020304" })
@@ -52,7 +39,7 @@ test("CA-4 : un code faux sur un numéro inscrit dit « code incorrect » et com
 })
 
 test("un numéro verrouillé reste verrouillé", async () => {
-  const { result } = await enter({ contact: "0701020304", pin: "2468" }, { attempts: fakeAttempts(5, later(NOW, -MINUTE)) })
+  const { result } = await enter({ contact: "0701020304", pin: "2468" }, { attempts: fakeAttempts(5) })
   expect(codeOf(result)).toBe("locked")
 })
 

@@ -1,3 +1,4 @@
+import { SessionDays } from "@lnclass/domain/classroom/entities/session-days"
 import { type FormEvent, useState } from "react"
 import { useHydrated } from "#web/lib/shell-context.tsx"
 
@@ -5,13 +6,14 @@ const DAY = 86_400_000
 const FORMAT = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "short", timeZone: "UTC" })
 
 /**
- * La première date après aujourd'hui qui tombe un jour coché (1 = lundi … 6 = samedi) ; null sans jour. `today` est la date
+ * La première date après aujourd'hui qui tombe un jour coché (1 = lundi … 5 = vendredi) ; null sans jour. `today` est la date
  * du serveur, lue en UTC : le fuseau et l'horloge du téléphone ne la déplacent pas.
  */
 export function nextSessionAfter(today: string, weekdays: readonly number[]): Date | null {
   for (let step = 1; step <= 7; step++) {
     const date = new Date(Date.parse(`${today}T00:00:00Z`) + step * DAY)
-    if (weekdays.includes(((date.getUTCDay() + 6) % 7) + 1)) return date
+    const weekday = ((date.getUTCDay() + 6) % 7) + 1
+    if (SessionDays.WEEKDAYS.includes(weekday) && weekdays.includes(weekday)) return date
   }
   return null
 }

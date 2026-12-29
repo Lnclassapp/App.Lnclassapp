@@ -24,9 +24,15 @@ async function sendCell<T>(c: AppContext, action: "create" | "destroy", pair: Pa
   return refusal === undefined ? done(c, message) : refused(c, message)
 }
 
+/** Plusieurs séries envoyées : Rails en relie une seule, parmi celles qui existent. Ici la première par nom, celle que dit son message. */
+async function sentSeries(slugs: string[]): Promise<string> {
+  if (slugs.length < 2) return slugs[0] ?? ""
+  return (await new SeriesQuery().call()).find(({ slug }) => slugs.includes(slug))?.slug ?? ""
+}
+
 export default (router: Router): void => {
   router.post("/api/teams/levels/:level_slug/series", team(), async (c) => {
-    const { series_slug: seriesSlug } = await readJson(c, LevelSeriesBody)
+    const seriesSlug = await sentSeries((await readJson(c, LevelSeriesBody)).series_slug)
     const pair = { levelSlug: c.req.param("level_slug"), seriesSlug }
     const useCase = new LinkLevelSeries({ ...taxonomyDependencies(), classroomPlan: new ClassroomPlanRepository() })
     return sendCell(c, "create", pair, await useCase.call({ actor: c.var.actor, ...pair }))

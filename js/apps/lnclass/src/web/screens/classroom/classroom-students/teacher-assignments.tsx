@@ -7,7 +7,7 @@ import { Badge } from "#web/components/badge.tsx"
 import { REVEAL_LIMIT } from "#web/components/reveal.tsx"
 import { Group, Unfolded } from "#web/components/screens.tsx"
 import { dueForTeacher } from "#web/lib/due-date.ts"
-import { MedalTag } from "#web/screens/assessment/badges-helper.ts"
+import { GradeWithMedal } from "#web/screens/assessment/badges-helper.ts"
 
 const t = scope(classroomStudents, "classroom.classroom_students.teacher_assignments")
 type AssignmentProps = { classroomPublicId: string; assignment: StudentFileAssignment; folded: boolean }
@@ -61,7 +61,7 @@ function Assignment({ classroomPublicId, assignment, folded }: AssignmentProps) 
             aria-label={t(".best_session")}
             className="flex min-h-tap items-center text-ink hover:underline"
           >
-            <MedalTag level={assignment.medal} size="size-4" />
+            <GradeWithMedal grade={assignment.gradeOn20} level={assignment.medal} />
           </A>
         ) : status === "overdue" ? (
           <Badge tone="warning" dot>

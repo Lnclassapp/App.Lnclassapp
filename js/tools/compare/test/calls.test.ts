@@ -231,6 +231,27 @@ describe("réponses", () => {
     expect(left("date juste")).toEqual(differences)
     expect(left()).toEqual(differences)
   })
+
+  it("un écart accepté pour plusieurs saisies les couvre toutes, et l'envoi sans saisie seulement s'il est nommé", () => {
+    const differences = [{ kind: "statut" as const, lines: ["Rails 403, Node 422"] }]
+    const left = (aimed: readonly (string | null)[], action?: string) =>
+      sortAccepted({ ...read, ...(action && { action }) }, differences, [{ path: "/a", kind: "statut", action: aimed, reason: "voulu" }])
+        .differences
+    expect([left(["inconnu", "vide"], "inconnu"), left(["inconnu", "vide"], "vide"), left([null])]).toEqual([[], [], []])
+    expect([left(["inconnu", "vide"]), left([null], "vide")]).toEqual([differences, differences])
+  })
+
+  it("un déplacement accepté exige ses deux moitiés, et la ligne entière", () => {
+    const moved = [
+      { path: "/a", kind: "texte" as const, line: "- Bronze", with: "+ Bronze", reason: "voulu" },
+      { path: "/a", kind: "texte" as const, line: "+ Bronze", with: "- Bronze", reason: "voulu" },
+    ]
+    const left = (...lines: string[]) => sortAccepted(read, [{ kind: "texte", lines }], moved).differences.flatMap((entry) => entry.lines)
+    expect(left("- Bronze", "+ Bronze")).toEqual([])
+    expect(left("- Bronze")).toEqual(["- Bronze"])
+    expect(left("+ Bronze")).toEqual(["+ Bronze"])
+    expect(left("- Bronze", "+ Bronze", "- Bronze Médaille Bronze")).toEqual(["- Bronze Médaille Bronze"])
+  })
 })
 
 describe("horloge figée", () => {

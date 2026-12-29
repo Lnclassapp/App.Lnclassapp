@@ -128,3 +128,11 @@ check("les établissements à risque sont ceux que la santé des écoles marque 
   await actives(2, 200, week.monday, steady.id)
   expect(await query.atRiskSchoolsCount({ week })).toBe(1)
 })
+
+check("une demande dont l'auteur a rejoint un établissement par ailleurs n'attend plus", async () => {
+  const teacher = await create("users", { role: "teacher" })
+  await joinRequest({ teacher_id: teacher.id })
+  expect(await query.pendingItems({ limit: 10 })).toHaveLength(1)
+  await create("teacher_schools", { teacher_id: teacher.id })
+  expect(await query.pendingItems({ limit: 10 })).toEqual([])
+})

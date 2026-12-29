@@ -281,9 +281,10 @@
         "restart": "Recommencer",
         "redo": "Refaire l'exercice",
         "paused": "Tu pourras recommencer à %{time}.",
-        "best": "Ta médaille :",
+        "best": "Ta meilleure note :",
         "lesson_wide": "Toute la leçon",
-        "no_questions": "Cet exercice n'a pas encore de questions."
+        "no_questions": "Cet exercice n'a pas encore de questions.",
+        "best_redo": "Ta dernière copie :"
       },
       "solution": { "title": "Solution", "or": " ou ", "tolerance": "(à %{tolerance} près)" },
       "questions_preview": { "answers": "Propositions", "correct": "Proposition correcte" }
@@ -378,7 +379,7 @@
         "student": "Session de %{name}",
         "exercise": "Exercice : %{title}",
         "next_medal": "Prochaine médaille : %{medal}",
-        "no_medal": "Réponds à au moins la moitié des questions pour gagner une médaille.",
+        "no_medal": "Réponds à au moins la moitié des questions pour avoir une note et une médaille.",
         "grade": "Note",
         "score": "Score",
         "score_value": "%{score} %",
@@ -433,8 +434,8 @@
       "progress": {
         "progress": "Tu passes de %{first} à %{current}. Bravo !",
         "first_medal": "Tu gagnes ta première médaille : %{current}. Bravo !",
-        "stable": "Tu confirmes ta médaille %{current}.",
-        "decline": "Ta meilleure médaille reste %{best}. Relis la correction, tu peux la retrouver."
+        "stable": "Tu confirmes ton niveau : %{current}.",
+        "decline": "Ta meilleure note reste %{best}. Relis la correction, tu peux la retrouver."
       },
       "badge": { "label": "Médaille %{level}", "new": "Nouvelle médaille !", "none": "À refaire", "help": "Médailles" },
       "gap_outcome": {
@@ -1983,7 +1984,7 @@
         "legend": "Jours de séance",
         "unchanged": "Les dates déjà données ne changent pas.",
         "blank": "Cochez au moins un jour.",
-        "invalid": "Choisissez des jours du lundi au samedi.",
+        "invalid": "Choisissez des jours du lundi au vendredi.",
         "intro": "Un devoir est à rendre à votre prochaine séance.",
         "next_session": "Prochaine séance",
         "cancel": "Annuler",
@@ -3163,6 +3164,10 @@
           "body": {
             "one": "Ton prof de %{material} t'a donné %{count} exercice.",
             "other": "Ton prof de %{material} t'a donné %{count} exercices."
+          },
+          "grouped": {
+            "one": "%{count} nouvel exercice t'attend : %{materials}.",
+            "other": "%{count} nouveaux exercices t'attendent : %{materials}."
           }
         },
         "quiz_prep": {
@@ -3647,7 +3652,7 @@
         "join_request": {
           "pending": {
             "title": "Votre demande est en cours de validation",
-            "description": "Établissement : %{school}. Demandez à un collègue déjà inscrit sur Lnclass de confirmer votre demande depuis son accueil, ou attendez la validation de l'équipe Lnclass."
+            "description": "Établissement : %{school}. Votre demande est en attente. Vous pouvez aussi rejoindre un établissement dès maintenant, ci-dessous."
           },
           "rejected": {
             "title": "Votre demande n'a pas été acceptée",
@@ -4680,7 +4685,7 @@
       "pending": { "one": "1 copie à envoyer", "other": "%{count} copies à envoyer" },
       "sending": "Envoi…",
       "dismiss": "J'ai compris",
-      "synced": "Copie envoyée · %{percent} %",
+      "synced": "Copie envoyée · %{grade}",
       "send_failed": "Envoi impossible pour l’instant. Les copies repartiront toutes seules.",
       "rejected": {
         "stale": "Exercice modifié depuis : copie non comptée.",
@@ -7667,7 +7672,8 @@
       "show": { "title": "Notifications", "subtitle": "Ce qui part vers les élèves, motif par motif." },
       "banner": {
         "switch_off": "L'envoi est coupé sur cet environnement : rien ne part, même coché.",
-        "not_configured": "L'envoi n'est pas configuré sur cet environnement : rien ne part."
+        "not_configured": "L'envoi n'est pas configuré sur cet environnement : rien ne part.",
+        "nothing_checked": "Aucune notification ne part tant que rien n'est coché."
       },
       "modes": {
         "title": "Réglages",

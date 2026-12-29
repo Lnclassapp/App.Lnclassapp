@@ -86,7 +86,7 @@ it(
   inRollback(async () => {
     const student = await person()
     const { status, json } = await (await signInAs("team")).get(`${deletion(student)}/new`)
-    expect([status, json]).toEqual([200, { publicId: student.public_id, displayName: "Awa Koné", requestedOn: null }])
+    expect([status, json]).toEqual([200, { publicId: student.public_id, displayName: "Awa Koné", requestedOn: null, today: day(0) }])
   }),
 )
 

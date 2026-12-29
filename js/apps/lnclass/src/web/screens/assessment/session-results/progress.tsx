@@ -2,7 +2,7 @@ import type { ProgressModel } from "#contracts/assessment/session-results.ts"
 import messages from "#i18n/generated/assessment/session_results.ts"
 import { scope } from "#i18n/index.ts"
 import { Icon } from "#web/components/icon.tsx"
-import { badgeLabel } from "../badges-helper.ts"
+import { badgeLabel, gradeText } from "../badges-helper.ts"
 
 const t = scope(messages, "assessment.session_results.progress")
 const ICONS = {
@@ -12,29 +12,29 @@ const ICONS = {
   decline: { name: "book-open", tone: "text-mute" },
 } as const
 
-/** Une copie sans médaille n'a pas de palier à nommer : la phrase rappelle la meilleure médaille, ou fête la première. */
-function keyOf({ trend, firstMedal, currentMedal, medalDebut }: ProgressModel): keyof typeof ICONS | null {
-  if (currentMedal === null) return "decline"
-  if (medalDebut) return "first_medal"
-  if (trend === "progress" && firstMedal === currentMedal) return "stable"
-  return trend === "stagnant" ? null : trend
+/** Le progrès compare des notes que l'élève a lues ; sa première médaille est fêtée comme une récompense (UDR-0207). */
+function sentenceOf({ trend, firstGrade, bestGrade, currentGrade, currentMedal, medalDebut }: ProgressModel) {
+  if (trend === null || trend === "stagnant" || firstGrade === null || bestGrade === null) return null
+  const best = gradeText(bestGrade)
+  if (currentGrade === null) return { key: "decline", text: t(".decline", { best }) } as const
+  if (medalDebut) return { key: "first_medal", text: t(".first_medal", { current: badgeLabel(currentMedal) }) } as const
+
+  const current = gradeText(currentGrade)
+  // La tendance compte aussi les copies « À refaire », sans note : la phrase ne se dit que si les notes lues la confirment.
+  if (trend === "decline") return bestGrade > currentGrade ? ({ key: "decline", text: t(".decline", { best }) } as const) : null
+  if (trend === "stable" || firstGrade >= currentGrade) return { key: "stable", text: t(".stable", { current }) } as const
+  return { key: "progress", text: t(".progress", { first: gradeText(firstGrade), current }) } as const
 }
 
-/** UDR-0073 : le progrès, à l'élève seul, dès qu'il a une médaille à nommer ; « Tu restes autour de… » n'est plus dit. */
+/** UDR-0073 : le progrès, à l'élève seul, dès qu'il a une note à nommer ; « Tu restes autour de… » n'est plus dit. */
 export function SessionProgress({ progress }: { progress: ProgressModel }) {
-  const key = progress.trend === "stagnant" || progress.bestMedal === null ? null : keyOf(progress)
-  if (!key) return null
-  const { name, tone } = ICONS[key]
+  const sentence = sentenceOf(progress)
+  if (!sentence) return null
+  const { name, tone } = ICONS[sentence.key]
   return (
     <p id="session_progress" className="flex items-start gap-3 rounded-card bg-info-soft px-4 py-4 text-sm text-ink">
       <Icon name={name} variant="mini" size="sm" className={`mt-0.5 ${tone}`} />
-      <span>
-        {t(`.${key}`, {
-          first: badgeLabel(progress.firstMedal),
-          best: badgeLabel(progress.bestMedal),
-          current: badgeLabel(progress.currentMedal),
-        })}
-      </span>
+      <span>{sentence.text}</span>
     </p>
   )
 }

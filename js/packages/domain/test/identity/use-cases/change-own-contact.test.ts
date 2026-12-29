@@ -90,7 +90,7 @@ test("le numéro change, une nouvelle session remplace toutes les autres, et le 
 test("la réussite compte comme une connexion réussie, sur le compteur de la connexion", async () => {
   const { change, loginAttempts } = setup()
   await change()
-  expect(loginAttempts.received("record")).toMatchObject([{ succeeded: true, contact: "0101020304" }])
+  expect(loginAttempts.rows()).toMatchObject([{ succeeded: true, contact: "0101020304" }])
 })
 
 test("une session d'équipe au second facteur vérifié le garde une fois renouvelée", async () => {
@@ -140,7 +140,7 @@ test("un code secret faux est refusé et compte comme une connexion ratée", asy
 })
 
 test("le code faux qui atteint le seuil verrouille le compte", async () => {
-  const { change, auditLog, expectNothingWritten } = setup({ attempts: fakeAttempts(4, later(NOW, -HOUR)) })
+  const { change, auditLog, expectNothingWritten } = setup({ attempts: fakeAttempts(4) })
   expect(refusal(await change({ currentPin: "1357" }))).toEqual(["locked", { retry_after: ["until_recovery"] }])
   expect(actions(auditLog)).toEqual(["login.locked"])
   expectNothingWritten()

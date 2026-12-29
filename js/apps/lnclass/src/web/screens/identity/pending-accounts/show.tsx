@@ -17,20 +17,7 @@ export function PendingAccount({ model: loaded }: { model: PendingAccountModel }
   return (
     <Shell title={t(".page_title")}>
       <div id="pending_account">
-        {model.stage === "school_join" ? (
-          <SchoolJoin key={version} model={model} onFailure={onFailure} />
-        ) : model.stage === "join_request" ? (
-          <EmptyState
-            title={t(`.join_request.${model.status}.title`)}
-            description={t(`.join_request.${model.status}.description`, { school: model.schoolName })}
-            icon={model.status === "rejected" ? "no-symbol" : "clock"}
-            heading="h1"
-          >
-            <SignOut />
-          </EmptyState>
-        ) : (
-          <Waiting who={model.who} />
-        )}
+        {model.stage === "school_join" ? <SchoolJoin key={version} model={model} onFailure={onFailure} /> : <Waiting who={model.who} />}
       </div>
     </Shell>
   )
@@ -58,20 +45,23 @@ const Waiting = ({ who }: { who: Extract<PendingAccountModel, { stage: "waiting"
   </EmptyState>
 )
 
+const Decision = ({ status, school }: { status: "pending" | "rejected"; school: string }) => (
+  <div id={`join_request_${status}`} className="rounded-card border border-line bg-white/60 p-4 text-sm">
+    <p className="font-medium text-ink">{t(`.join_request.${status}.title`)}</p>
+    <p className="mt-1 text-mute">{t(`.join_request.${status}.description`, { school })}</p>
+  </div>
+)
+
 type SchoolJoinProps = {
   model: Extract<PendingAccountModel, { stage: "school_join" }>
   onFailure: NonNullable<ActionOptions<unknown>["onFailure"]>
 }
 
-/** L'enseignant sans établissement : son refus éventuel, puis l'établissement cherché, sans code. */
-const SchoolJoin = ({ model: { rejectedBy, search, errors }, onFailure }: SchoolJoinProps) => (
+/** L'enseignant sans établissement : sa demande en attente ou refusée, puis l'établissement cherché, sans code. */
+const SchoolJoin = ({ model: { rejectedBy, pendingAt, search, errors }, onFailure }: SchoolJoinProps) => (
   <div className="flex flex-col gap-6">
-    {rejectedBy !== null && (
-      <div id="join_request_rejected" className="rounded-card border border-line bg-white/60 p-4 text-sm">
-        <p className="font-medium text-ink">{t(".join_request.rejected.title")}</p>
-        <p className="mt-1 text-mute">{t(".join_request.rejected.description", { school: rejectedBy })}</p>
-      </div>
-    )}
+    {rejectedBy !== null && <Decision status="rejected" school={rejectedBy} />}
+    {pendingAt !== null && <Decision status="pending" school={pendingAt} />}
     <EmptyState title={t(".no_school.title")} description={t(".no_school.description")} icon="building-library" heading="h1" />
     {search === null ? (
       <ErrorState title={t(".rate_limited.title")} message={t(".rate_limited.message")} />

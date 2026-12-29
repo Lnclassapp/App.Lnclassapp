@@ -1,10 +1,11 @@
 import { z } from "zod"
 import { sentText, someField } from "./some-field.ts"
 
-/** Une classe archivée n'a pas de saisie : sa fenêtre dit de la restaurer d'abord. */
+/** Une classe archivée n'a pas de saisie : sa fenêtre dit de la restaurer d'abord. levelSlug : la page du niveau, où revient la direction. */
 export type ClassroomSettingsModel =
-  | { archived: true }
+  | { archived: true; levelSlug: string }
   | {
+      levelSlug: string
       archived: false
       settings: {
         name: string

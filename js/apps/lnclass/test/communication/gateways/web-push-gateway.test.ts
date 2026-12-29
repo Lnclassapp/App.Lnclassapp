@@ -164,3 +164,10 @@ test("clés VAPID absentes ou vides : not_configured, sans appel réseau", async
     expect([answer, sent]).toEqual(["not_configured", []])
   }
 })
+
+test("une adresse illisible, enregistrée avant qu'on la refuse : abonnement mort, sans envoi ni erreur", async () => {
+  const { answer, sent, log } = await deliver(CREATED, { fields: { endpoint: "https://%00.push.example.test/x" } })
+  expect(answer).toBe("gone")
+  expect(sent).toEqual([])
+  expect(log).toContain("warn [WebPushGateway] gone: InvalidSubscriptionAddress subscription=1")
+})

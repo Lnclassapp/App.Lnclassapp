@@ -4,6 +4,7 @@ import { InboxItem, type InboxItemKind } from "@lnclass/domain/analytics/entitie
 import type { SchoolWeek } from "@lnclass/domain/analytics/entities/school-week"
 import type { TeamInboxReadPort } from "@lnclass/domain/analytics/ports/team-inbox-read-port"
 import { type CalendarDate, startOfDay } from "@lnclass/domain/shared/calendar-date"
+import { isUnattached } from "#server/infrastructure/shared/unattached.ts"
 import { SchoolHealthQuery } from "./school-health-query.ts"
 
 type Person = { reference: string; first_name: string | null; last_name: string | null }
@@ -71,6 +72,7 @@ const READERS: Readonly<Record<InboxItemKind, (limit: number) => Promise<InboxIt
       .innerJoin("users as u", "u.id", "r.teacher_id")
       .innerJoin("schools as s", "s.id", "r.school_id")
       .where("r.status", "=", "pending")
+      .where(isUnattached("r.teacher_id"))
       .orderBy("r.created_at")
       .orderBy("r.id")
       .limit(limit)

@@ -68,18 +68,8 @@ export const SubjectBadges = ({ tags, size = "md", gap = "gap-1.5" }: { tags: re
 )
 
 /** `due_badge` : « Demain », « En retard… » ; rien sans échéance ou travail rendu. `on` : aujourd'hui, « AAAA-MM-JJ ». */
-export function DueBadge({
-  dueOn,
-  on,
-  done = false,
-  size = "sm",
-}: {
-  dueOn: string | null
-  on?: string
-  done?: boolean
-  size?: BadgeSize
-}) {
-  const badge = dueBadge(dueOn, { done, ...(on && { on }) })
+export function DueBadge({ dueOn, on, done = false, size = "sm" }: { dueOn: string | null; on: string; done?: boolean; size?: BadgeSize }) {
+  const badge = dueBadge(dueOn, { on, done })
   return (
     badge && (
       <Badge tone={badge.tone} size={size} icon={badge.icon}>

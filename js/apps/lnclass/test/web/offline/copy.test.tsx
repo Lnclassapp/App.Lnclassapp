@@ -7,9 +7,10 @@ import type { OfflineSheetModel } from "#contracts/assessment/offline-copies.ts"
 import type { OfflinePackQuestion } from "#contracts/assessment/offline-packs.ts"
 import { OfflineCopyNew } from "#web/screens/assessment/offline-copies/new.tsx"
 import * as store from "#web/screens/offline/store.ts"
+import { QUEUE_EVENT } from "#web/screens/offline/sync.ts"
 import { answersOf, resultRows, resumeAt, solutionText } from "#web/screens/offline/use-copy.ts"
 import { mount, one, render, texts } from "../communication/support.tsx"
-import { copy, type FakeDatabases, freshPhone, KEY, pack, quiet, settle } from "./support.ts"
+import { copy, type FakeDatabases, freshPhone, KEY, pack, quiet, setOnline, settle } from "./support.ts"
 
 // La figure a ses propres tests.
 vi.mock("#web/components/figure.tsx", () => ({ Figure: () => <figure /> }))
@@ -82,6 +83,7 @@ let databases: FakeDatabases
 beforeEach(() => {
   vi.restoreAllMocks()
   ;({ databases } = freshPhone())
+  setOnline(false)
   vi.spyOn(HTMLElement.prototype, "scrollIntoView").mockImplementation(() => {})
 })
 const open = async (sheet = SHEET) => {
@@ -182,7 +184,13 @@ describe("rendre la copie", () => {
     await submit(page)
 
     const [kept] = await copies()
-    expect(kept).toMatchObject({ status: "pending", exercise_public_id: "ex1", pack_token: "tok", provisional_percent: 100 })
+    expect(kept).toMatchObject({
+      status: "pending",
+      exercise_public_id: "ex1",
+      pack_token: "tok",
+      provisional_percent: 100,
+      earns_grade: true,
+    })
     expect(kept?.client_copy_id).toMatch(UUID_V4)
     expect(kept?.answers).toEqual({ 1: { display_order: [1] }, 2: { response_text: "Mon texte" } })
     expect(Object.keys(kept ?? {})).not.toContain("score")
@@ -192,7 +200,7 @@ describe("rendre la copie", () => {
     expect(submitted - started).toBeGreaterThanOrEqual(15)
 
     expect(page.querySelector("#copy-form")).toBeNull()
-    expect(one(page, "#offline_result p.text-4xl").textContent).toContain("100")
+    expect(one(page, "#offline_result p.text-4xl").textContent).toBe("20/20")
     expect(document.activeElement?.id).toBe("offline_result_title")
     const [first, second] = [...page.querySelectorAll("#offline_result li")].map((row) => row.textContent)
     expect(first).toContain("Abidjan est la capitale économique.")
@@ -215,6 +223,67 @@ describe("rendre la copie", () => {
     expect(await copies()).toHaveLength(1)
     await submit(await open())
     expect(new Set((await copies()).map((one) => one.client_copy_id)).size).toBe(2)
+  })
+
+  it("« Provisoire » tant que la copie attend ; envoyée, la note du serveur la remplace ; refusée, elle reste provisoire", async () => {
+    await store.putPack(KEY, PACK)
+    const page = await open()
+    await fill(page)
+    await submit(page)
+    const told = () =>
+      ["span.text-warning", "p.text-4xl", "p[role=status]"].map(
+        (selector) => page.querySelector(`#offline_result ${selector}`)?.textContent,
+      )
+    const waiting = ["Provisoire", "20/20", "Note calculée sur ton téléphone. Elle sera confirmée à l'envoi."]
+    expect(told()).toEqual(waiting)
+    const answered = async (changes: Parameters<typeof store.updateCopy>[2]) => {
+      const [kept] = await copies()
+      await store.updateCopy(KEY, kept?.client_copy_id ?? "", changes)
+      await act(async () => {
+        window.dispatchEvent(new CustomEvent(QUEUE_EVENT))
+        await settle()
+      })
+    }
+    await answered({ status: "rejected", reason: "stale" })
+    expect(told()).toEqual(waiting)
+    await answered({ status: "synced", server_percent: 75 })
+    expect(told()).toEqual([undefined, "15/20", "Copie envoyée · 15/20"])
+    // C'est l'accueil qui la retire du téléphone, après l'avoir dite.
+    expect(await copies()).toHaveLength(1)
+  })
+
+  it("presque vide et sous 10/20 : « À refaire », sans note, avant comme après l'envoi", async () => {
+    await store.putPack(KEY, pack("ex1", { questions: [question({}), WRITTEN, { ...WRITTEN, id: 3 }] }))
+    const page = await open()
+    await submit(page)
+    const note = () => one(page, "#offline_result p.text-4xl").textContent
+    expect(note()).toBe("À refaire")
+    const [kept] = await copies()
+    expect(kept).toMatchObject({ provisional_percent: 0, earns_grade: false })
+    await store.updateCopy(KEY, kept?.client_copy_id ?? "", { status: "synced", server_percent: 0 })
+    await act(async () => {
+      window.dispatchEvent(new CustomEvent(QUEUE_EVENT))
+      await settle()
+    })
+    expect(note()).toBe("À refaire")
+    expect(one(page, "#offline_result p[role=status]").textContent).toBe("Copie envoyée · À refaire")
+  })
+
+  it("réseau revenu pendant la copie : elle part aussitôt, une seule fois", async () => {
+    await store.putPack(KEY, PACK)
+    const page = await open()
+    await fill(page)
+    setOnline(true)
+    const sent: string[] = []
+    vi.stubGlobal("fetch", async (url: string, { body }: RequestInit) => {
+      sent.push(url)
+      const [one] = JSON.parse(String(body)).copies
+      return Response.json({ results: [{ client_copy_id: one.client_copy_id, status: "synced", percent: 100, url: "/r" }] })
+    })
+    await submit(page, 2)
+    await act(settle)
+    expect(sent).toEqual(["/api/offline_copies"])
+    expect(one(page, "#offline_result p[role=status]").textContent).toBe("Copie envoyée · 20/20")
   })
 
   it("stockage plein : rien de rangé, le message, les réponses restent ; un nouvel essai passe", async () => {
@@ -327,6 +396,17 @@ describe("le résultat", () => {
     ["written", { answers: [] }, ""],
   ])("solutionText %s", (kind, attributes, expected) => {
     expect(solutionText(question({ kind: kind as OfflinePackQuestion["kind"], ...attributes }))).toBe(expected)
+  })
+
+  it("les formules de l'énoncé, de la réponse et de l'explication sont dessinées", async () => {
+    const formulas = question({ content: "Calcule $2 + 2$", explanation: "Car $1 < 2$", answers: [answer(1, "$4$", { correct: true })] })
+    await store.putPack(KEY, pack("ex1", { questions: [formulas] }))
+    const page = await open({ ...SHEET, questions: [play(1, { answers: CHOICES })] })
+    await submit(page)
+    await vi.waitFor(async () => {
+      await act(settle)
+      expect(page.querySelectorAll("#offline_result li p .katex")).toHaveLength(3)
+    })
   })
 
   it("resultRows : verdict, énoncé, bonne réponse des seules questions notées, explication", () => {

@@ -15,17 +15,20 @@ const work = (index: number, given: Partial<StudentFileAssignment> = {}): Studen
   trend: "progress",
   sessionsCount: 2,
   bestSessionPublicId: `b${index}`,
+  gradeOn20: 17,
   medal: "gold",
   ...given,
 })
-const undone = { doneOn: null, trend: null, sessionsCount: null, bestSessionPublicId: null, medal: null }
-const alone = (index: number): SelfPractice => ({
+const undone = { doneOn: null, trend: null, sessionsCount: null, bestSessionPublicId: null, gradeOn20: null, medal: null }
+const alone = (index: number, given: Partial<SelfPractice> = {}): SelfPractice => ({
   sessionPublicId: `p${index}`,
   exerciseTitle: `Seul ${index}`,
   materialName: "Mathématiques",
   materialCategory: "science",
   completedOn: "2026-12-08",
+  gradeOn20: null,
   medal: null,
+  ...given,
 })
 const file = (given: Partial<StudentFileModel> = {}): StudentFileModel => ({
   classroom: { publicId: "c1", name: "Tle D 1" },
@@ -52,8 +55,8 @@ const SECTIONS = [
 const sections = SECTIONS.map((id) => `#${id}`).join()
 
 describe("la fiche d'un élève, chez l'enseignant", () => {
-  it("identité, chiffres, devoirs, fait seul, gérer ; jamais de note", async () => {
-    const { attributes, texts, links, html } = await render("teacher")
+  it("identité, chiffres, devoirs, fait seul, gérer", async () => {
+    const { attributes, texts, links } = await render("teacher")
     expect(attributes(sections, "id")).toEqual(SECTIONS)
     expect(texts("#student_file_identity")[0]).toContain("07 •• •• •• 04")
     expect(texts("#student_file_counts")).toEqual(["1 fait sur 2"])
@@ -61,7 +64,18 @@ describe("la fiche d'un élève, chez l'enseignant", () => {
     expect(links("#assignment_a1 a").map(([, href]) => href)).toEqual(["/classrooms/c1/assignments/a1", "/sessions/b1/result"])
     expect(texts("#assignment_a2")[0]).toMatch(/En retard$/)
     expect(links("#student_file_self_practice a").map(([, href]) => href)).toEqual(["/sessions/p1/result"])
-    expect(html).not.toContain("/20")
+  })
+
+  it("chaque exercice fait : sa note, puis sa médaille ; « À refaire » sans note ; jamais de moyenne", async () => {
+    const { texts, html } = await render("teacher", {
+      assignments: [work(1), work(2, { gradeOn20: null, medal: null })],
+      selfPractice: [alone(1), alone(2, { gradeOn20: 11, medal: "bronze" })],
+    })
+    expect(texts("#assignment_a1")[0]).toMatch(/17\/20\s*Or/)
+    expect(texts("#assignment_a2")[0]).toMatch(/À refaire$/)
+    expect(texts("#student_file_self_practice li")).toEqual([expect.stringMatching(/À refaire$/), expect.stringMatching(/11\/20\s*Bronze/)])
+    expect(html.match(/\/20/g)).toHaveLength(2)
+    expect(html).not.toMatch(/moyenne/i)
   })
 
   it("trois devoirs visibles, la suite derrière « Voir plus »", async () => {
@@ -108,6 +122,13 @@ describe("la fiche d'un élève, chez l'équipe et la direction", () => {
     expect(count("#student_file_manage")).toBe(0)
     expect(count('a[href*="/sessions/"], a[href*="/assignments/"]')).toBe(0)
     expect(links('a[href="/school-admin/classrooms/c1"]')).toEqual([["Tle D 1", "/school-admin/classrooms/c1"]])
+  })
+
+  it.each(["team", "school_admin"] as const)("%s : la note puis la médaille de chaque exercice fait", async (role) => {
+    const { texts, html } = await render(role, { selfPractice: [alone(1, { gradeOn20: 14, medal: "silver" })] })
+    expect(texts("#assignment_a1")[0]).toMatch(/17\/20\s*Or/)
+    expect(texts("#student_file_self_practice")[0]).toMatch(/14\/20\s*Argent/)
+    expect(html.match(/\/20/g)).toHaveLength(2)
   })
 
   it("fait seul : la liste coupée le dit ; vides, les deux listes le disent", async () => {

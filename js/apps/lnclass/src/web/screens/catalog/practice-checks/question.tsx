@@ -5,6 +5,7 @@ import exerciseSessions from "#i18n/generated/assessment/exercise_sessions.ts"
 import revisionSheets from "#i18n/generated/catalog/revision_sheets.ts"
 import { scope } from "#i18n/index.ts"
 import { MathText, RichHtml } from "#web/components/rich-html.tsx"
+import { plainMarkup, unwrapParagraph } from "#web/lib/editor-markup.ts"
 import { blankSegments } from "#web/screens/assessment/blanks-helper.ts"
 import { sheetText } from "../sheet-text-helper.ts"
 import { hasFormula, letterOf, Propositions } from "./propositions.tsx"
@@ -31,7 +32,7 @@ const Options = ({ items, lettered }: { items: Menu; lettered: boolean }) => (
     <option value="">{t(".choose")}</option>
     {items.map(({ value, text }, rank) => (
       <option key={value} value={value}>
-        {lettered ? letterOf(rank) : text}
+        {lettered ? letterOf(rank) : plainMarkup(text)}
       </option>
     ))}
   </>
@@ -112,7 +113,7 @@ function Kind({ question, shared }: { question: PracticeQuestion; shared: Case }
             name={`${shared.field}[text]`}
             rows={6}
             maxLength={AttemptInput.WRITTEN_TEXT_MAX}
-            placeholder={question.starter ?? undefined}
+            placeholder={question.starter === null ? undefined : plainMarkup(question.starter)}
             id={`${shared.baseId}-text`}
             className="sheet-input sheet-practice-text"
             aria-label={tk(".written.label")}
@@ -131,7 +132,7 @@ function Kind({ question, shared }: { question: PracticeQuestion; shared: Case }
 
 /** Les cases dans la phrase ; une question sans `___` a sa case après l'énoncé. */
 function Blanks({ question, number, field, baseId, state, verdict }: KindProps<"numeric" | "fill_blank" | "select">) {
-  const found = blankSegments(question.content)
+  const found = blankSegments(unwrapParagraph(question.content))
   const segments = found.some(([type]) => type === "blank") ? found : [...found, ["blank", 0] as const]
   const blanks = segments.flatMap(([type, value]) => (type === "blank" ? [value] : []))
   const menuOf = (blank: number): Menu =>

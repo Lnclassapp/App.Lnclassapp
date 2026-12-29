@@ -11,16 +11,18 @@ import { joinSchool, schoolJoinInput } from "./joins-school.ts"
 
 type SchoolJoinModel = Extract<PendingAccountModel, { stage: "school_join" }>
 
-const rejectedBy = (request: JoinRequestStatus | null): string | null => (request?.status === "rejected" ? request.schoolName : null)
+const schoolOf = (request: JoinRequestStatus | null, status: "pending" | "rejected"): string | null =>
+  request?.status === status ? request.schoolName : null
 
-/** L'enseignant sans établissement cherche le sien ; sa demande refusée reste dite au-dessus. */
+/** L'enseignant sans établissement cherche le sien ; sa demande refusée ou en attente reste dite au-dessus. */
 export const schoolJoinModel = async (
   request: JoinRequestStatus | null,
   schoolPublicId: string | null,
   schoolQ?: string,
 ): Promise<SchoolJoinModel> => ({
   stage: "school_join",
-  rejectedBy: rejectedBy(request),
+  rejectedBy: schoolOf(request, "rejected"),
+  pendingAt: schoolOf(request, "pending"),
   search: await schoolSearchModel(schoolPublicId, schoolQ),
   errors: {},
 })
@@ -28,7 +30,14 @@ const requestOf = (c: AppContext) =>
   c.var.actor ? new JoinRequestsQuery().statusFor({ teacherId: c.var.actor.userId }) : Promise.resolve(null)
 
 async function refuse(c: AppContext): Promise<Response> {
-  const model: SchoolJoinModel = { stage: "school_join", rejectedBy: rejectedBy(await requestOf(c)), search: null, errors: {} }
+  const request = await requestOf(c)
+  const model: SchoolJoinModel = {
+    stage: "school_join",
+    rejectedBy: schoolOf(request, "rejected"),
+    pendingAt: schoolOf(request, "pending"),
+    search: null,
+    errors: {},
+  }
   return c.json(model, 429)
 }
 const limit = rateLimit({ to: 10, withinMs: MINUTE_MS, scope: "identity/pending_school_joins", refuse })

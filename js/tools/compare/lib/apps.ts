@@ -1,11 +1,12 @@
-import { type ChildProcess, execFileSync, spawn } from "node:child_process"
-import { existsSync, mkdirSync, openSync, readFileSync, rmdirSync, rmSync, statSync, writeFileSync } from "node:fs"
+import { type ChildProcess, spawn } from "node:child_process"
+import { existsSync, mkdirSync, openSync, readFileSync, rmdirSync, statSync, writeFileSync } from "node:fs"
 import { createServer } from "node:net"
 import { join } from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
 import { Copy } from "./databases.ts"
+import { fillFiles, storageOf } from "./files.ts"
 import { send } from "./request.ts"
-import { databaseUrl, HERE, REFERENCE, SETTINGS, TEMPLATE } from "./settings.ts"
+import { databaseUrl, HERE, REFERENCE, SETTINGS } from "./settings.ts"
 
 const APP = join(HERE, "../../apps/lnclass")
 const SERVER = join(REFERENCE, "server.json")
@@ -94,21 +95,13 @@ function lock(): boolean {
   }
 }
 
-/** Les fichiers de la graine, à soi : Node efface tout de suite un fichier remplacé, Rails ne le relirait plus. */
-function ownFiles(name: string): string {
-  const folder = join(REFERENCE, `${name}.files`)
-  mkdirSync(folder, { recursive: true })
-  execFileSync("tar", ["-xzf", join(REFERENCE, `${TEMPLATE}.storage.tgz`), "-C", folder])
-  return folder
-}
-
 /** L'app Node de cette exécution, sur sa copie de la base et des fichiers. LNCLASS_NODE_COMMAND remplace la commande de lancement. */
 export async function startNode(database: string): Promise<{ port: number; stop: () => Promise<void> }> {
   const port = await freePort()
   const command = process.env.LNCLASS_NODE_COMMAND ?? "node src/server/main.ts"
   const log = join(REFERENCE, `${database}.log`)
   const output = openSync(log, "w")
-  const files = ownFiles(database)
+  fillFiles(database)
   const child: ChildProcess = spawn("bash", ["-c", `exec ${command}`], {
     cwd: APP,
     detached: true,
@@ -120,7 +113,7 @@ export async function startNode(database: string): Promise<{ port: number; stop:
       TZ: "UTC",
       PORT: String(port),
       DATABASE_URL: databaseUrl(database),
-      STORAGE_ROOT: join(files, "storage"),
+      STORAGE_ROOT: storageOf(database),
       // Comme le Rails de référence, sans ouvrier : une tâche est mise en file, jamais jouée.
       JOBS_ENABLED: "true",
       JOB_CONCURRENCY: "0",
@@ -128,10 +121,6 @@ export async function startNode(database: string): Promise<{ port: number; stop:
     },
   })
   const stop = async (): Promise<void> => {
-    await stopProcess()
-    rmSync(files, { recursive: true, force: true })
-  }
-  const stopProcess = async (): Promise<void> => {
     if (child.exitCode !== null || child.signalCode !== null || !child.pid) return
     process.kill(-child.pid, "SIGTERM")
     await Promise.race([new Promise((resolve) => child.once("exit", resolve)), sleep(5000)])

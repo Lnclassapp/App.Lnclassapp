@@ -1,4 +1,5 @@
 import type { Flash } from "./flash.ts"
+import { wholePath } from "./whole-path.ts"
 
 /** Ce que le rendu serveur sait de la visite. Posé par `entry-server.ts` ; toujours null dans le navigateur. */
 export type ServerRequest = {
@@ -23,3 +24,12 @@ export function bindServerRequest(read: () => ServerRequest | undefined): void {
 }
 
 export const serverRequest = (): ServerRequest | null => current() ?? null
+
+/** L'adresse lue par le rendu, la même que celle du navigateur (`wholePath`). */
+export function wholeAddress(request: Request): Request {
+  const url = new URL(request.url)
+  const pathname = wholePath(url)
+  if (pathname === url.pathname) return request
+  url.pathname = pathname
+  return new Request(url, request)
+}

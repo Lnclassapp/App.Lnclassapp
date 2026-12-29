@@ -115,6 +115,20 @@ it("une base qui a déjà des tables sans la marque est refusée, intacte", asyn
   expect(await everyRow(url)).toEqual(['users: ("à quelqu\'un")'])
 })
 
+it("une base prête sur un autre schéma est refusée, intacte, même avec --renew", async () => {
+  const url = await database()
+  await prepare(url)
+  await query(url, "UPDATE preparation.done SET schema_sha256 = 'autre'")
+  const rows = await everyRow(url)
+  for (const args of [[], ["--renew"]]) {
+    const { code, output } = await run(url, args).done
+    expect(code).toBe(1)
+    expect(output).toContain("PREPARATION ECHEC : schema.sql a changé")
+    expect(output).toContain("Rien n'a été écrit")
+  }
+  expect(await everyRow(url)).toEqual(rows)
+})
+
 it("refuse la production, un environnement de développement et une option inconnue", async () => {
   const url = await database()
   expect((await run(url, [], { RAILWAY_ENVIRONMENT_NAME: "Production", ACTIVE_STORAGE_SERVICE: "local" }).done).code).toBe(1)

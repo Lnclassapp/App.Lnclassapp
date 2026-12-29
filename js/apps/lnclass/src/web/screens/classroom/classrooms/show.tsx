@@ -28,7 +28,7 @@ export function Show({ classroom }: { classroom: ClassroomModel }) {
             <Row title={t(".declare_material")} href="/profile/materials" linkTitle />
           </Group>
         ) : (
-          <Assignments classroomPublicId={publicId} assignments={classroom.assignments} />
+          <Assignments classroomPublicId={publicId} assignments={classroom.assignments} today={classroom.today} />
         )}
         {gaps.length > 0 && <WaveGaps classroomPublicId={publicId} gaps={gaps} />}
         {roster && <Roster classroomPublicId={publicId} studentsCount={studentsCount} roster={roster} />}

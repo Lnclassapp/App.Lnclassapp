@@ -1,9 +1,12 @@
 import { z } from "zod"
 
-/** Une série absente n'est trouvée nulle part : 404, comme en Rails, qui lit aussi une liste d'une série. */
+/** Les séries envoyées, d'habitude une seule. Une série absente n'est trouvée nulle part : 404, comme en Rails, qui lit aussi une liste. */
 export const LevelSeriesBody = z.object({
   series_slug: z
-    .union([z.string(), z.tuple([z.string()]).transform(([slug]) => slug)])
-    .default("")
-    .catch(""),
+    .union([
+      z.string().transform((slug) => [slug]),
+      z.array(z.unknown()).transform((slugs) => slugs.filter((slug) => typeof slug === "string")),
+    ])
+    .default([])
+    .catch([]),
 })

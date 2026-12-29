@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs"
 import pg from "pg"
 import { type Change, type References, type Row, type Tables, tableChange } from "./effects.ts"
+import { dropFiles, fillFiles, sweepFiles } from "./files.ts"
 import { databaseUrl, TEMPLATE } from "./settings.ts"
 
 // Dates et grands nombres restent du texte : aucune conversion ne doit cacher un écart.
@@ -28,7 +29,7 @@ const TECHNICAL = /^(solid_|health_samples$)/
 export const purgedBlobs = (job: string): number[] =>
   [...job.matchAll(/gid:\/\/[^/"]+\/ActiveStorage::Blob\/(\d+)/g)].map(([, id]) => Number(id))
 
-/** Une copie de la base de référence, à soi. Après chaque requête, on lit les tables touchées, puis on les remet. */
+/** Une copie de la base de référence et de ses fichiers, à soi. Après chaque requête, on lit les tables touchées, puis on les remet. */
 export class Copy {
   readonly name: string
   readonly #client: pg.Client
@@ -42,6 +43,7 @@ export class Copy {
   static async create(name: string): Promise<Copy> {
     await admin(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`)
     await admin(`CREATE DATABASE ${name} TEMPLATE ${TEMPLATE}`)
+    fillFiles(name)
     return new Copy(name, await connect(name))
   }
 
@@ -57,6 +59,7 @@ export class Copy {
     } finally {
       await client.end()
     }
+    sweepFiles(isAlive)
   }
 
   close(): Promise<void> {
@@ -70,6 +73,7 @@ export class Copy {
   async drop(): Promise<void> {
     await this.close()
     await admin(`DROP DATABASE IF EXISTS ${this.name} WITH (FORCE)`)
+    dropFiles(this.name)
   }
 
   /** ActiveStorage::PurgeJob effacera le fichier plus tard ; ici aucune tâche ne tourne, on l'efface donc comme elle le fera. */
@@ -117,7 +121,7 @@ export class Copy {
     return rows.map((row) => row.name)
   }
 
-  /** Remet les tables touchées et toutes les séquences : la requête suivante part du même état, avec les mêmes identifiants. */
+  /** Remet les tables touchées, les fichiers effacés et toutes les séquences : la requête suivante part du même état, avec les mêmes identifiants. */
   async restore(tables: readonly string[]): Promise<void> {
     if (tables.length === 0) return
     const statements = tables.map((table) => `DELETE FROM public."${table}"; INSERT INTO public."${table}" SELECT * FROM seed."${table}"`)
@@ -126,6 +130,7 @@ export class Copy {
       `BEGIN; SET LOCAL session_replication_role = replica; ${statements.join("; ")}; DELETE FROM cmp.touched; COMMIT`,
     )
     await this.#client.query("SELECT setval(format('public.%I', name)::regclass, greatest(value, 1), value > 0) FROM cmp.sequences")
+    if (tables.includes("active_storage_blobs")) fillFiles(this.name)
   }
 
   async #except(from: string, to: string, table: string): Promise<Row[]> {

@@ -18,6 +18,8 @@ export type CourseValues = {
 }
 export type NewCourseModel = { options: CourseOptions }
 export type EditCourseModel = { slug: string; status: string; values: CourseValues; options: CourseOptions }
+/** POST /teams/courses : la fenêtre ouverte seule mène à la nouvelle leçon. */
+export type CourseCreated = { slug: string }
 /** refused : des élèves se sont servis de la leçon. */
 export type CourseDeletionModel = { slug: string; name: string; refused: boolean }
 

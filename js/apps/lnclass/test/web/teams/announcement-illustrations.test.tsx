@@ -87,6 +87,15 @@ it("AV-09 — un ajout refusé dit pourquoi, garde le nom, vide le fichier et la
   one(root, "li#illustration_bus")
 })
 
+it("un dessin trop lourd (413) dit pourquoi en tête du formulaire", async () => {
+  const errors = { base: ["Le fichier est trop volumineux."] }
+  stubApi({ [`POST /api${PATH}`]: { status: 413, body: { error: "too_large", errors } } })
+  const root = await mount(library(), TEAM)
+  one<HTMLInputElement>(root, "#illustration_name").value = "Cantine"
+  await press(one(root, "button[form=illustration-form]"))
+  expect(texts(root, "#illustration-form [role=alert]")).toEqual(["Le fichier est trop volumineux."])
+})
+
 it("renommer : le nom actuel, trois aperçus, pas de fichier", async () => {
   const root = await render(<EditAnnouncementIllustration model={bus} />, { ...TEAM, path: `${PATH}/bus/edit` })
   expect(texts(root, "h1")).toEqual(["Renommer l'illustration"])

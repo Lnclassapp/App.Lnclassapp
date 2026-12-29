@@ -289,6 +289,7 @@ describe("la copie", () => {
       [1, { q1: "x".repeat(2001) }],
       ["x", { q1: "sans version" }],
       [undefined, { q1: "sans version" }],
+      [2_147_483_648, { q1: "version plus grande que la colonne" }],
     ])
       expect(await write(student, at, revision, given)).toMatchObject({ status: 422, json: { status: "invalid" } })
     expect(await copies()).toEqual([])

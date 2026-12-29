@@ -13,8 +13,6 @@ import {
   fakeAudit,
   fakeSessions,
   fakeUsers,
-  later,
-  MINUTE,
   outcomes,
   refusal,
   session,
@@ -42,7 +40,7 @@ async function verify(code: string, { failures = 0, verifiedAt = null, secondFac
     users: fakeUsers([user("team", 9, { teamRole: "admin", contact: "0701020304" })]),
     secondFactors,
     sessions: fakeSessions(),
-    loginAttempts: fakeAttempts(failures, later(NOW, -MINUTE)),
+    loginAttempts: fakeAttempts(failures),
     auditLog: fakeAudit(),
   }
   const useCase = new VerifySecondFactor({ ...ports, policy: new SecondFactorPolicy(), digestKey: "key", clock: fixedClock(NOW) })
@@ -54,7 +52,7 @@ test("un code TOTP juste vérifie la session", async () => {
   const { result, sessions, loginAttempts, auditLog } = await verify("123456")
   expect(codeOf(result)).toBe("ok")
   expect(sessions.received("markSecondFactorVerified")).toEqual([{ id: 5, at: NOW }])
-  expect(loginAttempts.received("record")).toMatchObject([{ contact: "0701020304", succeeded: true, kind: "second_factor" }])
+  expect(loginAttempts.rows()).toMatchObject([{ contact: "0701020304", succeeded: true, kind: "second_factor" }])
   expect(auditLog.called).toEqual([])
 })
 

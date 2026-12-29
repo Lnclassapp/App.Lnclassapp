@@ -2,9 +2,9 @@ import { redirect } from "@tanstack/react-router"
 import { callApi, errorsOf, flashOf, hasFailed, isExternal, redirectOf, ScreenError } from "./api.ts"
 import { flashCookie } from "./flash.ts"
 import { SIGN_IN_PATH } from "./paths.ts"
-import { noteServed } from "./served.ts"
+import { rememberServed } from "./served.ts"
 import { serverRequest } from "./server-request.ts"
-import { flashToast } from "./toasts.ts"
+import { holdFlash } from "./toasts.ts"
 
 type LoadOptions = {
   signal?: AbortSignal
@@ -19,7 +19,7 @@ type LoadOptions = {
 export async function loadScreen<T>(path: string, options: LoadOptions = {}): Promise<T> {
   const { keepRefusals = false, ...init } = options
   const { ok, status, body, savedAt } = await callApi(path, init)
-  if (!serverRequest()) noteServed(savedAt)
+  if (!serverRequest()) rememberServed(path, savedAt)
   const target = redirectOf(body) ?? (status === 401 ? SIGN_IN_PATH : null)
   if (target !== null) throw follow(target, body)
   if (ok) return body as T
@@ -28,14 +28,17 @@ export async function loadScreen<T>(path: string, options: LoadOptions = {}): Pr
   throw error
 }
 
-/** L'adresse d'un écran avec sa recherche, telle que la personne la voit : `loadScreen(pathOf(location))`. */
-export const pathOf = (location: { pathname: string; searchStr: string }): string => `${location.pathname}${location.searchStr}`
+/**
+ * L'adresse d'un écran avec sa recherche, telle que la personne la voit : `loadScreen(pathOf(location))`.
+ * Le routeur décode les espaces ; laissés tels quels, `fetch` les retire à la fin : `/courses/maths%20` rendrait `/courses/maths`.
+ */
+export const pathOf = ({ pathname, searchStr }: { pathname: string; searchStr: string }): string =>
+  pathname.replace(/[\s\p{Cc}]/gu, encodeURIComponent) + searchStr
 
 function follow(href: string, body: unknown) {
   const flash = flashOf(body)
   if (serverRequest()) return redirect({ href, statusCode: 302, headers: flash ? { "Set-Cookie": flashCookie(flash) } : {} })
-  if (flash) flashToast(flash, true)
-  return redirect({ href, reloadDocument: isExternal(href) })
+  return redirect({ href, reloadDocument: isExternal(href), ...(flash && { state: { flash: holdFlash(flash) } }) })
 }
 
 function refused(status: number): ScreenError {

@@ -1,3 +1,4 @@
+import { lazy, Suspense, useEffect } from "react"
 import type { PlayQuestion } from "#contracts/assessment/exercise-sessions.ts"
 import type { OfflineSheetModel } from "#contracts/assessment/offline-copies.ts"
 import { timeFormats } from "#i18n/generated/_dates.ts"
@@ -18,12 +19,31 @@ import { BLANK_MARKER } from "../blanks-helper.ts"
 import { answerName } from "../copy-sheet.ts"
 import { KIND_FIELDS } from "../exercise-sessions/kinds/index.tsx"
 import { Blocks } from "../statement-blocks/blocks.tsx"
-import { OfflineResult } from "./result.tsx"
 
 const t = scope(messages, "assessment.exercise_sessions.show")
 const kinds = scope(messages, "assessment.exercise_sessions.kinds")
 const offline = scope(offlineMessages, "offline.copy")
 const exercise = scope(exercises, "assessment.exercises.show")
+
+// Vu après la remise seulement : son code ne pèse pas sur l'ouverture. Sans lui, la copie reste gardée et la page le dit.
+const loadResult = () => import("./result.tsx")
+const OfflineResult = lazy(() =>
+  loadResult().then(
+    (screen) => ({ default: screen.OfflineResult }),
+    (error: unknown) => {
+      console.warn("copie hors ligne : résultat non affiché", error)
+      return { default: ResultMissing }
+    },
+  ),
+)
+
+function ResultMissing() {
+  return (
+    <p id="offline-result-missing" role="status" className="rounded-card bg-warning-soft px-4 py-3 text-sm font-medium text-warning">
+      {offline(".result_failed")}
+    </p>
+  )
+}
 
 /** L'heure du téléphone, non celle du serveur : hors ligne, c'est la seule que l'élève voit. */
 const clockTime = (at: Date): string =>
@@ -33,6 +53,10 @@ const clockTime = (at: Date): string =>
 export function OfflineCopyNew(sheet: OfflineSheetModel) {
   const { exercisePublicId, exerciseTitle, questions } = sheet
   const copy = useOfflineCopy(exercisePublicId)
+  // Le résultat s'affiche sans réseau : son code arrive pendant que l'élève répond.
+  useEffect(() => {
+    loadResult().catch((error: unknown) => console.warn("copie hors ligne : résultat non préparé", error))
+  }, [])
   return (
     <Shell title={t(".page_title", { title: exerciseTitle })} navKey="courses">
       <link rel="stylesheet" href={examSheet} precedence="default" />
@@ -40,7 +64,9 @@ export function OfflineCopyNew(sheet: OfflineSheetModel) {
         <BackLink label={exerciseTitle} href={`/exercises/${exercisePublicId}`} />
         <div id="copy-sheet" className="sheet-cahier mx-auto w-full max-w-180">
           {copy.result ? (
-            <OfflineResult exercisePublicId={exercisePublicId} {...copy.result} />
+            <Suspense>
+              <OfflineResult exercisePublicId={exercisePublicId} {...copy.result} />
+            </Suspense>
           ) : (
             // Sans adresse : la feuille se corrige et se range sur le téléphone.
             <form id="copy-form" ref={copy.form} noValidate onSubmit={copy.submit} onInput={copy.count} onChange={copy.count}>

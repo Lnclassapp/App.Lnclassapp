@@ -5,6 +5,7 @@ import type { CalendarDate } from "@lnclass/domain/shared/calendar-date"
 import { GET_ACTIONS } from "#server/http/rails-routes.ts"
 import { JOBS_SCHEMA, railsClass } from "#server/jobs/job-class.ts"
 import { type Cache, processCache } from "../../analytics/queries/cache.ts"
+import { notificationCount } from "../../communication/queries/notification-count.ts"
 import { HISTOGRAM_COLUMNS } from "../sample-store.ts"
 
 const CACHE_TTL_MS = 5 * 60_000
@@ -106,7 +107,7 @@ async function pushByStatus(since: Date): Promise<Record<string, number>> {
     .selectFrom("push_deliveries")
     .where("sent_at", ">=", since)
     .groupBy("status")
-    .select(({ fn }) => ["status", fn.countAll<number>().as("count")])
+    .select(["status", notificationCount().as("count")])
     .execute()
   return Object.fromEntries(rows.map((row) => [row.status, row.count]))
 }

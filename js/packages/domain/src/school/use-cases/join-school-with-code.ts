@@ -14,7 +14,6 @@ import type { School } from "../entities/school.ts"
 import { TeacherSchools } from "../entities/teacher-schools.ts"
 import type { JoinSchoolWithCodePolicy } from "../policies/join-school-with-code-policy.ts"
 import type { DrenaRepositoryPort } from "../ports/drena-repository-port.ts"
-import type { JoinRequestRepositoryPort } from "../ports/join-request-repository-port.ts"
 import type { SchoolRepositoryPort } from "../ports/school-repository-port.ts"
 import type { TeacherDepartureRepositoryPort } from "../ports/teacher-departure-repository-port.ts"
 import { Aborted, rescueAborted } from "./support.ts"
@@ -32,8 +31,6 @@ type Dependencies = {
   schools: SchoolRepositoryPort
   drenas: DrenaRepositoryPort
   departures: TeacherDepartureRepositoryPort
-  /** Seule une demande en attente va à la policy (ADR-0071 §4.5). */
-  joinRequests: JoinRequestRepositoryPort
   inviteLinks: InviteLinkRepositoryPort
   sessions: SessionRepositoryPort
   auditLog: AuditLogPort
@@ -60,14 +57,14 @@ export class JoinSchoolWithCode {
    * already_attached | schools_limit, sous verrou).
    */
   call(input: { actor: Actor | null; dto: SchoolJoinInput | SchoolInviteJoinInput; sessionId?: number | null }): Promise<Result<School>> {
-    const { schools, joinRequests, policy, transaction, clock } = this.#deps
+    const { schools, policy, transaction, clock } = this.#deps
     const { actor, dto, sessionId = null } = input
     return rescueAborted(async () => {
       if (!actor?.isTeacher) return failure("forbidden")
 
       const teacherId = actor.userId
       const schoolsCount = (await schools.schoolIdsFor({ teacherId })).length
-      const allowed = policy.call({ actor, pendingRequest: await joinRequests.pendingFor({ teacherId }), schoolsCount })
+      const allowed = policy.call({ actor, schoolsCount })
       if (!allowed.ok) return allowed
       if (!dto.errors.empty) return failure("invalid", dto.errors.toRecord())
 

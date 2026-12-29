@@ -22,7 +22,7 @@ export const ComprehensionSummaryQuery = {
         return [
           id,
           summary(
-            students.map((student) => Math.max(...student.scores)),
+            students.map((student) => student.best),
             levels,
           ),
         ]

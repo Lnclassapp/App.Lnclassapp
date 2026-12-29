@@ -59,6 +59,16 @@ it(
 )
 
 it(
+  "un code envoyé comme liste ou objet est mal écrit, même s'il est juste, sans essai journalisé",
+  inRollback(async () => {
+    const { client, secret } = await unverifiedMember()
+    for (const code of [[currentCode(secret)], [], { a: currentCode(secret) }]) refused(await client.post(PATH, { code }), INCORRECT)
+    refused(await client.post(PATH, { code: null }), BLANK)
+    expect(await attempts()).toEqual([])
+  }),
+)
+
+it(
   "un code déjà servi est refusé",
   inRollback(async () => {
     vi.useFakeTimers({ toFake: ["Date"] })

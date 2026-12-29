@@ -52,7 +52,9 @@ async function setup() {
       completed_at: at,
       knowledge_gap_id,
     })
-    return blank ? copy : recordMedal(copy)
+    if (blank) return copy
+    await attempt(copy)
+    return recordMedal(copy)
   }
   let number = 0
   const alone = async (score: number, started_at: Date, given: { by?: Id; knowledge_gap_id?: number } = {}) => {
@@ -289,8 +291,10 @@ test("un élève de deux classes : l'or gagné par l'autre classe ne se lit jama
   await handIn(await assign(other, { id: here.assignable_id }), 85, october(6))
   expect(await file()).toMatchObject({ badgeCounts: tiers(), classBadge: null })
 
-  await handIn(here, 40, october(7))
+  await handIn(here, 40, october(7), { blank: true })
   expect(await file()).toMatchObject({ badgeCounts: tiers(), classGrade: 8, classBadge: null, assignments: [{ medal: null }] })
+  await handIn(here, 40, october(8))
+  expect(await file()).toMatchObject({ badgeCounts: tiers({ bronze: 1 }), classBadge: "bronze", assignments: [{ medal: "bronze" }] })
   expect((await file(awa, other)).badgeCounts).toEqual(tiers({ gold: 1 }))
 })
 

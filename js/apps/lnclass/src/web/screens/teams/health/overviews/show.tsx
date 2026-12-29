@@ -1,18 +1,16 @@
 import type { HealthModel, HealthOverviewModel } from "#contracts/teams/health/overviews.ts"
 import health from "#i18n/generated/teams/health.ts"
 import { scope } from "#i18n/index.ts"
-import { A } from "#web/components/a.tsx"
 import { Badge } from "#web/components/badge.tsx"
 import { Shell } from "#web/layouts/shell.tsx"
-import { cx } from "#web/lib/cx.ts"
 import { CockpitTabs } from "../../cockpit/tabs.tsx"
 import { cockpitNumber } from "../../cockpit-helper.ts"
 import { FrameError } from "../../dashboards/frame-error.tsx"
 import { healthDay, healthDuration, healthErrorPercent, healthNightlyValue, healthPercent, healthScreenLabel } from "../overviews-helper.ts"
-import { MISSION_CONTROL_LINK, Tile } from "./tile.tsx"
+import { Tile } from "./tile.tsx"
 
+/** Sans lien vers les tâches en échec : leur écran (`/teams/jobs`) est un outil de Rails, il n'est pas porté. */
 const t = scope(health, "teams.health.overviews.show")
-const MISSION_CONTROL = "/teams/jobs"
 
 export const ShowHealth = (model: HealthOverviewModel) => (
   <Shell title={t(".page_title")} navKey="dashboard">
@@ -74,7 +72,6 @@ function Tiles(model: HealthModel) {
         title={t(".tiles.jobs.title")}
         value={failedJobsTotal}
         note={failedJobsTotal === 0 ? t(".tiles.jobs.note_none") : t(".tiles.jobs.note_one")}
-        link={{ text: t(".tiles.jobs.open"), href: MISSION_CONTROL }}
       />
       <Tile
         name="push"
@@ -159,12 +156,5 @@ const ToTreat = ({ toTreat }: Pick<HealthModel, "toTreat">) => (
 function Item({ item }: { item: HealthModel["toTreat"][number] }) {
   if (item.kind === "nightly_late") return <span>{t(".to_treat.nightly_late", { count: item.days })}</span>
   if (item.kind === "nightly_failed") return <span>{t(".to_treat.nightly_failed")}</span>
-  return (
-    <>
-      <span>{t(".to_treat.failed_jobs", { count: item.count, class_name: item.className })}</span>
-      <A href={MISSION_CONTROL} className={cx(MISSION_CONTROL_LINK, "shrink-0")}>
-        {t(".to_treat.open")}
-      </A>
-    </>
-  )
+  return <span>{t(".to_treat.failed_jobs", { count: item.count, class_name: item.className })}</span>
 }

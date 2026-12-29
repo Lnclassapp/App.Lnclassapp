@@ -186,7 +186,8 @@ describe("ClassroomOverviewQuery : la page", () => {
       await day(mine, classroom.id, 4)
       await day(mine, classroom.id, 1)
       await day(colleague, classroom.id, 2)
-      await day(mine, other.id, 6)
+      await day(mine, other.id, 5)
+      await day(mine, classroom.id, 6)
 
       expect((await overviewOf(classroom, { teacherId: mine })).sessionDays).toEqual([1, 4])
       expect((await overviewOf(classroom, { teacherId: silent })).sessionDays).toEqual([])

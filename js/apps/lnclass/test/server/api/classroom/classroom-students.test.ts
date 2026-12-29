@@ -4,7 +4,7 @@ import { create } from "@lnclass/db/testing"
 import { describe, expect } from "vitest"
 import type { StudentFileModel } from "#contracts/classroom/classroom-students.ts"
 import routes from "#server/api/classroom/classroom-students.routes.ts"
-import { done, join, leave, recordMedal, student, update } from "../../../assessment/queries/support.ts"
+import { attempt, done, join, leave, recordMedal, student, update } from "../../../assessment/queries/support.ts"
 import { ago, assign, databaseAt, day, teacherOf, test } from "../../../classroom/queries/reads-support.ts"
 import { type Client, clientFor, events, expectRights, signInAs, testApp } from "../../../support/index.ts"
 import { teaching } from "./assigning-support.ts"
@@ -42,7 +42,7 @@ async function homework({ classroom, koffi, newExercise }: World, title: string,
 }
 
 describe("GET, la fiche d'un élève", () => {
-  test("CL-13 : numéro masqué, arrivée, chiffres, médailles, devoirs et « fait seul » ; ni note, ni palier, ni numéro entier", async () => {
+  test("CL-13 : numéro masqué, arrivée, chiffres, médailles, devoirs et « fait seul » avec leur note sur 20 ; ni pourcentage, ni palier, ni numéro entier", async () => {
     const here = await world()
     const { classroom, teacher, koffi, newExercise } = here
     await update("users", koffi.id, { contact: "0712345604" })
@@ -50,6 +50,7 @@ describe("GET, la fiche d'un élève", () => {
     const { work, session } = await homework(here, "La méiose", 90)
     await homework(here, "Les volcans", null)
     const alone = await done(koffi.id, (await newExercise("Les fractions")).id, 75)
+    await attempt(alone)
 
     const { text, ...file } = await read(await clientFor(teacher), classroom, koffi)
     expect(file).toMatchObject({
@@ -76,14 +77,23 @@ describe("GET, la fiche d'un élève", () => {
       trend: null,
       sessionsCount: 1,
       bestSessionPublicId: session?.public_id,
+      gradeOn20: 18,
       medal: "gold",
     })
-    expect(rows["Les volcans"]).toMatchObject({ status: "pending", sessionsCount: null, bestSessionPublicId: null, medal: null })
-    expect(file.selfPractice).toMatchObject([{ sessionPublicId: alone.public_id, exerciseTitle: "Les fractions", completedOn: day(0) }])
+    expect(rows["Les volcans"]).toMatchObject({
+      status: "pending",
+      sessionsCount: null,
+      bestSessionPublicId: null,
+      gradeOn20: null,
+      medal: null,
+    })
+    expect(file.selfPractice).toMatchObject([
+      { sessionPublicId: alone.public_id, exerciseTitle: "Les fractions", completedOn: day(0), gradeOn20: 15, medal: "silver" },
+    ])
     expect(text).not.toMatch(/0712345604|score|category"|classGrade|"best"|"id"/)
   })
 
-  test("CA-I3 : les médailles comptées par palier ; une copie vide n'en gagne aucune", async () => {
+  test("CA-I3 : les médailles comptées par palier ; une copie vide n'en gagne aucune, et n'a pas de note", async () => {
     const here = await world()
     for (const [title, score] of [
       ["Un", 55],
@@ -94,7 +104,12 @@ describe("GET, la fiche d'un élève", () => {
       await homework(here, title, score)
     const file = await read(await clientFor(here.teacher), here.classroom, here.koffi)
     expect([file.doneCount, file.badgeCounts]).toEqual([4, { bronze: 2, silver: 1, gold: 0, diamond: 0 }])
-    expect(file.assignments.find(({ exerciseTitle }) => exerciseTitle === "Vide")?.medal).toBeNull()
+    expect(Object.fromEntries(file.assignments.map((row) => [row.exerciseTitle, [row.gradeOn20, row.medal]]))).toEqual({
+      Un: [11, "bronze"],
+      Deux: [12, "bronze"],
+      Trois: [15, "silver"],
+      Vide: [null, null],
+    })
   })
 
   test("CL-13 : rendu en retard, ou pas fait et échu", async () => {

@@ -1,6 +1,11 @@
+import { globSync } from "node:fs"
 import { chromium } from "playwright"
 import { describe, expect, it } from "vitest"
+import { sharedRails } from "../lib/apps.ts"
+import { answerOf, railsSide } from "../lib/compare.ts"
 import { Copy } from "../lib/databases.ts"
+import { storageOf } from "../lib/files.ts"
+import { readRoutes, routeOf } from "../lib/routes.ts"
 import { hidePort } from "../lib/screens.ts"
 
 // Demande la base de référence et Chromium : à lancer à la main,
@@ -26,6 +31,27 @@ describe.runIf(process.env.LNCLASS_BROWSER)("base de référence et Chromium", (
       await copy.drop()
     }
   })
+
+  it("laisse Rails effacer une photo dans la copie de l'exécution, puis la rend", async () => {
+    const [copy, port] = [await Copy.create(`lnclass_cmp_p${process.pid}_photo`), await sharedRails()]
+    const restore = copy.restore.bind(copy)
+    const files = (): string[] => globSync("**/*", { cwd: storageOf(copy.name) }).sort()
+    const seeded = files()
+    let left: string[] = []
+    copy.restore = (tables) => {
+      left = files()
+      return restore(tables)
+    }
+    try {
+      const route = routeOf("DELETE", "/profile/photo", readRoutes())
+      if (!route) throw new Error("route inconnue")
+      await answerOf(railsSide("Rails", port, copy), { route, path: "/profile/photo", role: "student" })
+      expect(left.length).toBeLessThan(seeded.length)
+      expect(files()).toEqual(seeded)
+    } finally {
+      await copy.drop()
+    }
+  }, 120_000)
 
   it("cache le port dans le texte, les champs et les liens", async () => {
     const browser = await chromium.launch()

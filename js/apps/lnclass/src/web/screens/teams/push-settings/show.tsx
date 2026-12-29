@@ -36,7 +36,7 @@ export function PushSettings({ model }: { model: PushSettingsModel }) {
     <Shell title={t(".title")} navKey="push_settings">
       <PageHeader title={t(".title")} subtitle={t(".subtitle")} />
       <div className="grid max-w-3xl grid-cols-1 gap-5">
-        <PushBanner switchOn={switchOn} configured={configured} />
+        <PushBanner switchOn={switchOn} configured={configured} modes={modes} />
         <PushModes modes={modes} canManage={canManage} onReply={replace} />
         <PushHistory history={history} />
       </div>

@@ -42,6 +42,18 @@ describe("JoinRequestsQuery", () => {
   )
 
   it(
+    "l'auteur d'une demande a rejoint un établissement par ailleurs : l'équipe et le collègue ne la voient plus",
+    inRollback(async () => {
+      const { here, awa, newer } = await setup()
+      const colleague = await teacher({ school: here })
+      await attach(awa, await school())
+      expect((await query.forSchool({ schoolPublicId: here.public_id })).map(({ publicId }) => publicId)).toEqual([newer.public_id])
+      const seen = await query.forColleague({ teacherId: colleague.id, schoolId: here.id })
+      expect(seen?.requests.map(({ publicId }) => publicId)).toEqual([newer.public_id])
+    }),
+  )
+
+  it(
     "pour un collègue actif : la même liste sans le numéro, et le nom de l'établissement",
     inRollback(async () => {
       const { here, older, newer } = await setup()

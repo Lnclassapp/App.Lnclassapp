@@ -5,7 +5,6 @@ import { fixedClock } from "../../../src/shared/clock.ts"
 import {
   actions,
   codeOf,
-  DAY,
   digest,
   errorKeys,
   fakeAttempts,
@@ -13,9 +12,6 @@ import {
   fakeSessions,
   fakeUsers,
   granted,
-  HOUR,
-  later,
-  MINUTE,
   outcomes,
   refusal,
   user,
@@ -51,7 +47,7 @@ test("ouvre une session et rend le compte avec le jeton en clair", async () => {
   const { user: signedIn, token } = granted(result)
   expect(signedIn).toBe(who)
   expect(sessions.received("create")).toEqual([{ userId: 1, tokenDigest: digest(token), ip: "1.2.3.4", userAgent: "UA", at: NOW }])
-  expect(attempts.received("record")).toEqual([{ contact: "0701020304", userId: 1, ip: "1.2.3.4", succeeded: true, kind: "pin", at: NOW }])
+  expect(attempts.rows()).toEqual([{ contact: "0701020304", userId: 1, ip: "1.2.3.4", succeeded: true, kind: "pin", at: NOW }])
 })
 
 test.each(["+225 07 01 02 03 04", "002250701020304"])("le préfixe de %s mène au même compte", async (contact) => {
@@ -78,31 +74,28 @@ test("un code faux et un numéro inconnu ont le même message", async () => {
 })
 
 test("le cinquième échec écrit le verrouillage au journal", async () => {
-  const { audit } = await authenticate({ pin: "1357", attempts: fakeAttempts(4, later(NOW, -HOUR)) })
+  const { audit } = await authenticate({ pin: "1357", attempts: fakeAttempts(4) })
   expect(audit.received("record")).toMatchObject([{ action: "login.locked", subjectId: 1, metadata: { kind: "pin", failures: 5 } }])
 })
 
 test("le verrouillage d'un numéro inconnu s'écrit sans sujet", async () => {
-  const { audit } = await authenticate({ contact: "0501020304", attempts: fakeAttempts(4, later(NOW, -2 * HOUR)) })
+  const { audit } = await authenticate({ contact: "0501020304", attempts: fakeAttempts(4) })
   expect(audit.received("record")).toMatchObject([{ action: "login.locked", subjectId: null }])
 })
 
 test("après 5 échecs, même le bon code est verrouillé, sans être vérifié", async () => {
-  const { result, attempts } = await authenticate({ attempts: fakeAttempts(5, later(NOW, -MINUTE)) })
+  const { result, attempts } = await authenticate({ attempts: fakeAttempts(5) })
   expect(refusal(result)).toEqual(["locked", { retry_after: ["until_recovery"] }])
   expect(outcomes(attempts)).toEqual([])
 })
 
-test.each([
-  [10, NOW],
-  [5, later(NOW, -365 * DAY)],
-])("le verrouillage dure jusqu'à la récupération : %i échecs, le dernier le %s", async (count, lastFailedAt) => {
-  const { result } = await authenticate({ attempts: fakeAttempts(count, lastFailedAt) })
+test.each([5, 10])("le verrouillage dure jusqu'à la récupération : %i échecs", async (count) => {
+  const { result } = await authenticate({ attempts: fakeAttempts(count) })
   expect(refusal(result)[1]).toEqual({ retry_after: ["until_recovery"] })
 })
 
-test("4 échecs ne verrouillent pas, même juste après le dernier", async () => {
-  expect(codeOf((await authenticate({ attempts: fakeAttempts(4, NOW) })).result)).toBe("ok")
+test("4 échecs ne verrouillent pas", async () => {
+  expect(codeOf((await authenticate({ attempts: fakeAttempts(4) })).result)).toBe("ok")
 })
 
 // ADR-0084 §4.5, ADR-0086 §4.5 : dans une coque Android, le rôle n'est jugé qu'après un code juste ; le refus nomme l'application.

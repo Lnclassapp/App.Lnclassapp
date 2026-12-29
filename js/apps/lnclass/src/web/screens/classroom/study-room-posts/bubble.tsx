@@ -23,7 +23,7 @@ export function Bubble({ page, post }: PostProps) {
           <span className={own ? "sr-only" : "block text-xs font-medium text-mute"}>{author}</span>
           {about && <span className={cx("block text-sm", quiet)}>{about}</span>}
           <span className="block break-words whitespace-pre-wrap">{body}</span>
-          <time dateTime={at} className={cx("block text-xs", quiet)}>
+          <time dateTime={at} className={cx("block text-xs", quiet)} suppressHydrationWarning>
             {studyRoomTime(at)}
           </time>
         </summary>

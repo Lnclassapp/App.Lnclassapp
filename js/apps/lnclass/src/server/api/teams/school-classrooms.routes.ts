@@ -5,19 +5,18 @@ import { ManageClassroomPolicy } from "@lnclass/domain/classroom/policies/manage
 import { CreateClassroom } from "@lnclass/domain/classroom/use-cases/create-classroom"
 import { toCalendarDate } from "@lnclass/domain/shared/calendar-date"
 import { systemClock } from "@lnclass/domain/shared/clock"
-import { type NewSchoolClassroomModel, SchoolClassroomBody } from "#contracts/teams/school-classrooms.ts"
+import { type NewSchoolClassroomModel, SchoolClassroomBody, type SchoolClassroomCreated } from "#contracts/teams/school-classrooms.ts"
 import { t } from "#i18n/server.ts"
 import { readJson } from "#server/http/body.ts"
 import type { Router } from "#server/http/env.ts"
 import { team } from "#server/http/guards.ts"
-import { notFound, sendResult } from "#server/http/responses.ts"
+import { flashOf, notFound, sendResult } from "#server/http/responses.ts"
 import { EventLogRepository } from "#server/infrastructure/analytics/repositories/event-log-repository.ts"
 import { ReferentialOptionsQuery } from "#server/infrastructure/catalog/queries/referential-options-query.ts"
 import { TaxonomyRepository } from "#server/infrastructure/catalog/repositories/taxonomy-repository.ts"
 import { ClassroomRepository } from "#server/infrastructure/classroom/repositories/classroom-repository.ts"
 import { SchoolsQuery } from "#server/infrastructure/school/queries/schools-query.ts"
 import { SchoolRepository } from "#server/infrastructure/school/repositories/school-repository.ts"
-import { done } from "./taxonomy.ts"
 
 const schoolOf = (publicId: string) => new SchoolsQuery().find({ publicId })
 const option = ({ slug, name }: { slug: string; name: string }) => ({ slug, name })
@@ -62,6 +61,10 @@ export default (router: Router): void => {
       eventLog: new EventLogRepository(),
     })
     const result = await create.call({ actor: c.var.actor, dto })
-    return sendResult(c, result, ({ name }) => done(c, t("teams.school_classrooms.create.created", { name })), { input: dto })
+    const created = ({ publicId, name }: Classroom) => ({
+      ...({ publicId } satisfies SchoolClassroomCreated),
+      flash: flashOf({ notice: t("teams.school_classrooms.create.created", { name }) }),
+    })
+    return sendResult(c, result, created, { input: dto })
   })
 }

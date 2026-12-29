@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto"
 import type { CalendarDate } from "../../shared/calendar-date.ts"
 import { isBlank, strip } from "../../shared/natural-key.ts"
+import { withoutTags } from "../../shared/plain-text.ts"
 
 export type PromptMessage = { readonly role: "system" | "user"; readonly content: string }
 
@@ -61,8 +62,7 @@ export const fingerprintOf = (payload: Readonly<Record<string, unknown>>): strin
 
 /** La réponse du modèle en lignes simples, sans puce ni balise ; null si elle est vide. */
 export const summarizeLines = (text: string | null, limits: { lines: number; line: number }): string | null => {
-  const lines = (text ?? "")
-    .replace(/<[^>]*>/g, "")
+  const lines = withoutTags(text ?? "", "")
     .split("\n")
     .map((line) => strip(strip(line).replace(BULLET, "")))
     .filter((line) => line !== "")

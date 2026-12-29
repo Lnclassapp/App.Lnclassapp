@@ -45,6 +45,7 @@ const model = (given: Partial<ClassroomModel> = {}): ClassroomModel => ({
   sessionDays: [1, 3, 4],
   link,
   noMaterial: false,
+  today: "2026-12-09",
   assignments: [work(1)],
   gaps: [{ essentialSlug: "derivee", essentialName: "La dérivée", courseSlug: "fonctions", pendingCount: 3 }],
   roster: roster(),

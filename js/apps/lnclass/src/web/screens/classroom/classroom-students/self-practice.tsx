@@ -3,7 +3,7 @@ import { l, scope } from "#i18n/index.ts"
 import { A } from "#web/components/a.tsx"
 import { SubjectBadge } from "#web/components/badge.tsx"
 import { EmptyState } from "#web/components/states.tsx"
-import { MedalTag } from "#web/screens/assessment/badges-helper.ts"
+import { GradeWithMedal } from "#web/screens/assessment/badges-helper.ts"
 import type { StudentFileProps } from "./show.tsx"
 
 const t = scope(classroomStudents, "classroom.classroom_students.self_practice")
@@ -34,9 +34,7 @@ export function SelfPracticeList({ file, linked }: StudentFileProps & { linked: 
                   </div>
                 </div>
                 <div className="shrink-0 text-right">
-                  <p>
-                    <MedalTag level={row.medal} size="size-4" />
-                  </p>
+                  <GradeWithMedal grade={row.gradeOn20} level={row.medal} />
                   {linked && (
                     <A
                       href={`/sessions/${row.sessionPublicId}/result`}

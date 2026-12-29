@@ -82,15 +82,15 @@ const isJob = (value: unknown): value is Job =>
   "perform" in value &&
   typeof value.perform === "function"
 
-/** Joue une tâche, la mesure et signale son échec ; l'erreur repart ensuite vers la file. */
-export async function perform(job: Job, payload: object): Promise<void> {
+/** Joue une tâche, la mesure et signale son échec ; l'erreur repart ensuite vers la file. `id` : celui de lnclass_js_jobs.job. */
+export async function perform(job: Job, payload: object, id?: string): Promise<void> {
   const started = performance.now()
   let failed = true
   try {
     await job.perform(payload)
     failed = false
   } catch (error) {
-    log.error("job_failed", { ...describeError(error), job: job.name })
+    log.error("job_failed", { ...describeError(error), job: job.name, id })
     errorReporter.report(error, { handled: false, severity: "error", source: "application.active_job" })
     throw error
   } finally {
@@ -173,9 +173,9 @@ async function requeue(boss: PgBoss, id: string, { name }: Job): Promise<void> {
     await boss.retry(name, id)
     requeued = (await boss.findJobs(name, { id }))[0]?.state === "retry"
   } catch (error) {
-    log.error("jobs", { ...describeError(error), job: name })
+    log.error("jobs", { ...describeError(error), job: name, id })
   }
-  log.error("job_interrupted", { job: name, requeued })
+  log.error("job_interrupted", { job: name, id, requeued })
   errorReporter.report(new Error(`tâche interrompue par l'arrêt : ${name}`), {
     handled: false,
     severity: "error",
@@ -185,7 +185,8 @@ async function requeue(boss: PgBoss, id: string, { name }: Job): Promise<void> {
 
 async function register({ boss, running, pool, concurrency }: Worker, job: Job): Promise<void> {
   // Comme Solid Queue ici, un échec n'est jamais rejoué tout seul : la tâche qui veut l'être se remet en file.
-  const options = { retryLimit: 0, expireInSeconds: job.expireInSeconds ?? HOUR_SECONDS }
+  const expireInSeconds = job.expireInSeconds ?? HOUR_SECONDS
+  const options = { retryLimit: 0, expireInSeconds }
   await boss.createQueue(job.name, { policy: job.exclusive ? "singleton" : "standard", ...options })
   await boss.updateQueue(job.name, options)
   // JOB_CONCURRENCY=0 : ce serveur met en file et ne joue rien.
@@ -193,7 +194,15 @@ async function register({ boss, running, pool, concurrency }: Worker, job: Job):
     await boss.work<object>(job.name, { batchSize: 1, localConcurrency: job.exclusive ? 1 : concurrency }, async (batch) => {
       for (const { id, data } of batch) {
         running.set(id, job)
-        await pool.use(() => perform(job, data ?? {})).finally(() => running.delete(id))
+        // Trop longue, pg-boss la note en échec sans rien dire et sans l'arrêter.
+        const late = setTimeout(() => log.error("job_expired", { job: job.name, id, seconds: expireInSeconds }), expireInSeconds * 1000)
+        late.unref()
+        await pool
+          .use(() => perform(job, data ?? {}, id))
+          .finally(() => {
+            clearTimeout(late)
+            running.delete(id)
+          })
       }
     })
   if (job.cron) await boss.schedule(job.name, job.cron, {}, { tz: "UTC" })

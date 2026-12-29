@@ -226,7 +226,11 @@ function Tags(props: ExerciseProps) {
           {t(`.card.kinds.${kind}`)}
         </span>
       ))}
-      {due && <span className="ps-xcard-tag ps-xcard-tag--due">{dueText(student.results.due[publicId] ?? null) ?? t(".card.due")}</span>}
+      {due && (
+        <span className="ps-xcard-tag ps-xcard-tag--due">
+          {dueText(student.results.due[publicId] ?? null, student.results.today) ?? t(".card.due")}
+        </span>
+      )}
       {done && <span className="ps-xcard-tag ps-xcard-tag--done">{done}</span>}
     </div>
   )

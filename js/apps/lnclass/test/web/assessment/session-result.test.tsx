@@ -52,6 +52,7 @@ const model = (more: Partial<SessionResultModel> = {}): SessionResultModel => ({
   statementBlocks: [],
   courseSlug: "genetique",
   essential: { slug: "division", name: "Division cellulaire" },
+  gradeOn20: 8,
   badgeLevel: "bronze",
   earnedNow: false,
   appreciation: "fair",
@@ -81,29 +82,43 @@ const buttons = (page: HTMLElement) =>
   [...page.querySelectorAll("#session_result_side .ui-button-lg")].map((one) => [one.textContent, one.getAttribute("href")])
 const REDO = "Refaire l'exercice"
 
-describe("la médaille", () => {
-  it("l'élève lit sa médaille et la prochaine à viser, une phrase d'encouragement, jamais une note", async () => {
+describe("la note et la médaille", () => {
+  it("l'élève lit sa note d'abord, puis sa médaille et la prochaine à viser, une phrase d'encouragement", async () => {
     const page = await show()
     const card = one(page, "#session_result")
     expect(one(card, "h1").textContent).toBe("Assez bien")
-    expect(one(card, "#session_badge").getAttribute("aria-label")).toBe("Médaille Bronze")
+    const [grade, badge] = [one(card, "#session_grade"), one(card, "#session_badge")]
+    expect(texts(grade, "span")).toEqual(["Note", "8/20"])
+    expect(badge.getAttribute("aria-label")).toBe("Médaille Bronze")
+    expect(grade.compareDocumentPosition(badge) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(one(card, "#session_next_medal").textContent).toBe("Prochaine médaille : Argent")
     // String#sum de Ruby : la même copie garde sa phrase.
     expect(one(card, "p.text-balance").textContent).toBe(
       t.raw(".cheers").error[[..."copie1"].reduce((sum, c) => sum + c.charCodeAt(0), 0) % 7],
     )
-    expect(card.textContent).not.toMatch(/\d+\s*\/\s*20|\d+\s*%|barème|Nouvelle médaille/)
+    expect(card.textContent).not.toMatch(/\d+\s*%|barème|Nouvelle médaille/)
     expect(card.querySelector("dl, #session_points")).toBeNull()
   })
 
   it.each([
-    [{ badgeLevel: "gold", earnedNow: true, appreciation: "very_good" }, "Médaille Or", "Très bien", "Prochaine médaille : Diamant"],
-    [{ badgeLevel: "diamond", appreciation: "very_good" }, "Médaille Diamant", "Très bien", null],
-    [{ badgeLevel: null, appreciation: "needs_work" }, "À refaire", "À retravailler", "Réponds à au moins la moitié"],
+    [
+      { gradeOn20: 17, badgeLevel: "gold", earnedNow: true, appreciation: "very_good" },
+      "Médaille Or",
+      "Très bien",
+      "Prochaine médaille : Diamant",
+    ],
+    [{ gradeOn20: 20, badgeLevel: "diamond", appreciation: "very_good" }, "Médaille Diamant", "Très bien", null],
+    [
+      { gradeOn20: null, badgeLevel: null, appreciation: "needs_work" },
+      "À refaire",
+      "À retravailler",
+      "Réponds à au moins la moitié des questions pour avoir une note et une médaille.",
+    ],
   ] as const)("%o", async (more, badge, headline, next) => {
     const card = one(await show(more), "#session_result")
     expect(one(card, "#session_badge").getAttribute("aria-label")).toBe(badge)
     expect(one(card, "h1").textContent).toBe(headline)
+    expect(texts(card, "#session_grade span:last-child")).toEqual(more.gradeOn20 === null ? [] : [`${more.gradeOn20}/20`])
     const [line = null] = texts(card, "#session_next_medal, #session_no_medal")
     if (next) expect(line).toContain(next)
     else expect(line).toBeNull()
@@ -136,9 +151,10 @@ describe("la médaille", () => {
 })
 
 describe("l'enseignant et l'équipe", () => {
-  it("le nom, le compte des réponses justes, la correction entière ; ni bouton ni ligne de l'élève", async () => {
+  it("le nom, la note, le compte des réponses justes, la correction entière ; ni bouton ni ligne de l'élève", async () => {
     const page = await read()
     expect(one(page, "#session_result").textContent).toContain("Session de Mariam Traoré")
+    expect(one(page, "#session_grade").textContent).toBe("Note8/20")
     expect(one(page, "#session_result dd").textContent).toBe("1 sur 2")
     expect(page.querySelectorAll("#session_result dt")).toHaveLength(1)
     expect(
@@ -192,26 +208,18 @@ describe("à revoir", () => {
 })
 
 describe("le progrès", () => {
-  const base = { trend: "progress", firstMedal: "bronze", bestMedal: "gold", currentMedal: "gold", medalDebut: false } as const
+  const base = { trend: "progress", firstGrade: 8, bestGrade: 16, currentGrade: 16, currentMedal: "gold", medalDebut: false } as const
+  const KEPT = "Ta meilleure note reste 16/20. Relis la correction, tu peux la retrouver."
   it.each([
-    ["progrès", {}, "Tu passes de Bronze à Or. Bravo !", "text-success"],
-    ["première médaille", { firstMedal: null, medalDebut: true }, "Tu gagnes ta première médaille : Or. Bravo !", "text-success"],
-    ["même palier", { firstMedal: "gold" }, "Tu confirmes ta médaille Or.", "text-success"],
-    ["stable", { trend: "stable" }, "Tu confirmes ta médaille Or.", "text-success"],
-    [
-      "en baisse",
-      { trend: "decline", currentMedal: "bronze" },
-      "Ta meilleure médaille reste Or. Relis la correction, tu peux la retrouver.",
-      "text-mute",
-    ],
-    [
-      "sans médaille aujourd'hui",
-      { currentMedal: null },
-      "Ta meilleure médaille reste Or. Relis la correction, tu peux la retrouver.",
-      "text-mute",
-    ],
+    ["progrès", {}, "Tu passes de 8/20 à 16/20. Bravo !", "text-success"],
+    ["première médaille", { firstGrade: 16, medalDebut: true }, "Tu gagnes ta première médaille : Or. Bravo !", "text-success"],
+    ["même note", { firstGrade: 16 }, "Tu confirmes ton niveau : 16/20.", "text-success"],
+    ["stable", { trend: "stable" }, "Tu confirmes ton niveau : 16/20.", "text-success"],
+    ["en baisse", { trend: "decline", currentGrade: 9, currentMedal: "bronze" }, KEPT, "text-mute"],
+    ["sans note aujourd'hui", { currentGrade: null, currentMedal: null }, KEPT, "text-mute"],
+    ["en baisse, sa seule note", { trend: "decline" }, null, null],
     ["stagne", { trend: "stagnant" }, null, null],
-    ["aucune médaille", { bestMedal: null, currentMedal: null, firstMedal: null }, null, null],
+    ["aucune note", { firstGrade: null, bestGrade: null, currentGrade: null, currentMedal: null }, null, null],
   ] as const)("%s", async (_, more, sentence, tone) => {
     const page = await owned({ progress: { ...base, ...more } })
     expect(texts(page, "#session_progress")).toEqual(sentence ? [sentence] : [])

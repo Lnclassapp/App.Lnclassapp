@@ -50,7 +50,8 @@ export default (router: Router): void => {
 
   // Les codes ne passent ni par un message ni par la session : ils ne sont écrits que dans cette réponse.
   router.post("/api/identity/second-factor/enrollment", sessionOnly(), secret(), leaveWhenEnrolled, async (c) => {
-    const dto = new SecondFactorCodeInput(await readJson(c, SecondFactorEnrollmentBody))
+    const { code } = await readJson(c, SecondFactorEnrollmentBody)
+    const dto = new SecondFactorCodeInput({ code: code ?? null })
     const result = await new ConfirmSecondFactorEnrollment({
       secondFactors: secondFactorRepository(),
       sessions: new SessionRepository(),

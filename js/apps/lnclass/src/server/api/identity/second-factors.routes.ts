@@ -35,8 +35,7 @@ export default (router: Router): void => {
   )
 
   router.post("/api/identity/second-factor", sessionOnly(), leaveWhenNotExpected, limit, async (c) => {
-    const { code = null } = await readJson(c, SecondFactorBody)
-    const dto = new SecondFactorCodeInput({ code })
+    const dto = new SecondFactorCodeInput(await readJson(c, SecondFactorBody))
     const result = await new VerifySecondFactor({
       users: new UserRepository(),
       secondFactors: secondFactorRepository(),

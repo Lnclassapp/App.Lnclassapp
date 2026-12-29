@@ -7,7 +7,7 @@ export default {
         legend: "Jours de séance",
         unchanged: "Les dates déjà données ne changent pas.",
         blank: "Cochez au moins un jour.",
-        invalid: "Choisissez des jours du lundi au samedi.",
+        invalid: "Choisissez des jours du lundi au vendredi.",
         intro: "Un devoir est à rendre à votre prochaine séance.",
         next_session: "Prochaine séance",
         cancel: "Annuler",

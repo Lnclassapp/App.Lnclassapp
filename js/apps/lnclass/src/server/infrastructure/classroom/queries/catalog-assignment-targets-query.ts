@@ -64,7 +64,8 @@ export class CatalogAssignmentTargetsQuery {
     }>`
       SELECT classrooms.public_id AS "publicId", classrooms.name,
              ARRAY(SELECT weekday FROM classroom_session_days csd
-                    WHERE csd.teacher_id = teacher_classrooms.teacher_id AND csd.classroom_id = classrooms.id ORDER BY weekday) AS weekdays,
+                    WHERE csd.teacher_id = teacher_classrooms.teacher_id AND csd.classroom_id = classrooms.id
+                      AND csd.weekday = ANY(${[...SessionDays.WEEKDAYS]}::int[]) ORDER BY weekday) AS weekdays,
              states.exercise_public_id AS "exercisePublicId", states.public_id AS "assignmentPublicId", states.due_on AS "dueOn"
         FROM classrooms
         JOIN teacher_classrooms ON teacher_classrooms.classroom_id = classrooms.id

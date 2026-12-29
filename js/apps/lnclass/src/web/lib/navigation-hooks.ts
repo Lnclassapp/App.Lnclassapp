@@ -55,12 +55,15 @@ export function useVisit(): (href: string, options?: VisitOptions) => Promise<vo
   )
 }
 
-/** Relit la page affichée, et la page en dessous d'une fenêtre, comme `turbo_stream.refresh`. */
-export function useRefresh(): () => Promise<void> {
+/** Relit la page affichée, et la page en dessous d'une fenêtre, comme `turbo_stream.refresh` ; `frameClosed` : la fenêtre est fermée, son écran ne se relit pas. */
+export function useRefresh(): (options?: { frameClosed?: boolean }) => Promise<void> {
   const router = useMaybeRouter()
   const frame = useFrame()
-  return useCallback(async () => {
-    markShellStale()
-    await Promise.all([router?.invalidate(), frame?.outer.invalidate()])
-  }, [router, frame])
+  return useCallback(
+    async ({ frameClosed = false } = {}) => {
+      markShellStale()
+      await Promise.all([frame && frameClosed ? null : router?.invalidate(), frame?.outer.invalidate()])
+    },
+    [router, frame],
+  )
 }

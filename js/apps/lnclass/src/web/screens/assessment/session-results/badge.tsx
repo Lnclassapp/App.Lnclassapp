@@ -15,7 +15,7 @@ const CHIPS = {
   diamond: "bg-info-soft text-info",
 } as const satisfies Record<BadgeLevel | "none", string>
 
-/** La médaille de la copie ; sans palier, un but à atteindre, un drapeau. */
+/** La médaille de la copie, en récompense sous la note (UDR-0207) ; sans palier, un but à atteindre, un drapeau. */
 export function SessionBadge({ level, earnedNow }: { level: BadgeLevel | null; earnedNow: boolean }) {
   const name = level ? badgeLabel(level) : t(".none")
   return (
@@ -27,10 +27,10 @@ export function SessionBadge({ level, earnedNow }: { level: BadgeLevel | null; e
       className="flex flex-col items-center gap-2 animate-slide-up"
     >
       <span
-        className={`grid size-24 place-items-center rounded-full border-4 border-white shadow-lift ${CHIPS[level ?? "none"]}`}
+        className={`grid size-16 place-items-center rounded-full border-4 border-white shadow-lift ${CHIPS[level ?? "none"]}`}
         aria-hidden="true"
       >
-        <Icon name={level ? "trophy" : "flag"} variant="solid" size="xl" />
+        <Icon name={level ? "trophy" : "flag"} variant="solid" size="lg" />
       </span>
       <div>
         <span className="font-display text-sm font-medium tracking-wide uppercase">{name}</span>

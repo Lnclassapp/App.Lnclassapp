@@ -30,6 +30,8 @@ export default [
   { ...factor, name: "code vide", form: { "second_factor[code]": "" } },
   { ...factor, name: "code de secours inconnu", form: { "second_factor[code]": "abcdefghjk" } },
   { ...factor, name: "code de secours mal écrit", form: { "second_factor[code]": "zzzz-zzzz" } },
+  { ...factor, name: "bon code, en liste", form: { "second_factor[code][]": ["480803"] } },
+  { ...factor, name: "mauvais code, en liste", form: { "second_factor[code][]": ["000000"] } },
   { ...factor, name: "pas encore activé", role: "team_unverified", form: { "second_factor[code]": "480803" } },
   { ...factor, name: "déjà vérifié", role: "team_admin", form: { "second_factor[code]": "480803" } },
   { ...factor, name: "élève", role: "student", form: { "second_factor[code]": "480803" } },
@@ -46,6 +48,13 @@ export default [
     method: "POST",
     path: "/identity/second-factor/enrollment",
     form: { "second_factor[code]": "" },
+  },
+  {
+    name: "activation, code en liste",
+    role: "team_unverified",
+    method: "POST",
+    path: "/identity/second-factor/enrollment",
+    form: { "second_factor[code][]": ["480803"] },
   },
   {
     name: "activation, déjà faite",

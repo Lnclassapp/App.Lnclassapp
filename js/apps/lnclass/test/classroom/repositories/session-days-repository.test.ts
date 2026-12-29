@@ -71,17 +71,18 @@ it(
     const other = await create("classrooms", { school_id: classroom.school_id })
     await create("teacher_classrooms", { teacher_id: teacher.id, classroom_id: other.id })
     await repository.replace({ teacherId: colleague.id, classroomId: classroom.id, weekdays: [3], at })
-    await repository.replace({ teacherId: teacher.id, classroomId: other.id, weekdays: [6], at })
+    await repository.replace({ teacherId: teacher.id, classroomId: other.id, weekdays: [5], at })
     await replace([1])
-    expect([await daysOf(colleague, classroom), await daysOf(teacher, other), await days()]).toEqual([[3], [6], [1]])
+    expect([await daysOf(colleague, classroom), await daysOf(teacher, other), await days()]).toEqual([[3], [5], [1]])
   }),
 )
 
 it(
-  "un jour hors de 1..6 lève et ne remplace rien",
+  "un jour hors de 1..5 lève et ne remplace rien",
   scenario(async ({ replace, days }) => {
     await replace([1])
     await expect(replace([7])).rejects.toThrow(RangeError)
+    await expect(replace([6])).rejects.toThrow(RangeError)
     expect(await days()).toEqual([1])
   }),
 )
@@ -110,5 +111,25 @@ it(
       expect(await daysOf(teacher, undeclared)).toEqual([])
     })
     expect(await days()).toEqual([2])
+  }),
+)
+
+it(
+  "un samedi déjà enregistré est ignoré à la lecture, puis disparaît au réenregistrement",
+  scenario(async ({ teacher, classroom, replace, days }) => {
+    for (const weekday of [2, 6]) await create("classroom_session_days", { teacher_id: teacher.id, classroom_id: classroom.id, weekday })
+    expect(await days()).toEqual([2])
+    expect(await replace([2, 4])).toBe(true)
+    const rows = await db().selectFrom("classroom_session_days").select("weekday").orderBy("weekday").execute()
+    expect(rows.map((row) => row.weekday)).toEqual([2, 4])
+  }),
+)
+
+it(
+  "le samedi pour seul jour : comme si aucun jour n'était renseigné",
+  scenario(async ({ teacher, classroom }) => {
+    await create("classroom_session_days", { teacher_id: teacher.id, classroom_id: classroom.id, weekday: 6 })
+    const sessionDays = await repository.for({ teacherId: teacher.id, classroomId: classroom.id })
+    expect([sessionDays.weekdays, sessionDays.isNone]).toEqual([[], true])
   }),
 )

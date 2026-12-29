@@ -157,7 +157,7 @@ it("le barème, l'image et le sujet en blocs à leur place", async () => {
   expect(one(page, "#exercise_statement_card").querySelector("#exercise_statement_blocks")).not.toBeNull()
 })
 
-it("une copie en cours se reprend ou se recommence ; une copie rendue se refait, avec sa médaille ; en pause, l'heure seule", async () => {
+it("une copie en cours se reprend ou se recommence ; une copie rendue se refait, avec sa meilleure note et sa médaille ; en pause, l'heure seule", async () => {
   const started = await show({ progress: { ...PROGRESS, startedSessionPublicId: "copie1" } })
   expect(one(started, "#exercise_actions a[href='/sessions/copie1']").textContent).toBe("Reprendre ma copie")
   const restart = one(started, "#restart-exercise-form")
@@ -165,12 +165,12 @@ it("une copie en cours se reprend ou se recommence ; une copie rendue se refait,
   expect(one(restart, "button").textContent).toBe("Recommencer")
   expect(started.querySelector("#start-exercise-form")).toBeNull()
 
-  const again = await show({ progress: { ...PROGRESS, isDone: true, best: { level: "gold" } } })
+  const again = await show({ progress: { ...PROGRESS, isDone: true, best: { gradeOn20: 17, level: "gold" } } })
   expect(one(again, "#start-exercise-form button").textContent).toBe("Refaire l'exercice")
-  expect(one(again, "#exercise_best").textContent).toMatch(/^Ta médaille : Or/)
-  expect(one(again, "#exercise_actions").textContent).not.toMatch(/\/20|%|barème/)
-  const none = await show({ progress: { ...PROGRESS, isDone: true, best: { level: null } } })
-  expect(one(none, "#exercise_best").textContent).toBe("Ta médaille : À refaire")
+  expect(one(again, "#exercise_best").textContent).toMatch(/^Ta meilleure note : 17\/20 Or/)
+  expect(one(again, "#exercise_actions").textContent).not.toMatch(/%|barème/)
+  const none = await show({ progress: { ...PROGRESS, isDone: true, best: { gradeOn20: null, level: null } } })
+  expect(one(none, "#exercise_best").textContent).toBe("Ta dernière copie : À refaire")
 
   const resumeAt = "2026-10-28T10:50:00.000Z"
   for (const startedSessionPublicId of [null, "copie1"]) {

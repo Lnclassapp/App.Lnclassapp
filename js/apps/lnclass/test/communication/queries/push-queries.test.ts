@@ -81,12 +81,18 @@ test(
       ["quiz_prep", "retry"],
       ["unfinished", "disabled"],
       ["assignment_due", "delivered", ago(8 * DAY)],
+      // Trois exercices annoncés ensemble : une notification.
+      ["assignment_new", "delivered"],
+      ["assignment_new", "delivered"],
+      ["assignment_new", "delivered"],
+      ["assignment_new", "delivered", ago(2 * DAY)],
     ]
     for (const [index, [motive, status, sent_at = ago(DAY)]] of deliveries.entries())
       await create("push_deliveries", { user_id: awa.id, motive, status, sent_at, object_key: `cle:${index}` })
 
     const { result, statements } = await queriesOf(usage)
-    expect(result).toEqual({ students: 2, subscriptions: 3, turnedOff: 1, sent: 3, failed: 2, byMotive: { inactive: 2, result: 1 } })
+    const byMotive = { inactive: 2, result: 1, assignment_new: 2 }
+    expect(result).toEqual({ students: 2, subscriptions: 3, turnedOff: 1, sent: 5, failed: 2, byMotive })
     expect(statements).toHaveLength(3)
   }),
 )

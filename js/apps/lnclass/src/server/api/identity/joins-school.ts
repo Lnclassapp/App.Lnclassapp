@@ -12,7 +12,6 @@ import { InviteLinkRepository } from "#server/infrastructure/identity/repositori
 import { SessionRepository } from "#server/infrastructure/identity/repositories/session-repository.ts"
 import { TeacherMaterialRepository } from "#server/infrastructure/identity/repositories/teacher-material-repository.ts"
 import { DrenaRepository } from "#server/infrastructure/school/repositories/drena-repository.ts"
-import { JoinRequestRepository } from "#server/infrastructure/school/repositories/join-request-repository.ts"
 import { SchoolRepository } from "#server/infrastructure/school/repositories/school-repository.ts"
 import { TeacherDepartureRepository } from "#server/infrastructure/school/repositories/teacher-departure-repository.ts"
 import { withSchoolDrena } from "../classroom/school-search-field.ts"
@@ -23,7 +22,6 @@ export const joinSchool = () =>
     schools: new SchoolRepository(),
     drenas: new DrenaRepository(),
     departures: new TeacherDepartureRepository(),
-    joinRequests: new JoinRequestRepository(),
     inviteLinks: new InviteLinkRepository(),
     sessions: new SessionRepository(),
     auditLog: new AuditLogRepository(),

@@ -1,6 +1,7 @@
 import { db } from "@lnclass/db"
 import type { PushDeliveryRepositoryPort, PushDeliveryStatus } from "@lnclass/domain/communication/ports/push-delivery-repository-port"
 import { addDays, type CalendarDate, startOfDay } from "@lnclass/domain/shared/calendar-date"
+import { notificationCount } from "#server/infrastructure/communication/queries/notification-count.ts"
 
 type Delivery = { userId: number; motive: string; objectKey: string }
 
@@ -37,19 +38,19 @@ export class PushDeliveryRepository implements PushDeliveryRepositoryPort {
     return row !== undefined
   }
 
-  async lastSentAt({ userId }: { userId: number }): Promise<Date | null> {
-    const { last } = await delivered(userId)
+  async lastSentAt({ userId, motive = null }: { userId: number; motive?: string | null }): Promise<Date | null> {
+    const { last } = await delivered(userId, motive)
       .select((eb) => eb.fn.max<Date | null>("sent_at").as("last"))
       .executeTakeFirstOrThrow()
     return last
   }
 
   /** Le jour d'Abidjan est le jour UTC (GMT+0, sans heure d'été). */
-  async sentCount({ userId, onDate }: { userId: number; onDate: CalendarDate }): Promise<number> {
-    const { count } = await delivered(userId)
+  async sentCount({ userId, onDate, motive = null }: { userId: number; onDate: CalendarDate; motive?: string | null }): Promise<number> {
+    const { count } = await delivered(userId, motive)
       .where("sent_at", ">=", startOfDay(onDate))
       .where("sent_at", "<", startOfDay(addDays(onDate, 1)))
-      .select((eb) => eb.fn.countAll<number>().as("count"))
+      .select(notificationCount().as("count"))
       .executeTakeFirstOrThrow()
     return count
   }
@@ -65,4 +66,9 @@ export class PushDeliveryRepository implements PushDeliveryRepositoryPort {
   }
 }
 
-const delivered = (userId: number) => db().selectFrom("push_deliveries").where("user_id", "=", userId).where("status", "=", "delivered")
+const delivered = (userId: number, motive: string | null = null) =>
+  db()
+    .selectFrom("push_deliveries")
+    .where("user_id", "=", userId)
+    .where("status", "=", "delivered")
+    .$if(motive !== null, (query) => query.where("motive", "=", motive))

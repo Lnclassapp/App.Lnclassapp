@@ -1,9 +1,10 @@
-import { type AnyRouter, createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router"
+import { type AnyRouter, createMemoryHistory, createRouter, type HistoryLocation, RouterProvider } from "@tanstack/react-router"
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react"
 import { screenErrorStatus } from "#web/lib/api.ts"
 import { FrameContext, type FrameState, useFrame } from "#web/lib/frame.ts"
 import { ModalContext } from "#web/lib/modal-context.ts"
 import { useMaybeRouter, visit } from "#web/lib/navigation-hooks.ts"
+import { showHeldFlash } from "#web/lib/toasts.ts"
 import { A, type AProps } from "./a.tsx"
 
 export type FrameProps = {
@@ -53,8 +54,10 @@ export function Frame({ src, onClose, keeps, onMissing, onOffline, onLoad }: Fra
       void visit(state.outer, href)
     }
     // Le serveur a répondu par une redirection hors du cadre (connexion expirée, droits) : la page entière la suit.
-    const moves = inner.history.subscribe(({ location }: { location: { href: string } }) => {
-      if (!state.keeps(location.href)) leave(location.href)
+    const moves = inner.history.subscribe(({ location }: { location: HistoryLocation }) => {
+      const kept = state.keeps(location.href)
+      showHeldFlash(location.state.flash, !kept)
+      if (!kept) leave(location.href)
     })
     const loads = inner.subscribe("onRendered", () => {
       const failed = inner.state.matches.find((match) => match.status === "error")

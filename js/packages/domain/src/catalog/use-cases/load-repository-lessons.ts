@@ -82,6 +82,14 @@ export class LoadSummary {
 /** Le journal du déploiement. */
 export type LoadLogger = Readonly<Record<"info" | "warn" | "error", (message: string) => void>>
 
+/** Ce qu'une personne a décidé à l'écran, et que le chargement laisse en place. Absent : Develop suit toujours le dépôt. */
+export type LessonGuard = {
+  /** Fichier inchangé, publication incomplète : la reprendre ? Non quand la leçon a déjà été publiée une fois. */
+  mayRepublish(slug: string): Promise<boolean>
+  /** Une leçon de même clé est présente : la remplacer ? Non quand une personne l'a écrite. */
+  mayReplace(slug: string): Promise<boolean>
+}
+
 type Dependencies = {
   source: LessonSourcePort
   reports: ImportReportRepositoryPort
@@ -102,6 +110,7 @@ type Dependencies = {
   logger: LoadLogger
   clock: Clock
   referential: ReferentialCompleterPort
+  guard?: LessonGuard
 }
 
 /**
@@ -218,13 +227,18 @@ export class LoadRepositoryLessons {
   }
 
   async #load(lesson: LessonFile, mode: AutomaticLoadMode, actor: Actor): Promise<LessonLoadStatus> {
-    const { reports, startImport, runImport, runLessonImport, runCreateImport, logger } = this.#deps
+    const { reports, startImport, runImport, runLessonImport, runCreateImport, logger, guard } = this.#deps
     if (mode === "create_only" && (await this.#isPresent(lesson))) return "ignored"
     const fileName = mode === "lesson" ? lesson.importName.replace(IMPORT_PREFIX, WHOLE_PREFIX) : lesson.importName
     if ((await reports.lastLoadedChecksum({ kind: KIND, fileName })) === lesson.checksumSha256) return this.#republish(lesson, actor)
 
     // Lu avant l'import, qui écrit la leçon.
-    const loaded = mode === "exercises" ? "loaded" : mode === "lesson" && (await this.#isPresent(lesson)) ? "replaced" : "created"
+    const replacedSlug = mode === "lesson" ? await this.#presentSlug(lesson) : undefined
+    if (guard && replacedSlug !== undefined && !(await guard.mayReplace(replacedSlug))) {
+      logger.info(`[contenus] ${nameOf(lesson)} : leçon écrite à l'écran, laissée en place (${replacedSlug})`)
+      return "ignored"
+    }
+    const loaded = mode === "exercises" ? "loaded" : replacedSlug === undefined ? "created" : "replaced"
     const upload = new Upload({ content: Buffer.from(lesson.content), filename: fileName })
     const started = await startImport.call({ actor, dto: new ImportUploadInput({ kind: KIND, files: [upload] }) })
     if (!started.ok) {
@@ -257,7 +271,9 @@ export class LoadRepositoryLessons {
   #republish(lesson: LessonFile, actor: Actor): Promise<LessonLoadStatus> {
     return this.#guarded(lesson, async () => {
       const slug = await this.#slugOf(lesson)
-      return (await this.#hasPendingPublication(slug)) ? this.#publish(lesson, actor, slug, "republished") : "unchanged"
+      const { guard } = this.#deps
+      const pending = (await this.#hasPendingPublication(slug)) && (guard === undefined || (await guard.mayRepublish(slug)))
+      return pending ? this.#publish(lesson, actor, slug, "republished") : "unchanged"
     })
   }
 
@@ -299,14 +315,18 @@ export class LoadRepositoryLessons {
 
   /** La leçon que l'import vient d'écrire (ou de remplacer), retrouvée par la clé de doublon de l'import. */
   async #slugOf(lesson: LessonFile): Promise<string> {
-    const slug = (await this.#deps.courses.slugsByKey()).get(await this.#keyOf(lesson))
+    const slug = await this.#presentSlug(lesson)
     if (slug === undefined) throw new Error("leçon introuvable après l'import")
     return slug
   }
 
   /** Un niveau ou une matière inconnus : non (l'import refusera la leçon dans sa ligne). */
   async #isPresent(lesson: LessonFile): Promise<boolean> {
-    return (await this.#deps.courses.slugsByKey()).has(await this.#keyOf(lesson))
+    return (await this.#presentSlug(lesson)) !== undefined
+  }
+
+  async #presentSlug(lesson: LessonFile): Promise<string | undefined> {
+    return (await this.#deps.courses.slugsByKey()).get(await this.#keyOf(lesson))
   }
 
   async #keyOf(lesson: LessonFile): Promise<CourseKey> {

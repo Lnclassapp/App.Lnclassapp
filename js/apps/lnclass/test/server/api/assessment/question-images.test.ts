@@ -3,13 +3,16 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { db } from "@lnclass/db"
 import { inRollback } from "@lnclass/db/testing"
-import { afterAll, afterEach, beforeAll, expect, it } from "vitest"
+import { ReadQuestionImage } from "@lnclass/domain/assessment/use-cases/read-question-image"
+import { failure } from "@lnclass/domain/shared/result"
+import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest"
 import exercises from "#server/api/assessment/exercises.routes.ts"
 import routes from "#server/api/assessment/question-images.routes.ts"
 import { config, configure } from "#server/config.ts"
 import { captureLogs } from "#server/http/log.ts"
 import { update } from "../../../assessment/queries/support.ts"
 import { photo, questionImage } from "../../../assessment/repositories/support.ts"
+import { expectForbiddenPage, expectNotFoundPage } from "../../../support/error-page.ts"
 import { clientFor, signInAs, testApp, visitor, withDatabase } from "../../../support/index.ts"
 import { opened, pupilElsewhere } from "./copies-support.ts"
 
@@ -23,7 +26,10 @@ afterAll(async () => {
   configure(null)
   await rm(root, { recursive: true, force: true })
 })
-afterEach(() => captureLogs(null))
+afterEach(() => {
+  captureLogs(null)
+  vi.restoreAllMocks()
+})
 withDatabase()
 
 const NEVER_KEPT = "private, no-store"
@@ -74,7 +80,17 @@ it(
     expect((await (await clientFor(await pupilElsewhere())).get(path(shown), { headers: known })).status).toBe(404)
     expect((await client.get(path(orphan))).status).toBe(404)
     expect((await client.get(path({ public_id: "inconnue" }))).status).toBe(404)
+    await expectNotFoundPage(client, "/images/questions/inconnue")
     expect((await visitor().get(path(shown))).status).toBe(401)
+  }),
+)
+
+it(
+  "un refus : une page en 403 dans un navigateur, du JSON pour la balise <img>",
+  inRollback(async () => {
+    const { client, shown } = await setup()
+    vi.spyOn(ReadQuestionImage.prototype, "call").mockResolvedValue(failure("forbidden"))
+    await expectForbiddenPage(client, `/images/questions/${shown.public_id}`)
   }),
 )
 

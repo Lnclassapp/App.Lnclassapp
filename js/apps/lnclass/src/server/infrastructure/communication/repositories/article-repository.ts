@@ -3,7 +3,7 @@ import type { ArticleInput } from "@lnclass/domain/communication/dtos/article-in
 import { Article } from "@lnclass/domain/communication/entities/article"
 import { ArticleImage } from "@lnclass/domain/communication/entities/article-image"
 import type { ArticleRepositoryPort } from "@lnclass/domain/communication/ports/article-repository-port"
-import { isBlank, NaturalKey } from "@lnclass/domain/shared/natural-key"
+import { isBlank, parameterize } from "@lnclass/domain/shared/natural-key"
 import { newPublicId } from "@lnclass/domain/shared/public-id"
 import { failure, type Result, success } from "@lnclass/domain/shared/result"
 import type { Selectable } from "kysely"
@@ -159,13 +159,9 @@ async function insert(dto: ArticleInput, coverId: number | null, authorId: numbe
   }
 }
 
-/** String#parameterize ; un titre sans lettre latine donne « article ». */
+/** Un titre sans lettre latine donne « article ». */
 async function freeSlug(title: string): Promise<string> {
-  const base =
-    NaturalKey.normalize(title)
-      .replace(/[^a-z0-9\-_]+/g, "-")
-      .replace(/-{2,}/g, "-")
-      .replace(/^-|-$/g, "") || "article"
+  const base = parameterize(title) || "article"
   let candidate = base
   for (let suffix = 2; await slugExists(candidate); suffix++) candidate = `${base}-${suffix}`
   return candidate

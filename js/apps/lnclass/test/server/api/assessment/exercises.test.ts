@@ -11,6 +11,7 @@ import {
   pairs,
   publishedEssential,
   recordMedal,
+  treated,
   update,
 } from "../../../assessment/queries/support.ts"
 import { teacherOf } from "../../../classroom/queries/reads-support.ts"
@@ -122,7 +123,7 @@ describe("la feuille", () => {
 
 describe("l'élève", () => {
   it(
-    "sa copie en cours, puis sa copie rendue et sa meilleure médaille",
+    "sa copie en cours, puis sa copie rendue, sa meilleure note et sa médaille",
     inRollback(async () => {
       const { exercise, student, client, start } = await setup()
       const copy = await start()
@@ -132,13 +133,21 @@ describe("l'élève", () => {
       const medals = []
       // Une copie vide n'enregistre aucune médaille ; la meilleure est celle enregistrée, jamais recalculée du score.
       for (const score of [0, 40, 68, 85, 40]) {
-        const rendered = await done(student.id, exercise.id, score, { completed_at: new Date(Date.now() - 86_400_000) })
+        const rendered = await (score > 0 ? treated : done)(student.id, exercise.id, score, {
+          completed_at: new Date(Date.now() - 86_400_000),
+        })
         if (score > 0) await recordMedal(rendered)
         const { progress } = await read(client, exercise)
         expect(progress?.isDone).toBe(true)
         medals.push(progress?.best)
       }
-      expect(medals).toEqual([{ level: null }, { level: "bronze" }, { level: "silver" }, { level: "gold" }, { level: "gold" }])
+      expect(medals).toEqual([
+        { gradeOn20: null, level: null },
+        { gradeOn20: 8, level: "bronze" },
+        { gradeOn20: 14, level: "silver" },
+        { gradeOn20: 17, level: "gold" },
+        { gradeOn20: 17, level: "gold" },
+      ])
     }),
   )
 

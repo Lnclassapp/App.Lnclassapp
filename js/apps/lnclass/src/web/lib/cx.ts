@@ -9,15 +9,3 @@ export function cx(...values: ClassValue[]): string {
   })
   return [...new Set(names)].join(" ")
 }
-
-/** Un identifiant comme `parameterize` de Rails : « Mon compte » → « mon-compte ». */
-export const parameterize = (text: string): string =>
-  text
-    .replaceAll("œ", "oe")
-    .replaceAll("Œ", "Oe")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-zA-Z0-9\-_]+/g, "-")
-    .replace(/-{2,}/g, "-")
-    .replace(/^-|-$/g, "")
-    .toLowerCase()

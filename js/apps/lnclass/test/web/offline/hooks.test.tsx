@@ -114,11 +114,16 @@ describe("PendingCopies : « Copies à envoyer » de l'accueil", () => {
   it("une copie envoyée se dit une fois, puis quitte le téléphone", async () => {
     await store.putCopy(KEY, copy("a", { status: "synced", server_percent: 75 }))
     const page = await open(<PendingCopies />)
-    expect(one(page, "[role=status]").textContent).toBe("Copie envoyée · 75 %")
+    expect(one(page, "[role=status]").textContent).toBe("Copie envoyée · 15/20")
     await fire(QUEUE_EVENT)
-    expect(one(page, "[role=status]").textContent).toBe("Copie envoyée · 75 %")
+    expect(one(page, "[role=status]").textContent).toBe("Copie envoyée · 15/20")
     expect(await store.listCopies(KEY)).toEqual([])
     expect(box(await open(<PendingCopies />)).hidden).toBe(true)
+  })
+
+  it("une copie envoyée sans note se dit « À refaire »", async () => {
+    await store.putCopy(KEY, copy("a", { status: "synced", server_percent: 0, earns_grade: false }))
+    expect(one(await open(<PendingCopies />), "[role=status]").textContent).toBe("Copie envoyée · À refaire")
   })
 
   it("une copie refusée : motif, titre du paquet gardé, et « J'ai compris » la retire", async () => {
@@ -253,6 +258,17 @@ describe("bandeau « Hors ligne »", () => {
     expect((await banner()).textContent).toBe("Hors ligne. Tu lis une page gardée sur ton téléphone. Gardée le 05/11 à 09:07")
     setMeta("lnclass-offline-served", "pas une date")
     expect((await banner()).hidden).toBe(true)
+  })
+
+  it("page gardée : le bandeau part au retour du réseau, et revient avec sa date si le réseau se recoupe", async () => {
+    setMeta("lnclass-offline-served", saved)
+    const element = await banner()
+    expect(element.hidden).toBe(false)
+    await fire("online")
+    expect(element.hidden).toBe(true)
+    setOnline(false)
+    await fire("offline")
+    expect([element.hidden, element.textContent]).toEqual([false, expect.stringContaining("Gardée le 05/11 à 09:07")])
   })
 
   it("l'équipe et la direction n'en ont pas", async () => {

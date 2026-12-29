@@ -68,7 +68,8 @@ it("coché : par qui et depuis quand ; hors admin, la case est fermée et dit po
 })
 
 it.each([
-  [{}, []],
+  [{ modes: [due, mode("quiz_prep")] }, []],
+  [{}, ["push_settings_nothing_checked"]],
   [{ configured: false }, ["push_settings_not_configured"]],
   [{ configured: false, switchOn: false }, ["push_settings_switch_off"]],
 ])("le bandeau ne dit que le premier cas : %o", async (changes, ids) => {
@@ -119,6 +120,14 @@ it("cocher : la ligne et l'historique changent sur place, avec un message ; le r
   expect(texts(root, "#push_history_list li")).toEqual(["25 nov. 9 h 12 · Awa K. a rendu Devoir à rendre demain automatique"])
   expect(checkbox(root, "quiz_prep").checked).toBe(false)
   expect(texts(root, "#toasts p")).toContain("Réglage enregistré.")
+})
+
+it("rien de coché : la page dit que rien ne part ; la première case cochée retire le message sur place", async () => {
+  stubApi({ [PATCH]: { body: { mode: due, history: [entry()], flash: { kind: "notice", message: "Réglage enregistré." } } } })
+  const root = await mount(page(), TEAM)
+  expect(texts(root, "#push_settings_nothing_checked p")).toEqual(["Aucune notification ne part tant que rien n'est coché."])
+  await press(checkbox(root, "assignment_due"))
+  expect(root.querySelector("#push_settings_nothing_checked")).toBeNull()
 })
 
 it.each([403, 422])("refusé (%i) : la case revient à l'état du serveur, l'historique reste, une alerte le dit", async (status) => {

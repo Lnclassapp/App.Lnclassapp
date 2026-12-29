@@ -13,7 +13,7 @@ beforeAll(() => void testApp([pendingAccounts, teacherSchools]))
 const page = (client: Client, search = "") => client.get<PendingAccountModel>(`/api/account/pending${search}`)
 const homeless = () => signInAs("teacher", {}, { schoolId: null })
 const NO_SEARCH = { chosen: null, result: null, term: null }
-const JOIN = { stage: "school_join", rejectedBy: null, search: NO_SEARCH, errors: {} }
+const JOIN = { stage: "school_join", rejectedBy: null, pendingAt: null, search: NO_SEARCH, errors: {} }
 const waiting = (who: string) => ({ stage: "waiting", who, errors: {} })
 
 it(
@@ -59,7 +59,7 @@ it(
 )
 
 it(
-  "GD-22, CP-11, CP-12 : la demande en attente se lit sans formulaire ; refusée, au-dessus du formulaire ; approuvée, elle se tait",
+  "GD-22, CP-11, CP-12 : en attente ou refusée, la demande se lit au-dessus du formulaire ; approuvée, elle se tait",
   inRollback(async () => {
     const school = await create("schools", { name: "Lycée Classique d'Abidjan" })
     const decided = { decided_at: new Date(), decided_via: "team" }
@@ -68,7 +68,7 @@ it(
       await create("school_join_requests", { teacher_id: teacher.user.id, school_id: school.id, ...attributes })
       return (await page(teacher)).json
     }
-    expect(await read({ status: "pending" })).toEqual({ stage: "join_request", status: "pending", schoolName: school.name, errors: {} })
+    expect(await read({ status: "pending" })).toEqual({ ...JOIN, pendingAt: school.name })
     expect(await read({ status: "rejected", ...decided })).toEqual({ ...JOIN, rejectedBy: school.name })
     expect(await read({ status: "approved", ...decided })).toEqual(JOIN)
   }),

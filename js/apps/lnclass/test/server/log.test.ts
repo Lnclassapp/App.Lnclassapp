@@ -1,6 +1,10 @@
+import { inRollback } from "@lnclass/db/testing"
 import pg from "pg"
 import { afterEach, describe, expect, it } from "vitest"
+import type { Router } from "#server/http/env.ts"
+import { open } from "#server/http/guards.ts"
 import { captureLogs, describeError, filterParameters, log } from "#server/http/log.ts"
+import { testApp, visitor, withDatabase } from "../support/index.ts"
 
 afterEach(() => captureLogs(null))
 
@@ -51,4 +55,30 @@ describe("filtre des journaux", () => {
     expect(describeError(new TypeError("x"))).toMatchObject({ error: "TypeError", message: "x" })
     expect(describeError("x")).toEqual({ error: "string" })
   })
+  it("une erreur ne recopie ni numéro ni adresse ; sa pile ne garde que les appels", () => {
+    const { message, stack } = describeError(new Error("lu :\n+225 07 00 00 00 01, awa@exemple.ci le 12 mars 2026"))
+    expect(message).toBe("lu :\n[contact], [contact] le 12 mars 2026")
+    expect(stack).toHaveLength(5)
+    for (const line of stack as string[]) expect(line).toMatch(/^at /)
+  })
+})
+
+describe("une panne d'une route web", () => {
+  withDatabase()
+  it(
+    "le journal dit l'erreur sans le numéro ni l'adresse qu'elle cite",
+    inRollback(async () => {
+      await testApp((router: Router) => {
+        router.get("/api/probe/leaking", open(), () => {
+          throw new Error("contact refusé : 0700000001 ou awa@exemple.ci")
+        })
+      })
+      const lines: string[] = []
+      captureLogs((line) => lines.push(line))
+      expect((await visitor().get("/api/probe/leaking")).status).toBe(500)
+      const [entry] = lines.map((line) => JSON.parse(line)).filter(({ event }) => event === "error")
+      expect(entry).toMatchObject({ error: "Error", message: "contact refusé : [contact] ou [contact]" })
+      expect(lines.join()).not.toMatch(/0700000001|awa@/)
+    }),
+  )
 })

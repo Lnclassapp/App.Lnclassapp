@@ -2,6 +2,7 @@ import messages from "#i18n/generated/assessment/exercise_sessions.ts"
 import { scope } from "#i18n/index.ts"
 import { MathText } from "#web/components/rich-html.tsx"
 import { cx } from "#web/lib/cx.ts"
+import { unwrapParagraph } from "#web/lib/editor-markup.ts"
 import { blankSegments } from "../../blanks-helper.ts"
 import { useNumeric } from "../../use-numeric.ts"
 import { type KindProps, RESPONSE_TEXT_MAX } from "./props.ts"
@@ -16,7 +17,7 @@ function NumericBlanks({ question, name, number, values = {} }: KindProps) {
   const unit = question.unit?.trim() ? question.unit : null
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-3 text-lg leading-loose text-ink">
-      {blankSegments(question.content).map(([kind, part], at) =>
+      {blankSegments(unwrapParagraph(question.content)).map(([kind, part], at) =>
         kind === "text" ? (
           // biome-ignore lint/suspicious/noArrayIndexKey: les morceaux d'une phrase ne bougent pas
           <MathText key={at} text={part} className="whitespace-pre-line" />

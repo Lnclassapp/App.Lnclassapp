@@ -2,7 +2,8 @@ import { StatementBlocks } from "@lnclass/domain/catalog/entities/statement-bloc
 import type { ReactNode } from "react"
 import messages from "#i18n/generated/assessment/exercise_sessions.ts"
 import { scope } from "#i18n/index.ts"
-import { MathText, RichHtml } from "#web/components/rich-html.tsx"
+import { RichHtml } from "#web/components/rich-html.tsx"
+import { plainMarkup } from "#web/lib/editor-markup.ts"
 import { sheetText } from "../../catalog/sheet-text-helper.ts"
 
 const t = scope(messages, "assessment.exercise_sessions.show")
@@ -52,7 +53,7 @@ const Box = ({ block }: { block: Block }) => {
       className={`rounded-card border-2 bg-white p-4 ${(Object.hasOwn(TONES, tone) && TONES[tone]) || TONES.property}`}
       data-statement-block="box"
     >
-      <MathText as="p" className="mb-2 font-display text-base font-medium text-ink" text={textOf(block.label)} />
+      <SheetText as="p" className="mb-2 font-display text-base font-medium text-ink" text={block.label} />
       <div className="max-w-prose space-y-2 text-ink">
         {listOf(block.paragraphs).map((paragraph, at) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: les blocs d'un sujet ne bougent pas
@@ -72,20 +73,20 @@ function Table({ block }: { block: Block }) {
       className="overflow-x-auto rounded-card border border-line"
       // biome-ignore lint/a11y/noNoninteractiveTabindex: défile au clavier
       tabIndex={0}
-      aria-label={caption ?? t(".statement")}
+      aria-label={caption ? plainMarkup(caption).replaceAll("**", "") : t(".statement")}
       data-statement-block="table"
     >
       <table className="min-w-full border-collapse bg-white text-left text-sm">
         {caption && (
           <caption className="px-3 py-2 text-left font-medium text-ink">
-            <MathText text={caption} />
+            <SheetText text={caption} />
           </caption>
         )}
         <thead className="bg-mist">
           <tr>
             {listOf(block.headers).map((header, at) => (
               <th key={at} scope="col" className="border-b border-line px-3 py-2 font-medium text-ink">
-                <MathText text={textOf(header)} />
+                <SheetText text={header} />
               </th>
             ))}
           </tr>

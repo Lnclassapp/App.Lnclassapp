@@ -1,6 +1,7 @@
-import type { NewSchoolClassroomModel } from "#contracts/teams/school-classrooms.ts"
+import type { NewSchoolClassroomModel, SchoolClassroomCreated } from "#contracts/teams/school-classrooms.ts"
 import texts from "#i18n/generated/teams/school_classrooms.ts"
 import { scope } from "#i18n/index.ts"
+import { CreationHome } from "../creation-home.tsx"
 import { FormWindow } from "../taxonomy-parts.tsx"
 import { ClassroomForm } from "./form.tsx"
 
@@ -17,6 +18,8 @@ export const NewSchoolClassroom = (model: NewSchoolClassroomModel) => (
     icon="plus"
   >
     <p className="mb-5 text-sm text-mute">{t(".school_year_notice", { school: model.schoolName, year: model.schoolYear })}</p>
-    <ClassroomForm {...model} />
+    <CreationHome<SchoolClassroomCreated> homeOf={({ publicId }) => `/classrooms/${publicId}`}>
+      {(onSuccess) => <ClassroomForm {...model} onSuccess={onSuccess} />}
+    </CreationHome>
   </FormWindow>
 )

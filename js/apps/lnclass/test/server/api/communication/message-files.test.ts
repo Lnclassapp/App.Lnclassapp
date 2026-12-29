@@ -1,10 +1,13 @@
 import { rm } from "node:fs/promises"
 import { db } from "@lnclass/db"
-import { beforeAll, expect } from "vitest"
+import { ReadFilePolicy } from "@lnclass/domain/communication/policies/read-file-policy"
+import { failure } from "@lnclass/domain/shared/result"
+import { beforeAll, expect, vi } from "vitest"
 import files from "#server/api/communication/message-files.routes.ts"
 import { config } from "#server/config.ts"
 import type { Router } from "#server/http/env.ts"
 import { captureLogs } from "#server/http/log.ts"
+import { expectForbiddenPage, expectNotFoundPage } from "../../../support/error-page.ts"
 import { clientFor, testApp, type UserRow, visitor, withDatabase } from "../../../support/index.ts"
 import * as s from "./support.ts"
 
@@ -114,6 +117,16 @@ s.check("sans ce fichier, annonce inconnue, autre fichier : 404", async () => {
   const without = await s.message(kouassi, { audience: "classrooms", classrooms: [b3] })
   const asked = [path("audio", without), path("image", { public_id: "inconnu" }), path("images", message), path("video", message)]
   for (const address of asked) expect((await client.get(`/api${address}`)).status, address).toBe(404)
+  // Ouverte dans un navigateur : la page « Page introuvable ».
+  for (const address of asked.slice(0, 2)) await expectNotFoundPage(client, address)
+})
+
+s.check("un refus : une page en 403 dans un navigateur, du JSON pour les balises <img> et <audio>", async () => {
+  const { awa, message } = await setting()
+  const refusal = vi.spyOn(ReadFilePolicy.prototype, "call").mockReturnValue(failure("forbidden"))
+  const client = await clientFor(awa)
+  for (const kind of ["image", "audio"]) await expectForbiddenPage(client, path(kind, message))
+  refusal.mockRestore()
 })
 
 s.check("ADR-0078 §4.4 — une plage d'octets : 206 et Content-Range", async () => {

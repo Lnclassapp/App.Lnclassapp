@@ -168,6 +168,12 @@ describe("types et noms", () => {
     expect(sanitizedFilename("é \u202Ex%$|;.json")).toBe("é -x----.json")
   })
 
+  it("un nom de 100 000 espaces se lit vite", () => {
+    const started = performance.now()
+    expect(sanitizedFilename(`\u00a0a${" ".repeat(100_000)}b \0`)).toHaveLength(100_002)
+    expect(performance.now() - started).toBeLessThan(1500)
+  })
+
   it("le bucket ne fait jamais ouvrir un fichier risqué", () => {
     expect(objectHeaders("image/jpeg", "a.jpg")).toEqual({ contentType: "image/jpeg", contentDisposition: null })
     expect(objectHeaders("application/json", "été.json")).toEqual({
