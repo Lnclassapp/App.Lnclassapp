@@ -15,6 +15,7 @@ import type {
   RemediationQuestion,
   WeakestQuestion,
 } from "#contracts/classroom/assignment-follow-ups.ts"
+import { queryParam } from "#server/http/body.ts"
 import type { Router } from "#server/http/env.ts"
 import { roles } from "#server/http/guards.ts"
 import { notFound, sendResult } from "#server/http/responses.ts"
@@ -47,7 +48,7 @@ export default (router: Router): void => {
       assignmentId: followUp.id,
     })
     // Un filtre inconnu est ignoré.
-    const asked = FILTERS.find((filter) => filter === c.req.query("filter")) ?? null
+    const asked = FILTERS.find((filter) => filter === queryParam(c, "filter")) ?? null
     const comprehension = await new ComprehensionDetailQuery().call({
       classroomPublicId: classroom.publicId,
       assignmentPublicId: followUp.publicId,

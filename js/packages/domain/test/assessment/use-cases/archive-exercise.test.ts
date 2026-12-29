@@ -38,3 +38,10 @@ test("hors équipe, refus ; un exercice inconnu est introuvable", async () => {
   expect(codeOf(await useCase.call({ actor: team, publicId: "inconnu" }))).toBe("not_found")
   expect(exercises.transitions).toEqual([])
 })
+
+test.each(["student", "teacher", "school_admin"] as const)("un compte %s n'archive rien et ne laisse aucune trace", async (role) => {
+  const { exercises, auditLog, useCase } = setup()
+  expect(codeOf(await useCase.call({ actor: actor(role), publicId: EXERCISE }))).toBe("forbidden")
+  expect(exercises.transitions).toEqual([])
+  expect(auditLog.entries).toEqual([])
+})

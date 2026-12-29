@@ -5,7 +5,7 @@ import { JoinAsStudent } from "@lnclass/domain/classroom/use-cases/join-as-stude
 import { systemClock } from "@lnclass/domain/shared/clock"
 import { StudentClassroomChoiceBody, type StudentClassroomChoiceModel } from "#contracts/classroom/student-classroom-choices.ts"
 import { t } from "#i18n/server.ts"
-import { readJson } from "#server/http/body.ts"
+import { queryParam, readJson } from "#server/http/body.ts"
 import type { AppContext, Router } from "#server/http/env.ts"
 import { roles } from "#server/http/guards.ts"
 import { HOME_PATHS } from "#server/http/paths.ts"
@@ -57,7 +57,7 @@ export default (router: Router): void => {
     // IL-18 : l'élève déjà dans une classe active n'a rien à choisir ; son envoi est refusé par JoinAsStudent, en 403.
     if (await new HomeDestinationQuery().isEnrolled({ actor })) return redirectTo(c, HOME_PATHS.student_home)
     const form = new StudentRegistrationInput(pickerQuery(c, SCOPE) ?? (await lastSchool(actor.userId)))
-    return c.json(await page(form, c.req.queries("school_q")?.at(-1), linkInvalid))
+    return c.json(await page(form, queryParam(c, "school_q"), linkInvalid))
   })
 
   // ADR code-de-classe §4.5 : taper des codes connecté est la même devinette que la vérification, au même compteur que le lien.

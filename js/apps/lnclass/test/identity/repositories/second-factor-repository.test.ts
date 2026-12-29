@@ -148,14 +148,17 @@ describe("SecondFactorRepository", () => {
   )
 
   it(
-    "confirm active le facteur et remplace les codes de secours",
+    "confirm active le facteur et remplace les codes de secours, de ce compte seul",
     inRollback(async () => {
-      const { id: userId } = await person("team")
-      await enroll(userId)
+      const [{ id: userId }, { id: colleague }] = [await person("team"), await person("team")]
+      for (const id of [userId, colleague]) await enroll(id)
+      await create("backup_codes", { user_id: colleague, code_digest: "collègue" })
       await create("backup_codes", { user_id: userId, code_digest: "ancien" })
       expect(await repository.confirm({ userId, backupCodeDigests: ["a", "b", "c"], at: AT })).toBe(true)
       expect(await repository.stateFor({ userId })).toEqual({ confirmed: true, backupCodesLeft: 3 })
       expect(await backupCodes(userId)).toEqual(["a", "b", "c"])
+      expect(await repository.stateFor({ userId: colleague })).toEqual({ confirmed: false, backupCodesLeft: 1 })
+      expect(await backupCodes(colleague)).toEqual(["collègue"])
     }),
   )
 

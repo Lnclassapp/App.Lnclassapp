@@ -1,4 +1,4 @@
-import { type DB, db, isUniqueViolation, transaction } from "@lnclass/db"
+import { type DB, db, isForeignKeyViolation, isUniqueViolation, transaction } from "@lnclass/db"
 import { Generation, type GenerationErrorCode, type GenerationKind } from "@lnclass/domain/crm/entities/generation"
 import type { GenerationRepositoryPort } from "@lnclass/domain/crm/ports/generation-repository-port"
 import { isBlank } from "@lnclass/domain/shared/natural-key"
@@ -15,25 +15,29 @@ export class GenerationRepository implements GenerationRepositoryPort {
   async createPending({ generation }: { generation: Generation }): Promise<Result<Generation>> {
     const now = new Date()
     try {
-      const row = await transaction(() =>
-        db()
-          .insertInto("crm_generations")
-          .values({
-            public_id: newPublicId(),
-            school_id: generation.schoolId,
-            kind: generation.kind,
-            status: "pending",
-            requested_by_id: generation.requestedById,
-            follow_up_id: generation.followUpId,
-            input_fingerprint: generation.inputFingerprint,
-            created_at: now,
-            updated_at: now,
-          })
-          .returningAll()
-          .executeTakeFirstOrThrow(),
+      const row = await transaction(
+        () =>
+          db()
+            .insertInto("crm_generations")
+            .values({
+              public_id: newPublicId(),
+              school_id: generation.schoolId,
+              kind: generation.kind,
+              status: "pending",
+              requested_by_id: generation.requestedById,
+              follow_up_id: generation.followUpId,
+              input_fingerprint: generation.inputFingerprint,
+              created_at: now,
+              updated_at: now,
+            })
+            .returningAll()
+            .executeTakeFirstOrThrow(),
+        { requiresNew: true },
       )
       return success(toEntity(row))
     } catch (error) {
+      // L'établissement vient d'être supprimé.
+      if (isForeignKeyViolation(error)) return failure("not_found")
       if (!isUniqueViolation(error)) throw error
       return failure("conflict")
     }

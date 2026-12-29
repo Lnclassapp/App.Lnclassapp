@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from "react"
+import { useRef, useState } from "react"
 import type { TeacherSchoolRow, TeacherSchoolsModel } from "#contracts/school/teacher-schools.ts"
 import pendingAccounts from "#i18n/generated/identity/pending_accounts.ts"
 import texts from "#i18n/generated/school/teacher_schools.ts"
-import navigation from "#i18n/generated/shared/navigation.ts"
 import { scope, toSentence } from "#i18n/index.ts"
 import { ActionForm } from "#web/components/action-form.tsx"
 import { Badge } from "#web/components/badge.tsx"
@@ -11,9 +10,11 @@ import { Card } from "#web/components/card.tsx"
 import { Icon } from "#web/components/icon.tsx"
 import { Modal, ModalClose } from "#web/components/modal.tsx"
 import { BackLink } from "#web/components/page-header.tsx"
+import { PanelFlash, RequestFailed } from "#web/components/panel-messages.tsx"
 import { ErrorState } from "#web/components/states.tsx"
 import { Shell } from "#web/layouts/shell.tsx"
 import { flashOf } from "#web/lib/api.ts"
+import type { Flash } from "#web/lib/flash.ts"
 import { useFrame } from "#web/lib/frame.ts"
 import { MAX_TEACHER_SCHOOLS } from "#web/lib/navigation.ts"
 import { useRefusedScreen } from "../../identity/use-refused-screen.ts"
@@ -23,13 +24,11 @@ const t = scope(texts, "school.teacher_schools.index")
 const rateLimit = scope(pendingAccounts, "identity.pending_accounts.show.rate_limited")
 const PATH = "/teachers/schools"
 
-type Flash = ReturnType<typeof flashOf>
-
 /** « Mes établissements », l'écran de retrait et d'ajout : une page au téléphone ; dès lg, dans le panneau « Mon compte ». */
 export function TeacherSchools({ model: loaded }: { model: TeacherSchoolsModel }) {
   const panel = useFrame()
   const { model, version, onFailure } = useRefusedScreen(loaded)
-  const [flash, setFlash] = useState<Flash>(null)
+  const [flash, setFlash] = useState<Flash | null>(null)
   const [cut, setCut] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const { schools, search, rateLimited, errors } = model
@@ -165,27 +164,5 @@ function SchoolRow({ school: { publicId, name, sigle, current }, removable, onSu
         </Modal>
       )}
     </li>
-  )
-}
-
-const PanelFlash = ({ flash: { kind, message } }: { flash: NonNullable<Flash> }) => {
-  const refused = kind === "alert"
-  return (
-    <p
-      role={refused ? "alert" : "status"}
-      className={`rounded-ln px-4 py-3 text-sm font-medium ${refused ? "bg-error-soft text-error" : "bg-success-soft text-success"}`}
-    >
-      {message}
-    </p>
-  )
-}
-
-function RequestFailed() {
-  const message = useRef<HTMLParagraphElement>(null)
-  useEffect(() => message.current?.scrollIntoView({ block: "nearest" }), [])
-  return (
-    <p ref={message} role="alert" className="rounded-ln bg-error-soft px-4 py-3 text-sm font-medium text-error">
-      {navigation.shared.navigation.account_panel.request_failed}
-    </p>
   )
 }

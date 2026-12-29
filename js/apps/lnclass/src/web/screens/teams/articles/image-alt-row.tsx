@@ -19,7 +19,9 @@ export function ImageAltRow({ image: { publicId, sgid, url, alt, shown }, number
       <img src={url} alt="" loading="lazy" className="size-16 shrink-0 rounded-sm bg-mist object-cover" />
       <div className="min-w-0 flex-1 space-y-1.5">
         <label htmlFor={id} className="block text-sm font-medium text-ink">
-          {t(".image_alt_label")} <span data-number="">{number}</span>
+          {/* Un seul nœud de texte : React coupe « {a} <span> » par un commentaire, et Chrome lit alors « image1 ». */}
+          {`${t(".image_alt_label")} `}
+          <span data-number="">{number}</span>
         </label>
         <span hidden={alt.trim() !== ""}>
           <Badge tone="warning" size="sm">

@@ -7,7 +7,7 @@ import { type Failure, failure } from "@lnclass/domain/shared/result"
 import { SentStudentEntry, StudentEntryBody, type StudentEntryModel } from "#contracts/identity/student-entries.ts"
 import { t } from "#i18n/server.ts"
 import { redirectToHome, startSession } from "#server/http/authentication.ts"
-import { readJson } from "#server/http/body.ts"
+import { queryParam, readJson } from "#server/http/body.ts"
 import type { AppContext, Router } from "#server/http/env.ts"
 import { translateErrors } from "#server/http/errors.ts"
 import { recordSignupStarted } from "#server/http/growth.ts"
@@ -70,12 +70,12 @@ export default (router: Router): void => {
     if (c.var.session) return redirectToHome(c)
 
     await recordSignupStarted(c, { role: "student", flow: "entry" })
-    const fresh = Boolean(c.req.query("fresh")?.trim())
+    const fresh = Boolean(queryParam(c, "fresh")?.trim())
     const entry = fresh ? forgetStudentEntry(c) : studentEntry(c)
     if (entry?.confirmed) return redirectTo(c, registrationPath(entry.linkToken))
 
-    const linkToken = entry?.linkToken || linkTokenOf(c.req.query("link"))
-    const known = fresh || entry?.contact || linkToken ? null : await knownAccounts(c, c.req.query("account"))
+    const linkToken = entry?.linkToken || linkTokenOf(queryParam(c, "link"))
+    const known = fresh || entry?.contact || linkToken ? null : await knownAccounts(c, queryParam(c, "account"))
     if (known) return c.json(onKnownDevice.screen(known))
     return c.json(await screen(fresh ? "contact" : entryStage(entry), entry?.contact ?? null, linkToken))
   })

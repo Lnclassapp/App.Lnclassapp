@@ -1,5 +1,5 @@
 import { UserSegments } from "@lnclass/domain/analytics/entities/user-segments"
-import { USER_APPS, type UsersModel } from "#contracts/teams/cockpit/users.ts"
+import type { USER_APPS, UsersModel } from "#contracts/teams/cockpit/users.ts"
 import users from "#i18n/generated/teams/cockpit/users.ts"
 import { scope } from "#i18n/index.ts"
 import { A } from "#web/components/a.tsx"
@@ -8,6 +8,9 @@ import { SearchForm } from "#web/components/search-form.tsx"
 import { useHydrated } from "#web/lib/shell-context.tsx"
 import { withQuery } from "../../cockpit-helper.ts"
 import { COCKPIT_PATHS } from "../tabs.tsx"
+
+/** Recopiées, mais vérifiées par le type : importer la valeur enverrait zod (22 Ko) au navigateur. */
+const APPS: typeof USER_APPS = ["installed", "not_installed"]
 
 const t = scope(users, "teams.cockpit.users.filters")
 
@@ -50,7 +53,7 @@ export function Filters({ role, filters, list }: Pick<UsersModel, "role" | "filt
           name="app"
           label={t(".app")}
           value={filters.app}
-          choices={[[t(".all_f"), ""], ...USER_APPS.map((app): Choice => [t(`.apps.${app}`), app])]}
+          choices={[[t(".all_f"), ""], ...APPS.map((app): Choice => [t(`.apps.${app}`), app])]}
         />
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-4">

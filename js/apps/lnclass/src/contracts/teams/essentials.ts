@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { someField } from "./some-field.ts"
+import { sentText, someField } from "./some-field.ts"
 
 export type NotionTextModel = {
   slug: string
@@ -12,12 +12,12 @@ export type NotionTextModel = {
   pitfall: string
 }
 
-const field = z.string().optional()
 /** `method_steps[0]`, `method_steps[1]`… : numérotées, une étape vidée garde sa place. */
 const steps = z
   .union([z.array(z.string()), z.record(z.string().regex(/^\d+$/), z.string())])
   .transform((given) => (Array.isArray(given) ? given : Object.values(given)))
   .optional()
+  .catch(undefined)
 
 export type NotionTextInput = {
   name?: string | undefined
@@ -29,10 +29,10 @@ export type NotionTextInput = {
 }
 export const NotionTextBody = someField<NotionTextInput>(
   z.object({
-    name: field,
-    remember: field,
-    example_statement: field,
-    pitfall: field,
+    name: sentText,
+    remember: sentText,
+    example_statement: sentText,
+    pitfall: sentText,
     method_steps: steps,
     example_steps: steps,
   }) as z.ZodType<NotionTextInput>,

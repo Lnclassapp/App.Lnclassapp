@@ -8,10 +8,12 @@ import { keys } from "#server/config.ts"
 import { EventLogRepository } from "#server/infrastructure/analytics/repositories/event-log-repository.ts"
 import { errorReporter } from "#server/infrastructure/health/error-reporter.ts"
 import { UserRepository } from "#server/infrastructure/identity/repositories/user-repository.ts"
+import { queryParam } from "./body.ts"
 import { lnclassApp, userAgent } from "./client.ts"
 import type { AppContext, AppEnv, PageVisit, Router } from "./env.ts"
-import { errorPage } from "./error-pages.ts"
+import { errorPage, overloaded } from "./error-pages.ts"
 import { arrive } from "./growth.ts"
+import { describeError, log } from "./log.ts"
 import { markSecret } from "./protection.ts"
 import { railsAction } from "./rails-routes.ts"
 import { takeCacheClearing } from "./visit-session.ts"
@@ -53,6 +55,11 @@ const HIDING = [
 
 const isHtmlRequest = (c: AppContext): boolean => /^$|\*\/\*|text\/html|application\/xhtml\+xml/.test(c.req.header("accept") ?? "")
 
+/** Le rendu d'une page que personne ne lira s'arrête : sans lecteur, son flux resterait deux minutes en mémoire. */
+const abandon = (page: Response): void => {
+  page.body?.cancel().catch((error) => log.warn("page_cancel_failed", describeError(error)))
+}
+
 export const servePage =
   (app: Router, pages: Pages): MiddlewareHandler<AppEnv> =>
   async (c) => {
@@ -82,8 +89,17 @@ export const servePage =
     const { status } = response
     // Une adresse courte sans campagne publiée (« /inconnue ») n'est pas une route non plus : RevisionShortPathConstraint.
     const unknown = !action || (action === "catalog/revision_campaigns#show" && !c.req.path.startsWith("/r/"))
-    if ((status === 404 && unknown) || status === 400 || (status === 500 && visit.crashed)) return errorPage(c, status)
-    c.res = new Response(response.body, response)
+    if ((status === 404 && unknown) || status === 400 || (status === 500 && visit.crashed)) {
+      abandon(response)
+      return errorPage(c, status)
+    }
+    if (status === 503 && visit.crashed) {
+      abandon(response)
+      return overloaded(c)
+    }
+    // HEAD : la compression jette le corps sans l'arrêter.
+    if (visit.head) abandon(response)
+    c.res = new Response(visit.head ? null : response.body, response)
     // Une page qui montre une réponse secrète (code, lien d'invitation) ne reste pas non plus dans un cache.
     if (holdsSecret) markSecret(c)
     for (const [name, value] of hidden) c.header(name, value)
@@ -116,7 +132,7 @@ export const keepOfflineData: MiddlewareHandler<AppEnv> = async (c, next) => {
 
 /** ADR-0082 : ?source=app (application installée) ou ?source=android (coque Lnclass) date l'ouverture du compte connecté. */
 async function recordAppOpen(c: AppContext): Promise<void> {
-  const source = c.req.query("source")
+  const source = queryParam(c, "source")
   const channel = source === "app" ? "pwa" : source === "android" && lnclassApp(userAgent(c)) ? "android" : null
   if (c.req.method !== "GET" || !channel || !c.var.session) return
   await new RecordAppOpen({

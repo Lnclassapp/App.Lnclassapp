@@ -1,5 +1,6 @@
+import { squish } from "../../shared/natural-key.ts"
 import { User } from "../entities/user.ts"
-import { squish, Validated } from "../validation.ts"
+import { Validated } from "../validation.ts"
 
 export type PersonNameFields = { readonly lastName?: string | null; readonly firstName?: string | null }
 

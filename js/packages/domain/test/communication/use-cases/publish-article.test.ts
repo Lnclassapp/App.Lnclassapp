@@ -83,10 +83,11 @@ test("BL-11 : un article archivé remis en ligne garde sa date de publication ; 
   expect(s.auditLog.entries.map(({ metadata }) => metadata)).toEqual([{ public_id: "art00000000004", from: "archived", republished: true }])
 })
 
-test("un article déjà publié : conflict, rien n'est écrit", async () => {
+test("un article déjà publié : conflict avant toute transaction, rien n'est écrit", async () => {
   expect(refusal(await publish("art00000000005"))).toEqual(CONFLICT)
   expect(s.articles.transitions).toEqual([])
   expect(s.auditLog.entries).toEqual([])
+  expect(s.transaction.calls).toBe(0)
 })
 
 test("BL-08 : hors de l'équipe admin ou content : forbidden ; un article inconnu : not_found", async () => {

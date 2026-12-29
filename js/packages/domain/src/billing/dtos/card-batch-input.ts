@@ -1,4 +1,5 @@
-import { isBlank, Validated } from "../../identity/validation.ts"
+import { Validated } from "../../identity/validation.ts"
+import { isBlank } from "../../shared/natural-key.ts"
 import { CardBatch } from "../entities/card-batch.ts"
 import { Offer } from "../entities/offer.ts"
 

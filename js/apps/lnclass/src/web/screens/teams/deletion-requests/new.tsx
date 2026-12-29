@@ -18,6 +18,7 @@ export function NewDeletionRequest({ publicId, displayName }: NewDeletionRequest
         id="deletion-request-modal"
         size="sm"
         open
+        home="/teams/accounts"
         documentTitle={title}
         footer={
           <>

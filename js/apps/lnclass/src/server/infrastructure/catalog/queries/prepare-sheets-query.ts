@@ -2,6 +2,7 @@ import { db, sql } from "@lnclass/db"
 import { Question } from "@lnclass/domain/assessment/entities/question"
 import type { Figure } from "@lnclass/domain/catalog/entities/figure"
 import type { Actor } from "@lnclass/domain/identity/entities/actor"
+import { presence } from "@lnclass/domain/shared/natural-key"
 import type { SqlBool } from "kysely"
 import {
   imagesOf,
@@ -171,9 +172,6 @@ const KIND_OF = new Map<string, PrepareQuestionKind>([
   ["numeric", "calculation"],
 ])
 const EMPTY = new Prepare({ interros: [], devoirs: [], targets: null, bare: [], courseName: null, materialName: null, levelName: null })
-
-/** Le `presence` de Rails : un texte vide ou blanc devient null. */
-const presence = (text: string | null): string | null => (text === null || /^\p{White_Space}*$/u.test(text) ? null : text)
 
 type ExerciseRow = Awaited<ReturnType<typeof exerciseRows>>[number]
 type Built = Map<number, PrepareExercise>

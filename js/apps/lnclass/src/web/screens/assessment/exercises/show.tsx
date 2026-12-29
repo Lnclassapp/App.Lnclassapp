@@ -1,3 +1,4 @@
+import { Suspense } from "react"
 import type { ExerciseModel, SheetQuestion } from "#contracts/assessment/exercises.ts"
 import cards from "#i18n/generated/assessment/exercise_cards.ts"
 import messages from "#i18n/generated/assessment/exercises.ts"
@@ -7,22 +8,20 @@ import { ActionForm } from "#web/components/action-form.tsx"
 import { Badge } from "#web/components/badge.tsx"
 import { Button } from "#web/components/button.tsx"
 import { Card } from "#web/components/card.tsx"
-import { Dropdown } from "#web/components/dropdown.tsx"
 import { Icon } from "#web/components/icon.tsx"
 import { BackLink } from "#web/components/page-header.tsx"
 import { MathText, SimpleFormat } from "#web/components/rich-html.tsx"
 import { EmptyState } from "#web/components/states.tsx"
 import { Shell } from "#web/layouts/shell.tsx"
-import { ContentStatusPanel, ContentTransitionItems } from "#web/screens/catalog/content-status-helper.ts"
 import { useStart } from "#web/screens/offline/use-start.ts"
 import examSheet from "#web/styles/generated/exam_sheet.css?url"
 import { Figure } from "../../catalog/figures/figure.tsx"
-import { Toggle } from "../../classroom/assignments/toggle.tsx"
 import { MedalTag } from "../badges-helper.ts"
 import { BLANK_MARKER } from "../blanks-helper.ts"
 import { Blocks } from "../statement-blocks/blocks.tsx"
 import { SHEET_KINDS } from "./sheet-kinds/index.tsx"
 import { Solution } from "./solution.tsx"
+import { Assign, StatusMenu } from "./views.ts"
 
 const t = scope(messages, "assessment.exercises.show")
 const tCard = scope(cards, "assessment.exercises.show")
@@ -53,7 +52,11 @@ export function ExerciseShow(exercise: ExerciseModel) {
             <Sheet {...exercise} />
           )}
           {progress && questions.length > 0 && <Actions exercisePublicId={exercise.publicId} progress={progress} />}
-          {targets && <Assign {...exercise} targets={targets} />}
+          {targets && (
+            <Suspense>
+              <Assign publicId={exercise.publicId} title={title} targets={targets} />
+            </Suspense>
+          )}
         </div>
       </div>
     </Shell>
@@ -80,12 +83,9 @@ const Header = ({ publicId, title, type, essential, questions, scale, status }: 
         <Badge tone={type === "evaluation" ? "brand" : "info"}>{t.dynamic(`.exercise_types.${type}`)}</Badge>
       </div>
       {status && (
-        <div className="flex flex-wrap items-center gap-2">
-          <ContentStatusPanel type="exercise" contentKey={publicId} status={status} />
-          <Dropdown label={t(".actions", { name: title })} id="exercise-actions-menu" fixed>
-            <ContentTransitionItems type="exercise" contentKey={publicId} status={status} />
-          </Dropdown>
-        </div>
+        <Suspense>
+          <StatusMenu publicId={publicId} title={title} status={status} />
+        </Suspense>
       )}
     </header>
   </>
@@ -238,32 +238,3 @@ function StartForm({ exercisePublicId, isDone }: { exercisePublicId: string; isD
     </ActionForm>
   )
 }
-
-/** UDR-0077 §3.3 : la ligne compacte de la fiche, une par classe. */
-const Assign = ({ publicId, title, targets }: ExerciseModel & { targets: NonNullable<ExerciseModel["targets"]> }) => (
-  <Card title={t(".assign_title")} icon="user-group" id="exercise_assign">
-    {targets.classrooms.length > 0 ? (
-      <ul className="-mx-1 divide-y divide-line rounded-ln border border-line" aria-label={t(".assign_targets", { title })}>
-        {targets.classrooms.map((classroom) => (
-          <li key={classroom.publicId}>
-            <Toggle
-              classroomPublicId={classroom.publicId}
-              assignableType="Exercise"
-              assignableKey={publicId}
-              assignableName={title}
-              classroomName={classroom.name}
-              assignmentPublicId={classroom.assignmentPublicId}
-              dueOn={classroom.dueOn}
-              needsSessionDays={classroom.needsSessionDays}
-              compact
-            />
-          </li>
-        ))}
-      </ul>
-    ) : (
-      <p id="exercise_assign_none" className="text-sm text-mute">
-        {t(".assign_none", { level: targets.level })}
-      </p>
-    )}
-  </Card>
-)

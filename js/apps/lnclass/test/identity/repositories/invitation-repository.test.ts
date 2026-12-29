@@ -60,15 +60,24 @@ it(
 )
 
 it(
-  "revokeExpired libère le numéro de son invitation expirée, et lui seul",
+  "revokeExpired libère le numéro de son invitation expirée : ni un autre numéro, ni une autre sorte, ni une invitation acceptée",
   inRollback(async () => {
     const expiresAt = after(-MINUTE)
     const expired = unwrap((await invite({ expiresAt })).result)
     const other = unwrap((await invite({ contact: "0701020399", expiresAt })).result)
+    const staff = await create("invitations", {
+      kind: "school_staff",
+      team_role: null,
+      school_id: (await create("schools")).id,
+      position: "deputy",
+      contact: "0701020304",
+      expires_at: expiresAt,
+    })
+    const accepted = await create("invitations", { contact: "0701020304", expires_at: expiresAt, accepted_at: after(-2 * MINUTE) })
     const revoke = () => repository.revokeExpired({ kind: "team", contact: "0701020304", at: AT })
     expect(await revoke()).toBe(1)
     expect((await row(expired.id)).revoked_at).toEqual(AT)
-    expect((await row(other.id)).revoked_at).toBeNull()
+    for (const { id } of [other, staff, accepted]) expect((await row(id)).revoked_at).toBeNull()
     expect((await invite()).result.ok).toBe(true)
     expect(await revoke()).toBe(0)
   }),

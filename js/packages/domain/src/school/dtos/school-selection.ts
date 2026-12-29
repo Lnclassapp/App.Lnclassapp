@@ -1,4 +1,4 @@
-import { presence, squish } from "../entities/ruby-text.ts"
+import { presence, squish } from "../../shared/natural-key.ts"
 
 /** Clés de l'adresse et du rapport (jsonb) : celles de Rails. */
 const FILTERS = ["drena", "school_type", "cycle", "status", "search"] as const

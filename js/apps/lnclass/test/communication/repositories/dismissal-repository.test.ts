@@ -1,7 +1,7 @@
 import { create, inRollback } from "@lnclass/db/testing"
 import { expect, test } from "vitest"
 import { DismissalRepository } from "#server/infrastructure/communication/repositories/dismissal-repository.ts"
-import { HOUR, pick, rows, shift, testDatabase } from "./support.ts"
+import { HOUR, rows, shift, testDatabase } from "./support.ts"
 
 testDatabase()
 const dismissals = new DismissalRepository()
@@ -20,13 +20,20 @@ test(
 )
 
 test(
-  "réafficher retire le rejet de ce compte seul, et dit s'il y en avait un",
+  "réafficher retire le rejet de ce compte et de ce message seuls, et dit s'il y en avait un",
   inRollback(async () => {
-    const message = await create("messages")
+    const [message, kept] = [await create("messages"), await create("messages")]
     const [awa, other] = [await create("users"), await create("users")]
     for (const { id } of [awa, other]) await create("message_dismissals", { message_id: message.id, user_id: id })
+    await create("message_dismissals", { message_id: kept.id, user_id: awa.id })
     expect(await dismissals.restore({ messageId: message.id, userId: awa.id })).toBe(true)
     expect(await dismissals.restore({ messageId: message.id, userId: awa.id })).toBe(false)
-    expect(pick(await rows("message_dismissals"), "user_id")).toEqual([other.id])
+    const left = await rows("message_dismissals")
+    expect(left.map((row) => [row.message_id, row.user_id]).sort()).toEqual(
+      [
+        [message.id, other.id],
+        [kept.id, awa.id],
+      ].sort(),
+    )
   }),
 )

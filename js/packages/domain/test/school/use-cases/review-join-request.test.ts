@@ -128,8 +128,9 @@ test.each([
   ["une demande inconnue", { publicId: "req-0" }, failure("not_found")],
   ["un enseignant", { actor: teacher({ userId: 8, schoolId: 31 }) }, failure("forbidden")],
   ["un visiteur", { actor: null }, failure("forbidden")],
-])("%s : refus, rien n'est écrit", async (_title, input, refusal) => {
-  const { review, requests, auditLog } = setup()
+])("%s : refus avant toute transaction, rien n'est écrit", async (_title, input, refusal) => {
+  const { review, requests, auditLog, transaction } = setup()
   expect(await review(input)).toEqual(refusal)
   expect([requests.writes, auditLog.events]).toEqual([[], []])
+  expect(transaction.calls).toBe(0)
 })

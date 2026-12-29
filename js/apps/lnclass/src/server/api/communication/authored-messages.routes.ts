@@ -24,7 +24,7 @@ import {
 import { toSentence } from "#i18n/format.ts"
 import { l, t } from "#i18n/server.ts"
 import { config } from "#server/config.ts"
-import { mediaType, readJson, readMultipart, readQuery, type Upload } from "#server/http/body.ts"
+import { FILE_BODY_BYTES, limitBody, mediaType, readJson, readMultipart, readQuery, type Upload } from "#server/http/body.ts"
 import type { AppContext, AppEnv, Router } from "#server/http/env.ts"
 import { roles } from "#server/http/guards.ts"
 import { redirectTo, sendResult } from "#server/http/responses.ts"
@@ -39,10 +39,8 @@ import {
 import { AttachmentStore } from "#server/infrastructure/communication/repositories/attachment-store.ts"
 import { IllustrationRepository } from "#server/infrastructure/communication/repositories/illustration-repository.ts"
 import { MessageRepository } from "#server/infrastructure/communication/repositories/message-repository.ts"
-import { errorReporter } from "#server/infrastructure/health/error-reporter.ts"
 import { AuditLogRepository } from "#server/infrastructure/identity/repositories/audit-log-repository.ts"
 import { SchoolRepository } from "#server/infrastructure/school/repositories/school-repository.ts"
-import { enqueue } from "#server/jobs/runner.ts"
 
 const MINE = "/announcements/mine"
 const writers = roles("teacher", "school_admin", "team")
@@ -63,7 +61,7 @@ const writing = () => ({
   illustrations: new IllustrationRepository(),
   transaction: databaseTransaction,
   clock: systemClock,
-  pushPass: new PushPass({ enqueue: () => enqueue("communication/deliver_push_notifications"), errorReporter }),
+  pushPass: new PushPass(),
   eventLog: new EventLogRepository(),
 })
 
@@ -87,7 +85,7 @@ export default (router: Router): void => {
     return c.json((await formModel(c.var.actor, form, null)) satisfies NewAnnouncementModel)
   })
 
-  router.post("/api/announcements", writers, openToTeachers, async (c) => {
+  router.post("/api/announcements", writers, openToTeachers, limitBody(FILE_BODY_BYTES), async (c) => {
     const { actor } = c.var
     const dto = await formInput(c, actor)
     const result = await new CreateMessage({ ...writing(), policy: new PublishPolicy() }).call({ actor, dto })
@@ -110,7 +108,7 @@ export default (router: Router): void => {
     })
   })
 
-  router.on(["PATCH", "PUT"], "/api/announcements/:public_id", writers, openToTeachers, async (c) => {
+  router.on(["PATCH", "PUT"], "/api/announcements/:public_id", writers, openToTeachers, limitBody(FILE_BODY_BYTES), async (c) => {
     const { actor } = c.var
     const dto = await formInput(c, actor)
     const update = new UpdateMessage({ ...writing(), policy: new ManageOwnPolicy(), publishPolicy: new PublishPolicy() })
@@ -203,7 +201,8 @@ async function formInput(c: AppContext, actor: Actor): Promise<MessageInput> {
     : await readJson(c, AnnouncementBody)
   const { commit, push_requested, ...sent } = body
   // params.expect : aucun champ d'annonce, la requête est mal formée.
-  if (Object.keys(sent).length === 0 && !(actor.isTeam && push_requested !== undefined)) throw new HTTPException(400)
+  if (Object.values(sent).every((value) => value === undefined) && !(actor.isTeam && push_requested !== undefined))
+    throw new HTTPException(400)
   return new MessageInput({
     title: sent.title ?? null,
     body: sent.body ?? null,

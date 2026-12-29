@@ -42,5 +42,5 @@ export type Member = { publicId: string; name: string }
 /** GET /teams/schools/:school_public_id/follow-ups/new */
 export type NewFollowUpModel = { schoolPublicId: string; members: Member[]; values: { due_on: CalendarDate; assignee_public_id: string } }
 
-const text = z.string().nullable().default(null)
+const text = z.string().nullable().default(null).catch(null)
 export const FollowUpBody = z.object({ due_on: text, assignee_public_id: text, reason: text })

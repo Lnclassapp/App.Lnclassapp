@@ -2,13 +2,12 @@ import { globSync } from "node:fs"
 import { basename } from "node:path"
 import { expect, it } from "vitest"
 import { subjectIllustration } from "#web/lib/subjects.ts"
+import { lessonNumber, lessonProgression } from "#web/screens/catalog/lesson-subtitle.ts"
 import {
   LESSON_ICON_RULES,
   LESSON_ICONS,
   lessonIconKey,
   lessonIconTint,
-  lessonNumber,
-  lessonProgression,
   lessonShortTitle,
 } from "#web/screens/catalog/lesson-tile-helper.ts"
 

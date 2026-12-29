@@ -25,18 +25,15 @@ const addresses = (header: string | undefined): string[] =>
     .map(withoutPort)
     .filter((address) => isIP(address) !== 0)
 const isTrusted = (address: string): boolean => TRUSTED.check(address, isIP(address) === 6 ? "ipv6" : "ipv4")
-/** Les « for= » de l'en-tête Forwarded, qui passe avant X-Forwarded-For (Rack 3). */
-const forwardedFor = (header: string): string => [...header.matchAll(/for="?([^";,\s]+)"?/gi)].map((match) => match[1]).join(",")
 
 /**
  * request.remote_ip de Rails : la dernière adresse qui n'est pas un de nos proxys, sinon la première connue.
  * Chaque proxy ajoute la sienne à la fin : ce qu'un client écrit lui-même reste plus loin, sans effet.
+ * Forwarded n'est jamais lu : notre proxy ne l'écrit pas, et laisse donc passer celui du client.
  */
 export function clientIp(c: AppContext): string {
-  const forwarded = c.req.header("forwarded")
-  const xForwarded = c.req.header("x-forwarded-for")
   const clients = addresses(c.req.header("client-ip")).reverse()
-  const proxied = addresses(forwarded ? forwardedFor(forwarded) : xForwarded).reverse()
+  const proxied = addresses(c.req.header("x-forwarded-for")).reverse()
   const firstClient = clients.at(-1)
   // Deux en-têtes qui se contredisent : attaque par usurpation, refusée comme en Rails.
   if (firstClient && proxied.length > 0 && !proxied.includes(firstClient)) throw new HTTPException(400)

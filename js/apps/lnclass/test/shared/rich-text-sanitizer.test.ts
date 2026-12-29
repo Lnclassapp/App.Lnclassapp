@@ -82,3 +82,17 @@ describe("RichTextSanitizer", () => {
     ])
   })
 })
+
+describe("actionTextHtml", () => {
+  it("retire les blancs des deux bouts, comme String#strip, et eux seuls", () => {
+    expect(actionTextHtml(" \0\t\r\n a  b\u00a0\v\f ")).toBe("a  b&nbsp;")
+    expect(actionTextHtml(" \n ")).toBe("")
+  })
+
+  it("100 000 espaces au milieu d'un texte ne bloquent pas le serveur", () => {
+    const html = `<p>a${" ".repeat(100_000)}b</p>`
+    const start = performance.now()
+    expect(actionTextHtml(html)).toBe(html)
+    expect(performance.now() - start).toBeLessThan(1000)
+  })
+})

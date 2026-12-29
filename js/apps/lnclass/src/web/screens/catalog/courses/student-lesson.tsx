@@ -6,8 +6,8 @@ import { Icon } from "#web/components/icon.tsx"
 import { Group, InnerHeader, Row } from "#web/components/screens.tsx"
 import { useHashRedirect } from "#web/lib/behaviours.ts"
 import { REVEAL_LIMIT } from "#web/lib/reveal.ts"
-import { lessonNumber } from "../lesson-tile-helper.ts"
-import { levelName } from "./course-card.tsx"
+import { lessonNumber } from "../lesson-subtitle.ts"
+import { levelName } from "./course-names.ts"
 import { SheetStyles } from "./sheets/styles.tsx"
 
 const t = scope(courses, "catalog.courses")

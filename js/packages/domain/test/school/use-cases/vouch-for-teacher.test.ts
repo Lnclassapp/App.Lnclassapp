@@ -102,10 +102,11 @@ test.each([
   ["m5 : l'équipe", "req-5", team("admin", 9), failure("not_found")],
   ["une demande inconnue", "req-0", undefined, failure("not_found")],
   ["une demande déjà traitée", "req-6", undefined, failure("conflict", { base: ["already_decided"] })],
-])("%s : refus, rien n'est écrit", async (_title, publicId, actor, refusal) => {
-  const { vouch, requests, auditLog, eventLog } = setup()
+])("%s : refus avant toute transaction, rien n'est écrit", async (_title, publicId, actor, refusal) => {
+  const { vouch, requests, auditLog, eventLog, transaction } = setup()
   expect(await vouch(publicId, actor)).toEqual(refusal)
   expect([requests.writes, auditLog.events, eventLog.events]).toEqual([[], [], []])
+  expect(transaction.calls).toBe(0)
 })
 
 test("un journal d'événements qui échoue ne défait pas la validation", async () => {

@@ -137,8 +137,9 @@ describe("la liste", () => {
   it(
     "CA-21 : étape et responsable ; « me » est le membre connecté, « none » les écoles de personne",
     inRollback(async () => {
-      const field = await signInAs("team", { team_role: "field", first_name: "Awa", last_name: "Bamba" })
+      // Le collègue d'abord : « me » ne doit pas être le premier compte venu.
       const other = await create("users", { role: "team", team_role: "admin", first_name: "Yao", last_name: "Brou" })
+      const field = await signInAs("team", { team_role: "field", first_name: "Awa", last_name: "Bamba" })
       await account(await school({ name: "Collège A" }), field.user, "demo_done")
       await account(await school({ name: "Collège B" }), other, "demo_done")
       await account(await school({ name: "Collège C" }), field.user)

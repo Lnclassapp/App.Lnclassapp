@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest"
 import { ManageCrmPolicy } from "../../../src/crm/policies/manage-crm-policy.ts"
 import { type DictationUpload, SubmitDictation } from "../../../src/crm/use-cases/submit-dictation.ts"
 import { fixedClock } from "../../../src/shared/clock.ts"
+import { failure } from "../../../src/shared/result.ts"
 import { granted, refusal } from "../../billing/fakes.ts"
 import { CONTENT, FakeGenerations, FIELD } from "../fakes.ts"
 
@@ -90,6 +91,12 @@ describe("SubmitDictation", () => {
     expect(refusal(await submit(audio(""), CONTENT))).toEqual(["forbidden", {}])
     expect(refusal(await submit(audio(""), FIELD, "other"))).toEqual(["not_found", {}])
     expect(generations.rows).toEqual([])
+  })
+
+  it("une école supprimée au même instant est introuvable, rien ne part à la file", async () => {
+    generations.createPending = async () => failure("not_found")
+    expect(refusal(await submit())).toEqual(["not_found", {}])
+    expect(enqueued).toEqual([])
   })
 
   it.each([null, new Date("2026-11-05T09:59:00Z")])(

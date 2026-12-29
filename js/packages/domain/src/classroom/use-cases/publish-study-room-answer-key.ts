@@ -1,6 +1,5 @@
-import { strip } from "../../identity/validation.ts"
-import { charLength } from "../../school/entities/ruby-text.ts"
 import type { Clock } from "../../shared/clock.ts"
+import { charLength, strip } from "../../shared/natural-key.ts"
 import { failure, type Result, success } from "../../shared/result.ts"
 import { StudyRoomRetention } from "../entities/study-room-retention.ts"
 import type { StudyRoomViewer } from "../entities/study-room-viewer.ts"

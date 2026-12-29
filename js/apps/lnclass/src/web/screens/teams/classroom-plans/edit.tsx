@@ -14,7 +14,14 @@ const t = scope(plans, "teams.classroom_plans.edit")
 export function EditClassroomPlanLine({ name, values, ...line }: EditClassroomPlanLineModel) {
   const form = "classroom-plan-line-form"
   return (
-    <FormWindow id="classroom-plan-line-modal" form={form} title={t(".title", { name })} submit={t(".submit")} cancel={t(".cancel")}>
+    <FormWindow
+      id="classroom-plan-line-modal"
+      home="/teams/classroom-plan"
+      form={form}
+      title={t(".title", { name })}
+      submit={t(".submit")}
+      cancel={t(".cancel")}
+    >
       <ActionForm id={form} action={linePath(line)} method="patch" scope="classroom_plan_line" values={values} className="space-y-5">
         {(["public_count", "private_count"] as const).map((field) => (
           <Field

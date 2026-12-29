@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from "react"
+import { Fragment, type ReactNode, Suspense } from "react"
 import type { TeacherHomeModel } from "#contracts/classroom/teacher-homes.ts"
 import teacherHomes from "#i18n/generated/classroom/teacher_homes.ts"
 import { scope } from "#i18n/index.ts"
@@ -7,7 +7,7 @@ import { Shell } from "#web/layouts/shell.tsx"
 import { cx } from "#web/lib/cx.ts"
 import { HOME_SECTIONS } from "#web/lib/navigation.ts"
 import { useShell } from "#web/lib/shell-context.tsx"
-import { Carousel } from "#web/screens/communication/messages/carousel.tsx"
+import { Carousel } from "#web/screens/communication/messages/views.ts"
 import { onlyMaterial } from "../teacher-home-helper.ts"
 import { AddClassroomCard } from "./add-classroom-card.tsx"
 import { ChooseMaterials } from "./choose-materials.tsx"
@@ -30,7 +30,9 @@ export function TeacherHome(home: TeacherHomeModel) {
     courses: <Courses {...home} />,
     announcements: announcements.anyReadable && (
       <div className="min-w-0">
-        <Carousel carousel={announcements} student />
+        <Suspense>
+          <Carousel carousel={announcements} student />
+        </Suspense>
       </div>
     ),
     history: <History {...home} badges={materials.length > 1} />,

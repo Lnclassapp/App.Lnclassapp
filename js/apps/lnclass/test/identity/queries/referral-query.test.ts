@@ -53,9 +53,30 @@ describe("ReferralQuery", () => {
   )
 
   it(
+    "ME-26 : deux enseignants du même établissement ont chacun leurs liens",
+    inRollback(async () => {
+      const lycee = await school()
+      const teachers = [await teacher({ school: lycee }), await teacher({ school: lycee })]
+      const links = await Promise.all(
+        teachers.map(({ id }) =>
+          db()
+            .selectFrom("teacher_schools")
+            .innerJoin("teacher_profiles", "teacher_profiles.user_id", "teacher_schools.teacher_id")
+            .where("teacher_schools.teacher_id", "=", id)
+            .select(["invite_token as schoolToken", "referral_token as referralToken"])
+            .executeTakeFirstOrThrow(),
+        ),
+      )
+      const shared = await Promise.all(teachers.map(({ id }) => query.call({ teacherId: id, schoolId: lycee.id })))
+      expect(shared).toMatchObject(links)
+    }),
+  )
+
+  it(
     "rien à partager : établissement d'un autre, enseignant sans établissement ou sans profil",
     inRollback(async () => {
       const lycee = await school()
+      await teacher({ school: lycee })
       expect(await query.call({ teacherId: (await teacher()).id, schoolId: lycee.id })).toBeNull()
       expect(await query.call({ teacherId: (await teacher({ school: null })).id, schoolId: null })).toBeNull()
       const withoutProfile = await person("teacher")

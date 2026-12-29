@@ -100,6 +100,77 @@ it(
 )
 
 it(
+  "le corrigé et les notes d'une séance ne paraissent jamais dans une autre",
+  inRollback(async () => {
+    const [done, other] = [await endedSession(), await endedSession()]
+    const viewer = grader(done.teacher.id)
+    await repository.publishKey({ sessionId: done.sessionId, entries: { q1: "réponse" }, viewer, at })
+    await repository.storeGrade({ ...done, studentId: done.awa, mark: 12, questionPoints: { q1: 12 }, comment: null, viewer })
+
+    expect(await repository.load({ sessionId: other.sessionId, corrections: false })).toMatchObject({ keyEntries: {}, grades: new Map() })
+    expect((await repository.state({ sessionId: other.sessionId, viewer: grader(other.teacher.id) }))?.keyPublished).toBe(false)
+    const loaded = await repository.load({ sessionId: done.sessionId, corrections: false })
+    expect(loaded.keyEntries).toEqual({ q1: "réponse" })
+    expect([...loaded.grades.keys()]).toEqual([done.awa])
+  }),
+)
+
+it(
+  "sujet, participation et copies se lisent dans la seule séance demandée",
+  inRollback(async () => {
+    const [first, second] = [await endedSession(), await endedSession()]
+    const { sessionId } = second
+    await db()
+      .updateTable("study_room_subjects")
+      .set({ questions: '[{"key":"z9"}]' })
+      .where("study_room_session_id", "=", sessionId)
+      .execute()
+    // Awa a une copie dans chaque séance ; Chantal, retirée de la première, est présente dans la seconde.
+    for (const student_id of [first.awa, first.removed]) {
+      await create("study_room_participations", { study_room_session_id: sessionId, student_id })
+    }
+    await create("study_room_copies", { study_room_session_id: sessionId, student_id: first.awa, answers: '{"z9":"y"}' })
+
+    const loaded = await repository.load({ sessionId, corrections: false })
+    expect(loaded.questions).toEqual([{ key: "z9" }])
+    expect(loaded.copies.filter((copy) => copy.studentId === first.awa).map((copy) => copy.answers)).toEqual([{ z9: "y" }])
+    const before = await repository.load({ sessionId: first.sessionId, corrections: false })
+    expect(before.copies.map((copy) => copy.studentId)).toEqual([first.awa, first.bintou])
+    expect(await repository.state({ sessionId, viewer: student(second.awa), targetStudentId: first.bintou })).toMatchObject({
+      questionKeys: ["z9"],
+      participation: "enrolled",
+      targetEnrolled: false,
+    })
+    expect(await repository.state({ sessionId, viewer: student(first.bintou) })).toMatchObject({ participation: "none" })
+  }),
+)
+
+it(
+  "changer une note ne touche ni une autre élève, ni une autre séance",
+  inRollback(async () => {
+    const [first, second] = [await endedSession(), await endedSession()]
+    const viewer = grader(first.teacher.id)
+    const store = (sessionId: number, studentId: number, mark: number) =>
+      repository.storeGrade({ sessionId, studentId, mark, questionPoints: { q1: mark }, comment: null, viewer })
+    await store(first.sessionId, first.awa, 10)
+    await store(first.sessionId, first.bintou, 11)
+    await store(second.sessionId, first.awa, 12)
+    await store(second.sessionId, first.awa, 15)
+
+    const rows = await db()
+      .selectFrom("study_room_grades")
+      .select(["study_room_session_id", "student_id", "mark"])
+      .orderBy("mark")
+      .execute()
+    expect(rows).toEqual([
+      { study_room_session_id: first.sessionId, student_id: first.awa, mark: 10 },
+      { study_room_session_id: first.sessionId, student_id: first.bintou, mark: 11 },
+      { study_room_session_id: second.sessionId, student_id: first.awa, mark: 15 },
+    ])
+  }),
+)
+
+it(
   "la purge efface sujets, copies, corrigés et notes des séances terminées avant la date, et garde les séances",
   inRollback(async () => {
     const old = await endedSession(later(1))

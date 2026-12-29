@@ -8,8 +8,6 @@ import { AssignmentRepository } from "#server/infrastructure/classroom/repositor
 import { ClassroomRepository } from "#server/infrastructure/classroom/repositories/classroom-repository.ts"
 import { SessionDaysRepository } from "#server/infrastructure/classroom/repositories/session-days-repository.ts"
 import { PushPass } from "#server/infrastructure/communication/gateways/push-pass.ts"
-import { errorReporter } from "#server/infrastructure/health/error-reporter.ts"
-import { enqueue } from "#server/jobs/runner.ts"
 
 /** Ce que partagent les use cases qui assignent : un exercice seul, ou un devoir composé. */
 export const assigningDependencies = () => ({
@@ -20,7 +18,7 @@ export const assigningDependencies = () => ({
   policy: new AssignPolicy(),
   sessionDaysPolicy: new SetSessionDaysPolicy(),
   clock: systemClock,
-  pushPass: new PushPass({ enqueue: () => enqueue("communication/deliver_push_notifications"), errorReporter }),
+  pushPass: new PushPass(),
 })
 
 /** Un refus rendu en place : la notification « Action refusée », l'écran ne bouge pas. */

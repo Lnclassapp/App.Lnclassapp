@@ -5,6 +5,7 @@ import { DictationDraft } from "@lnclass/domain/crm/entities/dictation-draft"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { DictationReply, NewDictationModel } from "#contracts/teams/crm/dictations.ts"
 import dictations from "#server/api/teams/crm/dictations.routes.ts"
+import { REQUEST_HEADER } from "#server/http/protection.ts"
 import { GenerationRepository } from "#server/infrastructure/crm/repositories/generation-repository.ts"
 import { fileStore } from "#server/infrastructure/shared/file-store.ts"
 import dictationJob, { dictationPlan } from "#server/jobs/crm/dictation.job.ts"
@@ -25,7 +26,7 @@ import { modelOf, teamOnly } from "../taxonomy-support.ts"
 
 withDatabase()
 testStorage()
-testApp(dictations)
+const app = testApp(dictations)
 
 const AUDIO = join(import.meta.dirname, "../../../../../../../../test/fixtures/files/audio")
 const fixture = (name: string) => readFile(join(AUDIO, name))
@@ -139,6 +140,32 @@ describe("envoyer l'enregistrement", () => {
       const heavy = await send(recording(Buffer.concat([WEBM, Buffer.alloc(10 * MIB + 4096)])))
       expect(heavy.status).toBe(422)
       expect(errorOf(heavy)).toMatch(UNSUPPORTED)
+      await noTrace()
+    }),
+  )
+
+  it(
+    "un corps en morceaux, sans longueur annoncée, est compté pendant la lecture : 422 après 11 Mo, pas après 40",
+    inRollback(async () => {
+      const { field, path } = await world()
+      let sent = 0
+      const body = new ReadableStream<Uint8Array>({
+        pull(controller) {
+          if (sent >= 40 * MIB) return controller.close()
+          controller.enqueue(new Uint8Array(MIB))
+          sent += MIB
+        },
+      })
+      const headers = {
+        "Content-Type": "multipart/form-data; boundary=x",
+        "Sec-Fetch-Site": "same-origin",
+        [REQUEST_HEADER]: "1",
+        Cookie: [...field.cookies].map(([name, raw]) => `${name}=${raw}`).join("; "),
+      }
+      const response = await (await app).request(path, { method: "POST", body, headers, duplex: "half" } as RequestInit)
+      expect(response.status).toBe(422)
+      expect(errorOf({ json: await response.json() })).toMatch(UNSUPPORTED)
+      expect(sent).toBeLessThan(15 * MIB)
       await noTrace()
     }),
   )

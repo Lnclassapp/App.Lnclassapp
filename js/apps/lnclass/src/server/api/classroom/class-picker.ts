@@ -1,6 +1,7 @@
 import { StudentRegistrationInput } from "@lnclass/domain/classroom/dtos/student-registration-input"
 import type { ErrorRecord } from "@lnclass/domain/shared/errors"
 import type { ClassPickerModel, FormErrors } from "#contracts/classroom/class-picker.ts"
+import { queryParam } from "#server/http/body.ts"
 import type { AppContext } from "#server/http/env.ts"
 import { translateErrors } from "#server/http/errors.ts"
 import { MINUTE_MS } from "#server/http/rate-limit.ts"
@@ -25,7 +26,7 @@ export const pickerFields = (body: PickerBody) => ({
 
 /** Les choix envoyés en GET (`student_classroom_choice[level_slug]=…`) ; null sans aucun d'eux. Toute autre forme est écartée. */
 export function pickerQuery(c: AppContext, scope: string): ReturnType<typeof pickerFields> | null {
-  const sent = (field: keyof PickerBody) => c.req.queries(`${scope}[${field}]`)?.at(-1)
+  const sent = (field: keyof PickerBody) => queryParam(c, `${scope}[${field}]`)
   const body = {
     drena_public_id: sent("drena_public_id"),
     school_public_id: sent("school_public_id"),

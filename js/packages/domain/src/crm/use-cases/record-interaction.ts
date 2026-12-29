@@ -1,7 +1,7 @@
 import type { Actor } from "../../identity/entities/actor.ts"
-import { strip } from "../../identity/validation.ts"
 import { type CalendarDate, toCalendarDate } from "../../shared/calendar-date.ts"
 import type { Clock } from "../../shared/clock.ts"
+import { strip } from "../../shared/natural-key.ts"
 import { type Failure, failure, type Result } from "../../shared/result.ts"
 import type { TransactionPort } from "../../shared/transaction-port.ts"
 import { Contact } from "../entities/contact.ts"

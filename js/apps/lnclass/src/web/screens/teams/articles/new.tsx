@@ -19,6 +19,7 @@ export function NewArticle() {
         id="article-modal"
         size="lg"
         open
+        home={TEAM_BLOG_PATH}
         documentTitle={t(".title")}
         footer={
           <>

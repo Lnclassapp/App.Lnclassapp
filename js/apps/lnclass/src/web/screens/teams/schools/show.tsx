@@ -1,3 +1,5 @@
+import { lazyRouteComponent } from "@tanstack/react-router"
+import { Suspense } from "react"
 import type { AccountModel } from "#contracts/teams/crm/accounts.ts"
 import type { SchoolModel, SchoolTeacherModel } from "#contracts/teams/schools.ts"
 import schools from "#i18n/generated/teams/schools.ts"
@@ -9,10 +11,9 @@ import { Lazy } from "#web/components/lazy.tsx"
 import { BackLink } from "#web/components/page-header.tsx"
 import { EmptyState, LoadingState } from "#web/components/states.tsx"
 import { Shell } from "#web/layouts/shell.tsx"
-import { useBackHref } from "../../catalog/courses/use-back-href.ts"
+import { useBackHref } from "#web/lib/use-back-href.ts"
 import { LevelClassrooms } from "../../shared/level-classrooms.tsx"
 import { SchoolStaff } from "../../shared/school-staff.tsx"
-import { SchoolCrm } from "../crm/accounts/show.tsx"
 import { ArchivedStaff } from "./archived-staff.tsx"
 import { ClassroomGroup } from "./classroom-group.tsx"
 import { SchoolHeader } from "./header.tsx"
@@ -20,6 +21,9 @@ import { JoinRequests } from "./join-requests.tsx"
 import { SCHOOLS_PATH } from "./schools-parts.ts"
 
 const t = scope(schools, "teams.schools.show")
+/** Le suivi, lu après la page : son code aussi. */
+const SchoolCrm = lazyRouteComponent(() => import("../crm/accounts/show.tsx"), "SchoolCrm")
+const crmLoading = <LoadingState variant="skeleton" lines={4} />
 
 /** La fiche d'un établissement. */
 export function School(model: SchoolModel) {
@@ -35,8 +39,12 @@ export function School(model: SchoolModel) {
         </Button>
       </div>
       {model.canManageCrm && (
-        <Lazy<AccountModel> id="school_crm" path={`${path}/follow-up`} loading={<LoadingState variant="skeleton" lines={4} />}>
-          {(account) => <SchoolCrm {...account} />}
+        <Lazy<AccountModel> id="school_crm" path={`${path}/follow-up`} loading={crmLoading}>
+          {(account) => (
+            <Suspense fallback={crmLoading}>
+              <SchoolCrm {...account} />
+            </Suspense>
+          )}
         </Lazy>
       )}
       <div className="grid gap-8 lg:grid-cols-main-aside">

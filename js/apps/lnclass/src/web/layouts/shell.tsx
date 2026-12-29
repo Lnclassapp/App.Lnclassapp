@@ -27,8 +27,6 @@ export type ShellProps = {
   wave?: boolean
   /** `:toasts_bottom` : les notifications passent en bas au téléphone. */
   toastsBottom?: boolean
-  /** `:account_menu` : des `DropdownItem` en tête du menu du compte (équipe, direction). */
-  accountMenu?: ReactNode
   /** `:first_exercise_prompt` : l'accueil de l'élève propose son premier exercice. */
   firstExercisePrompt?: boolean
   children: ReactNode
@@ -45,7 +43,6 @@ function Page({
   homeBand = false,
   wave: asWave = false,
   toastsBottom = false,
-  accountMenu,
   firstExercisePrompt = false,
   children,
 }: ShellProps) {
@@ -74,7 +71,7 @@ function Page({
           {role === "student" && <div className={cx("fixed inset-0 -z-10 bg-mist", !inner && "hidden lg:block")} aria-hidden="true" />}
           {!inner && (
             <>
-              {header && <Header user={user} homeBand={Boolean(homeBand)} accountMenu={accountMenu} />}
+              {header && <Header user={user} homeBand={Boolean(homeBand)} />}
               <Sidebar user={user} header={header} navKey={navKey} />
             </>
           )}

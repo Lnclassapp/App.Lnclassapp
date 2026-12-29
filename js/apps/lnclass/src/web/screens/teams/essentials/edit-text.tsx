@@ -35,6 +35,7 @@ export function EditNotionText({ slug, status, ...text }: NotionTextModel) {
   return (
     <ContentWindow
       id="notion-text-modal"
+      home="/courses"
       form="notion-text-form"
       title={t(".title")}
       status={status}

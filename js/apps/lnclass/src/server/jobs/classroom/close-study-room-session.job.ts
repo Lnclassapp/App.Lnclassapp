@@ -18,6 +18,7 @@ export default defineJob<{ sessionId: number }>({
     if (result.code !== "unavailable") throw new Error(`study room closing failed: session_id=${sessionId} code=${result.code}`)
     const session = await new StudyRoomScreensQuery().session(sessionId).executeTakeFirst()
     if (!session) return missing(sessionId)
-    await enqueue(CLOSE_STUDY_ROOM_SESSION, { sessionId }, { at: session.ends_at })
+    if (!(await enqueue(CLOSE_STUDY_ROOM_SESSION, { sessionId }, { at: session.ends_at })))
+      throw new Error(`study room closing not queued: session_id=${sessionId}`)
   },
 })

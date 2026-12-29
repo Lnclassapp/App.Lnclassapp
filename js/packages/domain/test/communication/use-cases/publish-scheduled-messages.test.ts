@@ -190,6 +190,33 @@ test("AV-03 : publiée par son auteur depuis la lecture de la liste : le job la 
   expect(published()).toEqual([])
 })
 
+test.each([
+  ["archivée", { status: "archived" }],
+  ["déjà publiée", { status: "published", publishedAt: new Date(NOW.getTime() - MINUTE) }],
+  ["reportée à plus tard", { publishedAt: utc(2026, 10, 1, 18) }],
+] as const)("%s depuis la lecture de la liste : relue sous le verrou, puis aucune écriture n'est tentée", async (_case, change) => {
+  const live = threeLive()
+  const messages = await stale()
+  s.world.commitElsewhere(s.morning.id, change)
+  const before = s.world.reload(s.morning)
+
+  expect(await publish(messages)).toBe(0)
+  expect(s.world.calls).toEqual([
+    ["lock", true],
+    ["read", true],
+  ])
+  expect(s.world.reload(s.morning)).toEqual(before)
+  expect(s.world.statuses(live)).toEqual(LIVE)
+})
+
+test("déjà publiée, elle reste en ligne même si son auteur a perdu ses droits depuis", async () => {
+  const messages = await stale()
+  s.world.commitElsewhere(s.morning.id, { status: "published", publishedAt: new Date(NOW.getTime() - MINUTE) })
+  s.kamate.isAnonymized = true
+
+  expect([await publish(messages), statusOf(s.morning)]).toEqual([0, "published"])
+})
+
 test("AV-04 : à sa parution par le job, une programmée archive la plus ancienne en ligne de son auteur", async () => {
   const live = threeLive()
   const colleague = s.world.threeLive(s.world.account("school_admin", { schools: [s.world.school()] }))

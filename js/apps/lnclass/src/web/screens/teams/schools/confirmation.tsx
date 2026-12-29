@@ -4,7 +4,6 @@ import { Button, type ButtonVariant } from "#web/components/button.tsx"
 import { Modal, ModalClose } from "#web/components/modal.tsx"
 import { Shell } from "#web/layouts/shell.tsx"
 import { useFrame } from "#web/lib/frame.ts"
-import { useVisit } from "#web/lib/navigation-hooks.ts"
 import { useRefusal } from "../taxonomy-parts.tsx"
 import { BACK_TO_SCHOOLS, SCHOOLS_PATH } from "./schools-parts.ts"
 
@@ -24,13 +23,6 @@ type Props = {
 /** Une confirmation de la liste : en fenêtre depuis le menu d'une ligne ; seule, une page avec son retour à la liste. */
 export function SchoolConfirmation({ id, form, action, method, title, warning, confirm, cancel, back, variant }: Props) {
   const isFramed = useFrame() !== null
-  const visit = useVisit()
-  // Seule, cette page n'existe plus une fois le geste fait : la relire répondrait « introuvable ».
-  const leave = () => {
-    if (isFramed) return true
-    void visit(SCHOOLS_PATH)
-    return false
-  }
   return (
     <Shell title={title} navKey="schools">
       {!isFramed && (
@@ -42,6 +34,7 @@ export function SchoolConfirmation({ id, form, action, method, title, warning, c
         id={id}
         size="sm"
         open
+        home={SCHOOLS_PATH}
         title={title}
         footer={
           <>
@@ -52,7 +45,7 @@ export function SchoolConfirmation({ id, form, action, method, title, warning, c
           </>
         }
       >
-        <ActionForm action={action} method={method} id={form} onSuccess={leave} onFailure={useRefusal(id)}>
+        <ActionForm action={action} method={method} id={form} onFailure={useRefusal(id)}>
           <p className="text-sm text-mute">{warning}</p>
         </ActionForm>
       </Modal>

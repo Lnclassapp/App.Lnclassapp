@@ -22,8 +22,8 @@ const LEVELS = ["3eme", "tle", "inconnu"]
 const SERIES = ["d", "a", "inconnue"]
 const STAFF = id("Censeur", "Directrice", "AncienCenseur", "Koffi")
 const FOLLOW_UPS = id("RelanceTard", "RelanceFaite")
-const CAMPAIGNS = id("CampThales", "CampBrouillon", "CampFermee")
-const SHORT_PATHS = ["thales", "brouillon", "fermee", "inconnue"]
+const CAMPAIGNS = id("CampThales", "CampPoids", "CampBrouillon", "CampFermee")
+const SHORT_PATHS = ["thales", "poids", "brouillon", "fermee", "inconnue"]
 const JOIN_REQUESTS = id("DemandeEco")
 
 /** « segment qui précède/:paramètre » → valeurs ; à défaut, « :paramètre » seul. */
@@ -67,7 +67,7 @@ const VALUES: Readonly<Record<string, readonly string[]>> = {
   "materials/:slug": ["mathematiques", "philosophie", "inconnue"],
   "exercises/:public_id": id("ThaX8z", "ThaX1z", "PoidsX5z", "CeX1z", "BrouX1z", "ArchX1z"),
   ":exercise_public_id": id("ThaX8z", "ThaX1z", "PoidsX5z", "CeX1z", "BrouX1z", "ArchX1z"),
-  "sessions/:public_id": id("Copie7z", "Copie1z", "Copie18z", "Copie23z"),
+  "sessions/:public_id": id("Copie7z", "Copie1z", "Copie18z", "Copie23z", "Copie25z"),
   "exercise_sessions/:public_id": id("Copie7z", "Copie1z", "Copie23z"),
   "images/:public_id": id("ImgFiche", "ImgCouverture"),
   "blog/:slug": ["bien-reviser-avant-le-devoir", "comprendre-ses-erreurs", "article-en-brouillon", "article-archive", "inconnu"],
@@ -121,11 +121,25 @@ const ROOMS: readonly { room: string; seances: readonly string[]; recre: readonl
 /** Adresses qui n'ont de sens qu'avec leur extension. */
 const EXACT: Readonly<Record<string, string>> = { "/manifest": "/manifest.json", "/service-worker": "/service-worker.js" }
 
+/** Une semaine finie que le cockpit propose, puis une date qui n'est pas un lundi. */
+const WEEKS = ["week=2026-11-30", "week=2026-12-02"]
+/** Les filtres des fiches publiques : la page des chiffres et celle des numéros lisent les mêmes. */
+const SHEET_FILTERS = [
+  ...["7d", "30d", "90d", "year", "inconnu"].map((period) => `period=${period}`),
+  ...["facebook", "whatsapp", "direct", "unknown", "inconnu"].map((source) => `source=${source}`),
+  "publication=rentree",
+  "campaign=CampThaLes1111",
+  "period=year&campaign=CampPoids11111",
+  "notion=thales-theoreme-de-thales",
+  "notion=inconnue",
+]
+
 /** Les états qu'une adresse ne montre qu'avec des paramètres : ajoutés aux échantillons de la route. */
 const QUERIES: Readonly<Record<string, readonly string[]>> = {
   "/teacher-signup": ["confirmed=1", "school_q=palmiers"],
   "/students/classroom/change/confirm": ["link_token=:link", "link_token=inconnu"],
-  "/salle-de-revision/rejoindre": ["code=invitation-eleve-001", "code=invitation-prof-002", "code=invitation-retiree-001", "code=inconnu"],
+  // Révoqué, inconnu. Un code valable n'est pas ici : l'adresse sert aussi au POST, où seul Rails lit le code dans l'adresse (actions/salles-revision.ts).
+  "/salle-de-revision/rejoindre": ["code=e1e1000000000002", "code=0123456789abcdef", "code=inconnu"],
   "/classrooms/:classroom_public_id/assignments/new": ["assignable_key=ThaX8z11111111", "assignable_key=inconnu"],
   "/teams/schools/code-regenerations/new": ["target=school_codes", "target=classroom_links", "target=school_codes&status=active"],
   "/teams/imports": ["kind=course_tree", "kind=schools"],
@@ -133,14 +147,53 @@ const QUERIES: Readonly<Record<string, readonly string[]>> = {
   "/courses": ["material=mathematiques", "material=svt", "search=thal", "page=2"],
   "/niveaux/:slug": ["page=2"],
   "/teams/schools": ["search=palmiers", "status=active", "status=draft", "archives=1", "stage=pilot", "page=2"],
-  "/teams/dashboard/users": ["role=student", "role=teacher", "segment=inactive", "page=2"],
-  "/teams/dashboard/activity": ["period=30", "role=student", "all_days=1"],
+  "/teams/dashboard": WEEKS,
+  "/teams/dashboard/retention": [
+    ...WEEKS,
+    "population=students",
+    "population=teachers",
+    "split=level",
+    "split=source",
+    "split=school",
+    "split=inconnu",
+  ],
+  "/teams/dashboard/funnel": [...WEEKS, "population=students", "population=teachers"],
+  "/teams/dashboard/features": [...WEEKS, "population=students", "population=teachers"],
+  "/teams/dashboard/contents": [...WEEKS, "more=1"],
+  "/teams/dashboard/school_health": [...WEEKS, "filter=all", "filter=down", "filter=down&more=1"],
+  "/teams/dashboard/users": [
+    ...["students", "teachers", "school_admins", "inconnu"].map((role) => `role=${role}`),
+    ...["new_7d", "active", "inactive_14d", "never_active", "heavy", "inconnu"].map((segment) => `segment=${segment}`),
+    "app=installed",
+    "app=not_installed",
+    "school=EcoPaLmiers111",
+    "classroom=C3e11111111111",
+    "role=students&segment=active&school=EcoPaLmiers111",
+    "page=2",
+  ],
+  "/teams/dashboard/activity": [
+    ...["today", "yesterday", "7d", "30d", "90d", "inconnu"].map((period) => `period=${period}`),
+    "period=custom&from=2026-11-20&to=2026-12-10",
+    "period=custom&from=2026-12-10&to=2026-11-20",
+    "period=custom&from=hier",
+    ...["student", "teacher", "school_admin"].map((role) => `period=30d&role=${role}`),
+    "period=30d&school=EcoPaLmiers111",
+    "period=90d&population=students&cohort_from=2026-10-05&cohort_to=2026-10-11",
+    "period=30d&all_days=1",
+  ],
   "/teams/accounts": ["contact=0100000001", "contact=0199999999"],
   "/teams/follow-ups": ["tab=orphans", "tab=signals", "scope=all"],
-  "/teams/dashboard/fiches": ["period=30", "campaign=CampThaLes1111"],
-  "/schools/search": ["q=palmiers", "q=xyz"],
-  "/classrooms/:public_id": ["q=awa", "state=late", "badge=gold"],
-  "/sessions/:public_id/result": ["return_to=sheet&sheet=sujet-1"],
+  "/teams/dashboard/fiches": SHEET_FILTERS,
+  "/teams/dashboard/fiches/contacts": [...SHEET_FILTERS, "page=2", "page=9", "campaign=CampPoids11111&page=2"],
+  "/teams/schools/:school_public_id/interactions": ["page=2", "page=9"],
+  "/matieres/:slug": ["niveau=3eme", "niveau=tle&serie=d", "niveau=inconnu", "serie=d", "page=2", "page=abc"],
+  "/": ["utm_source=facebook&utm_campaign=rentree", "src=tiktok", "utm_source=a&utm_source=facebook", "utm_source[]=facebook"],
+  "/r/:short_path": ["utm_source=facebook&utm_campaign=rentree", "src=tiktok", "utm_source=a&utm_source=facebook", "utm_source[]=facebook"],
+  "/r/:short_path/groupe": ["from=sheet", "from=result", "from=print", "from=ailleurs"],
+  "/student/fiches": ["page=2", "page=-1", "page=abc", "page[]=2"],
+  "/schools/search": ["q=palmiers", "q=xyz", "q=xyz&q=palmiers"],
+  "/classrooms/:public_id": ["q=awa", "state=late", "badge=gold", "q=xyz&q=awa"],
+  "/sessions/:public_id/result": ["return_to=sheet&sheet=sujet-1", "return_to=autre&sheet=sujet-1", "return_to[]=sheet&sheet=sujet-1"],
   "/school-admin/classrooms": ["q=3"],
   "/school-admin/students/search": ["q=awa", "q=xyz"],
   "/school-admin/levels/:slug": ["archives=1"],
@@ -151,8 +204,8 @@ const QUERIES: Readonly<Record<string, readonly string[]>> = {
 const LINKS: Readonly<Record<string, string>> = {
   "i/:token": "SELECT referral_token AS value FROM teacher_profiles WHERE referral_token IS NOT NULL ORDER BY user_id LIMIT 1",
   "join/:token": "SELECT invite_token AS value FROM teacher_schools WHERE invite_token IS NOT NULL ORDER BY id LIMIT 2",
-  "c/:code": "SELECT link_token AS value FROM classrooms WHERE public_id ~ '^C(3e11|3e9A|4e1P)' ORDER BY id",
-  "classroom-codes/:code": "SELECT join_code AS value FROM classrooms WHERE public_id ~ '^C(3e11|3e9A)' ORDER BY id",
+  "c/:code": "SELECT link_token AS value FROM classrooms WHERE public_id ~ '^C(3e11|3e9A|4e1P|3ePL)' ORDER BY id",
+  "classroom-codes/:code": "SELECT join_code AS value FROM classrooms WHERE public_id ~ '^C(3e11|3e9A|3ePL)' ORDER BY id",
   "questions/:public_id": "SELECT public_id AS value FROM question_images ORDER BY id LIMIT 1",
   "motives/:motive": "SELECT motive AS value FROM push_motive_settings ORDER BY motive LIMIT 1",
 }

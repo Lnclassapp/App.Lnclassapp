@@ -23,7 +23,6 @@ import { AssignmentRepository } from "#server/infrastructure/classroom/repositor
 import { MembershipRepository } from "#server/infrastructure/classroom/repositories/membership-repository.ts"
 import { PushPass } from "#server/infrastructure/communication/gateways/push-pass.ts"
 import { errorReporter } from "#server/infrastructure/health/error-reporter.ts"
-import { enqueue } from "#server/jobs/runner.ts"
 
 const MAX_COPIES = 20
 const MAX_BYTES = 256 * 1024
@@ -137,6 +136,6 @@ const syncCopy = (packs: Packs): SyncOfflineCopy =>
     access: new StudentAccessQuery(),
     // L'empreinte que le paquet a signée, sur les mêmes questions que celles qu'il sert.
     currentDigest: async ({ publicId }) => (await packs(publicId))?.digest ?? "",
-    pushPass: new PushPass({ enqueue: () => enqueue("communication/deliver_push_notifications"), errorReporter }),
+    pushPass: new PushPass(),
     eventLog: new EventLogRepository(),
   })

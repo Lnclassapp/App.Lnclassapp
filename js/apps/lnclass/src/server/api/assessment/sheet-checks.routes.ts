@@ -31,7 +31,6 @@ import { AssignmentRepository } from "#server/infrastructure/classroom/repositor
 import { MembershipRepository } from "#server/infrastructure/classroom/repositories/membership-repository.ts"
 import { PushPass } from "#server/infrastructure/communication/gateways/push-pass.ts"
 import { errorReporter } from "#server/infrastructure/health/error-reporter.ts"
-import { enqueue } from "#server/jobs/runner.ts"
 
 /** L'ancre d'une feuille : notion-<slug>, toute-la-lecon, sujet-<n>, devoir-<envoi>. */
 const SHEET_ANCHOR = /^[a-z0-9_-]{1,255}$/
@@ -158,7 +157,7 @@ function checkExercise(): CheckExerciseOnSheet {
         policy: answering,
         badges: new BadgeRepository(),
         gaps,
-        pushPass: new PushPass({ enqueue: () => enqueue("communication/deliver_push_notifications"), errorReporter }),
+        pushPass: new PushPass(),
         eventLog,
         memberships,
       }),

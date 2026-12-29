@@ -28,6 +28,7 @@ export function New({ classroomPublicId, classroomName, exercisePublicId, today,
         size="form"
         placement="sheet"
         open
+        home={`/classrooms/${classroomPublicId}`}
         footer={
           <>
             <ModalClose variant="secondary">{t(".cancel")}</ModalClose>

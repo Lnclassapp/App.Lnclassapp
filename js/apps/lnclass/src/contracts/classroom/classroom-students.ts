@@ -54,4 +54,4 @@ export type StudentFileModel = {
 
 export const StudentFileQueryParams = z.object({ remove: z.string().default("") })
 /** origin « file » : retiré depuis la fiche, qui n'existe plus ; la réponse mène à la page de la classe. */
-export const RemoveStudentBody = z.object({ origin: z.string().nullable().default(null) })
+export const RemoveStudentBody = z.object({ origin: z.string().nullable().default(null).catch(null) })

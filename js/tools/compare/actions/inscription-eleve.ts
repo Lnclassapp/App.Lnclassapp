@@ -38,6 +38,9 @@ export default [
   send("une provenance inventée", { ...LINKED, arrival_source: "facebook" }),
   send("le lien l'emporte sur la classe envoyée", { ...COMPLETE, link_token: "506fbc77107f" }),
   send("un lien mort retombe sur la classe choisie", { ...COMPLETE, link_token: "cccccccccccc" }),
+  send("par le lien d'une classe pleine", { ...LINKED, link_token: "08c291613d70" }),
+  send("par le code d'une classe pleine", { ...CODED, join_code: "a7dy4c" }),
+  send("une classe pleine", { ...COMPLETE, classroom_public_id: "C3ePLeine11111" }),
   send("par un code", CODED),
   send("par un code en majuscules, avec une espace", { ...CODED, join_code: "C9D E7C" }),
   send("sans nom ni prénoms", { ...COMPLETE, last_name: "", first_name: " " }),
@@ -121,6 +124,8 @@ export default [
 
   { name: "l'élève sans classe entre par le lien", role: "student_no_class", method: "POST", path: "/c/65b536665ec5" },
   { name: "l'élève d'une classe archivée entre par le lien", role: "student_archived", method: "POST", path: "/c/506fbc77107f" },
+  { name: "l'élève retirée revient par le lien", role: "student_archived", method: "POST", path: "/c/65b536665ec5" },
+  { name: "l'élève sans classe, le lien d'une classe pleine", role: "student_no_class", method: "POST", path: "/c/08c291613d70" },
   { name: "déjà dans une classe", role: "student", method: "POST", path: "/c/65b536665ec5" },
   { name: "déjà dans cette classe", role: "student", method: "POST", path: "/c/506fbc77107f" },
   { name: "le lien d'un établissement fermé", role: "student_no_class", method: "POST", path: "/c/95279ef362d5" },

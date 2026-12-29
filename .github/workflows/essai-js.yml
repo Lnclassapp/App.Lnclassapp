@@ -72,6 +72,31 @@ jobs:
           pnpm exec tsc -p trial/deploy
           sh trial/deploy/check.sh
 
+  # La base de l'essai en ligne : à part, car elle est préparée plusieurs fois, une à la fois (plus d'une minute).
+  prepare:
+    name: prepare
+    if: ${{ !github.event.pull_request.draft && vars.CI_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: js/apps/lnclass
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: js/.node-version
+      - name: PostgreSQL of the image
+        run: |
+          sudo systemctl start postgresql
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -c "CREATE ROLE trial LOGIN CREATEDB PASSWORD 'trial'"
+          pg_isready -h 127.0.0.1
+      - name: pnpm
+        run: npm install --global "$(node -p 'require("../../package.json").packageManager')"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec tsc -p deploy/prepare --noEmit
+      - run: pnpm exec vitest run --config deploy/prepare/vitest.config.ts
+
   # L'app construite, dans un vrai Chromium.
   pwa:
     name: pwa

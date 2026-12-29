@@ -24,6 +24,10 @@ const isAlive = (pid: number): boolean => existsSync(`/proc/${pid}`)
 /** Files, cache, moteur de tâches et mesures de santé : chaque application a les siens, leurs lignes ne se comparent pas. */
 const TECHNICAL = /^(solid_|health_samples$)/
 
+/** Les fichiers qu'une tâche ActiveStorage::PurgeJob effacera, lus dans ses arguments (GlobalID). */
+export const purgedBlobs = (job: string): number[] =>
+  [...job.matchAll(/gid:\/\/[^/"]+\/ActiveStorage::Blob\/(\d+)/g)].map(([, id]) => Number(id))
+
 /** Une copie de la base de référence, à soi. Après chaque requête, on lit les tables touchées, puis on les remet. */
 export class Copy {
   readonly name: string
@@ -66,6 +70,21 @@ export class Copy {
   async drop(): Promise<void> {
     await this.close()
     await admin(`DROP DATABASE IF EXISTS ${this.name} WITH (FORCE)`)
+  }
+
+  /** ActiveStorage::PurgeJob effacera le fichier plus tard ; ici aucune tâche ne tourne, on l'efface donc comme elle le fera. */
+  async purge(touched: readonly string[]): Promise<void> {
+    if (!touched.includes("solid_queue_jobs")) return
+    const rows = await this.query<{ job: string }>(
+      `SELECT arguments AS job FROM solid_queue_jobs WHERE class_name = 'ActiveStorage::PurgeJob'
+        AND id NOT IN (SELECT id FROM seed.solid_queue_jobs)`,
+    )
+    const ids = rows.flatMap(({ job }) => purgedBlobs(job)).join(", ")
+    if (!ids) return
+    // Comme ActiveStorage : un fichier encore attaché reste.
+    const free = `(${ids}) AND NOT EXISTS (SELECT 1 FROM active_storage_attachments a WHERE a.blob_id = `
+    await this.#client.query(`DELETE FROM active_storage_variant_records v WHERE v.blob_id IN ${free}v.blob_id);
+      DELETE FROM active_storage_blobs b WHERE b.id IN ${free}b.id)`)
   }
 
   async touched(): Promise<string[]> {

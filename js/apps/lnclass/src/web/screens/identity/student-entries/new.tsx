@@ -3,6 +3,7 @@ import studentEntries from "#i18n/generated/identity/student_entries.ts"
 import { scope } from "#i18n/index.ts"
 import { A } from "#web/components/a.tsx"
 import { ActionForm } from "#web/components/action-form.tsx"
+import { Alert } from "#web/components/alert.tsx"
 import { Button } from "#web/components/button.tsx"
 import { Card } from "#web/components/card.tsx"
 import { Field } from "#web/components/field.tsx"
@@ -11,7 +12,6 @@ import { ENTRY_LINK, EntryFrame, EntryNumber, HiddenUsername, SubmitText } from 
 import { KnownAccount } from "../sessions/known-account.tsx"
 import { usePhoneDigits } from "../use-phone-digits.ts"
 import { useRefusedScreen } from "../use-refused-screen.ts"
-import { BaseErrors } from "./base-errors.tsx"
 
 const t = scope(studentEntries, "identity.student_entries.new")
 const LABELS = studentEntries.activemodel.attributes["dtos/identity/student_entry_input"]
@@ -32,7 +32,7 @@ export function StudentEntry({ model: loaded }: { model: StudentEntryModel }) {
   const heading = (
     <>
       {linkToken && <input type="hidden" name="student_entry[link_token]" value={linkToken} autoComplete="off" />}
-      <BaseErrors errors={errors.base} />
+      <Alert id="student-entry-alert" messages={errors.base ?? []} />
     </>
   )
   const number = (label: string) => <EntryNumber id="student-entry-number" label={label} contact={contact} />

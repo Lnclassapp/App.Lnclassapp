@@ -1,5 +1,5 @@
-import { strip } from "../../identity/validation.ts"
 import type { CalendarDate } from "../../shared/calendar-date.ts"
+import { strip } from "../../shared/natural-key.ts"
 import { exchangeLines, fingerprintOf, interactionPayload, type PromptInteraction, type PromptMessage } from "./briefing-prompt.ts"
 
 export type WhatsappDraftPromptFields = {

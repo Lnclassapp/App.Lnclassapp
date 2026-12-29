@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto"
-import { isBlank, strip } from "../../identity/validation.ts"
 import type { CalendarDate } from "../../shared/calendar-date.ts"
+import { isBlank, strip } from "../../shared/natural-key.ts"
 
 export type PromptMessage = { readonly role: "system" | "user"; readonly content: string }
 

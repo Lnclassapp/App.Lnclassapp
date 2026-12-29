@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { SchoolHeaderModel, SchoolModel, SchoolRowModel, SchoolsModel } from "#contracts/teams/schools.ts"
+import { longDay } from "#web/lib/long-day.ts"
 import { schoolSigle } from "#web/screens/school-helper.ts"
 import { NewSchoolClassroom } from "#web/screens/teams/school-classrooms/new.tsx"
 import { SchoolDeactivation } from "#web/screens/teams/schools/deactivation.tsx"
@@ -8,7 +9,6 @@ import { EditSchool } from "#web/screens/teams/schools/edit.tsx"
 import { SchoolHeader } from "#web/screens/teams/schools/header.tsx"
 import { Schools } from "#web/screens/teams/schools/index.tsx"
 import { JoinRequests } from "#web/screens/teams/schools/join-requests.tsx"
-import { longDay } from "#web/screens/teams/schools/schools-parts.ts"
 import { School } from "#web/screens/teams/schools/show.tsx"
 import { page as rendered, user } from "../public-support.tsx"
 
@@ -69,6 +69,8 @@ describe("la liste", () => {
       ["Supprimer", "/teams/schools/lca/deletion"],
     ])
     expect(count("#schools thead th")).toBe(8)
+    // L'espace devant l'infobulle : sans elle, la colonne est plus étroite que dans Rails.
+    expect(texts("#schools thead th").find((header) => header.startsWith("Statut"))).toMatch(/^Statut \S/)
     expect(attributes("#schools-filters select", "name")).toEqual(["drena", "school_type", "cycle", "status"])
     expect(count("#schools-codes-menu-slot")).toBe(0)
   })

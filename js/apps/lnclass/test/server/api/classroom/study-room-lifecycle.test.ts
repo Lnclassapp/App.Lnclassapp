@@ -92,6 +92,14 @@ describe("la clôture d'une séance", () => {
     expect(await closedAt(session.id)).toBeNull()
   })
 
+  test("replanification refusée par une file fermée : la tâche échoue, elle ne se perd pas en silence", async () => {
+    const { ends, session } = await classSession()
+    travelTo(after(ends, -MINUTE))
+    setQueue(null)
+    await expect(job.perform({ sessionId: session.id })).rejects.toThrow(`study room closing not queued: session_id=${session.id}`)
+    expect(await closedAt(session.id)).toBeNull()
+  })
+
   test("séance prolongée : la nouvelle échéance est relue en base", async () => {
     const { ends, session } = await classSession()
     const later = after(ends, 10 * MINUTE)

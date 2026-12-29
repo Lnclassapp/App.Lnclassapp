@@ -11,6 +11,7 @@ const t = scope(courses, "teams.courses.edit")
 export const EditCourse = ({ slug, status, values, options }: EditCourseModel) => (
   <ContentWindow
     id="course-modal"
+    home={`/courses/${slug}`}
     form="course-form"
     title={t(".title")}
     status={status}

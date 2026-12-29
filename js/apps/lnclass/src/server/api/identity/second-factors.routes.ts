@@ -7,7 +7,7 @@ import { SecondFactorBody, type SecondFactorModel } from "#contracts/identity/se
 import { t } from "#i18n/server.ts"
 import { secretDigestKey } from "#server/config.ts"
 import { redirectToHome, rememberDeviceAccount } from "#server/http/authentication.ts"
-import { readJson } from "#server/http/body.ts"
+import { queryParam, readJson } from "#server/http/body.ts"
 import { clientIp } from "#server/http/client.ts"
 import type { AppEnv, Router } from "#server/http/env.ts"
 import { sessionOnly } from "#server/http/guards.ts"
@@ -31,7 +31,7 @@ const limit = rateLimit({ to: 5, withinMs: MINUTE_MS, scope: "identity/second_fa
 
 export default (router: Router): void => {
   router.get("/api/identity/second-factor/new", sessionOnly(), leaveWhenNotExpected, (c) =>
-    c.json({ backup: c.req.queries("backup")?.at(-1) === "1" } satisfies SecondFactorModel),
+    c.json({ backup: queryParam(c, "backup") === "1" } satisfies SecondFactorModel),
   )
 
   router.post("/api/identity/second-factor", sessionOnly(), leaveWhenNotExpected, limit, async (c) => {

@@ -165,6 +165,19 @@ it(
 )
 
 it(
+  "un en-tête Forwarded différent à chaque essai ne remet pas le compteur à zéro : 429 au sixième code faux",
+  inRollback(async () => {
+    const statuses: number[] = []
+    for (let index = 1; index <= 6; index++) {
+      const headers = { "X-Forwarded-For": "41.66.1.2", Forwarded: `for=41.66.2.${index}` }
+      // Un numéro neuf à chaque fois : seule l'adresse compte ici, pas le verrou du compte.
+      statuses.push((await signIn(visitor(), { contact: `070000000${index}`, pin: "1357" }, { headers })).status)
+    }
+    expect(statuses).toEqual([422, 422, 422, 422, 422, 429])
+  }),
+)
+
+it(
   "un numéro inscrit ouvre l'étape du code, sans nom ni rôle ; le bon code connecte et le journal le dit",
   inRollback(async () => {
     const teacher = await account("teacher", { last_name: "KOUASSI", first_name: "Aya" })

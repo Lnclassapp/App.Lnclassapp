@@ -37,7 +37,7 @@ export function EditName({ values }: EditNameModel) {
 
 - **Fenêtre** : l'écran ci-dessus s'ouvre par-dessus une page avec `<Button href="/profile/name/edit" modal>` (ou `<ModalLink href>` pour un autre dessin) ; tapée dans la barre, l'adresse est une page. Rien d'autre à écrire.
 - **Confirmation** dans la page : `<Modal id="supprimer" …>` et `<DropdownItem dialog="supprimer">` ou `openDialog("supprimer")`.
-- **Cadre** : `Shell` (connecté ; options `navKey focus inner homeBand wave toastsBottom accountMenu`), `Application` (public), `Print`.
+- **Cadre** : `Shell` (connecté ; options `navKey focus inner homeBand wave toastsBottom`), `Application` (public), `Print`.
 - **Formulaire** : le corps envoyé n'a pas le préfixe `scope` : `{ "last_name": "…" }`, en multipart dès qu'un fichier est choisi ; une case vaut `"1"` ou `"0"`. Le serveur répond `{ redirect?, flash? }`, ou 422 `{ errors: { last_name: ["…"], base: ["…"] } }`. `Field` montre son erreur ; `base` se lit avec `useForm().errors`. Sans `redirect`, la page est relue.
 - **Bouton seul** : `<ButtonTo action="…" method="delete" confirm={t(".confirm")}>` ; geste sur mesure : `const { run, pending, errors } = useAction()`.
 - **Liens** : toujours `<A href>` ou `<Button href>`, avec l'adresse Rails en texte ; jamais `<a>`.
@@ -45,4 +45,4 @@ export function EditName({ values }: EditNameModel) {
 - **HTML venu du serveur** : `<RichHtml html>` seulement ; texte avec formules : `<MathText>` ; figure : `<Figure>`.
 - **Texte** : `t.rich(".hint", { link: <A …/> })` pour un composant dans une phrase, `useTone(t)` pour « tu » ou « vous », `l(date, "short")` pour une date.
 - **Personne connectée** : `useShellUser()` ; le reste du cadre : `useShell()`.
-- `pnpm dev` (l'API sur 4100), `pnpm i18n` après un changement de `config/locales`, `pnpm build` affiche le poids de chaque écran (cible 130 Ko).
+- `pnpm dev` (l'API sur 4100), `pnpm i18n` après un changement de `config/locales`, `pnpm build` affiche le JavaScript du premier chargement de chaque écran et échoue au-dessus du plafond (`scripts/bundle-budget.ts`) : on allège l'écran ; on ne relève un plafond qu'avec sa raison.

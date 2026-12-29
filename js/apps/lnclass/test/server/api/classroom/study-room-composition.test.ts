@@ -254,6 +254,24 @@ describe("la copie", () => {
     expect((await read(student, path(session))).json).toMatchObject({ revision: 1, answers: { q1: "ma copie" } })
   })
 
+  test("chacun relit sa copie de la séance ouverte, sur le sujet de cette séance", async () => {
+    const { student, peer, starts, enrolled, path } = await setup()
+    const first = await enrolled()
+    const second = await enrolled({ custom_questions: jsonb([{ ...WRITTEN, prompt: "Explique la respiration" }]) })
+    await takePart(first, peer.user)
+    travelTo(after(starts, MINUTE))
+    await write(student, path(first), 1, { q1: "photosynthèse" })
+    await write(student, path(second), 2, { q1: "respiration" })
+    await write(peer, path(first), 3, { q1: "copie du camarade" })
+    const shown = async (client: Client, session: Session) => {
+      const { questions, revision, answers } = (await read(client, path(session))).json
+      return [questions[0]?.prompt, revision, answers.q1]
+    }
+    expect(await shown(student, first)).toEqual(["Explique la photosynthèse", 1, "photosynthèse"])
+    expect(await shown(student, second)).toEqual(["Explique la respiration", 2, "respiration"])
+    expect(await shown(peer, first)).toEqual(["Explique la photosynthèse", 3, "copie du camarade"])
+  })
+
   test("jamais gardée par un cache, ni la réponse à un enregistrement", async () => {
     const { student, starts, enrolled, path } = await setup()
     const at = path(await enrolled())
@@ -292,8 +310,10 @@ describe("qui compose", () => {
   })
 
   test("un élève non inscrit : 403 ; un professeur : 404", async () => {
-    const { peer, teacher, starts, plan, path } = await setup()
-    const at = path(await plan())
+    const { peer, teacher, starts, plan, enrolled, path } = await setup()
+    // Une camarade est inscrite à cette séance ; lui, seulement à une autre.
+    const at = path(await enrolled())
+    await takePart(await plan({ title: "Une autre séance" }), peer.user)
     travelTo(after(starts, MINUTE))
     expect((await write(peer, at, 1, { q1: "intrus" })).status).toBe(403)
     expect((await read(peer, at)).json).toEqual({ redirect: page(at) })

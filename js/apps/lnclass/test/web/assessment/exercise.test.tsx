@@ -3,6 +3,7 @@ import { expect, it, vi } from "vitest"
 import type { ExerciseModel, SheetCorrection, SheetQuestion } from "#contracts/assessment/exercises.ts"
 import type { Role } from "#web/lib/shell.ts"
 import { ExerciseShow } from "#web/screens/assessment/exercises/show.tsx"
+import { withAdultParts } from "#web/screens/assessment/exercises/views.ts"
 import { one, render, texts } from "../communication/support.tsx"
 
 // La figure et le menu d'état ont leurs propres tests ; ici, leur place dans la page.
@@ -35,26 +36,25 @@ const solved = (more: Partial<SheetCorrection>) => ({ correction: { ...CORRECTIO
 const items = (...contents: string[]) => contents.map((content, index) => ({ index, content }))
 const PROGRESS = { startedSessionPublicId: null, isDone: false, best: null, resumeAt: null }
 
-const show = (more: Partial<ExerciseModel> = {}, role: Role = "student") =>
-  render(
-    <ExerciseShow
-      publicId="exo1"
-      title="Méiose"
-      type="evaluation"
-      course={{ slug: "genetique", name: "Génétique" }}
-      essential={{ slug: "la-meiose", name: "La méiose" }}
-      statement="Deux divisions."
-      statementBlocks={[]}
-      figure={null}
-      questions={[question(1, "choice", { answers: proposals(null) }), question(2, "choice", { answers: proposals(null) })]}
-      scale={null}
-      status={null}
-      progress={role === "student" ? PROGRESS : null}
-      targets={null}
-      {...more}
-    />,
-    { role, path: "/exercises/exo1" },
-  )
+const show = async (more: Partial<ExerciseModel> = {}, role: Role = "student") => {
+  const exercise: ExerciseModel = {
+    publicId: "exo1",
+    title: "Méiose",
+    type: "evaluation",
+    course: { slug: "genetique", name: "Génétique" },
+    essential: { slug: "la-meiose", name: "La méiose" },
+    statement: "Deux divisions.",
+    statementBlocks: [],
+    figure: null,
+    questions: [question(1, "choice", { answers: proposals(null) }), question(2, "choice", { answers: proposals(null) })],
+    scale: null,
+    status: null,
+    progress: role === "student" ? PROGRESS : null,
+    targets: null,
+    ...more,
+  }
+  return render(<ExerciseShow {...(await withAdultParts(exercise))} />, { role, path: "/exercises/exo1" })
+}
 
 it("l'élève lit la feuille, sans rien à remplir ni marque de correction, et « Faire l'exercice »", async () => {
   const page = await show()

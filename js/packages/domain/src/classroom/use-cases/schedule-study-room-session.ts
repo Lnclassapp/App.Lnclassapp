@@ -1,5 +1,5 @@
-import { charLength } from "../../school/entities/ruby-text.ts"
 import type { Clock } from "../../shared/clock.ts"
+import { charLength } from "../../shared/natural-key.ts"
 import { failure, type Result } from "../../shared/result.ts"
 
 /** Une question écrite à la main par l'organisateur. */

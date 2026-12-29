@@ -3,7 +3,7 @@ import type { Moment } from "#i18n/index.ts"
 import type { ClassroomGroupModel } from "./classroom-archivals.ts"
 import type { SchoolCodeModel } from "./school-codes.ts"
 import type { SchoolStaffBlockModel } from "./school-staff-members.ts"
-import { someField } from "./some-field.ts"
+import { sentText, someField } from "./some-field.ts"
 
 type Option = { publicId: string; name: string }
 type Material = { name: string; category: string }
@@ -94,15 +94,14 @@ export type EditSchoolModel = { publicId: string; values: SchoolValues; drenas: 
 /** GET /teams/schools/:public_id/deactivation, …/deletion */
 export type SchoolConfirmationModel = { publicId: string; name: string }
 
-const text = z.string().optional()
 export const SchoolBody = someField(
   z.object({
-    drena_public_id: text,
-    name: text,
-    sigle: text,
-    school_type: text,
-    status: text,
-    cycle: text,
-    national_code: text,
+    drena_public_id: sentText,
+    name: sentText,
+    sigle: sentText,
+    school_type: sentText,
+    status: sentText,
+    cycle: sentText,
+    national_code: sentText,
   }),
 )

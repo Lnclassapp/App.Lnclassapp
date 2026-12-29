@@ -1,4 +1,4 @@
-import { SCHOOL_FILTERS, type SchoolHealthRowModel, type SchoolHealthsModel } from "#contracts/teams/cockpit/school-healths.ts"
+import type { SCHOOL_FILTERS, SchoolHealthRowModel, SchoolHealthsModel } from "#contracts/teams/cockpit/school-healths.ts"
 import schoolHealth from "#i18n/generated/teams/cockpit/school_health.ts"
 import { scope } from "#i18n/index.ts"
 import { A } from "#web/components/a.tsx"
@@ -17,6 +17,9 @@ import { Empty } from "../empty.tsx"
 import { CockpitScreen } from "../screen.tsx"
 import { COCKPIT_PATHS } from "../tabs.tsx"
 
+/** Recopiées, mais vérifiées par le type : importer la valeur enverrait zod (22 Ko) au navigateur. */
+const FILTERS: typeof SCHOOL_FILTERS = ["all", "down"]
+
 const t = scope(schoolHealth, "teams.cockpit.school_healths.show")
 const STATUSES = ["growing", "stable", "at_risk"] as const
 
@@ -30,7 +33,7 @@ const Schools = ({ filter, counts, rows, remaining, cappedTotal, week }: SchoolH
   <>
     {/* biome-ignore lint/a11y/useSemanticElements: les liens de Rails, dans un groupe nommé */}
     <div className="mb-4 flex gap-2" role="group" aria-label={t(".filter_label")}>
-      {SCHOOL_FILTERS.map((key) => (
+      {FILTERS.map((key) => (
         <A
           key={key}
           href={withQuery(COCKPIT_PATHS.school_health, { week, filter: key === "all" ? null : key })}

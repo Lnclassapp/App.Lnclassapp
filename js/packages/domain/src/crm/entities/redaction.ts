@@ -1,4 +1,4 @@
-import { squish, strip } from "../../identity/validation.ts"
+import { squish, strip } from "../../shared/natural-key.ts"
 
 const PHONE_MASK = "[numéro]"
 const CONTACT_MASK = "[contact]"

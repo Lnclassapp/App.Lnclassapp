@@ -192,6 +192,20 @@ describe("deleteIfUnused", () => {
       expect(await countOf("classrooms")).toBe(3)
     }),
   )
+
+  it(
+    "refuse aussi une classe que seule une annonce ou une inscription par son lien retient : jamais une erreur de clé étrangère",
+    scenario(async ({ classroom }) => {
+      const [announced, joined] = [await classroom(), await classroom()]
+      await create("message_classrooms", { classroom_id: announced.id })
+      await create("signup_attributions", { classroom_id: joined.id })
+      for (const { id } of [announced, joined]) {
+        const refused = await transaction(() => repository.deleteIfUnused({ id }))
+        expect(refused).toEqual({ ok: false, code: "conflict", errors: { base: ["has_students"] } })
+        expect(await db().selectFrom("classrooms").select("id").where("id", "=", id).execute()).toHaveLength(1)
+      }
+    }),
+  )
 })
 
 describe("insertGenerated", () => {

@@ -25,6 +25,8 @@ export default defineJob({
   cron: "*/15 * * * *",
   // Deux passages en parallèle enverraient deux fois la même notification.
   exclusive: true,
+  // Après un arrêt brutal, le passage suivant part au bout de 10 minutes, pas d'une heure.
+  expireInSeconds: 600,
   async perform() {
     const result = await new DeliverPushNotifications({
       candidates: new PushCandidates(),

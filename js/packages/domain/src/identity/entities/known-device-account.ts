@@ -1,4 +1,4 @@
-import { strip } from "../validation.ts"
+import { strip } from "../../shared/natural-key.ts"
 
 export type KnownDeviceAccountFields = {
   readonly publicId: string

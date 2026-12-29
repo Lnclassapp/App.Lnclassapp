@@ -1,5 +1,6 @@
-import { charLength } from "../../school/entities/ruby-text.ts"
 import type { Clock } from "../../shared/clock.ts"
+import { isStorableCount } from "../../shared/column-integer.ts"
+import { charLength } from "../../shared/natural-key.ts"
 import { failure, type Result, success } from "../../shared/result.ts"
 import type { StudyRoomCopyRepositoryPort, StudyRoomCopyState } from "../ports/study-room-copy-repository-port.ts"
 import type { StudyRoomJson } from "../ports/study-room-results-repository-port.ts"
@@ -33,7 +34,7 @@ export class SaveStudyRoomCopy {
    * Refus : invalid, not_found, forbidden, expired (hors de la fenêtre, ou séance close).
    */
   async call({ sessionId, studentId, revision, answers }: Input): Promise<Result<SavedStudyRoomCopy>> {
-    if (!isRevision(revision) || !isJsonObject(answers)) return failure("invalid")
+    if (!isStorableCount(revision) || !isJsonObject(answers)) return failure("invalid")
 
     const { policy, copies, clock } = this.#deps
     return copies.locked({ sessionId, studentId }, async (state): Promise<Result<SavedStudyRoomCopy>> => {
@@ -50,7 +51,6 @@ export class SaveStudyRoomCopy {
   }
 }
 
-const isRevision = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 0
 const isText = (value: unknown): boolean => typeof value === "string" && charLength(value) <= MAX_TEXT
 
 function isWellFormed(answers: StudyRoomJson, keys: readonly string[]): boolean {

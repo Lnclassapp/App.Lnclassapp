@@ -65,6 +65,7 @@ describe("GET /school-admin/school", () => {
         const model = await read(await clientFor(reader))
         expect(model).toMatchObject({ status: "inactive", structureManageable: false, rankNote: null, newcomer: false })
         expect(model.link).toContain(here.direction_invite_token)
+        expect(model.levelClassrooms.map(({ lastClassroom }) => lastClassroom).filter(Boolean)).toEqual([])
         expect(model.staff.map(({ removable }) => removable)).toEqual([false, false])
       }
     }),
@@ -109,7 +110,8 @@ describe("GET /school-admin/school", () => {
   it(
     "ED-04, ED-33, ED-35 : chaque fonction est dite ; la vie scolaire n'a aucun geste et sait pourquoi, le lien lui reste",
     inRollback(async () => {
-      const { here } = await setup()
+      const { here, open } = await setup()
+      await open("6ème 1")
       const joined = { created_at: daysAgo(30) }
       const positions = ["head", "deputy", "educator", "secretary"] as const
       const users = new Map<string, Awaited<ReturnType<typeof staff>>>()
@@ -122,6 +124,9 @@ describe("GET /school-admin/school", () => {
         expect([model.structureManageable, model.rankNote], position).toEqual(isSchoolLife ? [false, rankNoteOf(position)] : [true, null])
         expect(model.link).toContain(here.direction_invite_token)
         expect(model.staff.map((row) => row.position).sort()).toEqual([...positions].sort())
+        // La classe que « − » retirerait ne part qu'à qui voit le bouton ; le compte par niveau, à tous.
+        const sixth = model.levelClassrooms.find(({ levelSlug }) => levelSlug === "6eme")
+        expect([sixth?.count, sixth?.lastClassroom?.name ?? null], position).toEqual([1, isSchoolLife ? null : "6ème 1"])
         if (isSchoolLife) expect(model.staff.some(({ removable }) => removable)).toBe(false)
       }
     }),

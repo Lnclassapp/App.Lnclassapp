@@ -42,6 +42,8 @@ export type ModalProps = {
   opener?: (open: (event?: MouseEvent) => void) => ReactNode
   /** Ouverte dès l'arrivée : l'écran d'une adresse de fenêtre (`/profile/name/edit`). */
   open?: boolean
+  /** Où mène un envoi réussi quand la fenêtre est ouverte seule à son adresse : sans page dessous, il n'y a rien à relire. */
+  home?: string | undefined
   /** Le nom de la page dans l'onglet, tant qu'elle est ouverte. */
   documentTitle?: string | undefined
   describedBy?: string | undefined
@@ -53,7 +55,7 @@ export type ModalProps = {
 
 /** `ui_modal` : une `<dialog>` native ; focus piégé, Échap, clic sur le fond, focus rendu, fermée par un envoi réussi. */
 export function Modal(props: ModalProps) {
-  const { title, size = "md", placement = "center", open: startsOpen = false, describedBy, footer, onClose, children } = props
+  const { title, size = "md", placement = "center", open: startsOpen = false, describedBy, home, footer, onClose, children } = props
   const { user } = useShell()
   const documentTitle = props.documentTitle ? composeTitle(props.documentTitle, user?.role ?? null) : null
   const id = props.id ?? (typeof title === "string" ? `modal-${parameterize(title)}` : null)
@@ -110,12 +112,13 @@ export function Modal(props: ModalProps) {
 
   const context = useMemo(
     () => ({
+      home: frame ? undefined : (home ?? parent?.home),
       close() {
         dialog.current?.close()
         parent?.close()
       },
     }),
-    [parent],
+    [parent, frame, home],
   )
   const show = (event?: MouseEvent) => {
     event?.preventDefault()

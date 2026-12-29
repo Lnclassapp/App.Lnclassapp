@@ -1,16 +1,12 @@
 import type { ArchivedStaffRow } from "#contracts/teams/school-staff-restorations.ts"
 import texts from "#i18n/generated/teams/school_staff.ts"
-import { l, type Moment, scope, toDate } from "#i18n/index.ts"
+import { scope } from "#i18n/index.ts"
 import { ActionForm } from "#web/components/action-form.tsx"
 import { Button } from "#web/components/button.tsx"
 import { Card } from "#web/components/card.tsx"
+import { longDay } from "#web/lib/long-day.ts"
 
 const t = scope(texts, "teams.schools.archived_staff")
-
-const day = (moment: Moment): string => {
-  const date = toDate(moment)
-  return date.getUTCDate() === 1 ? `1er ${l(date, "%B %Y")}` : l(date.toISOString().slice(0, 10), "long")
-}
 
 type Props = { schoolPublicId: string; rows: readonly ArchivedStaffRow[]; canRestore: boolean }
 
@@ -23,8 +19,8 @@ export const ArchivedStaff = ({ schoolPublicId, rows, canRestore }: Props) => (
           <div className="min-w-0">
             <p className="truncate font-medium text-ink">{name}</p>
             <p className="text-xs text-mute">
-              {t(`.line.${gender}`, { date: day(archivedAt), author: archivedByName })} ·{" "}
-              {t(`.due.${gender}`, { date: day(deletionDueAt) })}
+              {t(`.line.${gender}`, { date: longDay(archivedAt), author: archivedByName })} ·{" "}
+              {t(`.due.${gender}`, { date: longDay(deletionDueAt) })}
             </p>
           </div>
           {canRestore && (

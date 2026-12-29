@@ -5,6 +5,7 @@ import { terminateSession } from "#server/http/authentication.ts"
 import type { Router } from "#server/http/env.ts"
 import { recordInviteOpened, recordSignupStarted, registrationOrigin } from "#server/http/growth.ts"
 import { open, signedIn } from "#server/http/guards.ts"
+import { captureLogs } from "#server/http/log.ts"
 import type { PageContext } from "#server/http/pages.ts"
 import { secret } from "#server/http/protection.ts"
 import { EventLogRepository } from "#server/infrastructure/analytics/repositories/event-log-repository.ts"
@@ -32,13 +33,24 @@ const probe = (router: Router): void => {
     return c.json({})
   })
   router.get("/api/probe/long", open(), (c) => c.json({ text: "é".repeat(5000) }))
+  router.get("/api/probe/crash", open(), () => {
+    throw new Error("panne")
+  })
   router.get("/api/probe/secret", open(), secret(), (c) => c.json({ code: "x" }))
 }
+
+/** Rejette : une annulation qui échoue ne change pas la réponse. */
+const abandoned = vi.fn<(path: string) => Promise<void>>(() => Promise.reject(new Error("annulation impossible")))
 
 /** Le rendu des pages, réduit à ce que chaque test demande : ?api=/api/… appelle l'API comme le ferait l'écran. */
 async function render(request: Request, { apiFetch, nonce }: PageContext): Promise<Response> {
   const url = new URL(request.url)
   if (url.pathname === "/absente") return new Response("", { status: 404, headers: HTML })
+  if (url.pathname.startsWith("/abandon/")) {
+    await apiFetch("/api/probe/crash")
+    const body = new ReadableStream({ cancel: () => abandoned(url.pathname) })
+    return new Response(body, { status: Number(url.pathname.split("/")[2]), headers: HTML })
+  }
   if (url.pathname === "/ailleurs") return new Response(null, { status: 302, headers: { ...HTML, Location: "/login" } })
   if (url.pathname === "/longue") {
     const { text } = (await (await apiFetch("/api/probe/long")).json()) as { text: string }
@@ -77,6 +89,28 @@ it(
       null,
     ])
   }),
+)
+
+it(
+  "la page que remplace une page d'erreur est abandonnée : son rendu ne reste pas en mémoire",
+  inRollback(async () => {
+    captureLogs(() => {})
+    const paths = ["/abandon/404", "/abandon/400", "/abandon/500", "/abandon/503"]
+    for (const path of paths) expect((await visitor().get(path)).status, path).toBe(Number(path.slice(-3)))
+    captureLogs(null)
+    expect(abandoned.mock.calls.flat()).toEqual(paths)
+  }),
+)
+
+it.each(["gzip", "identity"])("HEAD (%s) : la page rendue pour rien est abandonnée aussi", (encoding) =>
+  inRollback(async () => {
+    captureLogs(() => {})
+    const app = await testApp(probe, { pages: render })
+    abandoned.mockClear()
+    const reply = await app.request("/abandon/200", { method: "HEAD", headers: { "Accept-Encoding": encoding } })
+    captureLogs(null)
+    expect([reply.status, reply.body, abandoned.mock.calls.flat()]).toEqual([200, null, ["/abandon/200"]])
+  })(),
 )
 
 describe("arrivée d'un visiteur", () => {

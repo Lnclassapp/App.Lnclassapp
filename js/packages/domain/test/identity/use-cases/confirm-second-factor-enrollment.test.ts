@@ -8,9 +8,10 @@ import { actions, codeOf, digest, errorKeys, FakeTransaction, fake, fakeAudit, f
 
 const NOW = new Date("2026-09-25T12:00:00Z")
 
-async function confirm(code: string, secondFactorConfirmed = false) {
+/** anyCode : un dépôt qui accepterait n'importe quel code. */
+async function confirm(code: string, secondFactorConfirmed = false, anyCode = false) {
   const secondFactors = fake<SecondFactorRepositoryPort>({
-    verifyCode: async (input) => (input.code === "123456" ? 42 : null),
+    verifyCode: async (input) => (anyCode || input.code === "123456" ? 42 : null),
     confirm: async () => true,
   })
   const ports = { secondFactors, sessions: fakeSessions(), auditLog: fakeAudit(), transaction: new FakeTransaction() }
@@ -41,6 +42,13 @@ test("un code faux, mal formé ou de secours est invalide", async () => {
     expect(secondFactors.received("confirm")).toEqual([])
   }
   expect(errorKeys((await confirm("")).result)).toEqual(["code"])
+})
+
+test("un code de secours ne confirme jamais l'inscription : il n'arrive même pas au dépôt", async () => {
+  const { result, secondFactors, sessions } = await confirm("abcDEF2345", false, true)
+  expect(refusal(result)).toEqual(["invalid", { code: ["invalid"] }])
+  expect([secondFactors.received("verifyCode"), secondFactors.received("confirm")]).toEqual([[], []])
+  expect(sessions.received("markSecondFactorVerified")).toEqual([])
 })
 
 test("un facteur déjà confirmé est refusé", async () => {

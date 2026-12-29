@@ -27,17 +27,18 @@ function set(next: readonly ToastItem[]): void {
   for (const listener of listeners) listener()
 }
 
-/** Ajoute une notification, qui reste à l'écran d'une page à l'autre ; rend de quoi la fermer. */
+/** Ajoute une notification en tête, qui reste à l'écran d'une page à l'autre ; rend de quoi la fermer. */
 export function toast(message: string, options: Omit<ToastItem, "id" | "message" | "type"> & { type?: ToastType } = {}): string {
   count += 1
   const id = `toast-${count}`
-  set([...items, { ...options, id, message, type: options.type ?? "info" }])
+  set([{ ...options, id, message, type: options.type ?? "info" }, ...items])
   return id
 }
 
 export function flashToast({ kind, message, title, action, also = [] }: Flash): void {
+  // La dernière ajoutée est en tête : les annexes d'abord, à rebours, pour finir par le message principal.
+  for (const next of also.toReversed()) toast(next.message, { type: toastTypeFor(next.kind) })
   toast(message, { type: toastTypeFor(kind), title: title ?? null, action: action ?? null })
-  for (const next of also) toast(next.message, { type: toastTypeFor(next.kind) })
 }
 export const dismissToast = (id: string): void => set(items.filter((item) => item.id !== id))
 

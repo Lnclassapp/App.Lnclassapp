@@ -1,5 +1,6 @@
-import { isBlank, squish, Validated } from "../../identity/validation.ts"
+import { Validated } from "../../identity/validation.ts"
 import { type Clock, systemClock } from "../../shared/clock.ts"
+import { isBlank, squish } from "../../shared/natural-key.ts"
 
 export type RemittanceInputFields = {
   relayPointPublicId?: string | null | undefined

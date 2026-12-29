@@ -480,29 +480,29 @@ describe("les débits, par minute et par adresse", () => {
 })
 
 describe("l'attribution", () => {
-  it(
-    "chaque voie a sa source ; le code d'un camarade le nomme, un code inconnu ne refuse jamais l'inscription",
-    inRollback(async () => {
-      const { classroom, register } = await signupSetup()
-      const inviter = await create("users", { role: "student" })
-      const code = await new InviteCodeRepository().codeFor({ studentId: inviter.id })
-      if (!code.ok) throw new Error("code d'invitation refusé")
-      const { link_token, join_code } = classroom
-      const cases: [string, Record<string, unknown>, string, number | null][] = [
-        ["0701020301", { link_token, arrival_source: "qr" }, "qr", null],
-        ["0701020302", { link_token }, "teacher_link", null],
-        ["0701020303", {}, "cold", null],
-        ["0701020304", { join_code }, "code", null],
-        ["0701020305", { link_token, invite_code: "zzzzzzzz" }, "teacher_link", null],
-        ["0701020306", { link_token, invite_code: "zzzzzzzz", arrival_source: "qr" }, "qr", null],
-        ["0701020307", { link_token, invite_code: code.value }, "student_invite", inviter.id],
-      ]
-      for (const [contact, sent, source, inviter_id] of cases) {
-        expect((await register({ contact, ...sent })).json, contact).toEqual(WELCOMED)
-        expect(await attributionOf(contact), contact).toEqual({ source, inviter_id, classroom_id: classroom.id })
-      }
-    }),
-  )
+  type Entry = { link_token: string; join_code: string; friendCode: string }
+  const ways: [string, (entry: Entry) => Record<string, unknown>, string][] = [
+    ["le lien scanné", ({ link_token }) => ({ link_token, arrival_source: "qr" }), "qr"],
+    ["le lien", ({ link_token }) => ({ link_token }), "teacher_link"],
+    ["aucune voie", () => ({}), "cold"],
+    ["le code de la classe", ({ join_code }) => ({ join_code }), "code"],
+    ["un code d'ami inconnu", ({ link_token }) => ({ link_token, invite_code: "zzzzzzzz" }), "teacher_link"],
+    ["un code d'ami inconnu, lien scanné", ({ link_token }) => ({ link_token, invite_code: "zzzzzzzz", arrival_source: "qr" }), "qr"],
+    ["le code d'un camarade, qui est nommé", ({ link_token, friendCode }) => ({ link_token, invite_code: friendCode }), "student_invite"],
+  ]
+  for (const [way, sent, source] of ways)
+    it(
+      `${way} : l'inscription passe, la source est ${source}`,
+      inRollback(async () => {
+        const { classroom, register } = await signupSetup()
+        const inviter = await create("users", { role: "student" })
+        const code = await new InviteCodeRepository().codeFor({ studentId: inviter.id })
+        if (!code.ok) throw new Error("code d'invitation refusé")
+        expect((await register(sent({ ...classroom, friendCode: code.value }))).json).toEqual(WELCOMED)
+        const inviter_id = source === "student_invite" ? inviter.id : null
+        expect(await attributionOf()).toEqual({ source, inviter_id, classroom_id: classroom.id })
+      }),
+    )
 
   it(
     "la première campagne du visiteur est copiée sur le compte",

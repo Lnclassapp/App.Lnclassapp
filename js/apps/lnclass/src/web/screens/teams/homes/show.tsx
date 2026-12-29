@@ -65,7 +65,7 @@ export function TeamHome(model: TeamHomeModel) {
               {cockpitNumber(pulse.learners)}
             </span>
             <span data-change="" className="text-sm font-medium tabular-nums text-ink">
-              {teamPulseChange(pulse.change)}{" "}
+              {`${teamPulseChange(pulse.change)} `}
               <span className="font-normal text-mute">{t(pulse.change === null ? ".pulse.no_comparison" : ".pulse.same_day")}</span>
             </span>
           </div>

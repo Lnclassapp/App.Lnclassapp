@@ -1,6 +1,6 @@
 import type { Actor } from "../../identity/entities/actor.ts"
 import { Contact as Phone } from "../../identity/entities/contact.ts"
-import { squish, strip } from "../../identity/validation.ts"
+import { squish, strip } from "../../shared/natural-key.ts"
 import { failure, type Result } from "../../shared/result.ts"
 import { Contact } from "../entities/contact.ts"
 import { isOneOf } from "../one-of.ts"

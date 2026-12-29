@@ -3,6 +3,9 @@ import type { Action } from "../lib/compare.ts"
 const ROOM = "/salle-de-revision/privees/SaLLeBac111111"
 const create = { role: "student", method: "POST", path: "/salle-de-revision/privees" } as const
 const join = { role: "student", method: "POST", path: "/salle-de-revision/rejoindre" } as const
+// Les vrais codes de seed/parts/rooms.rb : 16 signes pour un élève, 48 pour un invité.
+const STUDENT_CODE = "e1e1000000000001"
+const guestCode = (rank: number) => "ac".repeat(8) + String(rank).padStart(32, "0")
 const invite = { role: "student_tle", method: "POST", path: `${ROOM}/invitations` } as const
 const revoke = { role: "student_tle", method: "DELETE" } as const
 const member = { role: "student_tle", method: "PATCH", path: `${ROOM}/membres/ELeve711111111` } as const
@@ -16,6 +19,18 @@ export default [
   { ...create, name: "élève hors du pilote", role: "student_no_class", form: { name: "Révisions" } },
   { ...create, name: "un enseignant crée une salle", role: "teacher", form: { name: "Révisions" } },
   { ...join, name: "code mal formé", form: { code: "inconnu" } },
+  { ...join, name: "entrer par le code d'élève", form: { code: STUDENT_CODE } },
+  { ...join, name: "entrer par le code d'élève, en majuscules et espaces", form: { code: ` ${STUDENT_CODE.toUpperCase()} ` } },
+  { ...join, name: "le propriétaire entre par son code", role: "student_tle", form: { code: STUDENT_CODE } },
+  { ...join, name: "élève hors du pilote, code juste", role: "student_no_class", form: { code: STUDENT_CODE } },
+  { ...join, name: "un visiteur envoie le code d'élève", role: "visitor", form: { code: STUDENT_CODE } },
+  { ...join, name: "une enseignante envoie le code d'élève", role: "teacher", form: { code: STUDENT_CODE } },
+  { ...join, name: "code d'élève retiré", form: { code: "e1e1000000000002" } },
+  { ...join, name: "l'invité entre par son code", role: "visitor", form: { code: guestCode(2) } },
+  { ...join, name: "une enseignante entre par le code d'invité", role: "teacher", form: { code: guestCode(2) } },
+  { ...join, name: "une élève envoie le code d'invité", form: { code: guestCode(2) } },
+  { ...join, name: "code d'invité déjà utilisé", role: "visitor", form: { code: guestCode(1) } },
+  { ...join, name: "l'invité déjà entré renvoie son code", role: "guest", form: { code: guestCode(1) } },
   { ...join, name: "code bien formé mais inconnu", form: { code: "0123456789abcdef" } },
   { ...join, name: "code d'enseignant inconnu", role: "visitor", form: { code: "0123456789abcdef".repeat(3) } },
   { ...invite, name: "nommer un invité vide", form: { role: "teacher", guest_name: " " } },

@@ -1,12 +1,4 @@
-import {
-  coursesPath,
-  type GroupedLessonsPage,
-  type LessonFilters,
-  type LessonsPage,
-  type StaffLessonRow,
-  type StudentLessonRow,
-  type TeacherLessonRow,
-} from "#contracts/catalog/courses.ts"
+import { coursesPath, type GroupedLessonsPage, type LessonFilters, type StudentLessonRow } from "#contracts/catalog/courses.ts"
 import courses from "#i18n/generated/catalog/courses.ts"
 import { scope } from "#i18n/index.ts"
 import { A } from "#web/components/a.tsx"
@@ -14,16 +6,16 @@ import { Icon } from "#web/components/icon.tsx"
 import { asset } from "#web/lib/asset.ts"
 import { cx } from "#web/lib/cx.ts"
 import { subjectIllustration, subjectShortLabel } from "#web/lib/subjects.ts"
-import { StaffCourseCard, StudentCourseRow } from "./course-card.tsx"
+import { StudentCourseRow } from "./course-card.tsx"
 import { NextPage } from "./next-page.tsx"
-import { TeacherLevels } from "./teacher-levels.tsx"
 
 const t = scope(courses, "catalog.courses.course_group_title")
 
 /** Une page de `catalog/courses/_page`, puis la suivante ; `nested` : lue à la fin de la précédente. */
-type PageProps<Page> = { page: Page; filters: LessonFilters; nested?: boolean }
-
-type StudentPageProps = PageProps<GroupedLessonsPage> & {
+type StudentPageProps = {
+  page: GroupedLessonsPage
+  filters: LessonFilters
+  nested?: boolean
   /** La matière de la dernière ligne de la page précédente, déjà titrée. */
   after?: string | undefined
 }
@@ -105,52 +97,5 @@ function GroupTitle({ course: { materialSlug, materialName }, count }: { course:
         <Icon name="chevron-right" variant="mini" size="sm" className="text-mute transition group-hover:translate-x-0.5" />
       </A>
     </h2>
-  )
-}
-
-type TeacherPageProps = PageProps<LessonsPage<TeacherLessonRow>> & { levelScreen: boolean }
-
-export function TeacherPage({ page, filters, levelScreen }: TeacherPageProps) {
-  const next = page.page + 1
-  return (
-    <>
-      <TeacherLevels rows={page.rows} levelScreen={levelScreen} />
-      {page.page < page.pages && (
-        <NextPage<LessonsPage<TeacherLessonRow>>
-          frame="courses"
-          number={next}
-          href={coursesPath({ ...filters, page: next })}
-          className="mt-5 block"
-        >
-          {(following) => <TeacherPage page={following} filters={filters} levelScreen={levelScreen} />}
-        </NextPage>
-      )}
-    </>
-  )
-}
-
-export function StaffPage({ page: { rows, page, pages }, filters, nested = false }: PageProps<LessonsPage<StaffLessonRow>>) {
-  const next = page + 1
-  return (
-    <>
-      <ul
-        id={nested ? `courses_list_page_${page}` : "courses_list"}
-        className={cx("grid gap-5 sm:grid-cols-2 xl:grid-cols-3", nested && "mt-5")}
-      >
-        {rows.map((course) => (
-          <StaffCourseCard key={course.slug} course={course} />
-        ))}
-      </ul>
-      {page < pages && (
-        <NextPage<LessonsPage<StaffLessonRow>>
-          frame="courses"
-          number={next}
-          href={coursesPath({ ...filters, page: next })}
-          className="mt-5 block"
-        >
-          {(following) => <StaffPage page={following} filters={filters} nested />}
-        </NextPage>
-      )}
-    </>
   )
 }

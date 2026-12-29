@@ -9,7 +9,7 @@ import { SentSignIn, SignInBody, type SignInModel, type WrongAppModel } from "#c
 import { t } from "#i18n/server.ts"
 import { config } from "#server/config.ts"
 import { redirectToHome, startSession } from "#server/http/authentication.ts"
-import { readJson } from "#server/http/body.ts"
+import { queryParam, readJson } from "#server/http/body.ts"
 import { lnclassApp, userAgent } from "#server/http/client.ts"
 import type { AppContext, AppEnv } from "#server/http/env.ts"
 import { claimPinAttempt, releasePinAttempt } from "#server/http/rate-limit.ts"
@@ -63,13 +63,13 @@ export function signInEntry({ path, newNumber }: Options) {
     const invited = Contact.normalize(takeLoginContact(c))
     if (c.var.session) return redirectToHome(c)
 
-    const fresh = Boolean(c.req.query("fresh")?.trim())
+    const fresh = Boolean(queryParam(c, "fresh")?.trim())
     let entry = fresh ? forgetStudentEntry(c) : studentEntry(c)
     if (invited) {
       keepStudentEntry(c, { contact: invited, pin: null, confirmed: false, linkToken: null, known: true })
       entry = studentEntry(c)
     }
-    const known = fresh || entry?.contact ? null : await knownAccounts(c, c.req.query("account"))
+    const known = fresh || entry?.contact ? null : await knownAccounts(c, queryParam(c, "account"))
     if (known) return c.json(onKnownDevice.screen(known))
     return c.json(screen(fresh ? "contact" : entryStage(entry), entry?.contact ?? null))
   }

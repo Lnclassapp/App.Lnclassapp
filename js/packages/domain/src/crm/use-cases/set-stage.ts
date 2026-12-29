@@ -1,7 +1,7 @@
 import type { Actor } from "../../identity/entities/actor.ts"
 import type { AuditLogPort } from "../../identity/ports/audit-log-port.ts"
-import { isBlank } from "../../identity/validation.ts"
 import type { Clock } from "../../shared/clock.ts"
+import { isBlank } from "../../shared/natural-key.ts"
 import { failure, type Result, success } from "../../shared/result.ts"
 import type { TransactionPort } from "../../shared/transaction-port.ts"
 import { Account, type LostReason } from "../entities/account.ts"

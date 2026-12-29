@@ -115,9 +115,8 @@ const SchoolsTable = ({ schools, canManageCrm }: Pick<SchoolsModel, "schools" | 
         <tr>
           {COLUMNS.map((column) => (
             <th key={column} scope="col" className="px-4 py-3 font-medium">
-              {t(`.columns.${column}`)}
               {/* Les statuts s'expliquent une fois, dans l'en-tête. */}
-              {column === "status" && <InfoTip label={t(".columns.status")}>{tTips(".school_status")}</InfoTip>}
+              {t(`.columns.${column}`)} {column === "status" && <InfoTip label={t(".columns.status")}>{tTips(".school_status")}</InfoTip>}
             </th>
           ))}
           {canManageCrm &&

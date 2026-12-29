@@ -24,6 +24,7 @@ export type GenerationPlan = {
 }
 export type GenerationTools = { languageModel?: LanguageModelPort; repository?: GenerationRepositoryPort }
 
+const logger = { warn: (message: string) => log.warn("crm_language_model", { message }) }
 const AUDIO_FORMATS: Readonly<Record<string, ModelAudio["format"]>> = { "audio/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "mp4" }
 
 /**
@@ -54,7 +55,7 @@ async function generate(plan: GenerationPlan, publicId: string, tools: Generatio
     const messages = await plan.messages(generation)
     if (messages === null) return void (await fail("invalid_response"))
 
-    const languageModel = tools.languageModel ?? new OpenRouterLanguageModel({ apiKey: config().languageModels.apiKey })
+    const languageModel = tools.languageModel ?? new OpenRouterLanguageModel({ apiKey: config().languageModels.apiKey, logger })
     const result = await languageModel.complete({
       messages,
       model: plan.model(),

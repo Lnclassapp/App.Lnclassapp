@@ -22,8 +22,13 @@ type State = {
   assignments: { schoolId: number; status: string }[]
 }
 
-/** staleIds : ce que la policy lit alors qu'un autre appareil a déjà quitté un établissement. */
-function setup({ schoolIds = [31, 32], staleIds = null }: { schoolIds?: number[]; staleIds?: number[] | null } = {}) {
+type Options = { schoolIds?: number[]; staleIds?: number[] | null; staleReads?: number }
+
+/**
+ * staleIds : ce que la policy lit alors qu'un autre appareil a déjà quitté un établissement. staleReads : combien de lectures le voient ;
+ * à 1, la lecture faite sous le verrou est fraîche.
+ */
+function setup({ schoolIds = [31, 32], staleIds = null, staleReads = Number.POSITIVE_INFINITY }: Options = {}) {
   const state: State = {
     attachments: schoolIds.map((schoolId) => ({ schoolId, primary: schoolId === 31 })),
     classrooms: [
@@ -34,12 +39,22 @@ function setup({ schoolIds = [31, 32], staleIds = null }: { schoolIds?: number[]
     assignments: [31, 32, 32].map((schoolId) => ({ schoolId, status: "active" })),
   }
   const auditLog = new FakeAuditLog()
+  const detached: number[] = []
+  let reads = 0
+  const transaction = new FakeTransaction(() => {
+    const before = structuredClone(state)
+    return () => Object.assign(state, before)
+  })
   const useCase = new LeaveSchool({
     schools: stub<SchoolRepositoryPort>({
       findByPublicId: async ({ publicId }) => [A, B, C].find((row) => row.publicId === publicId) ?? null,
-      schoolIdsFor: async () => staleIds ?? state.attachments.map(({ schoolId }) => schoolId),
+      async schoolIdsFor() {
+        reads += 1
+        return staleIds !== null && reads <= staleReads ? staleIds : state.attachments.map(({ schoolId }) => schoolId)
+      },
       lockTeacher: async () => undefined,
       async detachTeacher({ schoolId }) {
+        detached.push(schoolId)
         const left = state.attachments.filter((row) => row.schoolId !== schoolId)
         const removed = state.attachments.length - left.length
         state.attachments = left
@@ -70,14 +85,11 @@ function setup({ schoolIds = [31, 32], staleIds = null }: { schoolIds?: number[]
     }),
     auditLog,
     policy: new LeaveSchoolPolicy(),
-    transaction: new FakeTransaction(() => {
-      const before = structuredClone(state)
-      return () => Object.assign(state, before)
-    }),
+    transaction,
     clock: fixedClock(NOW),
   })
   const leave = (schoolPublicId: string | null, actor: Actor | null = teacher({ schoolId: 31 })) => useCase.call({ actor, schoolPublicId })
-  return { leave, state, auditLog }
+  return { leave, state, auditLog, detached, transaction }
 }
 
 test("ME-13 : quitter B retire ses classes et archive ses devoirs de B seulement ; journal", async () => {
@@ -108,8 +120,9 @@ test("ME-14 : quitter le principal rend principal le plus ancien des restants", 
 })
 
 test("ME-15 : le dernier établissement ne se quitte pas, rien n'est écrit", async () => {
-  const { leave, state } = setup({ schoolIds: [31] })
+  const { leave, state, transaction } = setup({ schoolIds: [31] })
   expect(await leave("s31")).toEqual(failure("forbidden", { base: ["last_school"] }))
+  expect(transaction.calls).toBe(0)
   expect(state.attachments).toEqual([{ schoolId: 31, primary: true }])
   expect(state.assignments[0]?.status).toBe("active")
 })
@@ -119,11 +132,12 @@ test.each([
   ["un établissement inconnu", null, undefined, "not_found"],
   ["un élève", "s31", student(), "forbidden"],
   ["un visiteur", "s31", null, "forbidden"],
-])("%s : refusé, rien n'est écrit", async (_title, publicId, actor, code) => {
-  const { leave, state, auditLog } = setup()
+])("%s : refusé avant toute transaction, rien n'est écrit", async (_title, publicId, actor, code) => {
+  const { leave, state, auditLog, transaction } = setup()
   expect(await leave(publicId, actor)).toMatchObject({ ok: false, code })
   expect(state.attachments).toHaveLength(2)
   expect(auditLog.events).toEqual([])
+  expect(transaction.calls).toBe(0)
 })
 
 /** Deux appareils au même moment : la policy a lu trois établissements, l'autre appareil en a déjà quitté un. */
@@ -137,3 +151,15 @@ test("un départ doublé par un autre appareil est annulé : ligne déjà partie
   expect(last.state.assignments.map(({ status }) => status)).toEqual(["active", "active", "active"])
   expect([gone.auditLog.events, last.auditLog.events]).toEqual([[], []])
 })
+
+test.each([
+  ["il ne lui reste que celui-ci", [32], "s32", failure("forbidden", { base: ["last_school"] })],
+  ["il n'y est plus rattaché", [31, 32], "s33", failure("not_found")],
+])(
+  "sous le verrou, la règle est rejouée sur une lecture fraîche : %s, aucun retrait n'est tenté",
+  async (_title, schoolIds, publicId, refusal) => {
+    const { leave, detached, transaction } = setup({ schoolIds, staleIds: [31, 32, 33], staleReads: 1 })
+    expect(await leave(publicId)).toEqual(refusal)
+    expect([transaction.calls, detached]).toEqual([1, []])
+  },
+)

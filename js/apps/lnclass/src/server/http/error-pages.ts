@@ -16,3 +16,10 @@ export function errorPage(c: AppContext, status: ContentfulStatusCode, code = St
 /** Un refus d'avant ou d'après les routes : du JSON pour notre code, une page en français pour un navigateur. */
 export const refuse = (c: AppContext, status: ContentfulStatusCode, error: string): Response =>
   isApi(c) || /\bjson\b/.test(c.req.header("accept") ?? "") ? c.json({ error }, status) : errorPage(c, status)
+
+/** Toutes les connexions à la base sont prises : à réessayer bientôt, et un proxy ou un robot sait quand. */
+const RETRY_SECONDS = 5
+export function overloaded(c: AppContext): Response {
+  c.header("Retry-After", String(RETRY_SECONDS))
+  return refuse(c, 503, "unavailable")
+}

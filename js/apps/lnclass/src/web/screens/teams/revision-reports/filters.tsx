@@ -1,10 +1,13 @@
-import { REPORT_PERIODS, type RevisionReportFilters } from "#contracts/teams/revision-reports.ts"
+import type { REPORT_PERIODS, RevisionReportFilters } from "#contracts/teams/revision-reports.ts"
 import dashboard from "#i18n/generated/analytics/dashboard.ts"
 import revisionReports from "#i18n/generated/teams/revision_reports.ts"
 import { scope } from "#i18n/index.ts"
 import { Button } from "#web/components/button.tsx"
 import { FIELD_INPUT, FIELD_VALID } from "#web/components/field.tsx"
 import { cx } from "#web/lib/cx.ts"
+
+/** Recopiées, mais vérifiées par le type : importer la valeur enverrait zod (22 Ko) au navigateur. */
+const PERIODS: typeof REPORT_PERIODS = ["7d", "30d", "90d", "year"]
 
 const t = scope(revisionReports, "teams.revision_reports.filters")
 const period = scope(dashboard, "analytics.dashboard.filters.periods")
@@ -22,7 +25,7 @@ export function reportPath(path: string, { campaign, notion, period }: RevisionR
 /** Période, source, campagne, notion et publication ; le registre des contacts n'a ni source ni publication. */
 export const Filters = ({ filters, destination, withSource = false }: FiltersProps) => (
   <form action={destination} method="get" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
-    <Select name="period" selected={filters.period} options={REPORT_PERIODS.map((key) => [period(`.${key}`), key])} />
+    <Select name="period" selected={filters.period} options={PERIODS.map((key) => [period(`.${key}`), key])} />
     {withSource && (
       <Select
         name="source"

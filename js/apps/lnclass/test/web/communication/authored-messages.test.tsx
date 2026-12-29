@@ -157,6 +157,16 @@ const values = (root: ParentNode, field: string) => named(root, field).map(({ va
 const THEMES = ["Ciel", "Lagune", "Menthe", "Citron", "Mangue", "Corail", "Hibiscus", "Lavande", "Indigo", "Nuit"]
 
 describe("le formulaire", () => {
+  it("création et modification gardent « Annonces » allumé dans le menu", async () => {
+    for (const [screen, path] of [
+      [blank(), "/announcements/new"],
+      [edited(), "/announcements/live/edit"],
+    ] as const) {
+      const root = await render(screen, { path, role: "school_admin" })
+      expect(texts(root, "aside nav a[aria-current=page]").map((text) => text.trim())).toEqual(["Annonces"])
+    }
+  })
+
   it("de l'enseignant : ses classes, la bibliothèque, les fichiers et la date", async () => {
     const classrooms = [
       ["3ème B", "b3"],

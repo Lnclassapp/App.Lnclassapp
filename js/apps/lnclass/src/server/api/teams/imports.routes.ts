@@ -18,7 +18,7 @@ import {
   type ShowImportModel,
 } from "#contracts/teams/imports.ts"
 import { t } from "#i18n/server.ts"
-import { mediaType, readJson, readMultipart, readQuery } from "#server/http/body.ts"
+import { limitBody, MAX_BODY_BYTES, mediaType, readJson, readMultipart, readQuery } from "#server/http/body.ts"
 import type { AppContext, Router } from "#server/http/env.ts"
 import { team } from "#server/http/guards.ts"
 import { flashOf, notFound, sendResult } from "#server/http/responses.ts"
@@ -123,7 +123,7 @@ export default (router: Router): void => {
     })
   })
 
-  router.post("/api/teams/imports", team(), async (c) => {
+  router.post("/api/teams/imports", team(), limitBody(MAX_BODY_BYTES), async (c) => {
     const { kind, files } = await readUpload(c)
     if (!isKnown(kind)) return notFound(c)
     const dto = new ImportUploadInput({ kind, files })

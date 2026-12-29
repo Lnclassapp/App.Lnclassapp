@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { type ReactNode, useCallback, useMemo, useRef, useState } from "react"
 import components from "#i18n/generated/shared/components.ts"
 import navigation from "#i18n/generated/shared/navigation.ts"
 import { scope } from "#i18n/index.ts"
@@ -26,6 +26,7 @@ import { Avatar } from "./avatar.tsx"
 import { Button } from "./button.tsx"
 import { Frame } from "./frame.tsx"
 import { Icon } from "./icon.tsx"
+import { RequestFailed } from "./panel-messages.tsx"
 import { SwitchTrack } from "./theme-switch.tsx"
 
 const t = scope(navigation, "shared.navigation")
@@ -355,7 +356,6 @@ const PANEL_PATHS = ["/teachers/menu", "/profile/materials", "/teachers/schools"
 function PanelFrame({ src, onClose }: { src: string; onClose: () => void }) {
   const [failed, setFailed] = useState(false)
   const root = useRef<HTMLDivElement>(null)
-  const message = useRef<HTMLParagraphElement>(null)
   const focusTitle = useCallback(() => {
     setFailed(false)
     const title = root.current?.querySelector<HTMLElement>("[data-panel-focus-title]") ?? root.current?.querySelector<HTMLElement>("h1, h2")
@@ -368,16 +368,9 @@ function PanelFrame({ src, onClose }: { src: string; onClose: () => void }) {
     for (const dialog of root.current?.querySelectorAll<HTMLDialogElement>("dialog[open]") ?? []) dialog.close()
     setFailed(true)
   }
-  useEffect(() => {
-    if (failed) message.current?.scrollIntoView({ block: "nearest" })
-  }, [failed])
   return (
     <div ref={root}>
-      {failed && (
-        <p ref={message} role="alert" className="rounded-ln bg-error-soft px-4 py-3 text-sm font-medium text-error">
-          {t(".account_panel.request_failed")}
-        </p>
-      )}
+      {failed && <RequestFailed />}
       <Frame
         src={src}
         keeps={(href) => PANEL_PATHS.includes(href.split("?")[0] ?? "")}

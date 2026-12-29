@@ -1,4 +1,4 @@
-import { db, isUniqueViolation, type SchoolsTable, sql, transaction } from "@lnclass/db"
+import { db, isForeignKeyViolation, isUniqueViolation, refusingBrokenReference, type SchoolsTable, sql, transaction } from "@lnclass/db"
 import type { SchoolSelection } from "@lnclass/domain/school/dtos/school-selection"
 import { RegenerationCandidate } from "@lnclass/domain/school/entities/regeneration-candidate"
 import { School } from "@lnclass/domain/school/entities/school"
@@ -12,6 +12,7 @@ import { regenerationSelection } from "./school-scope.ts"
 const NATIONAL_CODE_INDEX = "index_schools_on_national_code"
 const INSERTED_COLUMNS = ["id", "public_id", "drena_id", "name", "school_type", "cycle"] as const
 const GENERATION_STATUSES = ["active", "draft"]
+const REFERENCED = failure("conflict", { base: ["referenced"] })
 const ALREADY_ATTACHED = { base: ["already_attached"] }
 
 export class SchoolRepository implements SchoolRepositoryPort {
@@ -51,14 +52,19 @@ export class SchoolRepository implements SchoolRepositoryPort {
     return persist(() => updateSchool(current.id, { ...attributes, updated_at: new Date() }))
   }
 
-  /** Les classes partent avec l'école, pourvu qu'aucune ne soit utilisée ; appelé dans la transaction du use case. */
+  /**
+   * Les classes partent avec l'école, pourvu qu'aucune ne soit utilisée ; appelé dans la transaction du use case. Tout part ou rien :
+   * une référence arrivée au même instant, ou absente de la liste d'`isReferenced`, est refusée par sa clé étrangère.
+   */
   async deleteIfUnreferenced({ id }: { id: number }): Promise<Result> {
-    if (await isReferenced(id)) return failure("conflict", { base: ["referenced"] })
-    await db().deleteFrom("classrooms").where("school_id", "=", id).execute()
-    // Les matières d'un enseignant parti de lui-même (ADR-0103) ne sont pas un historique : elles partent avec lui.
-    await db().deleteFrom("teacher_school_materials").where("school_id", "=", id).execute()
-    await db().deleteFrom("schools").where("id", "=", id).execute()
-    return success()
+    if (await isReferenced(id)) return REFERENCED
+    return refusingBrokenReference(REFERENCED, async () => {
+      await db().deleteFrom("classrooms").where("school_id", "=", id).execute()
+      // Les matières d'un enseignant parti de lui-même (ADR-0103) ne sont pas un historique : elles partent avec lui.
+      await db().deleteFrom("teacher_school_materials").where("school_id", "=", id).execute()
+      await db().deleteFrom("schools").where("id", "=", id).execute()
+      return success()
+    })
   }
 
   async existingKeys({ drenaIds }: { drenaIds: readonly number[] }): Promise<readonly (readonly [number, string])[]> {
@@ -302,6 +308,8 @@ const persist = async (write: () => Promise<Selectable<SchoolsTable>>): Promise<
   try {
     return success(toEntity(await transaction(write, { requiresNew: true })))
   } catch (error) {
+    // La DRENA vient d'être supprimée : la même réponse que pour une DRENA inconnue.
+    if (isForeignKeyViolation(error)) return failure("invalid", { drena_public_id: ["inclusion"] })
     if (!isUniqueViolation(error)) throw error
     return failure("conflict", { [error.constraint === NATIONAL_CODE_INDEX ? "national_code" : "name"]: ["taken"] })
   }

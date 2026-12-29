@@ -32,7 +32,8 @@ export const Drenas = ({ drenas }: DrenasModel) => (
               {t(".columns.name")}
             </th>
             <th scope="col" className="px-4 py-3 font-medium">
-              {t(".columns.slug")} <span className="font-normal">({t(".columns.slug_hint")})</span>
+              {`${t(".columns.slug")} `}
+              <span className="font-normal">({t(".columns.slug_hint")})</span>
             </th>
             <th scope="col" className="px-4 py-3 text-right font-medium">
               {t(".columns.schools")}

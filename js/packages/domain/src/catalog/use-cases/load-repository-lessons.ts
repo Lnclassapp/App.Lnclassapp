@@ -331,7 +331,14 @@ function courseOf(lesson: LessonFile): Hash {
   if (!isHash(course)) throw new Error("fichier sans leçon")
   return course
 }
-const nameOf = (lesson: LessonFile): string => squish(toText(courseOf(lesson).name))
+/** Pour le journal, y compris celui d'un échec : un fichier sans leçon lisible y porte son nom d'import. */
+function nameOf(lesson: LessonFile): string {
+  try {
+    return squish(toText(courseOf(lesson).name))
+  } catch {
+    return lesson.importName
+  }
+}
 
 /**
  * Les premières erreurs du rapport : code, chemin et paramètres sûrs. Ni nom de leçon ou de notion, ni texte du fichier, ni donnée d'élève.

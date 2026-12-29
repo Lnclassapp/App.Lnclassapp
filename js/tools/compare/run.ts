@@ -4,10 +4,20 @@ import { join } from "node:path"
 import { parseArgs } from "node:util"
 import { alteredSide } from "./lib/altered.ts"
 import { sharedRails, startNode, stopRails } from "./lib/apps.ts"
-import { type Action, answerDifferences, type Call, nodeSide, railsSide, type Side } from "./lib/compare.ts"
+import {
+  type Action,
+  actionsOf,
+  answerDifferences,
+  answerOf,
+  type Call,
+  isFullPage,
+  nodeSide,
+  railsSide,
+  type Side,
+} from "./lib/compare.ts"
 import { Copy } from "./lib/databases.ts"
-import { type Accepted, type Case, isFailed, sortAccepted, writeReport } from "./lib/report.ts"
-import { isRole, ROLES, type Role } from "./lib/roles.ts"
+import { type Accepted, type Case, isBothBroken, isFailed, sortAccepted, writeReport } from "./lib/report.ts"
+import { knownRole, ROLES, type Role } from "./lib/roles.ts"
 import { type Route, readRoutes, routeOf } from "./lib/routes.ts"
 import { samplesFrom } from "./lib/samples.ts"
 import { Screens } from "./lib/screens.ts"
@@ -31,10 +41,7 @@ const routes = readRoutes()
 
 function chosenRoles(): Role[] {
   const names = options.role.length > 0 ? options.role : Object.keys(ROLES)
-  return names.map((name) => {
-    if (!isRole(name)) throw new Error(`rôle inconnu : ${name}. Rôles : ${Object.keys(ROLES).join(", ")}`)
-    return name
-  })
+  return names.map((name) => knownRole(name, "--role"))
 }
 
 async function chosenCalls(copy: Copy): Promise<Call[]> {
@@ -59,8 +66,7 @@ async function scriptedCalls(listed: readonly Route[], roles: readonly Role[]): 
   const files = readdirSync(join(HERE, "actions")).filter((file) => listed.some((route) => file === `${route.lot}.ts`))
   const modules = (await Promise.all(files.map((file) => import(join(HERE, "actions", file))))) as { default: readonly Action[] }[]
   return modules
-    .flatMap((module) => module.default)
-    .filter((action) => roles.includes(action.role))
+    .flatMap((module) => actionsOf(module.default, roles))
     .map(({ name, method, ...call }) => {
       const route = routeOf(method, call.path, routes)
       if (!route) throw new Error(`action « ${name} » : aucune route ${method} ${call.path}`)
@@ -74,10 +80,9 @@ async function compareCall(
   accepted: readonly Accepted[],
   screens: Screens | null,
 ): Promise<Case> {
-  const [left, right] = await Promise.all([sides[0].ask(call), sides[1].ask(call)])
+  const [left, right] = await Promise.all([answerOf(sides[0], call), answerOf(sides[1], call)])
   const differences = answerDifferences(call, left, right, [sides[0].name, sides[1].name])
-  const isScreen = call.route.kind === "page" || call.route.kind === "modal"
-  const shown = screens && isScreen && left.status === "ok" && right.status === "ok" ? await screens.compare(call, sides) : null
+  const shown = screens && isFullPage(call, left, right) ? await screens.compare(call, sides) : null
   return {
     lot: call.route.lot,
     method: call.route.method,
@@ -90,7 +95,7 @@ async function compareCall(
     // Avec un navigateur, le contenu se lit une fois le JavaScript passé.
     ...sortAccepted(
       call,
-      shown ? [...differences.filter(({ kind }) => ["statut", "page", "base"].includes(kind)), ...shown.differences] : differences,
+      shown ? [...differences.filter(({ kind }) => ["statut", "page", "base", "corps"].includes(kind)), ...shown.differences] : differences,
       accepted,
     ),
     jobs: [left.jobs, right.jobs],
@@ -143,8 +148,9 @@ async function main(): Promise<void> {
     const names = [sides[0].name, sides[1].name] as const
     const file = writeReport(folder, cases, names)
     const failed = cases.filter(isFailed).length
+    const broken = cases.filter(isBothBroken).length
     console.log(
-      `${names.join(" / ")} : ${cases.length} appels, ${failed} avec écart, ${Math.round((Date.now() - started) / 1000)} s\n${file}`,
+      `${names.join(" / ")} : ${cases.length} appels, ${failed} avec écart, ${broken} en 500 des deux côtés, ${Math.round((Date.now() - started) / 1000)} s\n${file}`,
     )
     const log = join(REFERENCE, `${second.name}.log`)
     if (cases.some((entry) => entry.right === "500")) console.log(`Erreurs 500 : ${log}`)

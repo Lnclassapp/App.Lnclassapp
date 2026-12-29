@@ -1,4 +1,5 @@
 import type { PrepareSheetHeading, PrepareSheetTargets } from "#contracts/catalog/prepare-sheets.ts"
+import { queryParam } from "#server/http/body.ts"
 import type { AppContext } from "#server/http/env.ts"
 import type { Prepare, PrepareExercise, PrepareSheet } from "#server/infrastructure/catalog/queries/prepare-sheets-query.ts"
 import { sheetTargets } from "./sheet-models.ts"
@@ -26,6 +27,6 @@ export function targetsOf({ targets }: Prepare, { exercises }: PrepareSheet, cla
 
 /** « Refaire l'exercice » (`?redo=`) : seulement un exercice de la feuille ; toute autre valeur est ignorée. */
 export function redoOf(c: AppContext, exercises: readonly PrepareExercise[]): string | null {
-  const requested = c.req.queries("redo")?.at(-1)
+  const requested = queryParam(c, "redo")
   return exercises.find(({ publicId }) => publicId === requested)?.publicId ?? null
 }

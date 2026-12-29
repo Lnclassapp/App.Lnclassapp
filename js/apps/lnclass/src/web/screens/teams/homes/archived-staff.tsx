@@ -1,15 +1,14 @@
-import type { CalendarDate } from "@lnclass/domain/shared/calendar-date"
 import type { ArchivedStaffRow, TeamHomeModel } from "#contracts/teams/homes.ts"
 import homes from "#i18n/generated/teams/homes.ts"
-import { l, scope } from "#i18n/index.ts"
+import { scope } from "#i18n/index.ts"
 import { A } from "#web/components/a.tsx"
 import { Card } from "#web/components/card.tsx"
+import { longDay } from "#web/lib/long-day.ts"
 
 const t = scope(homes, "teams.homes.archived_staff")
 
-const longDate = (date: CalendarDate): string => (date.endsWith("-01") ? `1er ${l(date, "%B %Y")}` : l(date, "long"))
 const line = ({ name, gender, schoolName, archivedOn }: ArchivedStaffRow): string =>
-  t(gender === "male" ? ".line.male" : ".line.female", { name, school: schoolName, date: longDate(archivedOn) })
+  t(gender === "male" ? ".line.male" : ".line.female", { name, school: schoolName, date: longDay(archivedOn) })
 
 /** « Directions retirées » : les plus récentes, chacune menant à la fiche de son établissement. */
 export const ArchivedStaff = ({ shown, more }: TeamHomeModel["archivedStaff"]) => (

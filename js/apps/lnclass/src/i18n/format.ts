@@ -51,7 +51,11 @@ export const escapeHtml = (text: string): string => text.replace(/[&<>"']/g, (ch
 
 /** `simple_format` : une ligne vide sépare deux paragraphes, un retour à la ligne devient `<br />` ; le texte est échappé. */
 export function simpleFormat(text: string): string {
-  const paragraphs = escapeHtml(text).replace(/\r\n?/g, "\n").replace(/\n+$/, "").split(/\n\n+/)
+  // (?<!\n) : sans lui, chaque retour d'une longue suite relance la recherche, et 100 000 retours bloquent le serveur dix secondes.
+  const paragraphs = escapeHtml(text)
+    .replace(/\r\n?/g, "\n")
+    .replace(/(?<!\n)\n+$/, "")
+    .split(/\n\n+/)
   if (text.trim() === "") return "<p></p>"
   return paragraphs.map((paragraph) => `<p>${paragraph.replace(/([^\n]\n)(?=[^\n])/g, "$1<br />")}</p>`).join("\n\n")
 }

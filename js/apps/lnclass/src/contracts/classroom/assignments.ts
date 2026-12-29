@@ -13,10 +13,10 @@ export type NewAssignmentModel = {
 /** weekdays absent : la fenêtre des jours n'a pas été montrée ; [] : montrée, rien de coché. */
 export const AssignmentBody = z
   .object({
-    assignable_type: z.string().nullable().optional(),
-    assignable_key: z.string().nullable().optional(),
-    weekdays: z.array(z.string()).optional(),
-    card: z.string().optional(),
+    assignable_type: z.string().nullish().catch(undefined),
+    assignable_key: z.string().nullish().catch(undefined),
+    weekdays: z.array(z.string()).optional().catch(undefined),
+    card: z.string().optional().catch(undefined),
   })
   // params.expect(assignment: …) refuse un envoi sans aucun de ses champs.
   .refine((body) => body.assignable_type !== undefined || body.assignable_key !== undefined || body.weekdays !== undefined)

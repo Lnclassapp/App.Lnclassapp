@@ -1,4 +1,4 @@
-import { type ClassroomsTable, db, isUniqueViolation, sql, transaction } from "@lnclass/db"
+import { type ClassroomsTable, db, isUniqueViolation, refusingBrokenReference, sql, transaction } from "@lnclass/db"
 import { Classroom } from "@lnclass/domain/classroom/entities/classroom"
 import { JoinCode } from "@lnclass/domain/classroom/entities/join-code"
 import type {
@@ -270,8 +270,11 @@ export class ClassroomRepository implements ClassroomRepositoryPort {
       const used = await db().selectFrom(table).select("id").where("classroom_id", "=", id).limit(1).executeTakeFirst()
       if (used) return failure("conflict", { base: [reason] })
     }
-    await db().deleteFrom("classrooms").where("id", "=", id).execute()
-    return success()
+    // Une annonce, une inscription par le lien ou la salle d'étude la retient aussi : même refus que pour ses élèves.
+    return refusingBrokenReference(failure("conflict", { base: ["has_students"] }), async () => {
+      await db().deleteFrom("classrooms").where("id", "=", id).execute()
+      return success()
+    })
   }
 
   /** ADR-0088 : une seule écriture pose le statut et la date, comme l'exige la contrainte « archived_at ⇔ archived ». */

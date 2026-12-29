@@ -1,4 +1,4 @@
-import { strip } from "../validation.ts"
+import { strip } from "../../shared/natural-key.ts"
 
 const FORMAT = /^[0-9a-f]{12}$/
 

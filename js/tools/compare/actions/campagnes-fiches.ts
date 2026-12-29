@@ -3,6 +3,7 @@ import type { Action } from "../lib/compare.ts"
 const THALES = "CampThaLes1111"
 const DRAFT = "CampBrouiLLon1"
 const CLOSED = "CampFermee1111"
+const PRACTICE = "CampPoids11111"
 const UNKNOWN = "inconnu1111111"
 const INVITE = "https://chat.whatsapp.com/ZyXwVuTsRqPoNmLk9876"
 const team = { role: "team_content", method: "PATCH" } as const
@@ -20,7 +21,16 @@ const invite = (value: string) => ({ "revision_campaign[whatsapp_url]": value })
 
 const guest = { method: "POST", role: "visitor" } as const
 
-// La correction réussie, puis le numéro et l'impression, tiennent à la session du visiteur : prouvés par les tests d'API.
+const correct = (answers: Readonly<Record<string, string>>, digest = "6cd70c9fd268c878") =>
+  ({ ...guest, path: "/r/poids/corriger", form: { digest, ...answers } }) as const
+const RIGHT = {
+  "answers[0][blanks][0]": "25",
+  "answers[0][blanks][1]": "4",
+  "answers[1][blanks][0]": "13,5",
+  "answers[2][ids][]": "1",
+}
+
+// Le numéro et l'impression tiennent à la session ouverte par une correction réussie : prouvés par les tests d'API.
 export default [
   { ...create, name: "créer, adresse automatique", form: campaign(NOTION) },
   { ...create, name: "créer, adresse choisie", form: campaign(NOTION, " /Masse-Poids ") },
@@ -110,6 +120,18 @@ export default [
   },
   { ...guest, name: "numéro, campagne fermée", path: "/r/fermee/contact", form: { phone: "0701020304" } },
   { ...guest, name: "corriger, brouillon", path: "/r/brouillon/corriger", form: { digest: "x" } },
+  { ...correct(RIGHT), name: "corriger, tout juste" },
+  { ...correct(RIGHT), name: "corriger, élève", role: "student" },
+  { ...correct(RIGHT), name: "corriger, enseignant", role: "teacher" },
+  { ...correct({ ...RIGHT, "answers[0][blanks][1]": "4000", "answers[2][ids][]": "0" }), name: "corriger, deux fautes" },
+  { ...correct({}), name: "corriger sans réponse" },
+  { ...correct({ "answers[1][text]": "13,5" }), name: "corriger, une réponse d'une autre forme" },
+  { ...correct({ ...RIGHT, revision_attempt: "faux" }), name: "corriger, jeton faux" },
+  { ...correct(RIGHT, "0000000000000000"), name: "corriger, fiche modifiée entre-temps" },
+  { ...guest, name: "commencer la fiche avec entraînement", path: "/r/poids/commencer" },
+  { ...guest, name: "numéro sans correction, fiche avec entraînement", path: "/r/poids/contact", form: { phone: "0701020304" } },
+  { ...team, name: "fermer une campagne avec des numéros", path: at(PRACTICE, "/close") },
+  { ...team, name: "invitation d'une campagne avec des numéros", path: at(PRACTICE, "/whatsapp"), form: invite(INVITE) },
   { ...guest, name: "numéro sans correction", path: "/r/thales/contact", form: { phone: "0701020304" } },
   { ...guest, name: "numéro sans correction, élève", role: "student", path: "/r/thales/contact", form: { phone: "07" } },
   { ...guest, name: "numéro, campagne inconnue", path: "/r/inconnue/contact", form: { phone: "0701020304" } },

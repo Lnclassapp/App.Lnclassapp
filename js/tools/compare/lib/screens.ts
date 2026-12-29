@@ -61,6 +61,7 @@ export class Screens {
     })
     try {
       const page = await openPage(context, side, call)
+      await page.evaluate(hidePort, side.port)
       const png = (await page.screenshot({ fullPage: true, animations: "disabled", caret: "hide" })).toString("base64")
       return { png, html: await page.content() }
     } finally {
@@ -110,6 +111,23 @@ export class Screens {
     } finally {
       await page.close()
     }
+  }
+}
+
+/** Dans la page : une adresse affichée porte le port de l'application, différent des deux côtés. Le même port partout, pour l'image comme pour le texte. */
+export function hidePort(port: number): void {
+  const own = new RegExp(`(localhost(?::|%3A))${port}\\b`, "gi")
+  const hide = (text: string): string => text.replace(own, (_, host: string) => `${host}3000`)
+  for (const field of document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input:not([type=file]), textarea"))
+    if (hide(field.value) !== field.value) field.value = hide(field.value)
+  for (const name of ["href", "value"])
+    for (const element of document.querySelectorAll(`[${name}*="localhost"]`))
+      element.setAttribute(name, hide(element.getAttribute(name) ?? ""))
+  const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+  while (texts.nextNode()) {
+    const { currentNode } = texts
+    const text = currentNode.nodeValue ?? ""
+    if (hide(text) !== text) currentNode.nodeValue = hide(text)
   }
 }
 

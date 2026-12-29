@@ -90,7 +90,6 @@
       "js/apps/lnclass/src/server/api/assessment/exercise-copies.routes.ts",
       "js/apps/lnclass/src/server/api/assessment/exercise-sessions.routes.ts",
       "js/apps/lnclass/src/server/api/assessment/hints.routes.ts",
-      "js/apps/lnclass/src/server/api/assessment/redirects-subscription-required.ts",
       "js/apps/lnclass/src/contracts/assessment/exercise-copies.ts",
       "js/apps/lnclass/src/contracts/assessment/exercise-sessions.ts",
       "js/apps/lnclass/src/contracts/assessment/hints.ts"
@@ -399,7 +398,6 @@
       "js/apps/lnclass/src/contracts/analytics/browser-events.ts",
       "js/apps/lnclass/src/contracts/analytics/feature-interests.ts",
       "js/apps/lnclass/src/contracts/analytics/help-requests.ts",
-      "js/apps/lnclass/src/contracts/analytics/presences.ts",
       "js/apps/lnclass/src/contracts/communication/push-preferences.ts",
       "js/apps/lnclass/src/contracts/communication/push-subscriptions.ts"
     ],
@@ -410,9 +408,7 @@
       "js/apps/lnclass/src/web/screens/offline/use-launch.ts",
       "js/apps/lnclass/src/web/screens/offline/use-session.ts",
       "js/apps/lnclass/src/web/screens/offline/use-status.ts",
-      "js/apps/lnclass/src/web/screens/push/push-subscription.ts",
-      "js/apps/lnclass/src/web/screens/push/use-pwa.ts",
-      "js/apps/lnclass/src/web/pwa/service-worker.ts"
+      "js/apps/lnclass/src/web/screens/push/push-subscription.ts"
     ],
     "web_route_files": [],
     "job_files": [
@@ -514,17 +510,14 @@
       "js/apps/lnclass/src/server/api/catalog/revision-sheets.routes.ts",
       "js/apps/lnclass/src/server/api/classroom/classroom-essentials.routes.ts",
       "js/apps/lnclass/src/server/api/catalog/practice-responses.ts",
-      "js/apps/lnclass/src/contracts/catalog/essentials.ts",
       "js/apps/lnclass/src/contracts/catalog/practice-checks.ts",
-      "js/apps/lnclass/src/contracts/catalog/revision-sheets.ts",
-      "js/apps/lnclass/src/contracts/classroom/classroom-essentials.ts"
+      "js/apps/lnclass/src/contracts/catalog/revision-sheets.ts"
     ],
     "screen_files": [
       "js/apps/lnclass/src/web/screens/catalog/courses/revision-sheet.tsx",
       "js/apps/lnclass/src/web/screens/catalog/practice-checks/propositions.tsx",
       "js/apps/lnclass/src/web/screens/catalog/practice-checks/question.tsx",
       "js/apps/lnclass/src/web/screens/catalog/practice-checks/result.tsx",
-      "js/apps/lnclass/src/web/screens/catalog/practice-checks/show.tsx",
       "js/apps/lnclass/src/web/screens/catalog/revision-campaigns/contact.tsx",
       "js/apps/lnclass/src/web/screens/catalog/revision-sheets/practice.tsx",
       "js/apps/lnclass/src/web/screens/catalog/revision-sheets/sheet.tsx",
@@ -800,14 +793,10 @@
     ],
     "screen_files": [
       "js/apps/lnclass/src/web/screens/catalog/courses/course-card.tsx",
-      "js/apps/lnclass/src/web/screens/catalog/courses/course-group-title.tsx",
-      "js/apps/lnclass/src/web/screens/catalog/courses/essential-row.tsx",
       "js/apps/lnclass/src/web/screens/catalog/courses/lesson-cards.tsx",
       "js/apps/lnclass/src/web/screens/catalog/courses/lesson-tile.tsx",
       "js/apps/lnclass/src/web/screens/catalog/courses/lesson-tiles.tsx",
-      "js/apps/lnclass/src/web/screens/catalog/courses/lessons-page-frame.tsx",
       "js/apps/lnclass/src/web/screens/catalog/courses/page.tsx",
-      "js/apps/lnclass/src/web/screens/catalog/courses/page-frame.tsx",
       "js/apps/lnclass/src/web/screens/catalog/courses/role-actions.tsx",
       "js/apps/lnclass/src/web/screens/catalog/courses/student-lesson.tsx",
       "js/apps/lnclass/src/web/screens/catalog/courses/teacher-header.tsx",
@@ -921,8 +910,6 @@
       "js/apps/lnclass/src/web/screens/classroom/assignments/new.tsx",
       "js/apps/lnclass/src/web/screens/classroom/session-days/weekday-choices.tsx",
       "js/apps/lnclass/src/web/screens/classroom/session-days/edit.tsx",
-      "js/apps/lnclass/src/web/screens/due-date-helper.ts",
-      "js/apps/lnclass/src/web/screens/classroom/use-duration.ts",
       "js/apps/lnclass/src/web/screens/classroom/use-next-session.ts"
     ],
     "web_route_files": [
@@ -1031,14 +1018,6 @@
       "js/apps/lnclass/src/contracts/assessment/session-results.ts"
     ],
     "screen_files": [
-      "js/apps/lnclass/src/web/screens/assessment/exercises/sheet-kinds/choice.tsx",
-      "js/apps/lnclass/src/web/screens/assessment/exercises/sheet-kinds/fill-blank.tsx",
-      "js/apps/lnclass/src/web/screens/assessment/exercises/sheet-kinds/matching.tsx",
-      "js/apps/lnclass/src/web/screens/assessment/exercises/sheet-kinds/notebook.tsx",
-      "js/apps/lnclass/src/web/screens/assessment/exercises/sheet-kinds/numeric.tsx",
-      "js/apps/lnclass/src/web/screens/assessment/exercises/sheet-kinds/ordering.tsx",
-      "js/apps/lnclass/src/web/screens/assessment/exercises/sheet-kinds/select.tsx",
-      "js/apps/lnclass/src/web/screens/assessment/exercises/sheet-kinds/written.tsx",
       "js/apps/lnclass/src/web/screens/assessment/exercises/show.tsx",
       "js/apps/lnclass/src/web/screens/assessment/session-results/badge.tsx",
       "js/apps/lnclass/src/web/screens/assessment/session-results/gap-outcome.tsx",
@@ -1046,17 +1025,9 @@
       "js/apps/lnclass/src/web/screens/assessment/session-results/question-review.tsx",
       "js/apps/lnclass/src/web/screens/assessment/session-results/kinds/blanks-review.tsx",
       "js/apps/lnclass/src/web/screens/assessment/session-results/kinds/choice-review.tsx",
-      "js/apps/lnclass/src/web/screens/assessment/session-results/kinds/fill-blank-review.tsx",
-      "js/apps/lnclass/src/web/screens/assessment/session-results/kinds/matching-review.tsx",
-      "js/apps/lnclass/src/web/screens/assessment/session-results/kinds/notebook-review.tsx",
-      "js/apps/lnclass/src/web/screens/assessment/session-results/kinds/numeric-review.tsx",
-      "js/apps/lnclass/src/web/screens/assessment/session-results/kinds/ordering-review.tsx",
-      "js/apps/lnclass/src/web/screens/assessment/session-results/kinds/select-review.tsx",
-      "js/apps/lnclass/src/web/screens/assessment/session-results/kinds/written-review.tsx",
       "js/apps/lnclass/src/web/screens/assessment/session-results/show.tsx",
       "js/apps/lnclass/src/web/screens/assessment/badges-helper.ts",
       "js/apps/lnclass/src/web/screens/assessment/comprehension-helper.ts",
-      "js/apps/lnclass/src/web/screens/assessment/exercise-cards-helper.ts",
       "js/apps/lnclass/src/web/screens/assessment/use-confetti.ts",
       "js/apps/lnclass/src/web/screens/offline/use-start.ts"
     ],
@@ -1351,8 +1322,6 @@
       "js/apps/lnclass/src/server/api/identity/student-entries.routes.ts",
       "js/apps/lnclass/src/server/api/identity/teacher-entries.routes.ts",
       "js/apps/lnclass/src/server/api/identity/known-device-entry.ts",
-      "js/apps/lnclass/src/server/api/identity/number-entry-limit.ts",
-      "js/apps/lnclass/src/server/api/identity/student-entry-session.ts",
       "js/apps/lnclass/src/contracts/identity/known-device-accounts.ts",
       "js/apps/lnclass/src/contracts/identity/sessions.ts",
       "js/apps/lnclass/src/contracts/identity/student-entries.ts",
@@ -1677,7 +1646,6 @@
       "js/apps/lnclass/src/contracts/identity/pending-school-joins.ts",
       "js/apps/lnclass/src/contracts/identity/teacher-registrations.ts",
       "js/apps/lnclass/src/contracts/school/current-schools.ts",
-      "js/apps/lnclass/src/contracts/school/join-request-vouches.ts",
       "js/apps/lnclass/src/contracts/school/teacher-school-joins.ts",
       "js/apps/lnclass/src/contracts/school/teacher-schools.ts"
     ],
@@ -1795,7 +1763,6 @@
       "js/apps/lnclass/src/server/api/identity/profile-pins.routes.ts",
       "js/apps/lnclass/src/server/api/identity/profiles.routes.ts",
       "js/apps/lnclass/src/server/api/school/student-schools.routes.ts",
-      "js/apps/lnclass/src/server/api/identity/wrong-pin-limit.ts",
       "js/apps/lnclass/src/contracts/identity/profile-contacts.ts",
       "js/apps/lnclass/src/contracts/identity/profile-materials.ts",
       "js/apps/lnclass/src/contracts/identity/profile-names.ts",
@@ -1822,7 +1789,6 @@
       "js/apps/lnclass/src/web/screens/identity/profiles/show.tsx",
       "js/apps/lnclass/src/web/screens/school/student-schools/show.tsx",
       "js/apps/lnclass/src/web/screens/profile-modals-helper.ts",
-      "js/apps/lnclass/src/web/screens/profile-photos-helper.ts",
       "js/apps/lnclass/src/web/screens/identity/use-photo-picker.ts"
     ],
     "web_route_files": [
@@ -2092,8 +2058,6 @@
       "js/apps/lnclass/src/server/api/teams/push-motive-settings.routes.ts",
       "js/apps/lnclass/src/server/api/teams/push-settings.routes.ts",
       "js/apps/lnclass/src/contracts/communication/authored-messages.ts",
-      "js/apps/lnclass/src/contracts/communication/message-archives.ts",
-      "js/apps/lnclass/src/contracts/teams/announcement-illustration-retirements.ts",
       "js/apps/lnclass/src/contracts/teams/announcement-illustrations.ts",
       "js/apps/lnclass/src/contracts/teams/push-motive-settings.ts",
       "js/apps/lnclass/src/contracts/teams/push-settings.ts"
@@ -2222,7 +2186,6 @@
       "js/apps/lnclass/src/server/api/classroom/colleague-invitation.ts",
       "js/apps/lnclass/src/contracts/classroom/teacher-homes.ts",
       "js/apps/lnclass/src/contracts/classroom/teacher-menus.ts",
-      "js/apps/lnclass/src/contracts/classroom/teacher-onboardings.ts",
       "js/apps/lnclass/src/contracts/classroom/teaching-selections.ts",
       "js/apps/lnclass/src/contracts/classroom/teachings.ts",
       "js/apps/lnclass/src/contracts/identity/referral-shares.ts",
@@ -2344,7 +2307,6 @@
       "js/apps/lnclass/src/server/api/classroom/classrooms.routes.ts",
       "js/apps/lnclass/src/server/api/classroom/posters.routes.ts",
       "js/apps/lnclass/src/server/api/classroom/school-posters.routes.ts",
-      "js/apps/lnclass/src/contracts/classroom/classroom-link-shares.ts",
       "js/apps/lnclass/src/contracts/classroom/classroom-links.ts",
       "js/apps/lnclass/src/contracts/classroom/classroom-students.ts",
       "js/apps/lnclass/src/contracts/classroom/classrooms.ts",
@@ -2365,9 +2327,7 @@
       "js/apps/lnclass/src/web/screens/classroom/classrooms/link.tsx",
       "js/apps/lnclass/src/web/screens/classroom/classrooms/menu.tsx",
       "js/apps/lnclass/src/web/screens/classroom/classrooms/roster.tsx",
-      "js/apps/lnclass/src/web/screens/classroom/classrooms/roster-label.tsx",
       "js/apps/lnclass/src/web/screens/classroom/classrooms/roster-title.tsx",
-      "js/apps/lnclass/src/web/screens/classroom/classrooms/wave-gaps.tsx",
       "js/apps/lnclass/src/web/screens/classroom/classrooms/show.tsx",
       "js/apps/lnclass/src/web/screens/classroom/posters/poster.tsx",
       "js/apps/lnclass/src/web/screens/classroom/posters/show.tsx",
@@ -2478,7 +2438,6 @@
       "js/apps/lnclass/src/server/api/classroom/study-rooms.routes.ts",
       "js/apps/lnclass/src/server/api/teams/study-room-pilots.routes.ts",
       "js/apps/lnclass/src/server/api/classroom/study-room-lifecycle.ts",
-      "js/apps/lnclass/src/server/api/classroom/study-room-window.ts",
       "js/apps/lnclass/src/contracts/classroom/private-study-rooms.ts",
       "js/apps/lnclass/src/contracts/classroom/study-room-invitations.ts",
       "js/apps/lnclass/src/contracts/classroom/study-rooms.ts",
@@ -2926,7 +2885,6 @@
       "js/apps/lnclass/src/server/api/classroom/student-first-exercises.routes.ts",
       "js/apps/lnclass/src/server/api/classroom/student-homes.routes.ts",
       "js/apps/lnclass/src/server/api/classroom/student-menus.routes.ts",
-      "js/apps/lnclass/src/contracts/classroom/class-invites.ts",
       "js/apps/lnclass/src/contracts/classroom/student-archives.ts",
       "js/apps/lnclass/src/contracts/classroom/student-classrooms.ts",
       "js/apps/lnclass/src/contracts/classroom/student-first-exercises.ts",
@@ -2965,8 +2923,7 @@
       "js/apps/lnclass/src/web/screens/classroom/student-homes/next-step/start.tsx",
       "js/apps/lnclass/src/web/screens/classroom/student-homes/show.tsx",
       "js/apps/lnclass/src/web/screens/classroom/student-menus/show.tsx",
-      "js/apps/lnclass/src/web/screens/classroom/classroom-screen-helper.ts",
-      "js/apps/lnclass/src/web/screens/classroom/use-first-exercise-prompt.ts"
+      "js/apps/lnclass/src/web/screens/classroom/classroom-screen-helper.ts"
     ],
     "web_route_files": [
       "js/apps/lnclass/src/web/routes/students/index.tsx",
@@ -3098,7 +3055,6 @@
       "js/apps/lnclass/src/web/screens/catalog/level-pages/index.tsx",
       "js/apps/lnclass/src/web/screens/catalog/level-pages/show.tsx",
       "js/apps/lnclass/src/web/screens/catalog/material-pages/page.tsx",
-      "js/apps/lnclass/src/web/screens/catalog/material-pages/page-frame.tsx",
       "js/apps/lnclass/src/web/screens/catalog/material-pages/show.tsx",
       "js/apps/lnclass/src/web/screens/catalog/public/call-to-action.tsx",
       "js/apps/lnclass/src/web/screens/catalog/public/course-card.tsx",
@@ -3114,12 +3070,8 @@
       "js/apps/lnclass/src/web/screens/communication/pages/privacy.tsx",
       "js/apps/lnclass/src/web/screens/communication/pages/sales-terms.tsx",
       "js/apps/lnclass/src/web/screens/communication/pages/terms.tsx",
-      "js/apps/lnclass/src/web/screens/errors/forbidden.tsx",
-      "js/apps/lnclass/src/web/screens/errors/not-found.tsx",
       "js/apps/lnclass/src/web/screens/homepage/role-modal.tsx",
-      "js/apps/lnclass/src/web/screens/homepage/index.tsx",
-      "js/apps/lnclass/src/web/screens/homepage-helper.ts",
-      "js/apps/lnclass/src/web/screens/public-pages-helper.ts"
+      "js/apps/lnclass/src/web/screens/homepage/index.tsx"
     ],
     "web_route_files": [
       "js/apps/lnclass/src/web/routes/index.tsx",
@@ -3336,9 +3288,7 @@
       "js/apps/lnclass/src/contracts/teams/articles.ts"
     ],
     "screen_files": [
-      "js/apps/lnclass/src/web/screens/active-storage/blobs/blob.tsx",
       "js/apps/lnclass/src/web/screens/communication/articles/article-card.tsx",
-      "js/apps/lnclass/src/web/screens/communication/articles/body-image.tsx",
       "js/apps/lnclass/src/web/screens/communication/articles/head.tsx",
       "js/apps/lnclass/src/web/screens/communication/articles/masthead.tsx",
       "js/apps/lnclass/src/web/screens/communication/articles/gone.tsx",
@@ -3353,7 +3303,6 @@
       "js/apps/lnclass/src/web/screens/teams/articles/index.tsx",
       "js/apps/lnclass/src/web/screens/teams/articles/new.tsx",
       "js/apps/lnclass/src/web/screens/communication/article-form-helper.ts",
-      "js/apps/lnclass/src/web/screens/communication/article-status-helper.ts",
       "js/apps/lnclass/src/web/screens/communication/articles-helper.ts",
       "js/apps/lnclass/src/web/screens/communication/use-cover-picker.ts",
       "js/apps/lnclass/src/web/screens/communication/use-image-alts.ts"
@@ -3636,7 +3585,6 @@
       "js/apps/lnclass/src/web/screens/teams/school-staff-positions/edit.tsx",
       "js/apps/lnclass/src/web/screens/teams/schools/archived-staff.tsx",
       "js/apps/lnclass/src/web/screens/teams/schools/classroom-group.tsx",
-      "js/apps/lnclass/src/web/screens/teams/staff-invitations/created-part.tsx",
       "js/apps/lnclass/src/web/screens/teams/staff-invitations/created.tsx",
       "js/apps/lnclass/src/web/screens/teams/staff-invitations/new.tsx"
     ],
@@ -3782,11 +3730,8 @@
       "js/apps/lnclass/src/server/api/school-admin/level-archivals.routes.ts",
       "js/apps/lnclass/src/server/api/school-admin/level-classrooms.routes.ts",
       "js/apps/lnclass/src/server/api/school-admin/levels.routes.ts",
-      "js/apps/lnclass/src/contracts/school-admin/classroom-archivals.ts",
-      "js/apps/lnclass/src/contracts/school-admin/classroom-settings.ts",
       "js/apps/lnclass/src/contracts/school-admin/classrooms.ts",
       "js/apps/lnclass/src/contracts/school-admin/level-archivals.ts",
-      "js/apps/lnclass/src/contracts/school-admin/level-classrooms.ts",
       "js/apps/lnclass/src/contracts/school-admin/levels.ts"
     ],
     "screen_files": [
@@ -3913,9 +3858,7 @@
       "js/apps/lnclass/src/contracts/school-admin/departed-teachers.ts",
       "js/apps/lnclass/src/contracts/school-admin/school-link-shares.ts",
       "js/apps/lnclass/src/contracts/school-admin/schools.ts",
-      "js/apps/lnclass/src/contracts/school-admin/staff-members.ts",
       "js/apps/lnclass/src/contracts/school-admin/student-searches.ts",
-      "js/apps/lnclass/src/contracts/school-admin/teacher-reinstatements.ts",
       "js/apps/lnclass/src/contracts/school-admin/teachers.ts"
     ],
     "screen_files": [
@@ -4013,8 +3956,7 @@
       "js/apps/lnclass/src/contracts/teams/account-deletions.ts",
       "js/apps/lnclass/src/contracts/teams/account-lookups.ts",
       "js/apps/lnclass/src/contracts/teams/deletion-requests.ts",
-      "js/apps/lnclass/src/contracts/teams/growth.ts",
-      "js/apps/lnclass/src/contracts/teams/second-factor-resets.ts"
+      "js/apps/lnclass/src/contracts/teams/growth.ts"
     ],
     "screen_files": [
       "js/apps/lnclass/src/web/screens/teams/account-deletions/new.tsx",
@@ -4023,13 +3965,7 @@
       "js/apps/lnclass/src/web/screens/teams/deletion-requests/account-block.tsx",
       "js/apps/lnclass/src/web/screens/teams/deletion-requests/due.tsx",
       "js/apps/lnclass/src/web/screens/teams/deletion-requests/index.tsx",
-      "js/apps/lnclass/src/web/screens/teams/deletion-requests/new.tsx",
-      "js/apps/lnclass/src/web/screens/teams/deletion-requests/show.tsx",
-      "js/apps/lnclass/src/web/screens/teams/growth/activity.tsx",
-      "js/apps/lnclass/src/web/screens/teams/growth/funnel.tsx",
-      "js/apps/lnclass/src/web/screens/teams/growth/signup-k.tsx",
-      "js/apps/lnclass/src/web/screens/teams/growth/show.tsx",
-      "js/apps/lnclass/src/web/screens/teams/account-lookups-helper.ts"
+      "js/apps/lnclass/src/web/screens/teams/deletion-requests/new.tsx"
     ],
     "web_route_files": [
       "js/apps/lnclass/src/web/routes/teams/accounts/index.tsx",
@@ -4232,14 +4168,7 @@
       "js/apps/lnclass/src/web/screens/teams/imports/index.tsx",
       "js/apps/lnclass/src/web/screens/teams/imports/kinds/course-tree.tsx",
       "js/apps/lnclass/src/web/screens/teams/imports/kinds/drenas.tsx",
-      "js/apps/lnclass/src/web/screens/teams/imports/kinds/fill-blank-example.tsx",
-      "js/apps/lnclass/src/web/screens/teams/imports/kinds/matching-example.tsx",
-      "js/apps/lnclass/src/web/screens/teams/imports/kinds/notebook-example.tsx",
-      "js/apps/lnclass/src/web/screens/teams/imports/kinds/numeric-example.tsx",
-      "js/apps/lnclass/src/web/screens/teams/imports/kinds/ordering-example.tsx",
       "js/apps/lnclass/src/web/screens/teams/imports/kinds/schools.tsx",
-      "js/apps/lnclass/src/web/screens/teams/imports/kinds/select-example.tsx",
-      "js/apps/lnclass/src/web/screens/teams/imports/kinds/written-example.tsx",
       "js/apps/lnclass/src/web/screens/teams/imports/new.tsx",
       "js/apps/lnclass/src/web/screens/teams/imports/show.tsx",
       "js/apps/lnclass/src/web/screens/catalog/import-status-helper.ts",
@@ -4379,7 +4308,6 @@
       "js/apps/lnclass/src/web/screens/teams/cockpit/retentions-helper.ts",
       "js/apps/lnclass/src/web/screens/teams/cockpit-funnel-helper.ts",
       "js/apps/lnclass/src/web/screens/teams/cockpit-helper.ts",
-      "js/apps/lnclass/src/web/screens/teams/dashboards-helper.ts",
       "js/apps/lnclass/src/web/screens/teams/school-health-helper.ts"
     ],
     "web_route_files": [
@@ -4620,14 +4548,12 @@
       "js/apps/lnclass/src/contracts/teams/crm/briefings.ts",
       "js/apps/lnclass/src/contracts/teams/crm/dictations.ts",
       "js/apps/lnclass/src/contracts/teams/crm/follow-up-assignees.ts",
-      "js/apps/lnclass/src/contracts/teams/crm/follow-up-completions.ts",
       "js/apps/lnclass/src/contracts/teams/crm/follow-ups.ts",
       "js/apps/lnclass/src/contracts/teams/crm/generations.ts",
       "js/apps/lnclass/src/contracts/teams/crm/whatsapp-drafts.ts"
     ],
     "screen_files": [
       "js/apps/lnclass/src/web/screens/teams/crm/assistants/card.tsx",
-      "js/apps/lnclass/src/web/screens/teams/crm/assistants/show.tsx",
       "js/apps/lnclass/src/web/screens/teams/crm/briefings/briefing.tsx",
       "js/apps/lnclass/src/web/screens/teams/crm/dictations/prefilled.tsx",
       "js/apps/lnclass/src/web/screens/teams/crm/dictations/ready.tsx",
@@ -4643,7 +4569,6 @@
       "js/apps/lnclass/src/web/screens/teams/crm/follow-ups/new.tsx",
       "js/apps/lnclass/src/web/screens/teams/crm/follow-ups/school.tsx",
       "js/apps/lnclass/src/web/screens/teams/crm/generations/generation.tsx",
-      "js/apps/lnclass/src/web/screens/teams/crm/generations/show.tsx",
       "js/apps/lnclass/src/web/screens/teams/crm/interactions/form.tsx",
       "js/apps/lnclass/src/web/screens/teams/crm/whatsapp-drafts/draft.tsx",
       "js/apps/lnclass/src/web/screens/teams/crm/whatsapp-drafts/new.tsx",
@@ -4811,7 +4736,6 @@
       "js/apps/lnclass/src/web/screens/teams/crm/pedagogy-reports/synthesis.tsx",
       "js/apps/lnclass/src/web/screens/teams/crm/pedagogy-reports/show.tsx",
       "js/apps/lnclass/src/web/screens/teams/crm/stages/form.tsx",
-      "js/apps/lnclass/src/web/screens/teams/crm/stages/stage.tsx",
       "js/apps/lnclass/src/web/screens/teams/crm/stages/show.tsx",
       "js/apps/lnclass/src/web/screens/teams/crm/usages/show.tsx"
     ],
@@ -4924,15 +4848,12 @@
     "screens": 7,
     "lines": 809,
     "api_files": [
-      "js/apps/lnclass/src/server/api/teams/base.ts",
       "js/apps/lnclass/src/server/api/teams/classroom-generations.routes.ts",
       "js/apps/lnclass/src/server/api/teams/code-regenerations.routes.ts",
       "js/apps/lnclass/src/server/api/teams/drenas.routes.ts",
       "js/apps/lnclass/src/server/api/teams/homes.routes.ts",
       "js/apps/lnclass/src/server/api/teams/referentials.routes.ts",
       "js/apps/lnclass/src/server/api/teams/school-holidays.routes.ts",
-      "js/apps/lnclass/src/server/api/teams/referential-page.ts",
-      "js/apps/lnclass/src/contracts/teams/classroom-generations.ts",
       "js/apps/lnclass/src/contracts/teams/code-regenerations.ts",
       "js/apps/lnclass/src/contracts/teams/drenas.ts",
       "js/apps/lnclass/src/contracts/teams/homes.ts",

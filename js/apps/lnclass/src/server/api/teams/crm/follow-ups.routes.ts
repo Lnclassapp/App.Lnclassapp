@@ -20,7 +20,7 @@ import {
   type SignalRow,
 } from "#contracts/teams/crm/follow-ups.ts"
 import { t } from "#i18n/server.ts"
-import { readJson } from "#server/http/body.ts"
+import { queryParam, readJson } from "#server/http/body.ts"
 import type { Router } from "#server/http/env.ts"
 import { team } from "#server/http/guards.ts"
 import { flashOf, notFound, sendResult } from "#server/http/responses.ts"
@@ -28,8 +28,8 @@ import { AssignableMembersQuery, type AssignableMembersQueryRow } from "#server/
 import { type FollowUpSignalsPage, FollowUpSignalsQuery } from "#server/infrastructure/crm/queries/follow-up-signals-query.ts"
 import { type FollowUpsPage, FollowUpsQuery, type FollowUpsQueryRow } from "#server/infrastructure/crm/queries/follow-ups-query.ts"
 import { FollowUpRepository } from "#server/infrastructure/crm/repositories/follow-up-repository.ts"
-import { SchoolRepository } from "#server/infrastructure/school/repositories/school-repository.ts"
 import { crmOnly } from "./base.ts"
+import { findSchool } from "./school.ts"
 
 const DEFAULT_DELAY = 3 // jours
 
@@ -48,7 +48,7 @@ export default (router: Router): void => {
   router.get("/api/teams/follow-ups", team(), crmOnly, async (c) => {
     const { actor } = c.var
     const { userId } = actor
-    const param = (name: string) => c.req.queries(name)?.at(-1)
+    const param = (name: string) => queryParam(c, name)
     const orphansVisible = actor.teamRole === "admin"
     const allSchools = param("scope") === "all"
     const query = new FollowUpsQuery()
@@ -101,7 +101,6 @@ export default (router: Router): void => {
 }
 
 const today = () => toCalendarDate(systemClock.now())
-const findSchool = (publicId: string) => new SchoolRepository().findByPublicId({ publicId })
 
 /** L'onglet demandé ; sans onglet, celui dont une page est demandée ; « À relancer » par défaut. */
 function selectedTab(param: (name: string) => string | undefined, orphansVisible: boolean): FollowUpsTab {

@@ -26,7 +26,8 @@ export default (router: Router): void => {
       link: inviteLink(c, school.directionInviteToken),
       rankNote: rankNote({ actor, school }, { allowed: structureManageable, hideable: true }),
       structureManageable,
-      levelClassrooms: block?.rows ?? [],
+      // La classe que « − » retirerait : seulement à qui l'écran montre ce bouton.
+      levelClassrooms: (block?.rows ?? []).map((row) => (structureManageable ? row : { ...row, lastClassroom: null })),
       ...(await staffBlock({ actor, schoolId, school })),
     } satisfies DirectionSchoolModel)
   })

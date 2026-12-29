@@ -8,13 +8,14 @@ import { config, keys } from "./config.ts"
 import { describeError, log } from "./http/log.ts"
 import type { PageContext, Pages } from "./http/pages.ts"
 import { publicFiles } from "./http/public-files.ts"
+import { SERVER_TIMEOUTS } from "./http/timeouts.ts"
 import { Collector } from "./infrastructure/health/collector.ts"
 import { ErrorCounter } from "./infrastructure/health/error-counter.ts"
 import { errorReporter } from "./infrastructure/health/error-reporter.ts"
-import { startJobs } from "./jobs/runner.ts"
+import { DRAIN_MS, startJobs } from "./jobs/runner.ts"
 
 const FLUSH_SECONDS = 60
-/** Au-delà, l'hébergeur tue le processus : mieux vaut couper nous-mêmes, et le dire. */
+/** Mieux vaut couper nous-mêmes, et le dire : l'hébergeur doit donc attendre plus (stop_grace_period: 40s ; Docker n'en laisse que 10). */
 const STOP_TIMEOUT_MS = 25_000
 const BUILD = join(import.meta.dirname, "../../dist")
 const CLIENT = join(BUILD, "client")
@@ -46,7 +47,7 @@ function warnAboutSettings(): void {
 
 configureDatabase(settings.database.url, {
   max: settings.database.pool,
-  onIdleError: (error) => log.error("database_idle", describeError(error)),
+  onLost: (error) => log.error("database_connection_lost", describeError(error)),
 })
 Collector.configure({ interval: FLUSH_SECONDS, enabled: () => settings.environment !== "test" && !settings.prGate })
 errorReporter.subscribe(new ErrorCounter({ collector: Collector.instance }))
@@ -54,22 +55,44 @@ warnAboutSettings()
 
 const app = await createApp({ pages: await loadPages(), assets: publicFiles(CLIENT) })
 const jobs = settings.jobs.enabled ? await startJobs() : null
-const server = serve({ fetch: app.fetch, port: settings.port }, ({ port }) => log.info("started", { port, jobs: jobs !== null }))
+const server = serve({ fetch: app.fetch, port: settings.port, serverOptions: SERVER_TIMEOUTS }, ({ port }) =>
+  log.info("started", { port, jobs: jobs !== null }),
+)
+
+/** Plus de nouvelle requête ; celles en cours finissent, ou sont coupées après le même délai que les tâches. */
+async function closeServer(): Promise<void> {
+  const cut = setTimeout(() => "closeAllConnections" in server && server.closeAllConnections(), DRAIN_MS)
+  // close() ne ferme que les connexions inactives à cet instant : celle qui sert encore, puis que Caddy garde, se ferme ici.
+  const sweep = setInterval(() => "closeIdleConnections" in server && server.closeIdleConnections(), 100)
+  await new Promise<void>((resolve) => server.close(() => resolve()))
+  clearInterval(sweep)
+  clearTimeout(cut)
+}
 
 let stopping = false
-/** Arrêt propre : plus de nouvelle requête, celles en cours finissent, puis les tâches, les mesures et la base. */
-async function stop(signal: string): Promise<void> {
+/** Arrêt propre : les requêtes et les tâches en cours finissent ensemble, puis la file, les mesures et la base se ferment. */
+async function stop(reason: string, code: number): Promise<void> {
   if (stopping) return
   stopping = true
-  log.info("stopping", { signal })
+  log.info("stopping", { signal: reason })
   setTimeout(() => {
     log.error("stop_timeout")
     process.exit(1)
   }, STOP_TIMEOUT_MS).unref()
-  await new Promise<void>((resolve) => server.close(() => resolve()))
+  await Promise.all([closeServer(), jobs?.drain()])
   await jobs?.stop()
   Collector.instance.stop()
   await Collector.instance.flush()
   await closeDatabase()
+  process.exit(code)
 }
-for (const signal of ["SIGTERM", "SIGINT"] as const) process.once(signal, () => void stop(signal))
+for (const signal of ["SIGTERM", "SIGINT"] as const) process.once(signal, () => void stop(signal, 0))
+
+/** L'état du processus n'est plus sûr : on le dit, on finit ce qui est en cours, et l'hébergeur relance. */
+function crash(event: "uncaught_exception" | "unhandled_rejection", error: unknown): void {
+  log.error(event, describeError(error))
+  errorReporter.report(error, { handled: false, severity: "error" })
+  void stop(event, 1)
+}
+process.on("uncaughtException", (error) => crash("uncaught_exception", error))
+process.on("unhandledRejection", (error) => crash("unhandled_rejection", error))

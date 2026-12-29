@@ -66,7 +66,7 @@ class ReferenceSeed
                            files: [ { name: "ecoles.json", byte_size: 2048, imported: 2, skipped: 1, errors: 1 } ],
                            import_errors: [ { path: "$.schools[3].name", code: "blank", message: "le nom manque", file: "ecoles.json" } ], **dates)
       create_import_report(imported_by: ref(:admin), kind: "course_tree", status: "rejected", format_version: 3, public_id: pid("ImpRefuse"),
-                           import_errors: [ { path: "$", code: "format_retired", message: "format retiré" } ], **dates)
+                           import_errors: [ { path: "version", code: "format_retired", params: { expected: 3, received: 1 } } ], **dates)
       create_import_report(imported_by: ref(:admin), kind: "drenas", status: "failed", public_id: pid("ImpEchec"), import_errors: [ { path: "$", code: "internal_error", message: "erreur" } ], **dates)
       create_import_report(imported_by: ref(:admin), kind: "classrooms", status: "completed", checksum_sha256: nil, total_count: 3, processed_count: 3, imported_count: 3, public_id: pid("ImpClasses"),
                            details: { classrooms: 3 }, **dates)

@@ -1,4 +1,4 @@
-import { type DB, db, transaction } from "@lnclass/db"
+import { type DB, db, refusingBrokenReference, transaction } from "@lnclass/db"
 import { FollowUp } from "@lnclass/domain/crm/entities/follow-up"
 import type { FollowUpRepositoryPort } from "@lnclass/domain/crm/ports/follow-up-repository-port"
 import { newPublicId } from "@lnclass/domain/shared/public-id"
@@ -28,8 +28,9 @@ export class FollowUpRepository implements FollowUpRepositoryPort {
     }
 
     const now = new Date()
-    const row = await transaction(() =>
-      db()
+    // L'établissement vient d'être supprimé : introuvable.
+    return refusingBrokenReference(failure("not_found"), async () => {
+      const row = await db()
         .insertInto("crm_follow_ups")
         .values({
           public_id: newPublicId(),
@@ -46,9 +47,9 @@ export class FollowUpRepository implements FollowUpRepositoryPort {
           updated_at: now,
         })
         .returningAll()
-        .executeTakeFirstOrThrow(),
-    )
-    return success(toEntity(row))
+        .executeTakeFirstOrThrow()
+      return success(toEntity(row))
+    })
   }
 
   async findByPublicId({ publicId }: { publicId: string }): Promise<FollowUp | null> {

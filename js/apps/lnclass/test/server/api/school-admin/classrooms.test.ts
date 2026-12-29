@@ -405,6 +405,10 @@ describe("les annonces de l'accueil", () => {
   )
 })
 
+/** Tous les champs d'une réponse, à toute profondeur. */
+const fieldsOf = (node: unknown): [string, unknown][] =>
+  node !== null && typeof node === "object" ? Object.entries(node).flatMap(([key, value]) => [[key, value], ...fieldsOf(value)]) : []
+
 describe("la page d'une classe", () => {
   const settled = (room: Id, first_name: string, last_name: string) =>
     student({ classroom: room, first_name, last_name, joinedVia: "code", joinedAt: daysAgo(30) })
@@ -442,7 +446,10 @@ describe("la page d'une classe", () => {
           { publicId: koffi.public_id, displayName: "Koffi Diallo", submittedCount: 0, medals: {}, ...row },
         ],
       })
-      expect(reply.text).not.toMatch(/72|score/i)
+      // Champ par champ : un code ou un identifiant tiré au hasard peut contenir « 72 ».
+      const fields = fieldsOf(reply.json)
+      expect(fields.filter(([key]) => /score|percent|grade|mark|contact|^id$/i.test(key))).toEqual([])
+      expect(fields.filter(([, value]) => String(value) === "72")).toEqual([])
       expect(reply.text).not.toContain(aya.contact ?? "sans contact")
     }),
   )

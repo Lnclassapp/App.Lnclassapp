@@ -15,5 +15,5 @@ export type StageModel = {
   values: { stage: TypeableStage; lost_reason: LostReason | null; owner_public_id: string }
 }
 
-const text = z.string().nullable().default(null)
+const text = z.string().nullable().default(null).catch(null)
 export const StageBody = z.object({ stage: text, lost_reason: text })

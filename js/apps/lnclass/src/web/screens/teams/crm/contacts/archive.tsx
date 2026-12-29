@@ -27,6 +27,7 @@ export function ArchiveContact({ schoolPublicId, publicId, fullName }: ArchiveCo
         id={`archive-contact-${publicId}`}
         size="sm"
         open
+        home={`/teams/schools/${schoolPublicId}`}
         title={title}
         footer={
           <>

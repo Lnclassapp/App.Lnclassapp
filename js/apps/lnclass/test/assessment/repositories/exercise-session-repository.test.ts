@@ -275,6 +275,17 @@ describe("recordAttempt et recordHint", () => {
       expect((await reload(publicId)).hintedQuestionIds).toEqual([first, second])
     }),
   )
+
+  test(
+    "un indice ouvert ne s'ajoute pas à la copie d'une autre élève",
+    inRollback(async () => {
+      const { session, first } = await setup()
+      const mine = await opened(session)
+      const other = await sessionRow({ student_id: (await create("users")).id, exercise_id: session.exerciseId })
+      await repository.recordHint({ sessionId: mine.id, questionId: first })
+      expect((await reload(other.public_id)).hintedQuestionIds).toEqual([])
+    }),
+  )
 })
 
 describe("recentCompletions", () => {

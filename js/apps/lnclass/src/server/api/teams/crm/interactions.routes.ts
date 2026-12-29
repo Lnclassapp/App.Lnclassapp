@@ -11,7 +11,7 @@ import type { z } from "zod"
 import type { InteractionFormModel } from "#contracts/teams/crm/dictations.ts"
 import { InteractionBody, type InteractionsModel } from "#contracts/teams/crm/interactions.ts"
 import { t } from "#i18n/server.ts"
-import { readJson } from "#server/http/body.ts"
+import { queryParam, readJson } from "#server/http/body.ts"
 import type { Router } from "#server/http/env.ts"
 import { translateErrors } from "#server/http/errors.ts"
 import { team } from "#server/http/guards.ts"
@@ -33,7 +33,7 @@ export default (router: Router): void => {
   router.get("/api/teams/schools/:school_public_id/interactions", team(), crmOnly, async (c) => {
     const school = await findSchool(c.req.param("school_public_id"))
     if (!school) return notFound(c)
-    const page = pageNumber(c.req.queries("page")?.at(-1))
+    const page = pageNumber(queryParam(c, "page"))
     // Une ligne de plus dit s'il en reste.
     const rows = await new InteractionRepository().recentForSchool({
       schoolId: school.id,

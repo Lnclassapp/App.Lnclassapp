@@ -52,6 +52,7 @@ it.each([
   { cas: "réponse d'un autre type", options: { answers: { q1: 12 } }, code: "invalid" },
   { cas: "réponse trop longue", options: { answers: { q1: "x".repeat(2_001) } }, code: "invalid" },
   { cas: "révision négative", options: { revision: -1 }, code: "invalid" },
+  { cas: "révision plus grande que la colonne", options: { revision: 2_147_483_648 }, code: "invalid" },
   { cas: "révision en texte", options: { revision: "3" }, code: "invalid" },
   { cas: "réponses en liste", options: { answers: [] }, code: "invalid" },
   { cas: "trop de choix", options: { answers: { q1: Array(21).fill("o") } }, code: "invalid" },

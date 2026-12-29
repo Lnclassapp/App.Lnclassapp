@@ -205,7 +205,8 @@ const isGalleryItem = (node: ChildNode): boolean =>
 
 /** Le corps tel qu'Action Text l'écrit et le relit (ActionText::Content) : pièces jointes vidées, galerie sans attributs. */
 export function actionTextHtml(html: string): string {
-  const fragment = parse(html.replace(/^[\0\t-\r ]+|[\0\t-\r ]+$/g, ""))
+  // (?<!…) : sans lui, chaque blanc d'une longue suite relance la recherche, et 100 000 espaces bloquent le serveur dix secondes.
+  const fragment = parse(html.replace(/^[\0\t-\r ]+|(?<![\0\t-\r ])[\0\t-\r ]+$/g, ""))
   const canonicalize = (nodes: readonly ChildNode[]): void => {
     for (const node of nodes) {
       if (!isElement(node)) continue

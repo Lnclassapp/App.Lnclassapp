@@ -24,6 +24,7 @@ export const ProfileWindow = ({ name, title, cancel, submit, icon, children }: P
       id={`${name}-modal`}
       {...useProfileModalLayout()}
       open
+      home="/profile"
       footer={
         <>
           <ModalClose variant="secondary">{cancel}</ModalClose>

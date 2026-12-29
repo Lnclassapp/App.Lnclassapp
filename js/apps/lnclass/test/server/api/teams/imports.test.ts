@@ -394,3 +394,17 @@ it(
     expect((await row("import_reports", id)).status).toBe("failed")
   }),
 )
+
+it(
+  "la grande limite est pour les fichiers de l'équipe : 2 Mo de JSON répondent 413, une élève 403 avant toute lecture",
+  inRollback(async () => {
+    const heavy = { kind: "course_tree", text: "a".repeat(2 * 1024 * 1024) }
+    expect(await (await member()).post(PATH, heavy)).toMatchObject({
+      status: 413,
+      json: { error: "too_large", errors: { base: ["Le fichier est trop volumineux."] } },
+    })
+    const sent = form("course_tree", [["a.json", megabytes(3)]])
+    expect((await (await signInAs("student")).post(PATH, sent)).status).toBe(403)
+    expect(await reportCount()).toBe(0)
+  }),
+)

@@ -1,5 +1,5 @@
 import { Errors } from "../../shared/errors.ts"
-import { charLength, parameterize, presence, squish } from "./ruby-text.ts"
+import { charLength, parameterize, presence, squish } from "../../shared/natural-key.ts"
 import { UNSET } from "./unset.ts"
 
 /** Direction régionale. Un champ non fourni vaut null : id, publicId et slug n'existent qu'une fois enregistrés. */

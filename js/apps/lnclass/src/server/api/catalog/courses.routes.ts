@@ -17,6 +17,7 @@ import type {
   StudentLessonRow,
   TeacherLessonRow,
 } from "#contracts/catalog/courses.ts"
+import { queryParam } from "#server/http/body.ts"
 import { isPrefetch } from "#server/http/client.ts"
 import type { AppContext, Router } from "#server/http/env.ts"
 import { signedIn } from "#server/http/guards.ts"
@@ -45,7 +46,7 @@ const LESSON_MATERIAL_KEY = "courses_lesson_material"
 export default (router: Router): void => {
   router.get("/api/courses", signedIn(), async (c) => {
     const { actor } = c.var
-    const request: ListRequest = { actor, filters: filtersOf(c), page: c.req.query("page") ?? null, frame: frameOf(c) }
+    const request: ListRequest = { actor, filters: filtersOf(c), page: queryParam(c, "page") ?? null, frame: frameOf(c) }
     if (actor.isStudent) return studentCourses(c, request)
     return c.json(await (actor.isTeacher ? teacherCourses(request) : staffCourses(request)))
   })
@@ -102,7 +103,7 @@ type ListRequest = { actor: Actor; filters: LessonFilters; page: string | null; 
 function filtersOf(c: AppContext): LessonFilters {
   const filters: LessonFilters = {}
   for (const name of ["level", "series", "material", "q"] as const) {
-    const value = c.req.query(name)
+    const value = queryParam(c, name)
     if (value?.trim()) filters[name] = value
   }
   return filters
@@ -117,7 +118,7 @@ const searched = ({ level, series, material, q }: LessonFilters) => ({
 
 /** Un morceau de liste, lu au défilement ; une page entière reste entière, quoi que dise son adresse. */
 function frameOf(c: AppContext): Frame {
-  const frame = c.env?.page ? undefined : c.req.query("frame")
+  const frame = c.env?.page ? undefined : queryParam(c, "frame")
   return frame === "courses" || frame === "lessons" ? frame : null
 }
 
@@ -282,7 +283,7 @@ async function recordReads(c: AppContext, actor: Actor, { essentials }: CourseDe
 
 /** Venu de « Fiches de révision », l'élève y retourne, à la même page de la liste ; null sinon. */
 function revisionSheetsHref(c: AppContext): string | null {
-  if (c.req.query("from") !== "revision_sheets") return null
-  const page = c.req.query("page")
+  if (queryParam(c, "from") !== "revision_sheets") return null
+  const page = queryParam(c, "page")
   return `/student/fiches${page && /^[1-9][0-9]{0,8}$/.test(page) ? `?page=${page}` : ""}`
 }

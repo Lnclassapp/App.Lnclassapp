@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { sentText } from "../some-field.ts"
 
 export type CancellableCardModel = {
   serial: number
@@ -13,4 +14,4 @@ export type CardCancellationModel = { card: CancellableCardModel | null; error: 
 export type RefusedCancellation = { card: CancellableCardModel | null; errors: { base: string[] } }
 
 export const CardCancellationQuery = z.object({ serial: z.string().optional() })
-export const CardCancellationBody = z.object({ serial: z.string().optional(), reason: z.string().optional() })
+export const CardCancellationBody = z.object({ serial: sentText, reason: sentText })

@@ -323,6 +323,19 @@ describe("LoadRepositoryLessons : mécanique commune", () => {
     expect(first(logs)).toEqual(["error", "[contenus] Thalès : échec (Error : base coupée)"])
   })
 
+  // La source écarte déjà ces fichiers ; s'il en passait un, il n'arrêterait pas les autres.
+  test.each(['{"courses":[]}', '{"courses":[5]}', '{"courses":{"name":"Thalès"}}', "{}", "[]", "{"])(
+    "fichier sans leçon (%s) : journalisé sous le nom du fichier, la leçon suivante est chargée",
+    async (content) => {
+      const broken = { ...THALES, importName: `${PREFIX}vide.json`, content, checksumSha256: sha256(content) }
+      const { statuses, logs } = setUp({ lessons: [broken, THALES] })
+
+      expect(await statuses("Develop")).toEqual({ [broken.importName]: "failed", [THALES.importName]: "replaced" })
+      const cause = content === "{" ? "SyntaxError : " : "Error : fichier sans leçon"
+      expect(first(logs)).toEqual(["error", expect.stringContaining(`[contenus] ${broken.importName} : échec (${cause}`)])
+    },
+  )
+
   it.each<[string, Partial<Options>, string]>([
     ["l'envoi", { start: fails("plus de place", (text) => new RangeError(text)) }, "RangeError : plus de place"],
     ["l'import", { runs: { run: fails("tâche tuée") } }, "Error : tâche tuée"],

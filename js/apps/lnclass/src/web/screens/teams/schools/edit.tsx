@@ -5,6 +5,7 @@ import { Button } from "#web/components/button.tsx"
 import { Modal, ModalClose } from "#web/components/modal.tsx"
 import { Shell } from "#web/layouts/shell.tsx"
 import { SchoolForm } from "./form.tsx"
+import { SCHOOLS_PATH } from "./schools-parts.ts"
 
 const t = scope(schools, "teams.schools.edit")
 
@@ -16,6 +17,7 @@ export const EditSchool = (model: EditSchoolModel) => (
       id="school-modal"
       size="lg"
       open
+      home={SCHOOLS_PATH}
       footer={
         <>
           <ModalClose variant="secondary">{t(".cancel")}</ModalClose>

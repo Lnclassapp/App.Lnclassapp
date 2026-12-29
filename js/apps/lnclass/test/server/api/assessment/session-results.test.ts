@@ -75,11 +75,15 @@ describe("qui lit le résultat", () => {
       const written = await kindQuestion(exercise.id, "written", [], { explanation: "Corrigé secret." })
       await respond(copy, written.id, { response_text: "Texte secret de Mariam" })
       for (const reader of [client, await teacher(), await signInAs("team")]) expect((await reader.get(path(copy))).status).toBe(200)
-      const strangers = [await clientFor(await pupilOf(classroom.id)), await signInAs("teacher")]
+      const school = { id: classroom.school_id }
+      const nextRoom = await create("classrooms", { school_id: school.id })
+      // Le collègue d'à côté enseigne dans la même école, pas dans la classe de l'élève.
+      const colleague = await clientFor(await teacherOf({ school, classrooms: [nextRoom] }))
+      const strangers = [await clientFor(await pupilOf(classroom.id)), await signInAs("teacher"), colleague]
       for (const stranger of strangers) {
         const { status, text } = await stranger.get(path(copy))
         expect(status).toBe(403)
-        expect(text).not.toMatch(/Méiose|Proposition|secret/)
+        expect(text).not.toMatch(/Méiose|Proposition|secret|Mariam/)
       }
       expect((await visitor().get(path(copy))).status).toBe(401)
       expect((await client.get(path({ public_id: "inconnue" }))).status).toBe(404)

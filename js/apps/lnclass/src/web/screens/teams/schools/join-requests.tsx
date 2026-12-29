@@ -6,7 +6,8 @@ import { Avatar } from "#web/components/avatar.tsx"
 import { SubjectBadge } from "#web/components/badge.tsx"
 import { Button } from "#web/components/button.tsx"
 import { Modal, ModalClose } from "#web/components/modal.tsx"
-import { longDay, SCHOOLS_PATH } from "./schools-parts.ts"
+import { longDay } from "#web/lib/long-day.ts"
+import { SCHOOLS_PATH } from "./schools-parts.ts"
 
 const t = scope(texts, "teams.schools.join_requests")
 

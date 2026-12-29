@@ -9,5 +9,5 @@ export type NewContactModel = { schoolPublicId: string }
 /** GET /teams/schools/:school_public_id/contacts/:public_id/archive */
 export type ArchiveContactModel = { schoolPublicId: string; publicId: string; fullName: string }
 
-const text = z.string().nullable().default(null)
+const text = z.string().nullable().default(null).catch(null)
 export const ContactBody = z.object({ full_name: text, position: text, phone: text, note: text })

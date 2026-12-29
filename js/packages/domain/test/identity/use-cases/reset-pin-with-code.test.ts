@@ -27,7 +27,7 @@ import {
 const NOW = new Date("2026-09-25T12:00:00Z")
 type CodeState = { expiresAt?: Date; failedAttempts?: number; revokedAt?: Date | null }
 
-function setup(state: CodeState | null = {}) {
+function setup(state: CodeState | null = {}, { consumable = true } = {}) {
   const codeIn = (current: CodeState) =>
     new PinRecoveryCode({ id: 3, userId: 1, codeDigest: digest("12345678"), expiresAt: later(NOW, 10 * MINUTE), ...current })
   let current = state
@@ -42,7 +42,7 @@ function setup(state: CodeState | null = {}) {
         current = { ...current, failedAttempts: failures, revokedAt: failures >= PinRecoveryCode.MAX_FAILED_ATTEMPTS ? at : null }
         return failures
       },
-      consume: async () => true,
+      consume: async () => consumable,
     }),
     sessions: fakeSessions(),
     pushSubscriptions: fakePush(),
@@ -103,6 +103,15 @@ test("un code juste change le code secret, se consomme, ferme toutes les session
   expect(world.loginAttempts.received("clearFailures")).toEqual([{ contact: "0701020304" }])
   expect(actions(world.auditLog)).toEqual(["pin.reset"])
   expect(world.transaction.calls).toBe(1)
+})
+
+test("un code juste consommé entre-temps par une autre demande est refusé comme un code faux, et rien n'est écrit", async () => {
+  const world = setup({}, { consumable: false })
+  expect(refusal(await world.reset())).toEqual(["invalid", { base: ["invalid_recovery"] }])
+  expect(world.users.received("updatePin")).toEqual([])
+  expect(world.sessions.received("destroyAllFor")).toEqual([])
+  expect(actions(world.auditLog)).toEqual([])
+  expect(world.eventLog.events).toEqual([])
 })
 
 test("un code faux n'oublie aucun appareil et ne supprime aucun abonnement push", async () => {

@@ -1,14 +1,15 @@
 import type { ReactNode } from "react"
-import { toSentence } from "#i18n/index.ts"
 import { ActionForm, type ActionFormProps } from "#web/components/action-form.tsx"
+import { Alert } from "#web/components/alert.tsx"
 import { Button } from "#web/components/button.tsx"
 import type { IconName } from "#web/components/icon.tsx"
 import { Modal, ModalClose } from "#web/components/modal.tsx"
 import { Shell } from "#web/layouts/shell.tsx"
-import { Refusal } from "#web/screens/billing/refusal.tsx"
 
 type Props = {
   id: string
+  /** Où mène l'enregistrement quand la fenêtre est ouverte seule, si la réponse ne le dit pas. */
+  home?: string
   title: string
   /** Le nom de la page quand la fenêtre est ouverte seule. */
   pageTitle: string
@@ -16,12 +17,12 @@ type Props = {
   submitting: string
   cancel: string
   icon?: IconName
-  form: Pick<ActionFormProps<unknown>, "action" | "method" | "scope" | "values" | "top" | "onSuccess"> & { id: string }
+  form: Pick<ActionFormProps<unknown>, "action" | "method" | "scope" | "values" | "top"> & { id: string }
   children: ReactNode
 }
 
 /** La fenêtre d'une saisie de la caisse : les champs, « Annuler » et le bouton d'envoi au pied. */
-export function FormWindow({ id, title, pageTitle, submit, submitting, cancel, icon, form, children }: Props) {
+export function FormWindow({ id, home, title, pageTitle, submit, submitting, cancel, icon, form, children }: Props) {
   return (
     <Shell title={pageTitle} navKey="billing">
       <Modal
@@ -29,6 +30,7 @@ export function FormWindow({ id, title, pageTitle, submit, submitting, cancel, i
         documentTitle={title}
         id={id}
         open
+        home={home}
         footer={
           <>
             <ModalClose variant="secondary">{cancel}</ModalClose>
@@ -39,12 +41,8 @@ export function FormWindow({ id, title, pageTitle, submit, submitting, cancel, i
         }
       >
         <ActionForm {...form} className="space-y-5">
-          {({ errors }) => (
-            <>
-              {errors.base && errors.base.length > 0 && <Refusal>{toSentence(errors.base)}</Refusal>}
-              {children}
-            </>
-          )}
+          <Alert />
+          {children}
         </ActionForm>
       </Modal>
     </Shell>

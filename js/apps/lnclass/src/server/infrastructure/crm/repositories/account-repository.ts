@@ -1,4 +1,4 @@
-import { type DB, db, isUniqueViolation, transaction } from "@lnclass/db"
+import { type DB, db, isForeignKeyViolation, isUniqueViolation, transaction } from "@lnclass/db"
 import { Account } from "@lnclass/domain/crm/entities/account"
 import type { AccountRepositoryPort } from "@lnclass/domain/crm/ports/account-repository-port"
 import { failure, type Result, success } from "@lnclass/domain/shared/result"
@@ -19,6 +19,8 @@ export class AccountRepository implements AccountRepositoryPort {
       // Point de sauvegarde : un refus de la base n'abîme pas la transaction du use case.
       return success(toEntity(await transaction(() => write(account), { requiresNew: true })))
     } catch (error) {
+      // L'établissement vient d'être supprimé.
+      if (isForeignKeyViolation(error)) return failure("not_found")
       if (!isUniqueViolation(error)) throw error
       // Deux premières écritures simultanées : la perdante rend un conflit, la ligne gagnante reste.
       return failure("conflict", { base: ["write_failed"] })

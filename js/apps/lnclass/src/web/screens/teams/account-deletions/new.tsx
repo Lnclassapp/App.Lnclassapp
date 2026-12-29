@@ -4,8 +4,6 @@ import { scope } from "#i18n/index.ts"
 import { Button } from "#web/components/button.tsx"
 import { Modal, ModalClose } from "#web/components/modal.tsx"
 import { Shell } from "#web/layouts/shell.tsx"
-import { useFrame } from "#web/lib/frame.ts"
-import { useVisit } from "#web/lib/navigation-hooks.ts"
 import { RequestedOnForm } from "../deletion-requests/requested-on-form.tsx"
 import { announceDeletion } from "./deleted-account.ts"
 
@@ -15,15 +13,6 @@ const field = scope(accountDeletions, "activemodel.attributes.dtos/identity/dele
 /** « Supprimer le compte » d'un élève : ce qui est effacé, et la date de la demande reçue par le support. */
 export function NewAccountDeletion({ publicId, displayName, requestedOn }: NewAccountDeletionModel) {
   const title = t(".title", { name: displayName })
-  const frame = useFrame()
-  const visit = useVisit()
-  const deleted = (data: AccountDeleted) => {
-    announceDeletion(data.requestedOn)
-    if (frame) return true
-    // Adresse ouverte seule : le compte n'existe plus, cette page non plus.
-    void visit("/teams/accounts")
-    return false
-  }
   return (
     <Shell title={title}>
       <Modal
@@ -31,6 +20,7 @@ export function NewAccountDeletion({ publicId, displayName, requestedOn }: NewAc
         id="account-deletion-modal"
         size="sm"
         open
+        home="/teams/accounts"
         documentTitle={title}
         footer={
           <>
@@ -52,7 +42,7 @@ export function NewAccountDeletion({ publicId, displayName, requestedOn }: NewAc
           values={{ requested_on: requestedOn }}
           label={field(".requested_on")}
           hint={t(".requested_on_hint")}
-          onSuccess={deleted}
+          onSuccess={(data) => announceDeletion(data.requestedOn)}
         />
       </Modal>
     </Shell>

@@ -1,4 +1,4 @@
-import { PedagogyReportPrompt } from "@lnclass/domain/crm/entities/pedagogy-report-prompt"
+import type { PedagogyReportPrompt } from "@lnclass/domain/crm/entities/pedagogy-report-prompt"
 import { type ReactNode, useState } from "react"
 import type { PedagogyReportModel, PedagogyReportReply } from "#contracts/teams/crm/pedagogy-reports.ts"
 import reports from "#i18n/generated/teams/crm/pedagogy_reports.ts"
@@ -16,7 +16,8 @@ import { Subjects } from "./subjects.tsx"
 import { Synthesis } from "./synthesis.tsx"
 
 const t = scope(reports, "teams.crm.pedagogy_reports.show")
-const DAYS = { days: PedagogyReportPrompt.WINDOW_DAYS }
+// Le type suit la règle du domaine ; sa valeur ferait venir tout le texte envoyé à l'assistant.
+const DAYS: { days: typeof PedagogyReportPrompt.WINDOW_DAYS } = { days: 30 }
 
 /** Le rapport imprimable d'une école : ses chiffres sur 30 jours, puis la synthèse de l'assistant. */
 export function PedagogyReport({ schoolPublicId, schoolName, drenaName, preparedOn, generation, report }: PedagogyReportModel) {

@@ -64,7 +64,7 @@ class ReferenceSeed
   end
 
   def run
-    %i[places people content learning rooms office].each { |part| public_send(part) }
+    %i[places people content learning rooms office extras].each { |part| public_send(part) }
     settle
     puts "#{Orm::User.count} comptes, #{Orm::ExerciseSession.count} copies, #{Orm::AnalyticsEvent.count} événements"
   end

@@ -1,4 +1,4 @@
-import { type DB, db, transaction } from "@lnclass/db"
+import { type DB, db, refusingBrokenReference } from "@lnclass/db"
 import type { Interaction } from "@lnclass/domain/crm/entities/interaction"
 import type { InteractionRepositoryPort } from "@lnclass/domain/crm/ports/interaction-repository-port"
 import { newPublicId } from "@lnclass/domain/shared/public-id"
@@ -42,8 +42,9 @@ export class InteractionRepository implements InteractionRepositoryPort {
     }
 
     const now = new Date()
-    const row = await transaction(() =>
-      db()
+    // L'établissement vient d'être supprimé : introuvable.
+    return refusingBrokenReference(failure("not_found"), async () => {
+      const row = await db()
         .insertInto("crm_interactions")
         .values({
           public_id: newPublicId(),
@@ -61,9 +62,9 @@ export class InteractionRepository implements InteractionRepositoryPort {
           updated_at: now,
         })
         .returningAll()
-        .executeTakeFirstOrThrow(),
-    )
-    return success(toEntity(row))
+        .executeTakeFirstOrThrow()
+      return success(toEntity(row))
+    })
   }
 }
 

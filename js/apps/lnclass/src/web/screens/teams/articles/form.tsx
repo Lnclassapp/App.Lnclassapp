@@ -227,7 +227,8 @@ function Body({ images, upload }: { images: readonly ArticleFormImage[]; upload:
         aria-labelledby="article_images_title"
       >
         <h3 id="article_images_title" className="text-sm font-medium text-ink">
-          {t(".images_title")} <span>({total})</span>
+          {`${t(".images_title")} `}
+          <span>({total})</span>
         </h3>
         <p className="text-sm text-mute">{t(".images_intro")}</p>
         <ul id="article_images_list" className="space-y-3">

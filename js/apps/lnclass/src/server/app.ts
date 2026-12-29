@@ -1,4 +1,5 @@
 import { randomBytes, randomUUID } from "node:crypto"
+import { isPoolExhausted } from "@lnclass/db"
 import { cookieJar } from "@lnclass/rails-compat"
 import { Hono, type MiddlewareHandler } from "hono"
 import { compress } from "hono/compress"
@@ -6,13 +7,14 @@ import { etag } from "hono/etag"
 import { HTTPException } from "hono/http-exception"
 import type { ContentfulStatusCode } from "hono/utils/http-status"
 import { NoResultError } from "kysely"
+import pg from "pg"
 import { config, keys } from "./config.ts"
 import { authentication } from "./http/authentication.ts"
-import { limitBody, MAX_BODY_BYTES } from "./http/body.ts"
+import { tooLarge } from "./http/body.ts"
 import { isPrefetch } from "./http/client.ts"
 import { Cookies } from "./http/cookies.ts"
 import type { AppContext, AppEnv, Router, RoutesFile } from "./http/env.ts"
-import { ERROR_PAGES, errorPage, refuse } from "./http/error-pages.ts"
+import { ERROR_PAGES, errorPage, overloaded, refuse } from "./http/error-pages.ts"
 import { describeError, log } from "./http/log.ts"
 import { keepOfflineData, type Pages, servePage } from "./http/pages.ts"
 import { forgeryProtection, hostAuthorization, pullRequestGate, REVALIDATE, securityHeaders } from "./http/protection.ts"
@@ -44,7 +46,6 @@ export async function createApp({ routes, pages = null, assets = null }: AppOpti
   app.get("/up", (c) => c.body(null, 200))
   if (assets) app.use(assets)
   app.use(cookies)
-  app.use(limitBody(MAX_BODY_BYTES))
   app.use(forgeryProtection)
   app.use(authentication)
   app.use("/api/*", etag())
@@ -98,13 +99,19 @@ const cacheControl: MiddlewareHandler<AppEnv> = async (c, next) => {
   if (!c.res.headers.has("Cache-Control")) c.res.headers.set("Cache-Control", c.req.method === "GET" && c.res.ok ? REVALIDATE : "no-cache")
 }
 
+/** character_not_in_repertoire, untranslatable_character. */
+const NUL_REFUSED = new Set(["22021", "22P05"])
 /** Aucun détail ne sort : le journal et le compteur de santé savent, la réponse non. */
 function renderError(error: Error, c: AppContext): Response {
+  if (error instanceof HTTPException && error.status === 413) return tooLarge(c)
   if (error instanceof HTTPException) return refuse(c, error.status as ContentfulStatusCode, "refused")
   // executeTakeFirstOrThrow est le find de Rails : une ligne absente répond 404.
   if (error instanceof NoResultError) return refuse(c, 404, "not_found")
-  log.error("error", { ...describeError(error), id: c.var.requestId, route: c.var.route })
+  // Un caractère nul dans une requête forgée : PostgreSQL seul le refuse, dans un texte ou un jsonb. Rails répond 500.
+  if (error instanceof pg.DatabaseError && NUL_REFUSED.has(error.code ?? "")) return refuse(c, 400, "refused")
+  const isFull = isPoolExhausted(error)
+  log.error(isFull ? "database_overloaded" : "error", { ...describeError(error), id: c.var.requestId, route: c.var.route })
   errorReporter.report(error, { handled: false, severity: "error", source: "application" })
   if (c.env?.page) c.env.page.crashed = true
-  return refuse(c, 500, "internal")
+  return isFull ? overloaded(c) : refuse(c, 500, "internal")
 }

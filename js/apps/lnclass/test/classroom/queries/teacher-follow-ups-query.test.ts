@@ -178,6 +178,23 @@ test("ME-07 : les devoirs de l'établissement courant seulement", async () => {
   expect((await followUps(teacher, other)).map(({ publicId }) => publicId)).toEqual([away.public_id])
 })
 
+test("ni la classe ni la matière d'un collègue, ni une matière enseignée dans un autre établissement", async () => {
+  const { school, svt, classroomOf, teacher, give, titles } = await setup()
+  const [maths, french] = [await createMaterial("Mathématiques"), await createMaterial("Français")]
+  const theirs = await classroomOf("Collègue")
+  await student(theirs.id)
+  await teacherOf({ school, materials: [svt, maths], classrooms: [theirs] })
+  const elsewhere = await create("schools")
+  await create("teacher_schools", { teacher_id: teacher.id, school_id: elsewhere.id, primary: false })
+  await setMaterials(teacher, elsewhere, [french])
+
+  await give("Sa classe", inDays(1), { to: theirs })
+  await give("Sa matière", inDays(1), { material: maths })
+  await give("Enseignée ailleurs", inDays(1), { material: french })
+  await give("À lui", inDays(1))
+  expect(await titles()).toEqual(["À lui"])
+})
+
 test("EPM-16, EPM-17 : ses matières ; une matière retirée sort son devoir, qui reste actif", async () => {
   const { school, svt, teacher, followUps, give, titles } = await setup()
   const maths = await createMaterial("Mathématiques")

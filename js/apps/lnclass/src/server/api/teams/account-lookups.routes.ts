@@ -4,7 +4,7 @@ import { DeleteUserPolicy } from "@lnclass/domain/identity/policies/delete-user-
 import { IssuePinRecoveryCodePolicy } from "@lnclass/domain/identity/policies/issue-pin-recovery-code-policy"
 import { ReadUserPolicy } from "@lnclass/domain/identity/policies/read-user-policy"
 import { ResetSecondFactorPolicy } from "@lnclass/domain/identity/policies/reset-second-factor-policy"
-import { isBlank, strip } from "@lnclass/domain/identity/validation"
+import { isBlank, strip } from "@lnclass/domain/shared/natural-key"
 import { type AccountLookupModel, AccountLookupQueryParams, type LookupAccount } from "#contracts/teams/account-lookups.ts"
 import { readQuery } from "#server/http/body.ts"
 import type { Router } from "#server/http/env.ts"

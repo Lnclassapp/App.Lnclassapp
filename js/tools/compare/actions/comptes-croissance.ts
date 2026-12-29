@@ -2,7 +2,8 @@ import type { Action } from "../lib/compare.ts"
 
 const ACCOUNTS = "/teams/accounts"
 const role = "team_admin"
-const erase = { role, method: "POST", path: `${ACCOUNTS}/Awa11111111111/deletion` } as const
+// Des comptes sans photo : supprimer l'un d'eux efface ses fichiers, que le comparateur ne remet pas en place.
+const erase = { role, method: "POST", path: `${ACCOUNTS}/Aminata1111111/deletion` } as const
 const ask = { role, method: "POST", path: `${ACCOUNTS}/Awa11111111111/deletion-request` } as const
 const cancel = { role, method: "DELETE", path: `${ACCOUNTS}/Kadi1111111111/deletion-request` } as const
 const reset = { role, method: "POST" } as const
@@ -19,7 +20,7 @@ export default [
   { ...erase, name: "supprimer : formulaire absent", form: {} },
   { ...erase, name: "supprimer : date du jour", form: on("2026-12-16") },
   { ...erase, name: "supprimer : date ancienne", form: on("2020-01-01") },
-  { ...erase, name: "supprimer un enseignant", path: `${ACCOUNTS}/Koffi111111111/deletion`, form: on("2026-12-10") },
+  { ...erase, name: "supprimer un enseignant", path: `${ACCOUNTS}/Mariam11111111/deletion`, form: on("2026-12-10") },
   { ...erase, name: "supprimer un compte de la direction", path: `${ACCOUNTS}/Proviseur11111/deletion`, form: on("2026-12-10") },
   { ...erase, name: "supprimer un compte de l'équipe", path: `${ACCOUNTS}/Fanta111111111/deletion`, form: on("2026-12-10") },
   { ...erase, name: "supprimer un compte déjà effacé", path: `${ACCOUNTS}/Anonyme1111111/deletion`, form: on("2026-12-10") },

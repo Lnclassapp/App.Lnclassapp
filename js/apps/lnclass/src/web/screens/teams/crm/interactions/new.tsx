@@ -15,6 +15,7 @@ export const NewInteraction = (model: InteractionFormModel) => (
       id="interaction-modal"
       size="lg"
       open
+      home={`/teams/schools/${model.schoolPublicId}`}
       documentTitle={t(".title")}
       footer={
         <>

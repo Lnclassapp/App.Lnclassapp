@@ -49,10 +49,11 @@ test("BL-07 : un article publié est archivé et relu ; article.archived au jour
 test.each([
   ["un brouillon", "art00000000001"],
   ["un article déjà archivé", "art00000000003"],
-])("%s : conflict, rien n'est écrit", async (_case, publicId) => {
+])("%s : conflict avant toute transaction, rien n'est écrit", async (_case, publicId) => {
   expect(refusal(await archive(publicId))).toEqual(CONFLICT)
   expect(s.articles.transitions).toEqual([])
   expect(s.auditLog.entries).toEqual([])
+  expect(s.transaction.calls).toBe(0)
 })
 
 test("deux archivages simultanés : le second, qui a lu l'article publié, reçoit conflict ; date et journal gardent le premier", async () => {

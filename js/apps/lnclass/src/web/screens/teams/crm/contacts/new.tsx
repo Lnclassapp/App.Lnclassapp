@@ -15,6 +15,7 @@ export const NewContact = (model: NewContactModel) => (
       id="contact-modal"
       size="md"
       open
+      home={`/teams/schools/${model.schoolPublicId}`}
       documentTitle={t(".title")}
       footer={
         <>

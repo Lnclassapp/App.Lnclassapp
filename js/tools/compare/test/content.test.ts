@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { contentDifferences, openStream, readContent, toastsOf } from "../lib/content.ts"
+import { contentDifferences, errorsShown, openStream, readContent, toastsOf } from "../lib/content.ts"
 
 const kinds = (left: string, right: string): string[] =>
   contentDifferences(readContent(left), readContent(right)).map(({ kind, lines }) => `${kind} ${lines.join(" ")}`)
@@ -17,6 +17,7 @@ describe("contenu d'une page", () => {
       links: ["Cours → /cours"],
       fields: ["Téléphone | tel | contact | requis", "Garder | checkbox | keep | coché"],
       names: ["Un cône"],
+      current: [],
     })
   })
 
@@ -35,6 +36,24 @@ describe("contenu d'une page", () => {
     ["blanc perdu", "<p>Classe <b>3e</b></p>", "<p>Classe<b>3e</b></p>", ["espaces ~ Classe 3e ≠ Classe3e"]],
     ["lien changé", `<a href="/a">X</a>`, `<a href="/b">X</a>`, ["liens - X → /a + X → /b"]],
     ["champ renommé", `<input name="user[pin]">`, `<input name="code">`, ["champs - text | pin + text | code"]],
+    [
+      "entrée de menu où l'on est",
+      `<a aria-current="page">Cours</a><a>Classes</a>`,
+      `<a aria-current="false">Cours</a><a aria-current="page">Classes</a>`,
+      ["courant - page | Cours + page | Classes"],
+    ],
+    [
+      "réponses : identifiant interne ou rang",
+      `<input name="copy[answers][412]"><input name="answers[412][blanks][0]"><input name="answers[398]">`,
+      `<input name="answers[1]"><input name="answers[1][blanks][0]"><input name="answers[2]">`,
+      [],
+    ],
+    [
+      "réponse absente",
+      `<input name="answers[412]"><input name="answers[398]">`,
+      `<input name="answers[1]">`,
+      ["champs - text | answers[n° 2]"],
+    ],
     ["niveau de titre", "<h2>X</h2>", "<h3>X</h3>", ["titres - h2 X + h3 X"]],
   ])("%s", (_, left, right, expected) => expect(kinds(left, right)).toEqual(expected))
 })
@@ -46,6 +65,12 @@ describe("réponse Turbo Stream", () => {
 
   it("lit ce qui est rangé dans un <template>", () => expect(readContent(stream).text).toContain("PIN faux."))
   it("rend le message du toast, sans son titre", () => expect(toastsOf(stream)).toEqual(["Vous n'avez pas accès."]))
+})
+
+it("trouve les erreurs écrites dans la page, sans les toasts ni ce qui est caché", () => {
+  const page = `<p id="user_pin_error">PIN faux.</p><div role="alert"><p>Deux erreurs</p></div><p id="a-error" hidden>Caché</p>
+    <p id="b_error"></p><div data-controller="toast" role="alert">Toast</div><p>Texte</p>`
+  expect(errorsShown(page)).toEqual(["PIN faux.", "Deux erreurs"])
 })
 
 it("n'ouvre pas les gabarits d'une page ordinaire", () => {

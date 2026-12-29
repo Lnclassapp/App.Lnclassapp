@@ -1,10 +1,9 @@
 import { RecordUsagePolicy } from "@lnclass/domain/analytics/policies/record-usage-policy"
 import { RecordOutboundShare } from "@lnclass/domain/analytics/use-cases/record-outbound-share"
 import { systemClock } from "@lnclass/domain/shared/clock"
-import { SchoolLinkShareQueryParams } from "#contracts/school-admin/school-link-shares.ts"
 import { t } from "#i18n/server.ts"
 import { inviteLink } from "#server/api/classroom/colleague-invitation.ts"
-import { readQuery } from "#server/http/body.ts"
+import { presentQuery } from "#server/http/body.ts"
 import type { Router } from "#server/http/env.ts"
 import { roles } from "#server/http/guards.ts"
 import { notFound, redirectTo } from "#server/http/responses.ts"
@@ -17,10 +16,10 @@ import { ownSchool, readOwnSchool } from "./base.ts"
 export default (router: Router): void => {
   router.post("/api/school-admin/school/link-share", roles("school_admin"), ownSchool, async (c) => {
     const { actor, schoolId } = c.var
-    const publicId = readQuery(c, SchoolLinkShareQueryParams).teacher
-    const isNamed = publicId.trim() !== ""
-    const teacher = isNamed ? await new SchoolTeachersQuery().teacher({ schoolId, publicId }) : null
-    if (isNamed && teacher === null) return notFound(c)
+    // L'enseignant à saluer par son prénom, lu dans cet établissement seulement.
+    const publicId = presentQuery(c, "teacher")
+    const teacher = publicId && (await new SchoolTeachersQuery().teacher({ schoolId, publicId }))
+    if (publicId !== null && !teacher) return notFound(c)
 
     const school = await readOwnSchool(schoolId)
     const share = new RecordOutboundShare({ eventLog: new EventLogRepository(), policy: new RecordUsagePolicy(), clock: systemClock })

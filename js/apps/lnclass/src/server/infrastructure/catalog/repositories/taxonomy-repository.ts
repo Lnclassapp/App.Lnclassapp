@@ -1,4 +1,4 @@
-import { db, isUniqueViolation, transaction } from "@lnclass/db"
+import { db, isForeignKeyViolation, isUniqueViolation, refusingBrokenReference, transaction } from "@lnclass/db"
 import { Level } from "@lnclass/domain/catalog/entities/level"
 import { Material } from "@lnclass/domain/catalog/entities/material"
 import { parameterize } from "@lnclass/domain/catalog/entities/ruby-text"
@@ -73,10 +73,12 @@ export class TaxonomyRepository implements TaxonomyRepositoryPort {
         .as("referenced"),
     ])
     if ((await used.executeTakeFirstOrThrow()).referenced) return REFERENCED
-    // Le barème part avec le niveau (ADR-0058) ; il ne retient jamais la suppression.
-    await db().deleteFrom("classroom_plan_entries").where("level_id", "=", id).execute()
-    await db().deleteFrom("levels").where("id", "=", id).execute()
-    return success()
+    return refusingBrokenReference(REFERENCED, async () => {
+      // Le barème part avec le niveau (ADR-0058) ; il ne retient jamais la suppression.
+      await db().deleteFrom("classroom_plan_entries").where("level_id", "=", id).execute()
+      await db().deleteFrom("levels").where("id", "=", id).execute()
+      return success()
+    })
   }
 
   createSeries({ series }: { series: Series }): Promise<Result<Series>> {
@@ -106,9 +108,11 @@ export class TaxonomyRepository implements TaxonomyRepositoryPort {
         .as("referenced"),
     ])
     if ((await used.executeTakeFirstOrThrow()).referenced) return REFERENCED
-    await db().deleteFrom("classroom_plan_entries").where("series_id", "=", id).execute()
-    await db().deleteFrom("series").where("id", "=", id).execute()
-    return success()
+    return refusingBrokenReference(REFERENCED, async () => {
+      await db().deleteFrom("classroom_plan_entries").where("series_id", "=", id).execute()
+      await db().deleteFrom("series").where("id", "=", id).execute()
+      return success()
+    })
   }
 
   /** ADR-0090 §4.2 : une matière du programme reçoit son rang à la création ; une autre n'en a pas. */
@@ -143,8 +147,10 @@ export class TaxonomyRepository implements TaxonomyRepositoryPort {
         .as("referenced"),
     ])
     if ((await used.executeTakeFirstOrThrow()).referenced) return REFERENCED
-    await db().deleteFrom("materials").where("id", "=", id).execute()
-    return success()
+    return refusingBrokenReference(REFERENCED, async () => {
+      await db().deleteFrom("materials").where("id", "=", id).execute()
+      return success()
+    })
   }
 
   async link({ levelId, seriesId, at }: { levelId: number; seriesId: number; at: Date }): Promise<Result> {
@@ -153,6 +159,8 @@ export class TaxonomyRepository implements TaxonomyRepositoryPort {
       await transaction(() => db().insertInto("level_series").values(row).execute(), { requiresNew: true })
       return success()
     } catch (error) {
+      // Le niveau ou la série vient d'être supprimé.
+      if (isForeignKeyViolation(error)) return failure("not_found")
       if (!isUniqueViolation(error)) throw error
       return failure("conflict", { base: ["already_linked"] })
     }

@@ -1,4 +1,5 @@
 import type { Actor } from "../../identity/entities/actor.ts"
+import { presence } from "../../shared/natural-key.ts"
 import { failure, type Result, success } from "../../shared/result.ts"
 import { Exercise } from "../entities/exercise.ts"
 import type { Question } from "../entities/question.ts"
@@ -111,23 +112,18 @@ function correctedExercise(exercise: Exercise, { title, statement, hint, questio
 }
 
 const stripped = (text: string | null): string => strip(text ?? "")
-/** strip.presence de Rails. */
-const presence = (text: string | null): string | null => {
-  const value = stripped(text)
-  return isBlank(value) ? null : value
-}
 
 function correctedQuestion(question: Question, given: QuestionText): Question {
   const keyed = KEYED_KINDS.includes(question.kind)
   return question.with({
     content: stripped(given.content),
-    explanation: presence(given.explanation),
-    hint: presence(given.hint),
+    explanation: presence(stripped(given.explanation)),
+    hint: presence(stripped(given.hint)),
     answers: question.answers.map((answer) => {
       const input = find(given.answers, answer.id)
       return answer.with({
         content: stripped(input.content),
-        matchContent: answer.matchContent === null ? null : presence(input.matchContent),
+        matchContent: answer.matchContent === null ? null : presence(stripped(input.matchContent)),
         correct: keyed ? input.correct : answer.correct,
       })
     }),

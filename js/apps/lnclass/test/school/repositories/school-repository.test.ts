@@ -165,6 +165,10 @@ describe("SchoolRepository.deleteIfUnreferenced", () => {
       ({ id }) => create("school_join_requests", { school_id: id, status: "rejected", decided_at: AT, decided_via: "team" }),
     ],
     ["un parrainage (B1)", ({ id }) => create("referrals", { school_id: id })],
+    // Ces trois-là ne sont pas dans la liste lue avant : seule leur clé étrangère les défend.
+    ["un point relais", ({ id }) => create("billing_relay_point_schools", { school_id: id })],
+    ["une carte d'activation", ({ id }) => create("billing_activation_cards", { school_id: id })],
+    ["l'annonce d'une autre école à sa classe", async ({ id }) => create("message_classrooms", await classroom(id))],
   ])("refuse de supprimer un établissement référencé par %s", async (_reference, make) => {
     await inRollback(async () => {
       const school = await create("schools")

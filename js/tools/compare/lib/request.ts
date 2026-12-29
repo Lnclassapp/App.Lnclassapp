@@ -5,6 +5,9 @@ export type Sent = { method: string; port: number; path: string; headers?: Recor
 
 const agent = new Agent({ keepAlive: true, maxSockets: 4 })
 
+/** Une adresse telle qu'un navigateur l'envoie : accents et signes interdits se codent, le reste part tel quel, même un « %ff » invalide. */
+export const encoded = (path: string): string => path.replace(/[^\x21-\x7e]+|["<>\\^`{|}]+/gu, encodeURIComponent)
+
 /** node:http et non fetch : l'en-tête Host est le nôtre, et une redirection n'est jamais suivie. */
 export const send = ({ method, port, path, headers, body }: Sent): Promise<Reply> =>
   new Promise((resolve, reject) => {
@@ -13,7 +16,7 @@ export const send = ({ method, port, path, headers, body }: Sent): Promise<Reply
         agent,
         method,
         port,
-        path: encodeURI(decodeURI(path)),
+        path: encoded(path),
         host: "127.0.0.1",
         timeout: 60_000,
         headers: {

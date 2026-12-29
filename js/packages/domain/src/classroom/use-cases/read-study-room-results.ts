@@ -1,5 +1,5 @@
-import { isBlank } from "../../identity/validation.ts"
 import type { Clock } from "../../shared/clock.ts"
+import { isBlank } from "../../shared/natural-key.ts"
 import { failure, type Result, success } from "../../shared/result.ts"
 import type { StudyRoomAnswerKey, StudyRoomAnswerKeyEntry } from "../entities/study-room-answer-key.ts"
 import type { StudyRoomCopyView } from "../entities/study-room-copy-view.ts"

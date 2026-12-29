@@ -30,6 +30,7 @@ export function EditStaffPosition({ schoolPublicId, schoolType, publicId, displa
       <Modal
         id="staff-position-modal"
         open
+        home={`/teams/schools/${schoolPublicId}`}
         size="sm"
         title={title}
         footer={

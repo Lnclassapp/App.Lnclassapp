@@ -3,6 +3,7 @@ import { RecordArticleRead } from "@lnclass/domain/communication/use-cases/recor
 import pg from "pg"
 import type { ArticleGoneModel, ArticleModel, ArticleStatus, ArticlesModel } from "#contracts/communication/articles.ts"
 import { canonicalUrl } from "#server/api/catalog/public.ts"
+import { queryParam } from "#server/http/body.ts"
 import { userAgent } from "#server/http/client.ts"
 import type { AppContext, Router } from "#server/http/env.ts"
 import { open } from "#server/http/guards.ts"
@@ -19,7 +20,7 @@ const PAGE = /^[1-9]\d{0,5}$/
 
 export default (router: Router): void => {
   router.get("/api/blog", open(), async (c) => {
-    const asked = c.req.queries("page")?.at(-1) ?? ""
+    const asked = queryParam(c, "page") ?? ""
     const { rows, page, pages } = await new PublishedArticlesQuery().call({ page: PAGE.test(asked) ? Number(asked) : 1 })
     // Pas de page vide indexable (UDR-0066 §3.1).
     if (page > pages) return notFound(c)

@@ -26,6 +26,7 @@ export function EditArticleModal({ model: { article, form, coverUrl, images }, r
       id="article-modal"
       size="lg"
       open
+      home={TEAM_BLOG_PATH}
       documentTitle={t(".title")}
       {...(onClose && { onClose })}
       footer={

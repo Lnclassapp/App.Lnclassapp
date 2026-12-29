@@ -15,6 +15,7 @@ import type { PrepareModel, SheetCard } from "#contracts/catalog/sheets.ts"
 import { CourseSheet } from "#web/screens/catalog/courses/fiche.tsx"
 import { CoursesIndex } from "#web/screens/catalog/courses/index.tsx"
 import { CourseShow } from "#web/screens/catalog/courses/show.tsx"
+import { withCoursesView, withCourseView } from "#web/screens/catalog/courses/views.ts"
 import { mount, one, press, render, stubApi, texts } from "../communication/support.tsx"
 import { lesson as revisionLesson } from "./revision-support.ts"
 
@@ -63,7 +64,7 @@ const pageOf = <Row,>(rows: Row[], attributes: { page?: number; pages?: number; 
 const href = (root: ParentNode, selector: string) => one(root, selector).getAttribute("href")
 const idsOf = (root: ParentNode, selector: string) => [...root.querySelectorAll(selector)].map(({ id }) => id)
 const show = (courses: CoursesModel, role: "student" | "teacher" | "team" | "school_admin" = "student") =>
-  render(<CoursesIndex courses={courses} />, { role, path: "/courses" })
+  withCoursesView(courses).then((model) => render(<CoursesIndex courses={model} />, { role, path: "/courses" }))
 
 const genetics = row("genetique", "svt", { name: "Génétique et évolution", subtitle: "Leçon 3 · Progression DPFC 2026-2027" })
 const thought = row("pensee", "philosophie", { subtitle: "Du gène à l'espèce", progress: "started" })
@@ -462,7 +463,7 @@ describe("la page d'une leçon", () => {
   })
   const empty: PrepareModel = { interros: [], devoirs: [], bare: [] }
   const open = (model: CourseModel, role: "student" | "teacher" | "team" | "school_admin") =>
-    render(<CourseShow course={model} />, { role, path: "/courses/genetique" })
+    withCourseView(model).then((course) => render(<CourseShow course={course} />, { role, path: "/courses/genetique" }))
   const student = (attributes: Partial<Extract<CourseModel, { view: "student" }>> = {}): CourseModel => ({
     view: "student",
     course: { ...course, materialSlug: "svt" },

@@ -6,7 +6,7 @@ import { systemClock } from "@lnclass/domain/shared/clock"
 import { isBlank } from "@lnclass/domain/shared/natural-key"
 import { DictationBody, type DictationReply, type InteractionFormModel, type NewDictationModel } from "#contracts/teams/crm/dictations.ts"
 import { t } from "#i18n/server.ts"
-import { mediaType, readJson, readMultipart } from "#server/http/body.ts"
+import { limitBody, mediaType, queryParam, readJson, readMultipart } from "#server/http/body.ts"
 import type { AppContext, Router } from "#server/http/env.ts"
 import { team } from "#server/http/guards.ts"
 import { notFound } from "#server/http/responses.ts"
@@ -15,6 +15,7 @@ import { GenerationRepository } from "#server/infrastructure/crm/repositories/ge
 import { SchoolRepository } from "#server/infrastructure/school/repositories/school-repository.ts"
 import { submitDictation } from "#server/jobs/crm/dictation.job.ts"
 import { crmOnly, generationLogger, generationModel } from "./base.ts"
+import { findSchool } from "./school.ts"
 
 const FOLLOW_UP_DELAY = 3 // jours, comme « Noter un échange »
 /** L'audio (10 Mo au plus) et quelques champs : 1 Mo de marge pour l'enveloppe multipart. */
@@ -24,9 +25,9 @@ const NOTHING: ReceivedAudio = { io: new Uint8Array(), byteSize: 0 }
 /** « Dicter un compte rendu » : l'audio est refusé avant tout stockage et tout appel ; rien n'est noté avant que la personne valide. */
 export default (router: Router): void => {
   router.get("/api/teams/schools/:school_public_id/dictation/new", team(), crmOnly, async (c) => {
-    const school = await new SchoolRepository().findByPublicId({ publicId: c.req.param("school_public_id") })
+    const school = await findSchool(c.req.param("school_public_id"))
     if (!school) return notFound(c)
-    const generationPublicId = c.req.queries("generation")?.at(-1) ?? null
+    const generationPublicId = queryParam(c, "generation") ?? null
     if (generationPublicId === null || isBlank(generationPublicId))
       return c.json({ schoolPublicId: school.publicId, prefill: null } satisfies NewDictationModel)
 
@@ -41,9 +42,9 @@ export default (router: Router): void => {
     } satisfies NewDictationModel)
   })
 
-  router.post("/api/teams/schools/:school_public_id/dictation", team(), crmOnly, async (c) => {
-    // Avant de lire le corps : la taille annoncée se refuse d'abord.
-    if (Number(c.req.header("content-length") ?? 0) > MAX_REQUEST_BYTES) return refuse(c, "too_large", 422)
+  // Trop gros se dit sous l'enregistreur, avant de lire le corps.
+  const limit = limitBody(MAX_REQUEST_BYTES, (c) => refuse(c, "too_large", 422))
+  router.post("/api/teams/schools/:school_public_id/dictation", team(), crmOnly, limit, async (c) => {
     const audio = await receivedAudio(c)
     if (audio === null) return c.json({ generation: null } satisfies DictationReply)
 

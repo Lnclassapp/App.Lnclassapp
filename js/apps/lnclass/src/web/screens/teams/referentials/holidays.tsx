@@ -1,12 +1,12 @@
 import { SchoolHoliday } from "@lnclass/domain/school/entities/school-holiday"
 import type { SchoolHolidayRow } from "#contracts/teams/referentials.ts"
 import referentials from "#i18n/generated/teams/referentials.ts"
-import { l, scope, toSentence } from "#i18n/index.ts"
+import { l, scope } from "#i18n/index.ts"
 import { ActionForm, ButtonTo } from "#web/components/action-form.tsx"
+import { Alert } from "#web/components/alert.tsx"
 import { Button } from "#web/components/button.tsx"
 import { Card } from "#web/components/card.tsx"
 import { Field } from "#web/components/field.tsx"
-import { Icon } from "#web/components/icon.tsx"
 
 const t = scope(referentials, "teams.referentials.holidays")
 const LABELS = "activemodel.attributes.dtos/school/school_holiday_input"
@@ -51,32 +51,23 @@ export const Holidays = ({ holidays }: { holidays: readonly SchoolHolidayRow[] }
       id="school-holiday-form"
       className="mt-4 space-y-4 rounded-card border border-line bg-white p-5"
     >
-      {({ errors }) => (
-        <>
-          <h3 className="font-display text-lg font-medium text-ink">{t(".add_title")}</h3>
-          {errors.base && (
-            <div role="alert" className="flex items-start gap-2 rounded-ln bg-error-soft px-4 py-3 text-sm font-medium text-error">
-              <Icon name="exclamation-circle" variant="mini" size="sm" className="mt-0.5 shrink-0" />
-              <p>{toSentence(errors.base)}</p>
-            </div>
-          )}
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field name="starts_on" label={t(`${LABELS}.starts_on`)} as="date" required />
-            <Field name="ends_on" label={t(`${LABELS}.ends_on`)} as="date" required />
-          </div>
-          <Field
-            name="label"
-            label={t(`${LABELS}.label`)}
-            required
-            maxLength={SchoolHoliday.LABEL_MAX}
-            autoComplete="off"
-            placeholder={t(".label_placeholder")}
-          />
-          <Button type="submit" icon="plus">
-            {t(".add")}
-          </Button>
-        </>
-      )}
+      <h3 className="font-display text-lg font-medium text-ink">{t(".add_title")}</h3>
+      <Alert />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field name="starts_on" label={t(`${LABELS}.starts_on`)} as="date" required />
+        <Field name="ends_on" label={t(`${LABELS}.ends_on`)} as="date" required />
+      </div>
+      <Field
+        name="label"
+        label={t(`${LABELS}.label`)}
+        required
+        maxLength={SchoolHoliday.LABEL_MAX}
+        autoComplete="off"
+        placeholder={t(".label_placeholder")}
+      />
+      <Button type="submit" icon="plus">
+        {t(".add")}
+      </Button>
     </ActionForm>
   </section>
 )

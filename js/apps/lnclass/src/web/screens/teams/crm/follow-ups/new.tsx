@@ -15,6 +15,7 @@ export const NewFollowUp = (model: NewFollowUpModel) => (
       id="follow-up-modal"
       size="md"
       open
+      home={`/teams/schools/${model.schoolPublicId}`}
       documentTitle={t(".title")}
       footer={
         <>

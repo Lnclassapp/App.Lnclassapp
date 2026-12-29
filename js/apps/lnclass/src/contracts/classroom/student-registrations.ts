@@ -19,7 +19,7 @@ export type StudentRegistrationModel = {
   errors: FormErrors
 }
 
-const text = z.string().nullish()
+const text = z.string().nullish().catch(undefined)
 const FIELDS = {
   last_name: text,
   first_name: text,

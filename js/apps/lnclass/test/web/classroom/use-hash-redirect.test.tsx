@@ -2,7 +2,7 @@
 import { act } from "react"
 import { createRoot } from "react-dom/client"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
-import { useHashRedirect } from "#web/screens/classroom/use-hash-redirect.ts"
+import { useHashRedirect } from "#web/lib/behaviours.ts"
 
 vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
 const HASH = "fiche-de-revision"

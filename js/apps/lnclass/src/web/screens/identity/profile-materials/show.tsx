@@ -1,15 +1,16 @@
-import { useEffect, useRef, useState } from "react"
+import { useState } from "react"
 import type { ProfileMaterialsModel } from "#contracts/identity/profile-materials.ts"
 import texts from "#i18n/generated/identity/profile_materials.ts"
-import navigation from "#i18n/generated/shared/navigation.ts"
 import { scope, toSentence } from "#i18n/index.ts"
 import { ActionForm } from "#web/components/action-form.tsx"
 import { Button } from "#web/components/button.tsx"
 import { Icon } from "#web/components/icon.tsx"
 import { BackLink } from "#web/components/page-header.tsx"
+import { PanelFlash, RequestFailed } from "#web/components/panel-messages.tsx"
 import { Shell } from "#web/layouts/shell.tsx"
 import { type Errors, flashOf } from "#web/lib/api.ts"
 import { asset } from "#web/lib/asset.ts"
+import type { Flash } from "#web/lib/flash.ts"
 import { useFrame } from "#web/lib/frame.ts"
 import { MAX_TEACHER_MATERIALS } from "#web/lib/navigation.ts"
 import { markShellStale } from "#web/lib/shell-context.tsx"
@@ -18,15 +19,15 @@ import { subjectIllustration } from "#web/lib/subjects.ts"
 const t = scope(texts, "identity.profile_materials.show")
 type Material = ProfileMaterialsModel["materials"][number]
 /** Ce qu'a donné le dernier retrait. */
-type Outcome = { removed: string | null; refused: readonly string[]; cut: boolean }
-const NOTHING: Outcome = { removed: null, refused: [], cut: false }
+type Outcome = { flash: Flash | null; refused: readonly string[]; cut: boolean }
+const NOTHING: Outcome = { flash: null, refused: [], cut: false }
 
 /** « Mes matières », l'écran de retrait : une page au téléphone ; dès lg, il s'ouvre dans le panneau « Mon compte ». */
 export function ProfileMaterials({ materials }: ProfileMaterialsModel) {
   const panel = useFrame()
-  const [{ removed, refused, cut }, setOutcome] = useState(NOTHING)
+  const [{ flash, refused, cut }, setOutcome] = useState(NOTHING)
   const succeeded = (reply: unknown) => {
-    setOutcome({ ...NOTHING, removed: flashOf(reply)?.message ?? null })
+    setOutcome({ ...NOTHING, flash: flashOf(reply) })
     // La page sous le panneau montre aussi ces matières.
     markShellStale()
     void panel?.outer.invalidate()
@@ -39,11 +40,7 @@ export function ProfileMaterials({ materials }: ProfileMaterialsModel) {
       <div className="flex max-w-md flex-col gap-4">
         {/* Le panneau dit lui-même une coupure ; les notifications de la page restent derrière lui. */}
         {cut && !panel && <RequestFailed />}
-        {removed && panel && (
-          <p role="status" className="rounded-ln bg-success-soft px-4 py-3 text-sm font-medium text-success">
-            {removed}
-          </p>
-        )}
+        {flash && panel && <PanelFlash flash={flash} />}
         <div>
           <BackLink label={t(".back")} href="/teachers/menu" />
           <h1 className="font-display text-lg leading-tight font-medium text-ink">{t(".title")}</h1>
@@ -107,15 +104,5 @@ function MaterialRow({ material: { slug, name, shortname }, kept, onSuccess, onF
         </ActionForm>
       )}
     </li>
-  )
-}
-
-function RequestFailed() {
-  const message = useRef<HTMLParagraphElement>(null)
-  useEffect(() => message.current?.scrollIntoView({ block: "nearest" }), [])
-  return (
-    <p ref={message} role="alert" className="rounded-ln bg-error-soft px-4 py-3 text-sm font-medium text-error">
-      {navigation.shared.navigation.account_panel.request_failed}
-    </p>
   )
 }

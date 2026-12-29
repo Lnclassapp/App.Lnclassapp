@@ -12,7 +12,7 @@ import {
 import { t } from "#i18n/server.ts"
 import { secretDigestKey } from "#server/config.ts"
 import { redirectToHome, startSession } from "#server/http/authentication.ts"
-import { readJson } from "#server/http/body.ts"
+import { queryParam, readJson } from "#server/http/body.ts"
 import { clientIp, userAgent } from "#server/http/client.ts"
 import type { AppContext, Router } from "#server/http/env.ts"
 import { recordInviteOpened, recordSignupStarted, registrationOrigin } from "#server/http/growth.ts"
@@ -101,7 +101,6 @@ async function registrationPage(form: TeacherRegistrationInput, options: PageOpt
 
 /** Le numéro sans compte gardé par /login ou /teacher. */
 const keptContact = (c: AppContext): string | null => newNumberEntry(c)?.contact ?? null
-const sentSearch = (c: AppContext): string | undefined => c.req.queries("school_q")?.at(-1)
 
 /** Le numéro vient du champ de l'étape 1 ; sans ce champ, de l'entrée. */
 async function readForm(c: AppContext) {
@@ -129,9 +128,9 @@ const refuseLink = (c: AppContext): Response => c.json({ stage: "rate_limited", 
 export default (router: Router): void => {
   router.get("/api/teacher-signup", open(), async (c) => {
     if (c.var.session) return redirectToHome(c)
-    const schoolQ = sentSearch(c)
+    const schoolQ = queryParam(c, "school_q")
     // L'inscription commence à /teacher, numéro d'abord ; sauf le numéro déjà donné, ou la recherche d'un formulaire déjà ouvert.
-    if (c.req.queries("confirmed")?.at(-1) !== "1" && isBlank(schoolQ ?? "")) return redirectTo(c, "/teacher")
+    if (queryParam(c, "confirmed") !== "1" && isBlank(schoolQ ?? "")) return redirectTo(c, "/teacher")
 
     await recordSignupStarted(c, SIGNUP)
     return c.json(await registrationPage(new TeacherRegistrationInput(), { entryContact: keptContact(c), schoolQ }))
@@ -152,7 +151,7 @@ export default (router: Router): void => {
       await recordInviteOpened(c, { kind: "teacher_link", token })
       await recordSignupStarted(c, SIGNUP)
       const form = new TeacherRegistrationInput({ inviteToken: token })
-      return c.json(await registrationPage(form, { entryContact: keptContact(c), schoolQ: sentSearch(c), byLink: true }))
+      return c.json(await registrationPage(form, { entryContact: keptContact(c), schoolQ: queryParam(c, "school_q"), byLink: true }))
     },
   )
 

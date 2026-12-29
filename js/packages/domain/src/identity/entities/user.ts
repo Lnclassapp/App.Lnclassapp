@@ -1,4 +1,5 @@
-import { isBlank, squish, Validated } from "../validation.ts"
+import { isBlank, squish } from "../../shared/natural-key.ts"
+import { Validated } from "../validation.ts"
 import { Contact } from "./contact.ts"
 
 const ROLES = ["student", "teacher", "school_admin", "team"] as const

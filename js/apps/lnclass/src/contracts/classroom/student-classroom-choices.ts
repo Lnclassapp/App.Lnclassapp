@@ -13,7 +13,7 @@ export type StudentClassroomChoiceModel = {
   errors?: FormErrors
 }
 
-const text = z.string().nullish()
+const text = z.string().nullish().catch(undefined)
 /** params.expect : au moins un champ connu, sinon 400. */
 export const StudentClassroomChoiceBody = z
   .object({

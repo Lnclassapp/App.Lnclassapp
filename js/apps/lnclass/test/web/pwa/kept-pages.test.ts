@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { type Asked, FakeCaches, type Network, ORIGIN, Worker } from "./worker.ts"
+import { type Asked, FakeCaches, type Network, ORIGIN, request, Worker } from "./worker.ts"
 
 const KEY = "0123456789abcdef"
 const OTHER = "fedcba9876543210"
@@ -12,10 +12,13 @@ let caches: FakeCaches
 let network: Network
 let calls: string[]
 let worker: Worker
+/** L'accueil que le programme demande lui-même (« / ») quand une clé arrive sans accueil retenu ; en panne par défaut. */
+let homeCopy: () => Promise<Response>
 
 /** Un redémarrage du programme garde les caches. */
 const boot = () => {
   worker = new Worker(caches, async (request) => {
+    if (request.url === `${ORIGIN}/` && request.mode !== "navigate") return homeCopy()
     calls.push(request.url.slice(ORIGIN.length))
     return network(request)
   })
@@ -24,6 +27,7 @@ beforeEach(async () => {
   vi.restoreAllMocks()
   caches = new FakeCaches()
   calls = []
+  homeCopy = async () => received(new Response("", { status: 503 }), { url: `${ORIGIN}/` })
   await (await caches.open("lnclass-offline-v3")).put("/offline.html", new Response("<html>Pas de connexion</html>"))
   boot()
 })
@@ -46,8 +50,10 @@ const respond = (
   if (key) headers.set("Lnclass-Offline-Key", key)
   return new Response(body, { status, headers })
 }
-const redirectedTo = (path: string, response: Response) =>
-  Object.defineProperties(response, { redirected: { value: true }, url: { value: ORIGIN + path } })
+const received = (response: Response, seen: { [name in "url" | "redirected" | "type" | "status"]?: unknown }) =>
+  Object.defineProperties(response, Object.fromEntries(Object.entries(seen).map(([name, value]) => [name, { value }])))
+/** Un appel de la page (fetch) suit les renvois : il reçoit la page d'arrivée. Une navigation ne les suit pas, voir `open`. */
+const redirectedTo = (path: string, response: Response) => received(response, { url: ORIGIN + path, redirected: true })
 const serve = (body: string, options?: Served) => {
   network = async () => respond(body, options)
 }
@@ -327,36 +333,129 @@ describe("oubli de la clé", () => {
 })
 
 describe("lancement de l'application (« /?source=app »)", () => {
-  /** Le serveur renvoie « / » vers l'accueil du compte ; le navigateur suit. */
-  const homeIs = (home: string, title = "Accueil", options?: Served) => {
-    network = async ({ url }) =>
-      new URL(url).pathname === "/" ? redirectedTo(home, respond(page(title), options)) : respond(page(title), options)
+  const LAUNCH = "/?source=app"
+  type Site = Record<string, { to: string } | { title: string; options?: Served }>
+  let site: Site
+  let offline: boolean
+  let windows: number
+
+  /** Une navigation renvoyée ailleurs donne au programme une réponse illisible : ni adresse, ni statut, ni « redirected ». */
+  const answer = ({ url, mode }: Asked, path: string): Response => {
+    const found = site[path]
+    if (!found) return received(respond("absente", { status: 404, keep: null }), { url: ORIGIN + path })
+    if (!("to" in found)) return received(respond(page(found.title), found.options), { url: mode === "navigate" ? url : ORIGIN + path })
+    if (mode === "navigate") return received(Response.error(), { type: "opaqueredirect", url })
+    return redirectedTo(found.to, answer({ url, mode } as Asked, found.to))
   }
-  const launch = () => worker.fetch("/?source=app", NAVIGATE)
+  beforeEach(() => {
+    site = {}
+    offline = false
+    windows = 0
+    network = async (asked) => {
+      if (offline) throw new TypeError("Failed to fetch")
+      return answer(asked, new URL(asked.url).pathname)
+    }
+  })
+
+  /** Ouvre une adresse comme le navigateur : il suit lui-même chaque renvoi, et chaque pas repasse par le programme avec le même identifiant. */
+  const open = async (path: string, { client = `fenetre-${++windows}` } = {}): Promise<{ path: string; html: string }> => {
+    const response = await worker.dispatch("fetch", { request: request(path, NAVIGATE), resultingClientId: client })
+    if (!response) throw new Error(`${path} : pas intercepté`)
+    const found = site[new URL(path, ORIGIN).pathname]
+    if (response.type === "opaqueredirect" && found && "to" in found) return open(found.to, { client })
+    const moved = response.headers.get("Location")
+    return moved ? open(moved.slice(ORIGIN.length), { client }) : { path, html: await response.text() }
+  }
+  /** Le serveur renvoie « / » vers l'accueil du compte. */
+  const homeIs = (home: string, title = "Accueil", options: Served = {}) => {
+    site = { "/": { to: home }, [home]: { title, options } }
+  }
 
   it("le premier part au serveur, qui dit l'accueil ; le suivant y va sans réseau", async () => {
     await login()
     homeIs("/students")
-    expect(await (await launch())?.text()).toContain("Accueil")
-    expect([calls, await homeOf()]).toEqual([["/?source=app"], "/students"])
-    const next = await launch()
-    expect([next?.status, next?.headers.get("Location")]).toEqual([302, `${ORIGIN}/students?source=app`])
-    expect(calls).toHaveLength(1)
+    expect((await open(LAUNCH)).path).toBe("/students")
+    expect([calls, await homeOf()]).toEqual([[LAUNCH, "/students"], "/students"])
+    expect((await open(LAUNCH)).path).toBe("/students?source=app")
+    expect(calls).toHaveLength(2)
   })
 
-  it("l'accueil gardé est servi tout de suite, marqué « lnclass-launch-served », même hors ligne", async () => {
+  it("ouverte en ligne, fermée, rouverte sans réseau : l'accueil gardé, pas « Pas de connexion »", async () => {
     await login()
     homeIs("/students", "Accueil gardé")
-    await read("/students")
-    calls = []
-    for (const change of [() => {}, cut]) {
-      change()
-      const html = await read("/students?source=app")
-      expect(html).toMatch(/<meta name="lnclass-launch-served" content="\d{4}-[^"]+">/)
-      expect(html).toContain("Accueil gardé")
-      expect(html).not.toContain("lnclass-offline-served")
+    await open(LAUNCH)
+    boot()
+    offline = true
+    const { path, html } = await open(LAUNCH)
+    expect(path).toBe("/students?source=app")
+    expect(html).toContain("Accueil gardé")
+    expect(html).toMatch(/<meta name="lnclass-launch-served" content="\d{4}-[^"]+">/)
+    expect(html).not.toContain("lnclass-offline-served")
+  })
+
+  it("connecté puis fermée, sans jamais l'avoir relancée en ligne : l'accueil s'ouvre déjà sans réseau", async () => {
+    homeCopy = async () => redirectedTo("/students", respond(page("Accueil gardé")))
+    await login()
+    expect([await homeOf(), caches.paths(PAGES)]).toEqual(["/students", ["/students"]])
+    boot()
+    offline = true
+    expect((await open(LAUNCH)).html).toContain("Accueil gardé")
+    homeCopy = async () => redirectedTo("/teachers", respond(page("Redemandé")))
+    await login()
+    expect(await homeOf()).toBe("/students")
+  })
+
+  it.each<[string, string, () => Promise<unknown>]>([
+    ["la page d'un autre compte n'est pas gardée", OTHER, async () => {}],
+    ["une déconnexion pendant la demande ne laisse rien", KEY, () => forget()],
+  ])("accueil demandé à la connexion : %s", async (_, key, meanwhile) => {
+    homeCopy = async () => {
+      await meanwhile()
+      return redirectedTo("/students", respond(page("Accueil", key)))
     }
-    expect(calls).toEqual([])
+    await login()
+    expect([caches.paths(PAGES), caches.paths(`lnclass-pages-${OTHER}`)]).toEqual([[], []])
+    offline = true
+    expect((await open(LAUNCH)).html).toContain("Pas de connexion")
+  })
+
+  it("accueil demandé à la connexion : reçu après un changement de compte, il ne devient pas celui du nouveau", async () => {
+    const asked = Promise.withResolvers<void>()
+    const late = Promise.withResolvers<Response>()
+    homeCopy = () => {
+      asked.resolve()
+      return late.promise
+    }
+    const first = login()
+    await asked.promise
+    homeCopy = async () => received(new Response("", { status: 503 }), { url: `${ORIGIN}/` })
+    await login(OTHER)
+    late.resolve(redirectedTo("/students", respond(page("Accueil du premier"))))
+    await first
+    expect([await homeOf(), await stateOf(`/__lnclass/home/${OTHER}`)]).toEqual([undefined, undefined])
+  })
+
+  it("un navigateur qui ne dit pas la page à venir : le renvoi passe quand même", async () => {
+    await login()
+    homeIs("/students")
+    expect((await open(LAUNCH, { client: "" })).path).toBe("/students")
+  })
+
+  it("après plusieurs renvois, c'est l'arrivée qui est retenue", async () => {
+    await login()
+    site = { "/": { to: "/students" }, "/students": { to: "/account/pending" }, "/account/pending": { title: "En attente" } }
+    await open(LAUNCH)
+    expect(await homeOf()).toBe("/account/pending")
+  })
+
+  it("seul un lancement retient un accueil, et jamais une page rendue faute de réseau", async () => {
+    await login()
+    site = { "/courses/svt": { title: "SVT" }, "/": { to: "/students" } }
+    await open("/courses/svt")
+    await open("/")
+    offline = true
+    await open(LAUNCH)
+    expect(await homeOf()).toBeUndefined()
   })
 
   it("relu par la page avec « source=app », il est gardé sous l'adresse sans le paramètre", async () => {
@@ -366,35 +465,81 @@ describe("lancement de l'application (« /?source=app »)", () => {
     expect(caches.paths(PAGES)).toEqual(["/students"])
   })
 
+  it("les données de l'écran, demandées à la même adresse sous /api, ne sont pas un accueil", async () => {
+    await login()
+    homeIs("/students")
+    await open(LAUNCH)
+    site["/api/students"] = { title: "{}" }
+    await worker.fetch("/api/students?source=app", DATA)
+    expect(await homeOf()).toBe("/students")
+  })
+
   it("accueil retenu mais non gardé : un seul appel, jamais à « / »", async () => {
     await login()
-    homeIs("/teachers", "Accueil enseignant", { keep: null })
-    await launch()
+    homeIs("/teams", "Accueil équipe", { keep: null })
+    await open(LAUNCH)
     calls = []
-    await launch()
-    expect(await read("/teachers?source=app")).toContain("Accueil enseignant")
-    expect(calls).toEqual(["/teachers?source=app"])
+    expect((await open(LAUNCH)).html).toContain("Accueil équipe")
+    expect(calls).toEqual(["/teams?source=app"])
   })
 
   it("un visiteur repart au serveur à chaque fois ; la déconnexion oublie l'accueil", async () => {
     homeIs("/students")
-    await launch()
-    await launch()
-    expect([calls.length, await homeOf()]).toEqual([2, undefined])
+    await open(LAUNCH)
+    expect(await homeOf()).toBeUndefined()
     await login()
-    await launch()
+    await open(LAUNCH)
     expect(await homeOf()).toBe("/students")
     await forget()
-    await launch()
-    expect([calls.length, await homeOf()]).toEqual([4, undefined])
+    expect(await homeOf()).toBeUndefined()
+    offline = true
+    expect((await open(LAUNCH)).html).toContain("Pas de connexion")
   })
 
-  it("un accueil que le serveur renvoie ailleurs est remplacé", async () => {
+  it("session finie : le lancement mène à la connexion, qui fait tout oublier et n'est pas retenue", async () => {
+    await login()
+    homeIs("/teams", "Accueil équipe", { keep: null })
+    await open(LAUNCH)
+    site = { "/teams": { to: "/login" }, "/login": { title: "Connexion", options: { keep: "forget" } } }
+    expect((await open(LAUNCH)).html).toContain("Connexion")
+    expect([await homeOf(), await stateOf("/__lnclass/key")]).toEqual([undefined, undefined])
+  })
+
+  it("un autre compte n'ouvre jamais l'accueil du précédent", async () => {
+    await login()
+    homeIs("/students", "Accueil du premier")
+    await open(LAUNCH)
+    await login(OTHER)
+    offline = true
+    expect((await open(LAUNCH)).html).toContain("Pas de connexion")
+  })
+
+  it("un accueil que le serveur renvoie ailleurs est remplacé, qu'il soit gardé ou non", async () => {
     await login()
     homeIs("/account/pending", "En attente", { keep: null })
-    await launch()
-    network = async () => redirectedTo("/teachers", respond(page("Accueil enseignant"), { keep: null }))
-    await read("/account/pending?source=app")
+    await open(LAUNCH)
+    site = {
+      "/account/pending": { to: "/students" },
+      "/students": { title: "Accueil élève" },
+      "/teachers": { title: "Accueil enseignant" },
+    }
+    await open(LAUNCH)
+    expect(await homeOf()).toBe("/students")
+    // Gardé, il s'ouvre sans le serveur ; c'est la relecture faite par la page qui suit le renvoi.
+    site["/students"] = { to: "/teachers" }
+    await worker.fetch("/students?source=app")
     expect(await homeOf()).toBe("/teachers")
+  })
+
+  it("un accueil refusé est oublié ; une panne le laisse", async () => {
+    await login()
+    homeIs("/teams", "Accueil équipe", { keep: null })
+    await open(LAUNCH)
+    site["/teams"] = { title: "Panne", options: { status: 500, keep: null } }
+    await open(LAUNCH)
+    expect(await homeOf()).toBe("/teams")
+    site["/teams"] = { title: "Refus", options: { status: 403, keep: null } }
+    await open(LAUNCH)
+    expect(await homeOf()).toBeUndefined()
   })
 })

@@ -1,4 +1,4 @@
-import type { CalendarDate } from "@lnclass/domain/shared/calendar-date"
+import { Suspense } from "react"
 import type { ArrivalModel, DirectionClassroomsModel } from "#contracts/school-admin/classrooms.ts"
 import classrooms from "#i18n/generated/school_admin/classrooms.ts"
 import { l, scope } from "#i18n/index.ts"
@@ -6,9 +6,10 @@ import { InstallBanner } from "#web/components/install-banner.tsx"
 import { PageHeader } from "#web/components/page-header.tsx"
 import { ErrorState } from "#web/components/states.tsx"
 import { Shell } from "#web/layouts/shell.tsx"
+import { longDay } from "#web/lib/long-day.ts"
 import { firstName } from "#web/lib/shell.ts"
 import { useShellUser } from "#web/lib/shell-context.tsx"
-import { Carousel } from "#web/screens/communication/messages/carousel.tsx"
+import { Carousel } from "#web/screens/communication/messages/views.ts"
 import { Adoption } from "./adoption.tsx"
 import { Figures } from "./figures.tsx"
 import { Levels } from "./levels.tsx"
@@ -32,7 +33,7 @@ export function Index({ home, arrivals, announcements }: DirectionClassroomsMode
             <Figures figures={home.figures} />
             <Levels levels={home.levels} />
             <Watch alerts={home.alerts} />
-            {announcements.anyReadable && <Carousel carousel={announcements} dismissible={false} />}
+            <Suspense>{announcements.anyReadable && <Carousel carousel={announcements} dismissible={false} />}</Suspense>
           </>
         ) : (
           <ErrorState
@@ -51,13 +52,12 @@ export function Index({ home, arrivals, announcements }: DirectionClassroomsMode
 }
 
 /** Le premier du mois s'écrit « 1er » (UDR-0056). */
-const dayOf = (date: CalendarDate): string => (date.endsWith("-01") ? `1er ${l(date, "%B %Y")}` : l(date, "long"))
 const viaOf = (joinedVia: string): string => (joinedVia === "code" ? t(".arrivals.via.code") : t(".arrivals.via.invitation"))
 
 const Arrivals = ({ arrivals }: { arrivals: ArrivalModel[] }) => (
   <div id="staff_arrivals" role="status" className="mb-6 rounded-ln bg-school/10 px-4 py-3 text-sm text-ink">
     {arrivals.map(({ name, joinedVia, joinedOn }) => (
-      <p key={`${name} ${joinedOn}`}>{t(".arrivals.line", { name, date: dayOf(joinedOn), via: viaOf(joinedVia) })}</p>
+      <p key={`${name} ${joinedOn}`}>{t(".arrivals.line", { name, date: longDay(joinedOn), via: viaOf(joinedVia) })}</p>
     ))}
   </div>
 )

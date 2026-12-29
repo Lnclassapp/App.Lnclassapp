@@ -1,6 +1,6 @@
 import type { Actor } from "../../identity/entities/actor.ts"
-import { squish } from "../../identity/validation.ts"
 import type { CalendarDate } from "../../shared/calendar-date.ts"
+import { squish } from "../../shared/natural-key.ts"
 import { failure, type Result } from "../../shared/result.ts"
 import { FollowUp } from "../entities/follow-up.ts"
 import type { ManageCrmPolicy } from "../policies/manage-crm-policy.ts"

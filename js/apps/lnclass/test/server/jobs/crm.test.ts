@@ -219,8 +219,10 @@ describe("la fiche de briefing", () => {
       expect(await outcome(new FakeLanguageModel("").failWith("timeout"))).toBe("timeout")
       expect(await outcome(new FakeLanguageModel("  \n "))).toBe("invalid_response")
       const id = await pending()
+      capture()
       await briefingJob.perform({ publicId: id })
       expect(await generation(id)).toMatchObject({ status: "failed", errorCode: "not_configured" })
+      expect(lines).toMatchObject([{ level: "warn", event: "crm_language_model", message: expect.stringContaining("not_configured") }])
     }),
   )
 })

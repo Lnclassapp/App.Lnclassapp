@@ -96,6 +96,6 @@ export default [
   { ...materials, name: "retrait, matière inconnue", form: { ...slugs("inconnue"), "profile_materials[screen]": "removal" } },
   { name: "photo : un texte", role: "student", method: "PATCH", path: "/profile/photo", form: { "profile_photo[photo]": "forged" } },
   { name: "photo : sans formulaire", role: "student", method: "PATCH", path: "/profile/photo", form: {} },
-  { name: "photo : retirer sans en avoir", role: "teacher", method: "DELETE", path: "/profile/photo" },
+  { name: "photo : retirer sans en avoir", role: "teacher_two_schools", method: "DELETE", path: "/profile/photo" },
   { name: "photo : non connecté", role: "visitor", method: "DELETE", path: "/profile/photo" },
 ] satisfies readonly Action[]

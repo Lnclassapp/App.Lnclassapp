@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { someField } from "../some-field.ts"
+import { sentText, someField } from "../some-field.ts"
 import type { CashboxRelayModel } from "./cashboxes.ts"
 
 export type RelayPointRowModel = {
@@ -36,7 +36,12 @@ export type SchoolChoice = [label: string, publicId: string]
 export type NewRelayPointModel = { values: RelayPointValues; schoolChoices: SchoolChoice[] }
 export type EditRelayPointModel = NewRelayPointModel & { publicId: string }
 
-const text = z.string().optional()
 export const RelayPointBody = someField(
-  z.object({ name: text, location: text, phone: text, active: text, school_ids: z.array(z.string()).optional() }),
+  z.object({
+    name: sentText,
+    location: sentText,
+    phone: sentText,
+    active: sentText,
+    school_ids: z.array(z.string()).optional().catch(undefined),
+  }),
 )

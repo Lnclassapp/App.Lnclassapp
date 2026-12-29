@@ -129,6 +129,25 @@ it(
 )
 
 it(
+  "IL-16 : le retour d'un élève laisse retiré le camarade retiré de la même classe",
+  scenario(async (student) => {
+    const classroom = await create("classrooms")
+    const classmate = await createStudent()
+    const teacher = await createTeacher()
+    for (const pupil of [classmate, student]) {
+      await add(classroom, pupil)
+      await repository.remove({ classroomId: classroom.id, studentId: pupil.id, removedById: teacher.id, at: later(0, 1) })
+    }
+    const removed = await rowsOf(classmate)
+
+    expect((await add(classroom, student, later(1), "link")).ok).toBe(true)
+    expect(await rowsOf(classmate)).toEqual(removed)
+    expect(removed).toMatchObject([{ left_at: later(0, 1), removed_at: later(0, 1), removed_by_id: teacher.id }])
+    expect(await repository.isRemovedFrom({ classroomId: classroom.id, studentId: classmate.id })).toBe(true)
+  }),
+)
+
+it(
   "ADR-0095 : revenir dans une classe quittée sans retrait rouvre la même adhésion, sans doublon",
   scenario(async (student) => {
     const [first, second] = [await create("classrooms"), await create("classrooms")]

@@ -1,10 +1,11 @@
-import { db, isUniqueViolation, transaction } from "@lnclass/db"
+import { db, isUniqueViolation, refusingBrokenReference, transaction } from "@lnclass/db"
 import { Drena } from "@lnclass/domain/school/entities/drena"
 import type { DrenaRepositoryPort, DrenaRow } from "@lnclass/domain/school/ports/drena-repository-port"
 import { newPublicId } from "@lnclass/domain/shared/public-id"
 import { failure, type Result, success } from "@lnclass/domain/shared/result"
 
 const COLUMNS = ["id", "public_id", "slug", "name"] as const
+const HAS_SCHOOLS = failure("conflict", { base: ["has_schools"] })
 type Row = { id: number; public_id: string; slug: string; name: string }
 
 export class DrenaRepository implements DrenaRepositoryPort {
@@ -53,9 +54,11 @@ export class DrenaRepository implements DrenaRepositoryPort {
 
   async delete({ id }: { id: number }): Promise<Result> {
     const school = await db().selectFrom("schools").select("id").where("drena_id", "=", id).limit(1).executeTakeFirst()
-    if (school) return failure("conflict", { base: ["has_schools"] })
-    await db().deleteFrom("drenas").where("id", "=", id).execute()
-    return success()
+    if (school) return HAS_SCHOOLS
+    return refusingBrokenReference(HAS_SCHOOLS, async () => {
+      await db().deleteFrom("drenas").where("id", "=", id).execute()
+      return success()
+    })
   }
 
   async idsBySlug(): Promise<ReadonlyMap<string, number>> {

@@ -13,7 +13,7 @@ import {
   type StudentClassroomChangeModel,
 } from "#contracts/classroom/student-classroom-changes.ts"
 import { t } from "#i18n/server.ts"
-import { readJson } from "#server/http/body.ts"
+import { queryParam, readJson } from "#server/http/body.ts"
 import { clientIp } from "#server/http/client.ts"
 import type { AppContext, Router } from "#server/http/env.ts"
 import { roles } from "#server/http/guards.ts"
@@ -57,9 +57,8 @@ function submitted(
   const isLink = !isBlank(linkToken ?? "")
   return { form: new StudentRegistrationInput(isLink ? { linkToken: linkToken ?? null } : choices), isLink, schoolQ }
 }
-const last = (c: AppContext, name: string) => c.req.queries(name)?.at(-1)
 const fromQuery = (c: AppContext): Submitted =>
-  submitted(last(c, "link_token"), pickerQuery(c, SCOPE) ?? pickerFields({}), last(c, "school_q"))
+  submitted(queryParam(c, "link_token"), pickerQuery(c, SCOPE) ?? pickerFields({}), queryParam(c, "school_q"))
 async function fromBody(c: AppContext): Promise<Submitted> {
   const { link_token: linkToken, school_q: schoolQ, ...choices } = await readJson(c, StudentClassroomChangeBody)
   return submitted(linkToken, pickerFields(choices), schoolQ)
@@ -142,7 +141,7 @@ export default (router: Router): void => {
     if (!current) return redirectTo(c, CHOICE_PATH)
     const choices = pickerQuery(c, SCOPE)
     const form = choices ? new StudentRegistrationInput(choices) : cascadeOf(current, { level: false })
-    return c.json(await page(current, form, last(c, "school_q"), linkInvalid))
+    return c.json(await page(current, form, queryParam(c, "school_q"), linkInvalid))
   })
 
   // ADR-0085 §4.1 : la confirmation par lien dit si un jeton ouvre une classe ; elle partage le compteur du lien de classe.

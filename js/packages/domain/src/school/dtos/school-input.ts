@@ -1,6 +1,6 @@
 import { Errors } from "../../shared/errors.ts"
+import { charLength, presence, squish } from "../../shared/natural-key.ts"
 import { NationalCode } from "../entities/national-code.ts"
-import { charLength, presence, squish } from "../entities/ruby-text.ts"
 import { School } from "../entities/school.ts"
 
 type Field = string | null | undefined

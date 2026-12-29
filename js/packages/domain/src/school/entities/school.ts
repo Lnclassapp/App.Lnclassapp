@@ -1,5 +1,5 @@
 import { Errors } from "../../shared/errors.ts"
-import { charLength, presence, squish } from "./ruby-text.ts"
+import { charLength, presence, squish } from "../../shared/natural-key.ts"
 import { UNSET } from "./unset.ts"
 
 export type SchoolAttributes = {

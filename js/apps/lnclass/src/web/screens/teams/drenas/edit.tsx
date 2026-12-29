@@ -8,7 +8,15 @@ const t = scope(drenas, "teams.drenas.edit")
 
 /** Le renommage d'une DRENA ; son slug est rappelé, jamais modifiable. */
 export const EditDrena = ({ publicId, slug, values }: EditDrenaModel) => (
-  <FormWindow id="drena-modal" form="drena-form" title={t(".title")} submit={t(".submit")} cancel={t(".cancel")} icon="check">
+  <FormWindow
+    id="drena-modal"
+    home="/teams/drenas"
+    form="drena-form"
+    title={t(".title")}
+    submit={t(".submit")}
+    cancel={t(".cancel")}
+    icon="check"
+  >
     <DrenaForm
       action={`/teams/drenas/${publicId}`}
       method="patch"

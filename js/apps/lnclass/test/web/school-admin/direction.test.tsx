@@ -1,8 +1,9 @@
 import { existsSync, readFileSync } from "node:fs"
 import { join } from "node:path"
-import { describe, expect, it } from "vitest"
+import { beforeAll, describe, expect, it } from "vitest"
 import type { AlertModel, DirectionClassroomModel, DirectionClassroomsModel, NudgeModel } from "#contracts/school-admin/classrooms.ts"
 import type { DirectionLevelModel, LevelClassroomModel } from "#contracts/school-admin/levels.ts"
+import { Carousel } from "#web/screens/communication/messages/views.ts"
 import { EditClassroomSettings } from "#web/screens/school-admin/classroom-settings/edit.tsx"
 import { Index } from "#web/screens/school-admin/classrooms/index.tsx"
 import { Show as ClassroomShow } from "#web/screens/school-admin/classrooms/show.tsx"
@@ -11,6 +12,9 @@ import { Show as LevelShow } from "#web/screens/school-admin/levels/show.tsx"
 import { levelIllustration } from "#web/screens/school-admin/levels-helper.ts"
 import { StudentSearchForm } from "#web/screens/school-admin/student-searches/form.tsx"
 import { page, user } from "../public-support.tsx"
+
+// Le `loader` de la page attend ce morceau.
+beforeAll(() => Carousel.preload?.())
 
 const shell = { user: user("school_admin") }
 

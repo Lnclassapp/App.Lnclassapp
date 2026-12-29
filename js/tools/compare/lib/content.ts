@@ -9,6 +9,8 @@ export type Content = {
   fields: string[]
   /** aria-label et alt : lus par un lecteur d'écran, invisibles à l'œil. */
   names: string[]
+  /** aria-current : l'entrée de menu, l'onglet ou la page où l'on est. */
+  current: string[]
 }
 type Node = DefaultTreeAdapterTypes.ChildNode
 type Element = DefaultTreeAdapterTypes.Element
@@ -45,11 +47,25 @@ const lastParagraph = (element: Element): string => {
   return paragraphs.at(-1) ?? ""
 }
 
+/** Les erreurs que Rails écrit dans la page : sous un champ (« …_error »), ou en tête du formulaire (role="alert"). */
+export function errorsShown(html: string): string[] {
+  const found: string[] = []
+  const visit = (node: Node): void => {
+    if (!("childNodes" in node) || ("tagName" in node && (isSkipped(node) || attribute(node, "data-controller") === "toast"))) return
+    if ("tagName" in node && (attribute(node, "role") === "alert" || /[_-]error$/.test(attribute(node, "id") ?? "")))
+      found.push(clean(textOf(node)))
+    else node.childNodes.forEach(visit)
+  }
+  parse(html).childNodes.forEach(visit)
+  return found.filter(Boolean)
+}
+
 /** Ce qu'une personne lit et peut toucher dans une page. Les écarts de balises et de classes ne comptent pas. */
 export function readContent(html: string): Content {
   const document = parse(html)
-  const content: Content = { title: "", headings: [], text: [], links: [], fields: [], names: [] }
+  const content: Content = { title: "", headings: [], text: [], links: [], fields: [], names: [], current: [] }
   const labels = new Map<string, string>()
+  const questions = new Map<string, number>()
   let line = ""
   const endLine = (): void => {
     const text = clean(line)
@@ -68,7 +84,7 @@ export function readContent(html: string): Content {
       line += ` ${formula} `
       return
     }
-    readAttributes(node, content, labels, label)
+    readAttributes(node, content, labels, questions, label)
     const isBlock = !INLINE.has(node.tagName)
     if (isBlock) endLine()
     const inside = node.tagName === "label" ? clean(textOf(node)) : label
@@ -86,7 +102,7 @@ const attribute = (element: Element, name: string): string | undefined => elemen
 const clean = (text: string): string =>
   text.replace(/\$/g, "").replace(/\s+/g, " ").trim().replace(TOTP_KEY, "‹clé à usage unique›").replace(OWN_ORIGIN, "")
 /** Une adresse complète écrite dans la page : chaque application a son port. */
-const OWN_ORIGIN = /https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?/g
+export const OWN_ORIGIN = /https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?/g
 /** Tirée au hasard à chaque affichage de l'enrôlement, sans trace en base. */
 const TOTP_KEY = /\b(?:[A-Z2-7]{4} ){7}[A-Z2-7]{4}\b/
 
@@ -133,15 +149,23 @@ function collectLabels(nodes: readonly Node[], labels: Map<string, string>): voi
   }
 }
 
-function readAttributes(element: Element, content: Content, labels: ReadonlyMap<string, string>, wrapping: string): void {
+function readAttributes(
+  element: Element,
+  content: Content,
+  labels: ReadonlyMap<string, string>,
+  questions: Map<string, number>,
+  wrapping: string,
+): void {
   const { tagName } = element
   if (/^h[1-6]$/.test(tagName)) content.headings.push(`${tagName} ${clean(textOf(element))}`)
   const name = clean(attribute(element, "aria-label") ?? attribute(element, "alt") ?? "")
   if (name) content.names.push(name)
+  const current = attribute(element, "aria-current") ?? "false"
+  if (current !== "false") content.current.push(`${current} | ${clean(textOf(element)) || name}`)
   const href = attribute(element, "href")
   if (tagName === "a" && href !== undefined) content.links.push(`${clean(textOf(element)) || name} → ${address(href)}`)
   if (!["input", "select", "textarea"].includes(tagName)) return
-  const field = fieldName(attribute(element, "name") ?? "")
+  const field = fieldName(attribute(element, "name") ?? "", questions)
   const type = tagName === "input" ? (attribute(element, "type") ?? "text") : tagName
   if (type === "submit") {
     content.text.push(clean(attribute(element, "value") ?? ""))
@@ -159,8 +183,22 @@ function readAttributes(element: Element, content: Content, labels: ReadonlyMap<
   )
 }
 
-/** « student[first_name] » → « first_name » : le préfixe est celui du modèle Rails, pas de la saisie. */
-const fieldName = (name: string): string => name.replace(/^[^[\]]+\[([^\]]+)\]/, "$1").replace(/\[\]$/, "")
+/** Ces groupes portent les réponses elles-mêmes, un champ par question : leur nom n'est pas un préfixe de modèle, l'API le lit. */
+export const ANSWER_GROUPS: ReadonlySet<string> = new Set(["answers", "marks", "entries"])
+
+/**
+ * « student[first_name] » → « first_name » : le préfixe est celui du modèle Rails, pas de la saisie. « answers[412] » → « answers[n° 1] » :
+ * Rails y met l'identifiant interne de la question, Node son rang ; leur ordre dans la page dit la même chose des deux côtés.
+ */
+function fieldName(name: string, questions: Map<string, number>): string {
+  const root = /^[^[\]]+/.exec(name)?.[0] ?? ""
+  const field = (ANSWER_GROUPS.has(root) ? name : name.replace(/^[^[\]]+\[([^\]]+)\]/, "$1")).replace(/\[\]$/, "")
+  return field.replace(/^answers\[(\d+)\]/, (_, id: string) => {
+    const rank = questions.get(id) ?? questions.size + 1
+    questions.set(id, rank)
+    return `answers[n° ${rank}]`
+  })
+}
 
 /** Notre propre origine disparaît ; l'empreinte d'un fichier d'assets aussi. */
 export const address = (href: string): string =>
@@ -171,7 +209,21 @@ export const address = (href: string): string =>
     .replace(/(\/assets\/.+?)-[0-9A-Za-z_-]{8,}(\.\w+)$/, "$1$2") || "/"
 
 export type Difference = {
-  kind: "statut" | "page" | "titre" | "titres" | "texte" | "espaces" | "liens" | "champs" | "lecteur" | "message" | "base" | "octets"
+  kind:
+    | "statut"
+    | "page"
+    | "titre"
+    | "titres"
+    | "texte"
+    | "espaces"
+    | "liens"
+    | "champs"
+    | "lecteur"
+    | "courant"
+    | "message"
+    | "base"
+    | "corps"
+    | "octets"
   lines: string[]
 }
 
@@ -186,6 +238,7 @@ export function contentDifferences(left: Content, right: Content): Difference[] 
     { kind: "liens", lines: lineDifferences(left.links, right.links, withoutSpaces).filter(isReal) },
     { kind: "champs", lines: lineDifferences(left.fields, right.fields, withoutSpaces).filter(isReal) },
     { kind: "lecteur", lines: lineDifferences(left.names, right.names, withoutSpaces).filter(isReal) },
+    { kind: "courant", lines: lineDifferences(left.current, right.current, withoutSpaces).filter(isReal) },
   ]
   return all.filter((difference) => difference.lines.length > 0)
 }

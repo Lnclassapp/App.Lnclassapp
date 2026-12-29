@@ -6,7 +6,8 @@ import { Badge } from "#web/components/badge.tsx"
 import { Icon } from "#web/components/icon.tsx"
 import { cx } from "#web/lib/cx.ts"
 import { REVEAL_LIMIT, useReveal } from "#web/lib/reveal.ts"
-import { lessonLabel, Progress } from "./course-card.tsx"
+import { Progress } from "./course-card.tsx"
+import { lessonLabel } from "./course-names.ts"
 import { NextPage } from "./next-page.tsx"
 
 const t = scope(courses, "catalog.courses")

@@ -18,7 +18,7 @@ import {
 } from "#contracts/teams/articles.ts"
 import { t } from "#i18n/server.ts"
 import { trixHtml } from "#server/api/communication/article-body.ts"
-import { readJson } from "#server/http/body.ts"
+import { queryParam, readJson } from "#server/http/body.ts"
 import type { AppContext, Router } from "#server/http/env.ts"
 import { translateErrors } from "#server/http/errors.ts"
 import { team } from "#server/http/guards.ts"
@@ -44,7 +44,7 @@ const find = (publicId: string) => new TeamArticlesQuery().find({ publicId })
 export default (router: Router): void => {
   router.get(`/api${PATH}`, team(), async (c) => {
     if (!manages(c)) return forbidden(c)
-    const { rows, ...page } = await new TeamArticlesQuery().call({ page: c.req.query("page") ?? null })
+    const { rows, ...page } = await new TeamArticlesQuery().call({ page: queryParam(c, "page") ?? null })
     return c.json({ ...page, rows: rows.map(toRow) } satisfies TeamArticlesModel)
   })
 

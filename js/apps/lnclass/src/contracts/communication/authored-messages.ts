@@ -1,5 +1,6 @@
 import type { CalendarDate } from "@lnclass/domain/shared/calendar-date"
 import { z } from "zod"
+import { sentText } from "../teams/some-field.ts"
 import type { AnnouncementDrawing } from "./inboxes.ts"
 
 /**
@@ -57,22 +58,20 @@ export type EditedAnnouncement = { publicId: string; published: boolean; image: 
 /** GET /announcements/:public_id/edit */
 export type EditAnnouncementModel = AnnouncementFormModel & { announcement: EditedAnnouncement }
 
-const Flag = z.union([z.string(), z.boolean()])
+const Flag = z.union([z.string(), z.boolean()]).optional().catch(undefined)
 /** POST /announcements, PATCH /announcements/:public_id ; les fichiers « image » et « audio » arrivent en multipart. */
-export const AnnouncementBody = z
-  .object({
-    title: z.string(),
-    body: z.string(),
-    scope: z.string(),
-    school_public_id: z.string(),
-    audience: z.string(),
-    theme: z.string(),
-    illustration: z.string(),
-    remove_image: Flag,
-    remove_audio: Flag,
-    published_at: z.string(),
-    classroom_public_ids: z.array(z.string()),
-    push_requested: Flag,
-    commit: z.string(),
-  })
-  .partial()
+export const AnnouncementBody = z.object({
+  title: sentText,
+  body: sentText,
+  scope: sentText,
+  school_public_id: sentText,
+  audience: sentText,
+  theme: sentText,
+  illustration: sentText,
+  remove_image: Flag,
+  remove_audio: Flag,
+  published_at: sentText,
+  classroom_public_ids: z.array(z.string()).optional().catch(undefined),
+  push_requested: Flag,
+  commit: sentText,
+})

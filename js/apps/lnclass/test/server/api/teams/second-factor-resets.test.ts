@@ -40,7 +40,7 @@ it(
 )
 
 it(
-  "403 sans rien changer : le sien, un compte hors de l'équipe, et tout geste de content, field ou d'un enseignant (B-001)",
+  "403 sans rien changer : le sien, un compte hors de l'équipe, et tout geste de content, field, d'un enseignant, d'un élève ou d'une direction (B-001)",
   inRollback(async () => {
     const [admin, target] = [await signInAs("team"), await protect(await member("admin"))]
     await protect(admin.user)
@@ -49,17 +49,22 @@ it(
       await signInAs("team", { team_role: "content" }),
       await signInAs("team", { team_role: "field" }),
       await signInAs("teacher"),
+      await signInAs("student"),
+      await signInAs("school_admin"),
     ])
       expect((await client.post(path(target))).status).toBe(403)
-    expect([await ownedBy("totp_credentials", target), await ownedBy("totp_credentials", admin.user)]).toEqual([1, 1])
+    for (const user of [target, admin.user])
+      expect([await ownedBy("totp_credentials", user), await ownedBy("backup_codes", user)]).toEqual([1, 1])
     expect(await auditsOf("totp.reset")).toEqual([])
   }),
 )
 
 it(
-  "un compte inconnu : 404 ; un visiteur : la connexion",
+  "un compte inconnu : 404 ; un visiteur : la connexion ; un élève : 403",
   inRollback(async () => {
     expect((await (await signInAs("team")).post(path({ public_id: "inconnu" }))).status).toBe(404)
     expect((await visitor().post(path({ public_id: "inconnu" }))).status).toBe(401)
+    // Hors de l'équipe, la réponse ne dit pas si le compte existe.
+    expect((await (await signInAs("student")).post(path({ public_id: "inconnu" }))).status).toBe(403)
   }),
 )

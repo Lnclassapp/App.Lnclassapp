@@ -30,6 +30,8 @@ const MAX_AGE_MS = 30 * 24 * 3600 * 1000
 let currentKey = null
 // Clés oubliées (déconnexion, arrivée non connectée) : plus rien n'est gardé sous elles tant que la page ne les redonne pas.
 const forgotten = new Set()
+// Les lancements que le serveur renvoie ailleurs : le navigateur suit lui-même, avec le même identifiant de page à chaque pas.
+const launching = new Set()
 let persistAsked = false
 
 const report = (what) => (error) => console.error(`lnclass : ${what}`, error)
@@ -71,6 +73,7 @@ self.addEventListener("message", (event) => {
       .then((cache) => cache.put(KEY_URL, new Response(key)))
       .catch(report("clé non rangée")),
   )
+  event.waitUntil(learnHome(key).catch(report("accueil non demandé")))
 })
 
 self.addEventListener("fetch", (event) => {
@@ -83,14 +86,14 @@ self.addEventListener("fetch", (event) => {
   if (OFFLINE_FILES.includes(url.pathname)) return event.respondWith(fetch(request).catch(() => offlineFile(url.pathname)))
   if (isData(request)) return event.respondWith(dataFirst(event))
   if (!wantsHtml(request)) return
-  if (request.mode === "navigate" && url.searchParams.get(LAUNCH_PARAM) === LAUNCH_SOURCE)
-    return event.respondWith(url.pathname === "/" ? launch(event) : launchHome(event))
+  if (request.mode === "navigate" && fromLaunch(request)) return event.respondWith(url.pathname === "/" ? launch(event) : launchHome(event))
   event.respondWith(networkFirst(event))
 })
 
 const wantsHtml = (request) => request.mode === "navigate" || accepts(request, "text/html")
 /** Une visite dans l'application ne demande que les données de l'écran, à la même adresse sous /api. */
 const isData = (request) => new URL(request.url).pathname.startsWith(`${API}/`) && accepts(request, "application/json")
+const fromLaunch = ({ url }) => new URL(url).searchParams.get(LAUNCH_PARAM) === LAUNCH_SOURCE
 const accepts = (request, type) => (request.headers.get("Accept") || "").includes(type)
 
 // L'icône ouvre « / », que le serveur renvoie vers l'accueil du compte. L'accueil où ce renvoi a mené la dernière fois est retenu sous la
@@ -98,30 +101,40 @@ const accepts = (request, type) => (request.headers.get("Accept") || "").include
 async function launch(event) {
   const key = await loadKey()
   const home = key && (await loadHome(key))
-  if (home) return Response.redirect(`${self.location.origin}${home}?${LAUNCH_PARAM}=${LAUNCH_SOURCE}`, 302)
-  const response = await networkFirst(event)
-  event.waitUntil(rememberHome(key, response).catch(report("accueil non retenu")))
-  return response
+  return home ? Response.redirect(`${self.location.origin}${home}?${LAUNCH_PARAM}=${LAUNCH_SOURCE}`, 302) : networkFirst(event)
 }
 
 // L'accueil gardé est servi tout de suite, marqué « lnclass-launch-served » ; la page se relit alors elle-même au serveur, qui date
 // l'ouverture. Un renvoi du serveur (rôle changé, compte en attente) déplace l'accueil retenu.
-async function launchHome(event) {
-  const key = await loadKey()
-  const hit = await cachedPage(event.request, LAUNCH_SERVED)
-  if (hit) return hit
-  const response = await networkFirst(event)
-  if (response.redirected) event.waitUntil(rememberHome(key, response).catch(report("accueil non retenu")))
-  return response
+const launchHome = async (event) => (await cachedPage(event.request, LAUNCH_SERVED)) || networkFirst(event)
+
+/** Une navigation renvoyée ailleurs est illisible (« opaqueredirect ») : l'accueil est l'adresse de la première réponse lisible. */
+function followLaunch({ request, resultingClientId: page }, response) {
+  if (isData(request) || !(fromLaunch(request) || launching.has(page))) return
+  if (response.type === "opaqueredirect") {
+    if (page) launching.add(page)
+    return
+  }
+  launching.delete(page)
+  return loadKey().then((key) => rememberHome(key, response))
 }
 
-/** Retient le chemin où a fini un lancement redirigé ; une réponse non redirigée (page publique d'un visiteur) l'efface. */
+/** À la connexion, rien n'est encore gardé : l'accueil est demandé une fois, pour que l'icône l'ouvre même si le réseau part ensuite. */
+async function learnHome(key) {
+  if (await loadHome(key)) return
+  const response = await fetch("/", { headers: { Accept: "text/html" } })
+  await rememberHome(key, response)
+  if (isKept(response)) await keepPage({ url: response.url, headers: new Headers() }, response)
+}
+
+/** Sous la clé pour laquelle il a été demandé. Une panne ne dit rien de l'accueil ; un refus ou « / » (page publique) l'efface. */
 async function rememberHome(key, response) {
-  if (!key || !stillCurrent(key)) return
+  if (!key || response.status >= 500) return
   const state = await caches.open(STATE)
-  const target = response.redirected && response.url ? new URL(response.url) : null
-  if (!target || target.origin !== self.location.origin || target.pathname === "/") return state.delete(`${HOME_URL}/${key}`)
-  await state.put(`${HOME_URL}/${key}`, new Response(target.pathname))
+  const { origin, pathname } = new URL(response.url)
+  const isHome = response.status === 200 && origin === self.location.origin && pathname !== "/"
+  if (isHome) await state.put(`${HOME_URL}/${key}`, new Response(pathname))
+  if (!isHome || !stillCurrent(key)) await state.delete(`${HOME_URL}/${key}`)
 }
 
 async function loadHome(key) {
@@ -168,6 +181,7 @@ async function dataFirst(event) {
 function learn(event, response) {
   const isVisitor = isData(event.request) && response.status === 401
   if (isVisitor || response.headers.get(KEEP_HEADER) === "forget") event.waitUntil(forget().catch(report("oubli de la clé incomplet")))
+  event.waitUntil(followLaunch(event, response)?.catch(report("accueil non retenu")))
   if (keepable(response)) event.waitUntil(keepPage(event.request, response.clone()).catch(report("écran non gardé")))
 }
 
@@ -187,12 +201,10 @@ async function forget(requested) {
   await caches.delete(PAGES_PREFIX + key)
 }
 
-/** Le serveur décide seul : en-tête « keep », 200, non redirigée, sans no-store. */
-const keepable = (response) =>
-  response.status === 200 &&
-  !response.redirected &&
-  response.headers.get(KEEP_HEADER) === "keep" &&
-  !/no-store/i.test(response.headers.get("Cache-Control") || "")
+/** Le serveur décide seul : en-tête « keep », 200, sans no-store ; et l'adresse demandée est celle de l'écran. */
+const keepable = (response) => !response.redirected && isKept(response)
+const isKept = (response) =>
+  response.status === 200 && response.headers.get(KEEP_HEADER) === "keep" && !/no-store/i.test(response.headers.get("Cache-Control") || "")
 
 async function loadKey() {
   if (currentKey) return currentKey

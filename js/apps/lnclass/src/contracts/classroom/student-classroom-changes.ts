@@ -20,7 +20,7 @@ export type ConfirmClassroomChangeModel = {
   fields: ClassroomChangeFields
 }
 
-const text = z.string().nullish()
+const text = z.string().nullish().catch(undefined)
 export const StudentClassroomChangeBody = z.object({
   link_token: text,
   drena_public_id: text,

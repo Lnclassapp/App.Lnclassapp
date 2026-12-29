@@ -8,7 +8,15 @@ const t = scope(levels, "teams.levels.new")
 
 /** Un niveau à créer, la position suivante proposée. */
 export const NewLevel = ({ values }: NewLevelModel) => (
-  <FormWindow id="level-modal" form="level-form" title={t(".title")} submit={t(".submit")} cancel={t(".cancel")} icon="plus">
+  <FormWindow
+    id="level-modal"
+    home="/teams/levels"
+    form="level-form"
+    title={t(".title")}
+    submit={t(".submit")}
+    cancel={t(".cancel")}
+    icon="plus"
+  >
     <LevelForm action="/teams/levels" values={values} nameHint={t(".name_hint")} />
   </FormWindow>
 )

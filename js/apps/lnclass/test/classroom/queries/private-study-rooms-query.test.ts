@@ -38,6 +38,20 @@ test("un membre actif lit ; seul un membre administrateur gère", async () => {
   expect((await access(member))?.canManage).toBe(true)
 })
 
+test("administrateur d'une salle, simple membre d'une autre : chaque salle a son propre droit", async () => {
+  const student = await createStudent()
+  const member = async (admin: boolean) => {
+    const room = await create("private_study_rooms", { owner_id: (await createStudent()).id })
+    await create("private_study_room_memberships", { private_study_room_id: room.id, student_id: student.id, admin })
+    return room
+  }
+  const [managed, joined, unknown] = [await member(true), await member(false), await create("private_study_rooms")]
+  const access = (room: { public_id: string }) => query.access({ actor: actorOf(student), publicId: room.public_id })
+  expect(await access(managed)).toMatchObject({ room: { id: managed.id }, canManage: true })
+  expect(await access(joined)).toMatchObject({ room: { id: joined.id }, canManage: false })
+  expect(await access(unknown)).toBeNull()
+})
+
 test("un membre retiré ou un inconnu n'a aucun accès, ni personne à une salle inconnue", async () => {
   const { owner, member, membership, access } = await setup()
   await update("private_study_room_memberships", membership.id, { revoked_at: new Date() })

@@ -1,4 +1,4 @@
-import { FUNNEL_POPULATIONS, type FunnelsModel } from "#contracts/teams/cockpit/funnels.ts"
+import type { FUNNEL_POPULATIONS, FunnelsModel } from "#contracts/teams/cockpit/funnels.ts"
 import funnel from "#i18n/generated/teams/cockpit/funnel.ts"
 import { l, scope } from "#i18n/index.ts"
 import { A } from "#web/components/a.tsx"
@@ -9,6 +9,9 @@ import { cockpitNumber, MINUS, withQuery } from "../../cockpit-helper.ts"
 import { Empty } from "../empty.tsx"
 import { CockpitScreen } from "../screen.tsx"
 import { COCKPIT_PATHS } from "../tabs.tsx"
+
+/** Recopiées, mais vérifiées par le type : importer la valeur enverrait zod (22 Ko) au navigateur. */
+const POPULATIONS: typeof FUNNEL_POPULATIONS = ["teachers", "students"]
 
 const t = scope(funnel, "teams.cockpit.funnels.show")
 
@@ -28,7 +31,7 @@ export function ShowFunnels(model: FunnelsModel) {
   return (
     <CockpitScreen tab="funnel" pageTitle={t(".page_title")} title={t(".title")} model={model}>
       <nav aria-label={t(".toggle_label")} className="mb-4 flex gap-2">
-        {FUNNEL_POPULATIONS.map((key) => (
+        {POPULATIONS.map((key) => (
           <A
             key={key}
             href={withQuery(COCKPIT_PATHS.funnel, { population: key === "teachers" ? null : key, week: askedWeek })}

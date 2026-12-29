@@ -1,4 +1,5 @@
-import { squish, Validated } from "../../identity/validation.ts"
+import { Validated } from "../../identity/validation.ts"
+import { squish } from "../../shared/natural-key.ts"
 
 type IdEntry = string | number
 

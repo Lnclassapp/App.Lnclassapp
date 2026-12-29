@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
+import { simpleFormat } from "#i18n/format.ts"
 import { hasTranslation, l, t, tList } from "#i18n/server.ts"
 import { errorMessage } from "#server/http/errors.ts"
 
@@ -75,5 +76,18 @@ describe("l", () => {
     expect(() => l(AT, "%Q")).toThrow("%Q")
     expect(() => l(AT, "absent_format")).toThrow("absent_format")
     expect(() => l("2026-13-01")).toThrow("date invalide")
+  })
+})
+
+describe("simpleFormat", () => {
+  it("retours à la ligne en fin de texte ou au milieu : même HTML que simple_format", () => {
+    expect(simpleFormat("a\n\n\nb\r\n\r\n")).toBe("<p>a</p>\n\n<p>b</p>")
+    expect(simpleFormat("\n\na\nb\n")).toBe("<p></p>\n\n<p>a\n<br />b</p>")
+  })
+
+  it("100 000 retours à la ligne ne bloquent pas le serveur", () => {
+    const start = performance.now()
+    expect(simpleFormat(`a${"\n".repeat(100_000)}b`)).toBe("<p>a</p>\n\n<p>b</p>")
+    expect(performance.now() - start).toBeLessThan(500)
   })
 })

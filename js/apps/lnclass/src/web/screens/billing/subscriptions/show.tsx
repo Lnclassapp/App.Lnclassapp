@@ -3,9 +3,9 @@ import type { RefusedActivation } from "#contracts/billing/activations.ts"
 import type { SubscriptionModel } from "#contracts/billing/subscriptions.ts"
 import subscriptions from "#i18n/generated/billing/subscriptions.ts"
 import { scope } from "#i18n/index.ts"
+import { Alert } from "#web/components/alert.tsx"
 import { PageHeader } from "#web/components/page-header.tsx"
 import { Shell } from "#web/layouts/shell.tsx"
-import { Refusal } from "../refusal.tsx"
 import { ActivationForm } from "./activation-form.tsx"
 import { Status } from "./status.tsx"
 import { WhereToBuy } from "./where-to-buy.tsx"
@@ -25,7 +25,7 @@ export function Subscription(page: SubscriptionModel) {
         <Status access={access} />
         {access.status === "subscribed" ? (
           // Déjà abonné qui saisit une 2e carte : pas de formulaire, mais le refus est dit.
-          refusal && <Refusal>{refusal.errors.code[0]}</Refusal>
+          refusal && <Alert messages={refusal.errors.code} />
         ) : (
           <>
             <WhereToBuy relayPoints={relayPoints} />

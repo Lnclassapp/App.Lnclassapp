@@ -2,6 +2,7 @@ import { ReadClassroomLessonPolicy } from "@lnclass/domain/classroom/policies/re
 import type { ClassroomCourseModel } from "#contracts/classroom/classroom-courses.ts"
 import { revisionModel } from "#server/api/catalog/revision-model.ts"
 import { prepareModel, teacherGaps } from "#server/api/catalog/sheet-models.ts"
+import { queryParam } from "#server/http/body.ts"
 import type { Router } from "#server/http/env.ts"
 import { roles } from "#server/http/guards.ts"
 import { notFound, sendResult } from "#server/http/responses.ts"
@@ -33,7 +34,7 @@ export default (router: Router): void => {
         schoolYear: classroom.schoolYear,
       })
       const sheet = () => revisionModel(revision, { isTeam: actor.isTeam, classGaps })
-      if (actor.isTeacher && c.req.query("view") === "revision") return { ...base, view: "revision", courseName: name, revision: sheet() }
+      if (actor.isTeacher && queryParam(c, "view") === "revision") return { ...base, view: "revision", courseName: name, revision: sheet() }
 
       const prepare = await new PrepareSheetsQuery().call({ courseSlug, actor })
       if (actor.isTeacher)

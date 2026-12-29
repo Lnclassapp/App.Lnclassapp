@@ -1,6 +1,6 @@
 import { db, sql } from "@lnclass/db"
-import { compareText } from "@lnclass/domain/school/entities/ruby-text"
 import { systemClock } from "@lnclass/domain/shared/clock"
+import { compareText } from "@lnclass/domain/shared/natural-key"
 import { type MaterialTag, TeacherMaterialsQuery } from "#server/infrastructure/identity/queries/teacher-materials-query.ts"
 import { anyId, currentSchoolYear, fullName, sumOf } from "./sql.ts"
 

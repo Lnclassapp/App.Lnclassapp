@@ -12,7 +12,7 @@ export function ShortPathField({ host, placeholder }: { host: string; placeholde
   const { id, name, value, error, aria } = useFormField("short_path", { hint: true })
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="block text-sm font-medium text-ink">
+      <label htmlFor={id} className={cx("block text-sm font-medium text-ink", error && "mb-0")}>
         {t(".label")}
       </label>
       <div

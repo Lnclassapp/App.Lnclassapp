@@ -38,15 +38,26 @@ export const TableFrame = ({ className, children }: { className?: string; childr
   <div className={cx("relative", className, "overflow-x-auto rounded-card border border-line bg-white shadow-card")}>{children}</div>
 )
 
-type FormWindowProps = { id: string; form: string; title: string; submit: string; cancel: string; icon?: IconName; children: ReactNode }
+type FormWindowProps = {
+  id: string
+  /** Où mène l'enregistrement quand la fenêtre est ouverte seule. */
+  home: string
+  form: string
+  title: string
+  submit: string
+  cancel: string
+  icon?: IconName
+  children: ReactNode
+}
 /** La fenêtre d'une fiche du référentiel : « Annuler » et le bouton d'envoi au pied. */
-export const FormWindow = ({ id, form, title, submit, cancel, icon, children }: FormWindowProps) => (
+export const FormWindow = ({ id, home, form, title, submit, cancel, icon, children }: FormWindowProps) => (
   <Shell title={title}>
     <Modal
       title={title}
       documentTitle={title}
       id={id}
       open
+      home={home}
       footer={
         <>
           <ModalClose variant="secondary">{cancel}</ModalClose>

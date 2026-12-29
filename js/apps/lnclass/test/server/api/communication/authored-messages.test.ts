@@ -157,7 +157,13 @@ describe("les droits", () => {
     expect((await (await clientFor(kamate)).post("/api/announcements", { commit: "publish" })).status).toBe(400)
     expect((await (await clientFor(kamate)).post("/api/announcements", { push_requested: "1" })).status).toBe(400)
     expect((await (await clientFor(fatou)).post("/api/announcements", { push_requested: "1" })).status).toBe(403)
-    expect((await publish(kamate, { title: ["a"] })).status).toBe(400)
+    expect((await (await clientFor(kamate)).post("/api/announcements", { title: ["a"] })).status).toBe(400)
+  })
+
+  s.check("un titre en liste est ignoré, comme permit : le reste est jugé", async () => {
+    const { kamate } = await setting()
+    const reply = await publish(kamate, { title: ["a"], audience: "students" })
+    expect(reply).toMatchObject({ status: 422, json: { errors: { title: expect.anything() } } })
   })
 })
 

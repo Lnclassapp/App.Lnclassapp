@@ -7,7 +7,7 @@ import { SentStudentRegistration, StudentRegistrationBody } from "#contracts/cla
 import { t } from "#i18n/server.ts"
 import { secretDigestKey } from "#server/config.ts"
 import { redirectToHome, startSession } from "#server/http/authentication.ts"
-import { readJson } from "#server/http/body.ts"
+import { queryParam, readJson } from "#server/http/body.ts"
 import { clientIp, userAgent } from "#server/http/client.ts"
 import type { AppContext, Router } from "#server/http/env.ts"
 import { recordSignupStarted, registrationOrigin } from "#server/http/growth.ts"
@@ -54,7 +54,7 @@ const registerStudent = () =>
 
 /** Les choix renvoyés en GET, sans JavaScript ; jamais les codes secrets, qui n'y sont pas relus. */
 function sentInQuery(c: AppContext) {
-  const sent = (field: string) => c.req.queries(`${SCOPE}[${field}]`)?.at(-1) ?? null
+  const sent = (field: string) => queryParam(c, `${SCOPE}[${field}]`) ?? null
   const person = { lastName: sent("last_name"), firstName: sent("first_name"), gender: sent("gender"), contact: sent("contact") }
   return { ...person, ...pickerQuery(c, SCOPE) }
 }
@@ -108,7 +108,7 @@ export default (router: Router): void => {
     const entry = confirmedStudentEntry(c)
     // L'entrée faite par un lien s'inscrit sur sa page ; « Ce n'est pas ta classe ? » oublie le lien, numéro et code gardés.
     if (entry?.linkToken) {
-      if (c.req.query("other_classroom") === undefined) return redirectTo(c, `/c/${entry.linkToken}`)
+      if (queryParam(c, "other_classroom") === undefined) return redirectTo(c, `/c/${entry.linkToken}`)
       keepStudentEntry(c, { contact: entry.contact, pin: entry.pin, confirmed: true, linkToken: null })
     }
 
@@ -116,7 +116,7 @@ export default (router: Router): void => {
     // Le QR de l'établissement (/ecole/<id>) le choisit d'avance, si la requête n'en porte pas.
     const school = entry && !new StudentRegistrationInput(sent).schoolPublicId ? { schoolPublicId: entrySchoolPublicId(c) } : {}
     const form = new StudentRegistrationInput({ ...sent, ...school })
-    const schoolQ = c.req.queries("school_q")?.at(-1)
+    const schoolQ = queryParam(c, "school_q")
     return c.json(await registrationPage(form, { isEntry: entry !== null, schoolQ, linkInvalid: takeLinkInvalid(c) }))
   })
 

@@ -272,6 +272,19 @@ describe("rendre à l'enseignant (CA-16, CA-17)", () => {
   )
 })
 
+describe("caractère nul", () => {
+  it(
+    "dans une réponse ou dans le devoir : 422 dans l'exercice, jamais 500 ; aucune copie",
+    withSheet(async ({ check, unwritten }) => {
+      await unwritten(async () => {
+        const reply = await check({ copy: { answers: { 1: { response_text: "a\u0000b" } } } })
+        expect(reply).toMatchObject({ status: 422, json: { code: "invalid_copy" } })
+      })
+      expect((await check({ assignment_public_id: "a\u0000b" })).status).toBe(422)
+    }),
+  )
+})
+
 describe("droits", () => {
   it(
     "sans compte 401 ; élève d'un autre niveau 404 ; adultes 403 ; aucune copie",

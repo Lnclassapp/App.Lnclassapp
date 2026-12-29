@@ -15,7 +15,8 @@ import { Dropdown, DropdownItem } from "#web/components/dropdown.tsx"
 import { Icon } from "#web/components/icon.tsx"
 import { InfoTip } from "#web/components/info-tip.tsx"
 import { Modal, ModalClose } from "#web/components/modal.tsx"
-import { longDay, SCHOOLS_PATH, schoolStatusTone } from "./schools-parts.ts"
+import { longDay } from "#web/lib/long-day.ts"
+import { SCHOOLS_PATH, schoolStatusTone } from "./schools-parts.ts"
 
 const t = scope(schools, "teams.schools.header")
 const tCodes = scope(regenerations, "teams.schools.header")

@@ -8,7 +8,15 @@ const t = scope(materials, "teams.materials.new")
 
 /** Une matière à créer ; aucune catégorie n'est choisie d'avance. */
 export const NewMaterial = ({ values }: NewMaterialModel) => (
-  <FormWindow id="material-modal" form="material-form" title={t(".title")} submit={t(".submit")} cancel={t(".cancel")} icon="plus">
+  <FormWindow
+    id="material-modal"
+    home="/teams/materials"
+    form="material-form"
+    title={t(".title")}
+    submit={t(".submit")}
+    cancel={t(".cancel")}
+    icon="plus"
+  >
     <MaterialForm action="/teams/materials" values={values} />
   </FormWindow>
 )

@@ -1,6 +1,6 @@
 import { Errors } from "../../shared/errors.ts"
+import { charLength, presence, squish } from "../../shared/natural-key.ts"
 import { Drena } from "../entities/drena.ts"
-import { charLength, presence, squish } from "../entities/ruby-text.ts"
 
 /** Nom d'une DRENA, saisi par l'équipe. Un nom fait d'espaces n'est pas un nom : il vaut null. */
 export class DrenaInput {

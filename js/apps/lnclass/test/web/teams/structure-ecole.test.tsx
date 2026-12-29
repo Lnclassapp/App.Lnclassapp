@@ -18,7 +18,7 @@ const settings = {
   maxStudentsLimit: 150,
   headcount: 2,
 }
-const edit = (model: ClassroomSettingsModel) => render(<EditClassroomSettings url={url} {...model} />)
+const edit = (model: ClassroomSettingsModel) => render(<EditClassroomSettings url={url} home="/teams/schools/e1" {...model} />)
 
 it("« Modifier la classe » : préfixe fixe, suffixe et plafond préremplis, l'effectif dans l'aide", () => {
   const html = edit({ archived: false, settings })

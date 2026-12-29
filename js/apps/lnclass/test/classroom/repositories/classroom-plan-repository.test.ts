@@ -66,6 +66,20 @@ it(
 )
 
 it(
+  "changer un nombre ne touche ni un autre niveau, ni une autre série, ni l'entrée sans série",
+  scenario(async ({ sixth, tle, d }) => {
+    const c = (await create("series", { name: "C" })).id
+    await repository.save({
+      entries: [entry("public", sixth, null, 1), entry("public", tle, null, 2), entry("public", tle, c, 3), entry("public", tle, d, 4)],
+      at: NOW,
+    })
+    await repository.save({ entries: [entry("public", tle, d, 9)], at: NEXT })
+    const { entries } = await repository.plan()
+    expect(entries.map(({ count }) => count).toSorted()).toEqual([1, 2, 3, 9])
+  }),
+)
+
+it(
   "la base refuse un nombre hors de 0 à 30, un type inconnu et une seconde entrée de même clé",
   scenario(async ({ sixth, d }) => {
     const insert = (attributes: { count?: number; school_type?: string; series_id?: number } = {}) =>

@@ -1,6 +1,6 @@
 # Vague 2 : routes d'API, écrans et tâches de fond
 
-40 lots, dans l'ordre où les commencer : les premiers possèdent les blocs que les autres importent. Les routes, les vues et les scripts communs du socle (vague en cours) ne sont dans aucun lot.
+40 lots, dans l'ordre où les commencer : les premiers possèdent les blocs que les autres importent. Les routes, les vues et les scripts communs du socle ne sont dans aucun lot.
 
 |     | Lot                      | Titre                                                                               |  Écrans |  Routes | Lignes Rails | Attend                                                |
 | --- | ------------------------ | ----------------------------------------------------------------------------------- | ------: | ------: | -----------: | ----------------------------------------------------- |

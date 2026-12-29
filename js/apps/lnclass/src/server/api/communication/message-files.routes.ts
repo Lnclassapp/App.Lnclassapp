@@ -4,11 +4,13 @@ import { ReadMessageFile } from "@lnclass/domain/communication/use-cases/read-me
 import { systemClock } from "@lnclass/domain/shared/clock"
 import type { Router } from "#server/http/env.ts"
 import { signedIn } from "#server/http/guards.ts"
+import { log } from "#server/http/log.ts"
 import { alsoAtRailsPath } from "#server/http/protection.ts"
-import { sendResult } from "#server/http/responses.ts"
+import { notFound, sendResult } from "#server/http/responses.ts"
 import { ReadableMessages } from "#server/infrastructure/communication/queries/readable-messages.ts"
 import { AttachmentStore } from "#server/infrastructure/communication/repositories/attachment-store.ts"
 import { MessageRepository } from "#server/infrastructure/communication/repositories/message-repository.ts"
+import { FileNotFoundError } from "#server/infrastructure/shared/file-store.ts"
 
 const RANGE = /^bytes=(\d*)-(\d*)$/
 
@@ -17,8 +19,14 @@ export default (router: Router): void => {
   router.get("/api/announcements/:public_id/:kind{image|audio}", signedIn(), alsoAtRailsPath(), async (c) => {
     const { public_id: publicId, kind } = c.req.param()
     const range = requestedRange(c.req.header("range"))
-    const result = await read().call({ actor: c.var.actor, publicId, kind, range })
-    return sendResult(c, result, (file) => serve(file, kind))
+    try {
+      const result = await read().call({ actor: c.var.actor, publicId, kind, range })
+      return sendResult(c, result, (file) => serve(file, kind))
+    } catch (error) {
+      if (!(error instanceof FileNotFoundError)) throw error
+      log.error("message_file_missing", { publicId, kind })
+      return notFound(c)
+    }
   })
 }
 

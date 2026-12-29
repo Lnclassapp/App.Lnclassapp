@@ -6,6 +6,7 @@ import { systemClock } from "@lnclass/domain/shared/clock"
 import type { JoinModel } from "#contracts/classroom/joins.ts"
 import type { StudentEntryModel } from "#contracts/identity/student-entries.ts"
 import { t } from "#i18n/server.ts"
+import { queryParam } from "#server/http/body.ts"
 import type { AppContext, Router } from "#server/http/env.ts"
 import { recordInviteOpened, recordSignupStarted } from "#server/http/growth.ts"
 import { open } from "#server/http/guards.ts"
@@ -145,12 +146,9 @@ async function visitorPage(c: AppContext, { token, preview }: Link) {
   } satisfies StudentEntryModel
 }
 
-/** La dernière valeur d'un nom répété, comme Rack. */
-const sentLast = (c: AppContext, name: string): string | null => c.req.queries(name)?.at(-1) ?? null
-
 /** Déclaratifs, jamais un droit : la saisie ne garde que « qr » et un code bien formé. */
 function rememberAttribution(c: AppContext, token: string): void {
-  const sent = { arrivalSource: sentLast(c, "s"), inviteCode: sentLast(c, "i") }
+  const sent = { arrivalSource: queryParam(c, "s") ?? null, inviteCode: queryParam(c, "i") ?? null }
   const { arrivalSource, inviteCode } = new StudentRegistrationInput(sent)
   if (arrivalSource || inviteCode)
     c.var.cookies.session.set(ATTRIBUTION_KEY, { link_token: token, s: arrivalSource, i: inviteCode, at: nowSeconds() })
@@ -166,7 +164,7 @@ const nowSeconds = (): number => Math.floor(Date.now() / 1000)
 
 /** Le lien d'une classe, son QR ou le code d'un camarade : une invitation ouverte, et le début d'une inscription. */
 async function recordArrival(c: AppContext, token: string): Promise<void> {
-  const kind = sentLast(c, "i")?.trim() ? "student_code" : sentLast(c, "s") === "qr" ? "qr" : "class_link"
+  const kind = queryParam(c, "i")?.trim() ? "student_code" : queryParam(c, "s") === "qr" ? "qr" : "class_link"
   await recordInviteOpened(c, { kind, token })
   await recordSignupStarted(c, { role: "student", flow: "class_link" })
 }

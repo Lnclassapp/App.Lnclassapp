@@ -1,14 +1,19 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import type { FirstExercise } from "#contracts/classroom/student-first-exercises.ts"
 import type { HomeHistoryModel, HomeHistoryRow, HomeNextStep } from "#contracts/classroom/student-homes.ts"
 import { Toasts } from "#web/components/toasts.tsx"
 import { FirstExerciseWindow } from "#web/screens/classroom/student-first-exercises/show.tsx"
 import { History } from "#web/screens/classroom/student-homes/history.tsx"
 import { StudentHomePage } from "#web/screens/classroom/student-homes/show.tsx"
+import { withHomeParts } from "#web/screens/classroom/student-homes/views.ts"
 import { card, one, press, stubApi, texts } from "../communication/support.tsx"
 import { exercise, home, mountFor, renderFor, step, TODAY, withoutClass } from "./student-support.tsx"
 
+// Le `loader` de la page attend ces morceaux.
+beforeAll(async () => {
+  await withHomeParts({ ...withoutClass(), announcements })
+})
 afterEach(() => localStorage.clear())
 
 const CARD = "section#student_next_step"
@@ -380,9 +385,10 @@ describe("sans classe active", () => {
     const form = one<HTMLFormElement>(page, "#student-home-code-form")
     one<HTMLInputElement>(form, "input[name='student_classroom_choice[join_code]']").value = "ZZZZZZ"
     await press(one(form, "button[type=submit]"))
-    await vi.waitFor(() => expect(page.textContent).toContain("Ce code ne correspond à aucune classe."))
+    // L'écran du refus se télécharge à ce moment : il remplace l'accueil une fois prêt.
+    await vi.waitFor(() => expect(page.querySelector("#student_home")).toBeNull())
+    expect(page.textContent).toContain("Ce code ne correspond à aucune classe.")
     expect(calls).toEqual(["POST /api/students/classroom"])
-    expect(page.querySelector("#student_home")).toBeNull()
   })
 })
 

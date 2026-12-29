@@ -1,8 +1,9 @@
 import type { ReactNode } from "react"
 import staffTexts from "#i18n/generated/shared/school_staff.ts"
 import positions from "#i18n/generated/shared/staff_positions.ts"
-import { l, type Moment, scope, toDate } from "#i18n/index.ts"
+import { type Moment, scope } from "#i18n/index.ts"
 import { useFormField } from "#web/lib/forms.ts"
+import { longDay } from "#web/lib/long-day.ts"
 import { ActionForm } from "./action-form.tsx"
 import { Button } from "./button.tsx"
 import { Card } from "./card.tsx"
@@ -70,11 +71,6 @@ export const SchoolStaff = ({ staff, byCodeCount, codeCap, newcomer = false, ...
   </Card>
 )
 
-const day = (moment: Moment): string => {
-  const date = toDate(moment)
-  return date.getUTCDate() === 1 ? `1er ${l(date, "%B %Y")}` : l(date.toISOString().slice(0, 10), "long")
-}
-
 type MemberProps = { member: SchoolStaffRow } & Pick<Props, "schoolType" | "removeUrl" | "positionUrl">
 
 function Member({ member, schoolType, removeUrl, positionUrl }: MemberProps) {
@@ -90,7 +86,7 @@ function Member({ member, schoolType, removeUrl, positionUrl }: MemberProps) {
         </p>
         <p className="text-xs text-mute">
           <span className="font-medium text-ink">{staffPositionLabel(member.position, schoolType)}</span> ·{" "}
-          {t(`.joined.${joinedVia}`, { date: day(member.joinedAt) })}
+          {t(`.joined.${joinedVia}`, { date: longDay(member.joinedAt) })}
         </p>
       </div>
       {positionUrl || removal ? (

@@ -5,7 +5,7 @@ import { Icon, type IconName } from "#web/components/icon.tsx"
 import { Group, InnerHeader, Row } from "#web/components/screens.tsx"
 import { useHashRedirect } from "#web/lib/behaviours.ts"
 import { REVEAL_LIMIT } from "#web/lib/reveal.ts"
-import { lessonNumber } from "#web/screens/catalog/lesson-tile-helper.ts"
+import { lessonNumber } from "#web/screens/catalog/lesson-subtitle.ts"
 
 const t = scope(courses, "catalog.courses.teacher_lesson")
 

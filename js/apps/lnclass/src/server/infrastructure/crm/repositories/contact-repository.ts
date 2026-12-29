@@ -1,4 +1,4 @@
-import { type DB, db, sql, transaction } from "@lnclass/db"
+import { type DB, db, refusingBrokenReference, sql } from "@lnclass/db"
 import { Contact } from "@lnclass/domain/crm/entities/contact"
 import type { ContactRepositoryPort } from "@lnclass/domain/crm/ports/contact-repository-port"
 import { newPublicId } from "@lnclass/domain/shared/public-id"
@@ -29,8 +29,9 @@ export class ContactRepository implements ContactRepositoryPort {
     if (contact.phone !== null && !Contact.PHONE_FORMAT.test(contact.phone)) return failure("invalid", { phone: ["invalid"] })
 
     const now = new Date()
-    const row = await transaction(() =>
-      db()
+    // L'établissement vient d'être supprimé : introuvable.
+    return refusingBrokenReference(failure("not_found"), async () => {
+      const row = await db()
         .insertInto("crm_contacts")
         .values({
           public_id: newPublicId(),
@@ -44,9 +45,9 @@ export class ContactRepository implements ContactRepositoryPort {
           updated_at: now,
         })
         .returningAll()
-        .executeTakeFirstOrThrow(),
-    )
-    return success(toEntity(row))
+        .executeTakeFirstOrThrow()
+      return success(toEntity(row))
+    })
   }
 
   async archive({ publicId, at }: { publicId: string; at: Date }): Promise<Result<Contact>> {

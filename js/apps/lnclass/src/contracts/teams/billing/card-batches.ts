@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { someField } from "../some-field.ts"
+import { sentText, someField } from "../some-field.ts"
 
 export type NewCardBatchModel = {
   relayPoint: { publicId: string; name: string }
@@ -9,4 +9,4 @@ export type NewCardBatchModel = {
 export type PrintedCardModel = { serialLabel: string; displayCode: string; priceXof: number; validUntil: string }
 export type CardBatchSheetModel = { cards: PrintedCardModel[] }
 
-export const CardBatchBody = someField(z.object({ quantity: z.string().optional(), unit_price_xof: z.string().optional() }))
+export const CardBatchBody = someField(z.object({ quantity: sentText, unit_price_xof: sentText }))

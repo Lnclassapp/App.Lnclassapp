@@ -3,7 +3,7 @@ import { ChangeOwnPhoto } from "@lnclass/domain/identity/use-cases/change-own-ph
 import { RemoveOwnPhoto } from "@lnclass/domain/identity/use-cases/remove-own-photo"
 import type { EditProfilePhotoModel } from "#contracts/identity/profile-photos.ts"
 import { t } from "#i18n/server.ts"
-import { mediaType, readMultipart } from "#server/http/body.ts"
+import { FILE_BODY_BYTES, limitBody, mediaType, readMultipart } from "#server/http/body.ts"
 import { clientIp } from "#server/http/client.ts"
 import type { AppContext, Router } from "#server/http/env.ts"
 import { signedIn } from "#server/http/guards.ts"
@@ -26,7 +26,7 @@ export default (router: Router): void => {
     return c.json<EditProfilePhotoModel>({ displayName, photoUrl: accountPhotoUrl(publicId, photoVersion) })
   })
 
-  router.on(["PATCH", "PUT"], "/api/profile/photo", signedIn(), async (c) => {
+  router.on(["PATCH", "PUT"], "/api/profile/photo", signedIn(), limitBody(FILE_BODY_BYTES), async (c) => {
     const { actor } = c.var
     const dto = new ProfilePhotoInput({ photo: await uploadedPhoto(c) })
     const result = await new ChangeOwnPhoto(dependencies()).call({ actor, user: await ownUser(actor), dto, ip: clientIp(c) })

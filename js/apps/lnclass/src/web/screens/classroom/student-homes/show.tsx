@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react"
+import { lazyRouteComponent } from "@tanstack/react-router"
+import { lazy, Suspense, useEffect, useState } from "react"
 import type { StudentClassroomChoiceModel } from "#contracts/classroom/student-classroom-choices.ts"
 import type { HomeHistoryModel, StudentHomeModel } from "#contracts/classroom/student-homes.ts"
 import studentHomes from "#i18n/generated/classroom/student_homes.ts"
@@ -10,23 +11,30 @@ import { cx } from "#web/lib/cx.ts"
 import { useShell } from "#web/lib/shell-context.tsx"
 import { toast } from "#web/lib/toasts.ts"
 import { HomeNotice } from "../../billing/subscriptions/home-notice.tsx"
-import { Carousel } from "../../communication/messages/carousel.tsx"
+import { Carousel } from "../../communication/messages/views.ts"
 import { PendingCopies } from "../../shared/offline/pending-copies.tsx"
-import { NewStudentClassroomChoice } from "../student-classroom-choices/new.tsx"
 import { isPickerPage } from "../use-picker-page.ts"
 import { Band } from "./band.tsx"
-import { ChooseClass } from "./choose-class.tsx"
 import { Head } from "./head.tsx"
-import { History } from "./history.tsx"
 import { InviteBanner } from "./invite-banner.tsx"
 import { inviteTeacherHref } from "./invite-teacher.tsx"
 import { NextStep } from "./next-step.tsx"
 import { Subjects } from "./subjects.tsx"
 import { ToDo } from "./to-do.tsx"
+import { ChooseClass } from "./views.ts"
 
 const t = scope(studentHomes, "classroom.student_homes.show")
 /** L'adresse des dernières copies, lues après la page. */
 export const RECENT_ACTIVITY_PATH = "/students/recent-activity"
+
+// Rarement vus, ou plus bas dans la page : leur code ne pèse pas sur l'ouverture.
+const RefusedChoice = lazyRouteComponent(() => import("../student-classroom-choices/new.tsx"), "NewStudentClassroomChoice")
+const History = lazy(() =>
+  import("./history.tsx").then(
+    (screen) => ({ default: screen.History }),
+    () => ({ default: () => null }),
+  ),
+)
 
 /** L'accueil de l'élève ; un code de classe refusé affiche « Choisis ta classe » avec ses erreurs, comme en Rails. */
 export function StudentHomePage({ model }: { model: StudentHomeModel }) {
@@ -36,14 +44,16 @@ export function StudentHomePage({ model }: { model: StudentHomeModel }) {
     if (removed) toast(removed, { type: "warning" })
   }, [removed])
 
-  if (refusal?.on === model) return <NewStudentClassroomChoice {...refusal.page} />
+  if (refusal?.on === model) return <RefusedChoice {...refusal.page} />
   return (
     <Shell title={t(".page_title")} homeBand={<Band home={model.home} />} wave firstExercisePrompt>
       <h1 className="sr-only">{t(".page_title")}</h1>
       <Home
         model={model}
-        onRefusal={(data) => {
-          if (isPickerPage(data)) setRefusal({ on: model, page: data as StudentClassroomChoiceModel })
+        onRefusal={async (data) => {
+          if (!isPickerPage(data)) return
+          await RefusedChoice.preload?.()
+          setRefusal({ on: model, page: data as StudentClassroomChoiceModel })
         }}
       />
       {/* biome-ignore lint/a11y/useValidAriaRole: le rôle du compte, pas un rôle ARIA */}
@@ -73,7 +83,9 @@ function Home({ model, onRefusal }: { model: StudentHomeModel; onRefusal: (data:
           </>
         ) : (
           <>
-            <ChooseClass archived={model.withoutClassroom.archived} overlap={overlap} onFailure={({ data }) => onRefusal(data)} />
+            <Suspense>
+              <ChooseClass archived={model.withoutClassroom.archived} overlap={overlap} onFailure={({ data }) => onRefusal(data)} />
+            </Suspense>
             {subjects.length > 0 && (
               <div className="px-1 pt-6 pb-6 lg:px-0 lg:pb-0">
                 <Subjects subjects={subjects} />
@@ -87,7 +99,7 @@ function Home({ model, onRefusal }: { model: StudentHomeModel; onRefusal: (data:
           <PendingCopies />
         </div>
       </div>
-      {announcements.anyReadable && <Carousel carousel={announcements} student />}
+      <Suspense>{announcements.anyReadable && <Carousel carousel={announcements} student />}</Suspense>
       {home && (
         <>
           {/* Sans annonce, le blanc de la grille se prolonge : pas de second espace au-dessus de « À faire ». */}
@@ -102,7 +114,11 @@ function Home({ model, onRefusal }: { model: StudentHomeModel; onRefusal: (data:
               loading={null}
               error={() => null}
             >
-              {(history) => <History model={history} />}
+              {(history) => (
+                <Suspense>
+                  <History model={history} />
+                </Suspense>
+              )}
             </Lazy>
           </div>
           <div className="space-y-3 px-5 pt-6 lg:p-0">

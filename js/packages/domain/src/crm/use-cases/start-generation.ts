@@ -54,7 +54,7 @@ export const startGeneration = async (
       durationMs: null,
     }),
   })
-  if (!created.ok) return null
+  if (!created.ok) return created.code === "conflict" ? null : created
 
   const publicId = created.value.publicId ?? ""
   if (await enqueue(publicId)) return created

@@ -24,8 +24,6 @@ import { ExerciseSessionRepository } from "#server/infrastructure/assessment/rep
 import { KnowledgeGapRepository } from "#server/infrastructure/assessment/repositories/knowledge-gap-repository.ts"
 import { MembershipRepository } from "#server/infrastructure/classroom/repositories/membership-repository.ts"
 import { PushPass } from "#server/infrastructure/communication/gateways/push-pass.ts"
-import { errorReporter } from "#server/infrastructure/health/error-reporter.ts"
-import { enqueue } from "#server/jobs/runner.ts"
 
 const ATTRIBUTES = "activemodel.errors.models.dtos/assessment/attempt_input.attributes"
 /** Une clé que CopyInput refuse : la copie entière ne se lit pas. */
@@ -89,7 +87,7 @@ function submitCopy(): SubmitExerciseCopy {
     ...shared,
     badges: new BadgeRepository(),
     gaps: new KnowledgeGapRepository(),
-    pushPass: new PushPass({ enqueue: () => enqueue("communication/deliver_push_notifications"), errorReporter }),
+    pushPass: new PushPass(),
     eventLog: new EventLogRepository(),
     memberships: new MembershipRepository(),
   })

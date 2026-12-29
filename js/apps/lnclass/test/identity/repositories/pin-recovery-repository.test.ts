@@ -54,12 +54,19 @@ it(
 )
 
 it(
-  "consume marque le code utilisé",
+  "consume marque le code utilisé, une seule fois ; jamais un code révoqué",
   inRollback(async () => {
     const accounts = await setup()
     await issue(accounts)
-    expect(await repository.consume({ id: await activeId(accounts.userId), at: AT })).toBe(true)
+    const id = await activeId(accounts.userId)
+    expect(await repository.consume({ id, at: AT })).toBe(true)
     expect(await repository.activeFor(accounts)).toBeNull()
+    expect(await repository.consume({ id, at: after(MINUTE) })).toBe(false)
+    expect((await codes(accounts.userId))[0]?.used_at).toEqual(AT)
+    await issue(accounts, A)
+    const revoked = await activeId(accounts.userId)
+    await issue(accounts, B)
+    expect(await repository.consume({ id: revoked, at: AT })).toBe(false)
   }),
 )
 

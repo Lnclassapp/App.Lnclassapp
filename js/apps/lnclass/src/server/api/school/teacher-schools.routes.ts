@@ -6,6 +6,7 @@ import { systemClock } from "@lnclass/domain/shared/clock"
 import { failure, type Result } from "@lnclass/domain/shared/result"
 import type { TeacherSchoolsModel } from "#contracts/school/teacher-schools.ts"
 import { t } from "#i18n/server.ts"
+import { queryParam } from "#server/http/body.ts"
 import type { AppContext, Router } from "#server/http/env.ts"
 import { roles } from "#server/http/guards.ts"
 import { MINUTE_MS, rateLimit } from "#server/http/rate-limit.ts"
@@ -43,7 +44,7 @@ const asFormError = <T>(result: Result<T>): Result<T> => (!result.ok && isExplai
 
 export default (router: Router): void => {
   // Sans JavaScript, la recherche revient ici en GET.
-  router.get(`/api${PATH}`, roles("teacher"), async (c) => c.json(await schoolsPage(c, { schoolQ: c.req.queries("school_q")?.at(-1) })))
+  router.get(`/api${PATH}`, roles("teacher"), async (c) => c.json(await schoolsPage(c, { schoolQ: queryParam(c, "school_q") })))
 
   router.post(`/api${PATH}`, roles("teacher"), limit, async (c) => {
     const { actor, session } = c.var

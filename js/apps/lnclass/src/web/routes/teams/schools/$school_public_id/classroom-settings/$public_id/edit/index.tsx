@@ -10,5 +10,6 @@ export const Route = createFileRoute("/teams/schools/$school_public_id/classroom
 
 function Page() {
   const { school_public_id: school, public_id: classroom } = Route.useParams()
-  return <EditClassroomSettings {...Route.useLoaderData()} url={`/teams/schools/${school}/classroom-settings/${classroom}`} />
+  const home = `/teams/schools/${school}`
+  return <EditClassroomSettings {...Route.useLoaderData()} home={home} url={`${home}/classroom-settings/${classroom}`} />
 }

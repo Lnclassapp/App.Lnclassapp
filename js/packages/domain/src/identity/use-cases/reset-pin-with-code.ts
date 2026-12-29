@@ -66,20 +66,18 @@ export class ResetPinWithCode {
       return failure("invalid", ResetPinWithCode.INVALID)
     }
 
-    await this.#apply(user, recovery, { contact, pin: present(dto.pin), ip: dto.ip }, now)
+    // Avant toute écriture : un code envoyé deux fois au même instant ne sert qu'une fois.
+    const consumed = await pinRecoveries.consume({ id: recovery.id, at: now })
+    if (!consumed) return failure("invalid", ResetPinWithCode.INVALID)
+
+    await this.#apply(user, { contact, pin: present(dto.pin), ip: dto.ip }, now)
     return success()
   }
 
-  async #apply(
-    user: User,
-    recovery: PinRecoveryCode,
-    { contact, pin, ip }: { contact: string; pin: string; ip: string | null },
-    now: Date,
-  ): Promise<void> {
+  async #apply(user: User, { contact, pin, ip }: { contact: string; pin: string; ip: string | null }, now: Date): Promise<void> {
     const deps = this.#deps
     const userId = user.id
     await deps.users.updatePin({ userId, pin })
-    await deps.pinRecoveries.consume({ id: recovery.id, at: now })
     await deps.pushSubscriptions.deleteForUser({ userId })
     await deps.sessions.destroyAllFor({ userId })
     await deps.devices.revokeAllFor({ userId })

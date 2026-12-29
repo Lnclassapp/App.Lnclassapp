@@ -120,7 +120,7 @@ export function valueDifferences(where: string, name: string, left: Json, right:
   if (isObject(left) && isObject(right)) return columns(where, left, right, names)
   return [`${where} : ${names[0]} ${brief(left)}, ${names[1]} ${brief(right)}`]
 }
-const isObject = (value: Json): value is Row => typeof value === "object" && value !== null && !Array.isArray(value)
+export const isObject = (value: Json): value is Row => typeof value === "object" && value !== null && !Array.isArray(value)
 
 /** Un code à six signes se lit aussi en deux moitiés : « E59-K8W ». */
 const named = (value: string, name: string): [string, string][] =>

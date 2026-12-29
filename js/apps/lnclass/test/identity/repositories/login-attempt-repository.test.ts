@@ -67,9 +67,12 @@ it(
     await attempt(false, 3)
     await attempt(false, 2, { kind: "second_factor" })
     await attempt(true, 1)
+    await attempt(false, 4, { contact: "0909090909" })
     expect(await repository.clearFailures({ contact: CONTACT })).toBe(2)
     expect((await failures(CONTACT, "second_factor")).count).toBe(0)
-    expect(await count("login_attempts")).toBe(1)
+    // Se connecter ne lève jamais le verrou d'un autre numéro.
+    expect((await failures("0909090909")).count).toBe(1)
+    expect(await count("login_attempts")).toBe(2)
   }),
 )
 

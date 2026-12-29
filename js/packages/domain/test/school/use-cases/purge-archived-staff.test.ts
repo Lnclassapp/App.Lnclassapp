@@ -24,10 +24,11 @@ const archived = (userId: number, seconds: number): Staff =>
   staff({ userId, schoolId: 9, archivedAt: secondsAfter(AT, seconds), archivedById: 5 })
 
 class StorageDown extends Error {}
-type Options = { actor?: Actor; failingPhoto?: number; restored?: number[] }
+/** missing : le compte d'un membre archivé qui n'existe plus. */
+type Options = { actor?: Actor; failingPhoto?: number; restored?: number[]; missing?: number }
 
 /** Chaque faux écrit dans un même journal : l'ordre des effacements se lit d'un bloc. */
-async function purge(staffs: Staff[], { actor, failingPhoto, restored = [] }: Options = {}) {
+async function purge(staffs: Staff[], { actor, failingPhoto, restored = [], missing }: Options = {}) {
   const journal: unknown[][] = []
   const askedAt: Date[] = []
   const isDue = (row: Staff, before: Date): boolean => row.archivedAt !== null && row.archivedAt < before
@@ -51,7 +52,7 @@ async function purge(staffs: Staff[], { actor, failingPhoto, restored = [] }: Op
       },
     }),
     users: stub<UserRepositoryPort>({
-      find: async ({ id }) => user({ id, role: "school_admin", contact: contactOf(id) }),
+      find: async ({ id }) => (id === missing ? null : user({ id, role: "school_admin", contact: contactOf(id) })),
       async anonymize(input) {
         journal.push(["anonymized", input])
         return true
@@ -116,6 +117,7 @@ test("efface chaque compte échu dans l'ordre d'AnonymizeUser, une transaction p
 
 test.each([
   ["un compte en échec est rendu dans failed", { failingPhoto: 11 }, [{ userId: 11, error: "StorageDown" }]],
+  ["un compte introuvable est rendu dans failed", { missing: 11 }, [{ userId: 11, error: "Error" }]],
   ["un compte restauré entre la liste et son tour est sauté, sans échec", { restored: [11] }, []],
 ])("%s ; les suivants sont supprimés", async (_title, options, failed) => {
   const { result, journal } = await purge([archived(11, -60), archived(12, -120)], options)

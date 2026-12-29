@@ -1,4 +1,5 @@
 import { join } from "node:path"
+import { openPool } from "@lnclass/db"
 import { PgBoss } from "pg-boss"
 import { config } from "#server/config.ts"
 import { describeError, log } from "#server/http/log.ts"
@@ -8,6 +9,12 @@ import { errorReporter } from "#server/infrastructure/health/error-reporter.ts"
 import { JOBS_SCHEMA, railsClass } from "./job-class.ts"
 
 const HOUR_SECONDS = 3600
+/** Le temps laissé aux tâches en cours à l'arrêt : sous STOP_TIMEOUT_MS (main.ts). */
+export const DRAIN_MS = 20_000
+/** Connexions des tâches, à part de celles du web : une requête de tâche peut durer 5 minutes, et attendre sa place une minute. */
+const POOL = { max: 5, statementTimeoutMs: 300_000, waitMs: 60_000 }
+/** Celles de pg-boss lui-même. */
+const BOSS_CONNECTIONS = 3
 
 /** Une tâche de fond : `export default defineJob({ … })` dans jobs/<contexte>/<sujet>.job.ts. À rejouer sans dommage. */
 export type Job<Payload extends object = object> = {
@@ -17,7 +24,7 @@ export type Job<Payload extends object = object> = {
   readonly cron?: string
   /** limits_concurrency to: 1 : jamais deux à la fois, les autres attendent. */
   readonly exclusive?: boolean
-  /** Au-delà, la tâche est tenue pour morte et sa place se libère. Une heure par défaut. */
+  /** Au-delà, la tâche est tenue pour morte et sa place se libère. Une heure par défaut ; 600 au plus si elle est exclusive. */
   readonly expireInSeconds?: number
   perform(payload: Payload): Promise<unknown>
 }
@@ -112,14 +119,25 @@ export class InlineQueue implements JobQueue {
   }
 }
 
+type Running = Map<string, Job>
+type Worker = { boss: PgBoss; running: Running; pool: ReturnType<typeof openPool>; concurrency: number }
+export type Jobs = {
+  /** Ne prend plus de tâche et attend celles en cours ; au-delà du délai, chacune repart en file. La mise en file reste ouverte. */
+  drain(graceMs?: number): Promise<void>
+  /** Vide, puis ferme tout. */
+  stop(graceMs?: number): Promise<void>
+}
+
 /** pg-boss, dans son propre schéma : aucune table de Rails n'est touchée. */
-export async function startJobs(jobs?: readonly Job[]): Promise<{ stop: () => Promise<void> }> {
+export async function startJobs(jobs?: readonly Job[]): Promise<Jobs> {
   const { database, jobs: settings } = config()
   const known = jobs ? checked(jobs.map((job) => [job.name, job])) : await loadJobs()
-  const boss = new PgBoss({ connectionString: database.url, schema: JOBS_SCHEMA, max: 3 })
+  const boss = new PgBoss({ connectionString: database.url, schema: JOBS_SCHEMA, max: BOSS_CONNECTIONS })
   boss.on("error", (error) => log.error("jobs", describeError(error)))
   await boss.start()
-  for (const job of known) await register(boss, job, settings.concurrency)
+  const pool = openPool(database.url, { ...POOL, onLost: (error) => log.error("database_connection_lost", describeError(error)) })
+  const running: Running = new Map()
+  for (const job of known) await register({ boss, running, pool, concurrency: settings.concurrency }, job)
   await dropOldSchedules(boss, known)
   setQueue({
     async enqueue(name, payload = {}, { at } = {}) {
@@ -127,15 +145,45 @@ export async function startJobs(jobs?: readonly Job[]): Promise<{ stop: () => Pr
     },
   })
   log.info("jobs_started", { count: known.length })
+
+  let drained: Promise<void> | null = null
+  const drain = (graceMs = DRAIN_MS): Promise<void> => {
+    drained ??= boss.stop({ graceful: true, timeout: graceMs, close: false }).then(async () => {
+      for (const [id, job] of running) await requeue(boss, id, job)
+    })
+    return drained
+  }
   return {
-    async stop() {
+    drain,
+    async stop(graceMs) {
+      await drain(graceMs)
       setQueue(null)
-      await boss.stop({ graceful: true, timeout: 20_000 })
+      await boss.stop()
+      // Une tâche interrompue tient encore sa connexion : l'attendre bloquerait l'arrêt. Le processus finit juste après.
+      const closed = pool.close()
+      if (running.size === 0) await closed
     },
   }
 }
 
-async function register(boss: PgBoss, job: Job, concurrency: number): Promise<void> {
+/** Comme Solid Queue à l'arrêt : la tâche interrompue repart, une fois, au démarrage suivant. pg-boss vient de la noter en échec. */
+async function requeue(boss: PgBoss, id: string, { name }: Job): Promise<void> {
+  let requeued = false
+  try {
+    await boss.retry(name, id)
+    requeued = (await boss.findJobs(name, { id }))[0]?.state === "retry"
+  } catch (error) {
+    log.error("jobs", { ...describeError(error), job: name })
+  }
+  log.error("job_interrupted", { job: name, requeued })
+  errorReporter.report(new Error(`tâche interrompue par l'arrêt : ${name}`), {
+    handled: false,
+    severity: "error",
+    source: "application.active_job",
+  })
+}
+
+async function register({ boss, running, pool, concurrency }: Worker, job: Job): Promise<void> {
   // Comme Solid Queue ici, un échec n'est jamais rejoué tout seul : la tâche qui veut l'être se remet en file.
   const options = { retryLimit: 0, expireInSeconds: job.expireInSeconds ?? HOUR_SECONDS }
   await boss.createQueue(job.name, { policy: job.exclusive ? "singleton" : "standard", ...options })
@@ -143,7 +191,10 @@ async function register(boss: PgBoss, job: Job, concurrency: number): Promise<vo
   // JOB_CONCURRENCY=0 : ce serveur met en file et ne joue rien.
   if (concurrency > 0)
     await boss.work<object>(job.name, { batchSize: 1, localConcurrency: job.exclusive ? 1 : concurrency }, async (batch) => {
-      for (const { data } of batch) await perform(job, data ?? {})
+      for (const { id, data } of batch) {
+        running.set(id, job)
+        await pool.use(() => perform(job, data ?? {})).finally(() => running.delete(id))
+      }
     })
   if (job.cron) await boss.schedule(job.name, job.cron, {}, { tz: "UTC" })
 }

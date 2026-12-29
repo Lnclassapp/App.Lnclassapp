@@ -25,7 +25,7 @@ export type ButtonProps = Omit<ComponentProps<"button">, "type"> & {
   variant?: ButtonVariant | undefined
   size?: ButtonSize | undefined
   /** Avec une adresse, le bouton est un lien. */
-  href?: string | null | undefined
+  href?: string | undefined
   /** Avec `href` : le lien envoie une écriture (`data-turbo-method`). */
   method?: Exclude<Method, "get"> | undefined
   type?: "button" | "submit" | "reset" | undefined
@@ -85,7 +85,7 @@ export function Button(props: ButtonProps) {
     )
   const link = html as unknown as ComponentProps<"a">
   // Un lien inerte garde sa place et son nom, sans adresse.
-  if (inert || href === null)
+  if (inert)
     return (
       <a {...link} role="link" aria-disabled="true" className={classes} aria-busy={busy}>
         {content}

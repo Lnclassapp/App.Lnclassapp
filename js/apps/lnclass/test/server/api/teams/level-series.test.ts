@@ -47,6 +47,14 @@ it(
 )
 
 it(
+  "une liste d'une série se lit comme cette série ; une autre forme n'est trouvée nulle part",
+  scenario(async ({ team }) => {
+    expect(await team.post(PATH, { series_slug: ["d"] })).toMatchObject(said("Tle × D : série ouverte au niveau."))
+    for (const slug of [[], { a: "d" }]) expect((await team.post(PATH, { series_slug: slug })).status).toBe(404)
+  }),
+)
+
+it(
   "décocher un couple libre le défait",
   scenario(async ({ team, tle, d }) => {
     await linkLevelSeries(tle, d)

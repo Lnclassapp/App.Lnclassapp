@@ -1,4 +1,4 @@
-import { presence } from "./ruby-text.ts"
+import { presence } from "../../shared/natural-key.ts"
 
 const LENGTH = 6
 const FORMAT = /^\d{6}$/

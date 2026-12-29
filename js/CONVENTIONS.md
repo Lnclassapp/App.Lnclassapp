@@ -18,6 +18,8 @@ Le but : porter Lnclass de Rails à TypeScript **sans rien changer** pour l'util
 
 Les fichiers `*.routes.ts` et `*.job.ts` sont trouvés tout seuls : aucun index commun à éditer.
 
+`JOB_CONCURRENCY=0` : ce serveur met les tâches en file et n'en joue aucune (défaut : 1).
+
 ## Règles
 
 1. **Le code Ruby fait autorité.** On lit le use case, la policy, la query, le contrôleur, la vue **et leurs tests** avant d'écrire. Un écart voulu s'écrit dans `apps/lnclass/PORTAGE.md`, avec sa raison.
@@ -28,7 +30,7 @@ Les fichiers `*.routes.ts` et `*.job.ts` sont trouvés tout seuls : aucun index 
 6. **Dates** en UTC dans la base, affichées avec le fuseau et le format de Rails. **Argent** en entiers (francs CFA).
 7. **HTML riche** : assaini au serveur, avec la même liste que Rails. `dangerouslySetInnerHTML` seulement par le composant `RichHtml`.
 8. **TypeScript strict** : ni `any`, ni `@ts-ignore`, ni `catch` vide.
-9. **Écrans** : 390 px d'abord, clavier et lecteur d'écran comme en Rails, états vide, chargement et erreur. Tutoiement pour l'élève, vouvoiement pour les adultes (les textes viennent de Rails).
+9. **Écrans** : 390 px d'abord, clavier et lecteur d'écran comme en Rails, états vide, chargement et erreur. Tutoiement pour l'élève, vouvoiement pour les adultes (les textes viennent de Rails). Un nom d'icône s'écrit en entier, entre guillemets (`"user-minus"`), jamais assemblé : la construction ne garde que les noms qu'elle lit dans le code.
 10. **Tests** (Vitest) : droits, correction, limites d'essais, connexion et argent sont portés cas par cas depuis Ruby, **avant** le code. Le reste : un test par règle. Les repositories sont testés sur un vrai PostgreSQL.
 11. Code en anglais, commentaires courts en français, seulement pour le pourquoi. Fichiers courts.
 
@@ -65,9 +67,5 @@ La même règle partout : un fichier se retrouve, et s'importe, sans l'avoir vu.
 - **Écriture** : `200` et `{ redirect?: string, flash?: { kind: "notice" | "alert", message: string }, … }`.
 - **Redirection décidée par le serveur** (y compris en lecture) : `200` et `{ redirect, flash? }`.
 - **Refus** : `401 { redirect: "/login" }`, `403`, `404`, `422 { errors: { champ: ["message en français"] } }`, `429`, `503` : le statut que Rails rend.
+- **Saisie forgée** : dans un champ permis, une valeur qui n'est pas du texte compte comme absente (`sentText`). Le `400` reste pour un corps illisible ou sans aucun champ utile (`someField`).
 - **Contrat** : `src/contracts/<contexte>/<sujet>.ts` porte les types des réponses et les schémas zod des saisies. L'API et l'écran importent le même.
-
-## Qui écrit quoi en ce moment (à retirer à la fin du portage)
-
-- Les lots `connexion` (avec `GET /api/shell`), `accueil-eleve`, `accueil-enseignant`, `accueil-equipe` et `site-public` ont chacun leur agent depuis le 2026-12-28 à 22 h 28 : routes, contrats, écrans, adresses et tests. Le lot « première tranche » **ne les écrit pas** : il assemble (construction, serveur, rendu, comparateur, READMEs), lit leurs fichiers à mesure qu'ils arrivent, et corrige le socle ou un défaut local constaté dans le navigateur.
-- Un lot de la file qui trouve ses fichiers déjà écrits les vérifie et les complète ; il ne les refait pas.

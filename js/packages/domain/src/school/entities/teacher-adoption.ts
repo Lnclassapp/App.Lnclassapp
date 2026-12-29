@@ -1,6 +1,6 @@
 import { type CalendarDate, daysBetween } from "../../shared/calendar-date.ts"
+import { compareText } from "../../shared/natural-key.ts"
 import { AdoptionWindow, type AdoptionWindowSpan } from "./adoption-window.ts"
-import { compareText } from "./ruby-text.ts"
 
 /**
  * lastAssignmentOn : le dernier devoir donné dans cet établissement, jamais null s'il y en a eu un ; joinedOn : son

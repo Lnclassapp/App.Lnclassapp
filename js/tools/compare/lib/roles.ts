@@ -28,7 +28,12 @@ export const ROLES = {
   team_challenged: "admin_sans_code_saisi",
 } as const satisfies Record<string, string | null>
 export type Role = keyof typeof ROLES
-export const isRole = (name: string): name is Role => Object.hasOwn(ROLES, name)
+const isRole = (name: string): name is Role => Object.hasOwn(ROLES, name)
+/** Un rôle mal écrit arrête tout : sauté en silence, il ferait croire que l'appel est vérifié. */
+export function knownRole(name: string, where: string): Role {
+  if (isRole(name)) return name
+  throw new Error(`${where} : rôle inconnu « ${name} ». Rôles : ${Object.keys(ROLES).join(", ")}`)
+}
 
 const jar = cookieJar(keyGenerator(setting("SECRET_KEY_BASE")))
 

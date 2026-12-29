@@ -16,6 +16,8 @@ const ELSEWHERE = {
   level_slug: "3eme",
   classroom_public_id: "C3eA1111111111",
 }
+// Une place, une élève : la classe est pleine.
+const FULL = { ...CASCADE, classroom_public_id: "C3ePLeine11111" }
 const NONE = { drena_public_id: "", school_public_id: "", level_slug: "", classroom_public_id: "" }
 
 const choose = (name: string, fields: Fields, role: Action["role"] = "student_no_class") => ({
@@ -35,7 +37,11 @@ const change = (name: string, fields: Fields, role: Action["role"] = "student") 
 
 export default [
   choose("par la cascade", CASCADE),
-  choose("après une classe archivée", CASCADE, "student_archived"),
+  choose("une classe pleine", FULL),
+  choose("une classe pleine, par son code", { join_code: "a7dy4c" }),
+  choose("après une classe archivée", { ...CASCADE, classroom_public_id: "C3e11111111111" }, "student_archived"),
+  choose("la classe dont elle a été retirée", CASCADE, "student_archived"),
+  choose("la classe dont elle a été retirée, par le code", { join_code: "c9de7c" }, "student_archived"),
   choose("après une classe archivée, un autre établissement", ELSEWHERE, "student_archived"),
   choose("par un code en majuscules, avec une espace", { join_code: "C9D E7C" }),
   choose("le code l'emporte sur la cascade", { ...CASCADE, join_code: "79e36e" }),
@@ -69,6 +75,10 @@ export default [
 
   change("vers une autre classe", CASCADE),
   change("vers un autre établissement", ELSEWHERE),
+  change("vers une classe pleine", FULL),
+  change("vers une classe pleine, par son lien", { link_token: "08c291613d70" }),
+  change("la classe dont elle a été retirée", CASCADE, "student_archived"),
+  change("la classe dont elle a été retirée, par le lien", { link_token: "65b536665ec5" }, "student_archived"),
   change("par un lien", { link_token: "65b536665ec5" }),
   change("un lien vers un autre établissement", { link_token: "6d3e285331e1" }),
   {
@@ -97,6 +107,6 @@ export default [
     "student_tle",
   ),
   change("sans classe à quitter", CASCADE, "student_no_class"),
-  change("la classe quittée est archivée", CASCADE, "student_archived"),
+  change("la classe quittée est archivée", { ...CASCADE, classroom_public_id: "C3e11111111111" }, "student_archived"),
   change("un enseignant", CASCADE, "teacher"),
 ] satisfies readonly Action[]

@@ -195,6 +195,9 @@ it("un article enregistré : adresse fixe, couverture, images du texte et leur d
   one(line, "input#article_image_alts_img1[name='article[image_alts][img1]'][value='Une salle de classe']")
   expect(one(line, ".ui-badge").parentElement?.hidden).toBe(true)
   expect(one(root, "#article_images_title").textContent).toBe("Images du texte (1)")
+  // Le blanc tient au texte : seul entre deux commentaires de React, Chrome le perd et lit « texte(1) », « image1 ».
+  expect(one(root, "#article_images_title").firstChild?.textContent).toBe("Images du texte ")
+  expect(one(root, "#article_images_list label").firstChild?.textContent).toBe("Texte de remplacement de l'image ")
   one(root, "input[type=radio][value=author][checked]")
   expect(root.querySelector("#article_publish_refused")).toBeNull()
 })

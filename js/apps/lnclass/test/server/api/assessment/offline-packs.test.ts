@@ -7,7 +7,7 @@ import routes from "#server/api/assessment/offline-packs.routes.ts"
 import { keys } from "#server/config.ts"
 import { OfflinePackDeliveryRepository } from "#server/infrastructure/assessment/repositories/offline-pack-delivery-repository.ts"
 import { OfflinePackSigner } from "#server/infrastructure/assessment/repositories/offline-pack-signer.ts"
-import { assignment, done, update } from "../../../assessment/queries/support.ts"
+import { assignment, done, exerciseWith, update } from "../../../assessment/queries/support.ts"
 import { clientFor, events, expectRights, testApp, withDatabase } from "../../../support/index.ts"
 import { opened, pupilElsewhere } from "./copies-support.ts"
 import { blockAccess, reports } from "./offline-support.ts"
@@ -28,6 +28,7 @@ describe("le paquet de corrigé", () => {
     "questions avec bonnes réponses, empreinte et jeton signé, en no-store ; il n'ouvre aucune copie",
     inRollback(async () => {
       const { exercise, student, client } = await opened()
+      await exerciseWith({ title: "Mitose" }, 2)
       const { status, json, headers } = await client.get<OfflinePackModel>(pathOf(exercise))
       expect(status).toBe(200)
       expect(headers.get("Cache-Control")).toContain("no-store")

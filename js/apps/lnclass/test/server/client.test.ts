@@ -22,11 +22,12 @@ describe("adresse du visiteur", () => {
     ["IPv6", { "X-Forwarded-For": "2001:db8::1, fd00::1" }, "10.0.0.1", "2001:db8::1"],
     ["que des proxys : la plus lointaine", { "X-Forwarded-For": "10.0.0.9, 10.0.0.4" }, "10.0.0.1", "10.0.0.9"],
     [
-      "Forwarded passe avant X-Forwarded-For",
+      "Forwarded, que le client peut écrire, ne compte jamais",
       { Forwarded: 'for="[2001:db8::2]:80";proto=https', "X-Forwarded-For": "41.66.1.2" },
       "10.0.0.1",
-      "2001:db8::2",
+      "41.66.1.2",
     ],
+    ["Forwarded seul ne compte pas non plus", { Forwarded: "for=1.1.1.1" }, "41.66.1.2", "41.66.1.2"],
     ["deux en-têtes qui se contredisent : refusé", { "Client-Ip": "1.1.1.1", "X-Forwarded-For": "41.66.1.2" }, "10.0.0.1", "400"],
     ["sans prise (rendu d'une page)", {}, undefined, "127.0.0.1"],
   ] as const)("%s", async (_title, headers, remote, expected) => {

@@ -9,6 +9,7 @@ const t = scope(courses, "teams.courses.new")
 export const NewCourse = ({ options }: NewCourseModel) => (
   <ContentWindow
     id="course-modal"
+    home="/courses"
     form="course-form"
     title={t(".title")}
     status="draft"

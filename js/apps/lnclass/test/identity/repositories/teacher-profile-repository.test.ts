@@ -17,11 +17,13 @@ it(
 )
 
 it(
-  "completeOnboarding est idempotent",
+  "completeOnboarding est idempotent, et ne termine que son compte",
   inRollback(async () => {
     const userId = (await teacher({ onboarded: false })).id
+    const colleague = (await teacher({ onboarded: false })).id
     expect(await repository.completeOnboarding({ userId, at: after(-2 * DAY) })).toBe(true)
     expect(await repository.completeOnboarding({ userId, at: AT })).toBe(true)
     expect((await repository.findByUserId({ userId }))?.onboardingCompletedAt).toEqual(after(-2 * DAY))
+    expect((await repository.findByUserId({ userId: colleague }))?.onboardingCompletedAt).toBeNull()
   }),
 )

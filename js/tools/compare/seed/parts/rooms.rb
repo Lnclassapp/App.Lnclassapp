@@ -89,11 +89,12 @@ class ReferenceSeed
       room.memberships.create!(student: ref(:aminata), admin: true)
       room.memberships.create!(student: @camarades[6])
       room.memberships.create!(student: @camarades[7], revoked_at: Time.current)
+      # La forme des vrais codes : 16 chiffres hexadécimaux pour un élève, 48 pour un enseignant.
       code = ->(text) { Digest::SHA256.hexdigest(text) }
-      room.invitations.create!(role: "student", code_digest: code.call("invitation-eleve-001"), expires_at: 7.days.from_now, public_id: pid("InvEleve"))
-      guest = room.invitations.create!(role: "teacher", guest_name: "Mme Ouattara", code_digest: code.call("invitation-prof-001"), expires_at: 7.days.from_now, activated_at: Time.current, public_id: pid("InvProf"))
-      room.invitations.create!(role: "teacher", guest_name: "M. Aka", code_digest: code.call("invitation-prof-002"), expires_at: 7.days.from_now, public_id: pid("InvProfNeuf"))
-      room.invitations.create!(role: "student", code_digest: code.call("invitation-retiree-001"), expires_at: 7.days.from_now, revoked_at: Time.current, public_id: pid("InvRetiree"))
+      room.invitations.create!(role: "student", code_digest: code.call("e1e1000000000001"), expires_at: 7.days.from_now, public_id: pid("InvEleve"))
+      guest = room.invitations.create!(role: "teacher", guest_name: "Mme Ouattara", code_digest: code.call("acacacacacacacac00000000000000000000000000000001"), expires_at: 7.days.from_now, activated_at: Time.current, public_id: pid("InvProf"))
+      room.invitations.create!(role: "teacher", guest_name: "M. Aka", code_digest: code.call("acacacacacacacac00000000000000000000000000000002"), expires_at: 7.days.from_now, public_id: pid("InvProfNeuf"))
+      room.invitations.create!(role: "student", code_digest: code.call("e1e1000000000002"), expires_at: 7.days.from_now, revoked_at: Time.current, public_id: pid("InvRetiree"))
       Orm::StudyRoomPost.create!(private_study_room: room, author_invitation: guest, kind: "message", body: "Bonjour à tous.", public_id: pid("PostInvite"))
       Orm::StudyRoomPost.create!(private_study_room: room, author: ref(:aminata), kind: "message", body: "Merci d'être venue.", public_id: pid("PostSalle"))
       @guest = guest

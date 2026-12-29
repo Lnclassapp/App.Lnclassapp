@@ -420,6 +420,16 @@ describe("ImportCourseTree : les refus, chacun à son chemin", () => {
     expect(await errorsOf({ ...lesson(), notions: ["x", notion("Simplifier")] })).toContainEqual(["notions[0]", "schema"])
   })
 
+  it.each([["x"], [null], [5], [["Simplifier"]]])(
+    "deux notions valant %j : une erreur chacune, rien d'autre, sans lever",
+    async (value) => {
+      expect(await errorsOf({ ...lesson(), notions: [value, notion("Simplifier"), value] })).toEqual([
+        ["notions[0]", "schema"],
+        ["notions[2]", "schema"],
+      ])
+    },
+  )
+
   it("chaque refus nomme ce qu'il faut corriger", async () => {
     const missing = edited(({ notions }) => void delete at(notions, 1).exercise)
     const short = edited((root) => void notionExercise(root, 1).questions.pop())
@@ -457,6 +467,15 @@ describe("ImportCourseTree : les sujets de devoir (ADR-0121 §4, CA-9)", () => {
     ["pas de clé exercises", { title: "S", notions: "N" }, ["exercises", "blank"]],
     ["11 exercices", subject("S", { exercises: 11 }), ["exercises", "too_many_subject_exercises"]],
     ["un exercice lié à une notion", withExercise({ notion: "Simplifier" }), ["exercises[0].notion", "subject_exercise_with_notion"]],
+    // Une notion d'un autre type compte aussi : l'exercice d'un sujet n'en porte aucune.
+    ...[5, 0, true, ["Simplifier"], { name: "Simplifier" }].map(
+      (notion) =>
+        [
+          `un exercice lié à la notion ${JSON.stringify(notion)}`,
+          withExercise({ notion }),
+          ["exercises[0].notion", "subject_exercise_with_notion"],
+        ] as [string, unknown, Expected[number]],
+    ),
     // Un type inattendu est refusé, jamais converti.
     ["un titre nombre", { ...subject("S"), title: 12 }, ["title", "schema"]],
     ["un titre liste", { ...subject("S"), title: ["S"] }, ["title", "schema"]],
@@ -489,6 +508,7 @@ describe("ImportCourseTree : les sujets de devoir (ADR-0121 §4, CA-9)", () => {
     ["aucun sujet (liste vide)", []],
     ["10 exercices", [subject("S", { exercises: 10 })]],
     ["une notion vide", [withExercise({ notion: "  " })]],
+    ...[null, false, [], {}].map((notion) => [`une notion ${JSON.stringify(notion)}`, [withExercise({ notion })]] as [string, unknown]),
     ["un indice null", [withExercise({ hint: null })]],
     ["les bornes exactes", [{ ...withExercise({ hint: long(400) }), title: long(200), notions: long(600) }]],
   ])("accepte %s", async (_, value) => {
@@ -662,6 +682,23 @@ describe("ImportCourseTree : écrire et remplacer, par le moteur", () => {
     stored().contents[3] = "published"
 
     expect(reported((await run([lesson()])).errors)).toEqual(PUBLISHED)
+  })
+
+  it.each<[string, () => void]>([
+    ["publiée", () => library.publish()],
+    [
+      "dont un seul exercice est publié",
+      () => {
+        stored().contents[3] = "published"
+      },
+    ],
+  ])("une leçon %s est refusée dès la validation, avant tout plan", async (_, change) => {
+    await run([lesson()])
+    expect((await validate(lesson())).errors).toEqual([])
+    change()
+    const { errors, plan } = await validate(lesson())
+
+    expect([reported(errors), plan]).toEqual([PUBLISHED, null])
   })
 
   it("une leçon publiée entre la validation et l'écriture se lit « déjà publiée », pas « échec d'écriture »", async () => {

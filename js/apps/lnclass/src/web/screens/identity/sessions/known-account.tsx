@@ -7,6 +7,7 @@ import common from "#i18n/generated/shared/common.ts"
 import { scope } from "#i18n/index.ts"
 import { A } from "#web/components/a.tsx"
 import { ActionForm, ButtonTo } from "#web/components/action-form.tsx"
+import { Alert } from "#web/components/alert.tsx"
 import { Button } from "#web/components/button.tsx"
 import { Card } from "#web/components/card.tsx"
 import { Field } from "#web/components/field.tsx"
@@ -14,7 +15,6 @@ import { PinPad } from "#web/components/pin-pad.tsx"
 import { useVisit } from "#web/lib/navigation-hooks.ts"
 import type { ActionOptions } from "#web/lib/use-action.ts"
 import { ENTRY_LINK, SubmitText } from "../entry-frame.tsx"
-import { BaseErrors } from "../student-entries/base-errors.tsx"
 
 const t = scope(knownAccount, "identity.sessions.known_account")
 const form = scope(sessions, "identity.sessions.new")
@@ -61,7 +61,7 @@ export function KnownAccount({ known, errors, actionUrl, pageUrl, freshUrl, stud
       </div>
 
       <ActionForm action={actionUrl} scope="session" id="session-known-form" className="mt-4 space-y-4" onFailure={onFailure}>
-        <BaseErrors id="session-alert" errors={errors.base} />
+        <Alert id="session-alert" messages={errors.base ?? []} />
         <input type="hidden" name="session[device_account]" value={account.publicId} autoComplete="off" />
         <PinPad
           prefix="session-known"

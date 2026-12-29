@@ -52,9 +52,25 @@ it(
   inRollback(async () => {
     const { pc, svt, list, replace } = await setup()
     const other = await create("schools")
+    // Un collègue y est rattaché : cela ne donne aucun droit.
+    await teacher({ school: other })
     expect(await replace([svt], { where: other })).toBe(false)
     expect(await list(other)).toEqual([])
     expect(await list()).toEqual([pc.id])
+  }),
+)
+
+it(
+  "replace ne touche ni la liste d'un collègue, ni celle d'un autre établissement",
+  inRollback(async () => {
+    const { pc, svt, maths, school, user, list, replace } = await setup()
+    const colleague = await teacher({ school, materials: [pc] })
+    const other = await create("schools")
+    await addTeacherSchool(user, other, { materials: [pc] })
+    expect(await replace([svt, maths])).toBe(true)
+    expect(await list()).toEqual([svt.id, maths.id])
+    expect(await list(other)).toEqual([pc.id])
+    expect(await repository.materialIdsFor({ teacherId: colleague.id, schoolId: school.id })).toEqual([pc.id])
   }),
 )
 

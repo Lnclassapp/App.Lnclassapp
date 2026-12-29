@@ -11,21 +11,31 @@ export class ClassroomPlanRepository implements ClassroomPlanRepositoryPort {
     })
   }
 
-  /** Deux entrées au plus par modification (public, privé) : une recherche par clé suffit, sans upsert sur index partiel. */
+  /**
+   * Deux entrées au plus par modification (public, privé) : une recherche par clé suffit, sans upsert sur index partiel.
+   * Une entrée créée au même instant par un autre membre bloque l'insertion : on la met alors à jour.
+   */
   async save({ entries, at }: { entries: readonly ClassroomPlanEntry[]; at: Date }): Promise<void> {
-    for (const { schoolType, levelId, seriesId, count } of entries) {
-      const updated = await db()
-        .updateTable("classroom_plan_entries")
-        .set({ count, updated_at: at })
-        .where("school_type", "=", schoolType)
-        .where("level_id", "=", levelId)
-        .where("series_id", "is not distinct from", seriesId)
-        .executeTakeFirst()
-      if (updated.numUpdatedRows > 0n) continue
-      await db()
-        .insertInto("classroom_plan_entries")
-        .values({ school_type: schoolType, level_id: levelId, series_id: seriesId, count, created_at: at, updated_at: at })
-        .execute()
-    }
+    for (const entry of entries) if (!(await this.#update(entry, at)) && !(await this.#insert(entry, at))) await this.#update(entry, at)
+  }
+
+  async #update({ schoolType, levelId, seriesId, count }: ClassroomPlanEntry, at: Date): Promise<boolean> {
+    const updated = await db()
+      .updateTable("classroom_plan_entries")
+      .set({ count, updated_at: at })
+      .where("school_type", "=", schoolType)
+      .where("level_id", "=", levelId)
+      .where("series_id", "is not distinct from", seriesId)
+      .executeTakeFirst()
+    return updated.numUpdatedRows > 0n
+  }
+
+  async #insert({ schoolType, levelId, seriesId, count }: ClassroomPlanEntry, at: Date): Promise<boolean> {
+    const inserted = await db()
+      .insertInto("classroom_plan_entries")
+      .values({ school_type: schoolType, level_id: levelId, series_id: seriesId, count, created_at: at, updated_at: at })
+      .onConflict((conflict) => conflict.doNothing())
+      .executeTakeFirst()
+    return (inserted.numInsertedOrUpdatedRows ?? 0n) > 0n
   }
 }

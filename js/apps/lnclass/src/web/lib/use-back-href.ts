@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
-import { backHref } from "#web/lib/back-href.ts"
-import { useMaybeRouter } from "#web/lib/navigation-hooks.ts"
+import { backHref } from "./back-href.ts"
+import { useMaybeRouter } from "./navigation-hooks.ts"
 
 /** Le chemin de retour d'une page : la liste d'où l'on vient, avec sa recherche, si c'est `from` ; sinon `fallback`. */
 export function useBackHref(fallback: string, from: string): string {

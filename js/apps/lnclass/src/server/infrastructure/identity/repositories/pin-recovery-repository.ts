@@ -5,6 +5,8 @@ import type { PinRecoveryRepositoryPort } from "@lnclass/domain/identity/ports/p
 export class PinRecoveryRepository implements PinRecoveryRepositoryPort {
   async issue(input: { userId: number; issuedById: number; codeDigest: string; expiresAt: Date; at: Date }): Promise<boolean> {
     const { userId, issuedById, codeDigest, expiresAt, at } = input
+    // Deux demandes au même instant passent l'une après l'autre : le dernier code gagne.
+    await db().selectFrom("users").select("id").where("id", "=", userId).forNoKeyUpdate().execute()
     await db()
       .updateTable("pin_recovery_codes")
       .set({ revoked_at: at })
@@ -59,8 +61,17 @@ export class PinRecoveryRepository implements PinRecoveryRepositoryPort {
   }
 
   async consume({ id, at }: { id: number; at: Date }): Promise<boolean> {
-    await db().updateTable("pin_recovery_codes").set({ used_at: at }).where("id", "=", id).execute()
-    return true
+    // Le compte d'abord, puis le code : le même ordre qu'issue, sans interblocage.
+    const owner = db().selectFrom("pin_recovery_codes").select("user_id").where("id", "=", id)
+    await db().selectFrom("users").select("id").where("id", "=", owner).forNoKeyUpdate().execute()
+    const { numUpdatedRows } = await db()
+      .updateTable("pin_recovery_codes")
+      .set({ used_at: at })
+      .where("id", "=", id)
+      .where("used_at", "is", null)
+      .where("revoked_at", "is", null)
+      .executeTakeFirst()
+    return Number(numUpdatedRows) === 1
   }
 
   async destroyAllFor({ userId }: { userId: number }): Promise<number> {

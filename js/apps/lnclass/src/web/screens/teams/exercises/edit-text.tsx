@@ -25,6 +25,7 @@ export function EditExerciseText(loaded: ExerciseTextModel) {
   return (
     <ContentWindow
       id="exercise-text-modal"
+      home={`/exercises/${publicId}`}
       form="exercise-text-form"
       title={t(".title")}
       status={status}

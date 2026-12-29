@@ -32,6 +32,8 @@ const PREDEFINED: Readonly<Record<string, string>> = { amp: "&", lt: "<", gt: ">
 const XML_NAMESPACE = "http://www.w3.org/XML/1998/namespace"
 /** La limite de libxml2. */
 const MAX_DEPTH = 257
+/** Espaces de noms en vigueur à la fois : un dessin en a une dizaine, et chaque élément qui en déclare recopie la table. */
+const MAX_NAMESPACES = 64
 
 /**
  * Lecteur XML 1.0 strict : aucune récupération d'erreur, aucune DTD, aucune entité hors des cinq prédéfinies, rien n'est
@@ -100,21 +102,19 @@ export function parseXml(source: string): XmlDocument {
 type Scope = ReadonlyMap<string, string>
 
 function build(tag: string, attributes: ReadonlyMap<string, string>, outer: Scope): { element: XmlElement; scope: Scope } {
-  const scope = new Map(outer)
   const own: [string, string][] = []
-  const namespaces: string[] = []
+  const declared: [string, string][] = []
   for (const [name, value] of attributes) {
     const prefix = name === "xmlns" ? "" : name.startsWith("xmlns:") ? name.slice(6) : null
     if (prefix === null) own.push([name, value])
-    else {
-      scope.set(prefix, value)
-      namespaces.push(value)
-    }
+    else declared.push([prefix, value])
   }
+  const scope = declared.length === 0 ? outer : new Map([...outer, ...declared])
+  if (scope.size > MAX_NAMESPACES) throw new XmlSyntaxError("trop d'espaces de noms")
   const element = {
     ...resolve(tag, scope, scope.get("") || null),
     attributes: own.map(([name, value]) => ({ ...resolve(name, scope, null), value })),
-    namespaces,
+    namespaces: declared.map(([, address]) => address),
     children: [],
   }
   return { element, scope }

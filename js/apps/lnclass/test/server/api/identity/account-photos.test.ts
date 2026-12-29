@@ -3,10 +3,11 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { db } from "@lnclass/db"
 import { create } from "@lnclass/db/testing"
-import { afterAll, beforeAll, expect, it } from "vitest"
+import { afterAll, afterEach, beforeAll, expect, it } from "vitest"
 import { accountPhotoUrl } from "#server/api/identity/account-photo-url.ts"
 import accountPhotos from "#server/api/identity/account-photos.routes.ts"
 import { config, configure } from "#server/config.ts"
+import { captureLogs } from "#server/http/log.ts"
 import { ProfilePhotoStore } from "#server/infrastructure/identity/repositories/profile-photo-store.ts"
 import { type Client, clientFor, signInAs, testApp, type UserRow, visitor, withDatabase } from "../../../support/index.ts"
 
@@ -32,6 +33,8 @@ afterAll(async () => {
   configure(null)
   await rm(root, { recursive: true, force: true })
 })
+
+afterEach(() => captureLogs(null))
 
 const teacherOf = async (classroomId: number) => {
   const { school_id: schoolId } = await db()
@@ -77,6 +80,24 @@ it("un compte sans photo, ou inconnu : 404", async () => {
   const team = await signInAs("team")
   expect((await photoOf(team, (await create("users")).public_id)).status).toBe(404)
   expect((await photoOf(team, "inconnu")).status).toBe(404)
+})
+
+it("une photo dont le fichier a disparu du stockage : 404 comme une photo absente, et le journal le dit", async () => {
+  const lost = await create("users", { role: "student" })
+  await new ProfilePhotoStore().attach({ userId: lost.id, data: new Uint8Array(photo), contentType: "image/jpeg" })
+  const { key } = await db()
+    .selectFrom("active_storage_blobs as blob")
+    .innerJoin("active_storage_attachments as attached", "attached.blob_id", "blob.id")
+    .select("blob.key")
+    .where("attached.record_type", "=", "Orm::User")
+    .where("attached.record_id", "=", lost.id)
+    .executeTakeFirstOrThrow()
+  await rm(join(root, key.slice(0, 2), key.slice(2, 4), key))
+  const lines: string[] = []
+  captureLogs((line) => lines.push(line))
+  const team = await signInAs("team")
+  expect((await photoOf(team, lost.public_id)).status).toBe(404)
+  expect(lines.join("")).toContain("account_photo_missing")
 })
 
 it("l'adresse porte la version du fichier ; aucune adresse sans photo", () => {

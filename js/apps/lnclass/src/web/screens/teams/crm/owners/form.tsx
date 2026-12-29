@@ -2,9 +2,9 @@ import type { StageModel } from "#contracts/teams/crm/stages.ts"
 import stages from "#i18n/generated/teams/crm/stages.ts"
 import { scope } from "#i18n/index.ts"
 import { ActionForm } from "#web/components/action-form.tsx"
+import { Alert } from "#web/components/alert.tsx"
 import { type Choice, Field } from "#web/components/field.tsx"
 import { useShellUser } from "#web/lib/shell-context.tsx"
-import { BaseError } from "../stages/form.tsx"
 
 const t = scope(stages, "teams.crm.owners.form")
 
@@ -27,12 +27,8 @@ export function OwnerForm({ schoolPublicId, members, values }: Pick<StageModel, 
       className="space-y-5"
       values={values}
     >
-      {({ errors }) => (
-        <>
-          <BaseError messages={errors.base} />
-          <Field name="owner_public_id" as="select" label={t(".owner")} choices={choices} />
-        </>
-      )}
+      <Alert />
+      <Field name="owner_public_id" as="select" label={t(".owner")} choices={choices} />
     </ActionForm>
   )
 }

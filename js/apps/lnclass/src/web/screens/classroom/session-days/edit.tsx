@@ -23,6 +23,7 @@ export function Edit({ classroomPublicId, classroomName, weekdays, today }: Edit
         size="form"
         placement="sheet"
         open
+        home={`/classrooms/${classroomPublicId}`}
         footer={
           <>
             <ModalClose variant="secondary">{t(".cancel")}</ModalClose>

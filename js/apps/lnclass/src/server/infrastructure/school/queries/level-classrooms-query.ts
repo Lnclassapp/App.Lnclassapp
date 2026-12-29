@@ -1,6 +1,6 @@
 import { db } from "@lnclass/db"
 import { ClassroomNumbering } from "@lnclass/domain/classroom/entities/classroom-numbering"
-import { compareText } from "@lnclass/domain/school/entities/ruby-text"
+import { compareText } from "@lnclass/domain/shared/natural-key"
 import { currentSchoolYear } from "./sql.ts"
 
 type LastClassroom = { publicId: string; name: string }

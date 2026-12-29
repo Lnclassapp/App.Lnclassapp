@@ -3,11 +3,11 @@ import type { CancellableCardModel, CardCancellationModel, RefusedCancellation }
 import billing from "#i18n/generated/teams/billing_cashbox.ts"
 import { scope } from "#i18n/index.ts"
 import { ActionForm } from "#web/components/action-form.tsx"
+import { Alert } from "#web/components/alert.tsx"
 import { Button } from "#web/components/button.tsx"
 import { Card } from "#web/components/card.tsx"
 import { PageHeader } from "#web/components/page-header.tsx"
 import { Shell } from "#web/layouts/shell.tsx"
-import { Refusal } from "#web/screens/billing/refusal.tsx"
 import { CardLookup } from "../card-lookup.tsx"
 
 const t = scope(billing, "teams.billing.card_cancellations.show")
@@ -31,7 +31,7 @@ export function CardCancellation(page: CardCancellationModel) {
         back={{ label: t(".back"), href: "/teams/caisse" }}
       />
       <div className="max-w-xl space-y-6">
-        {error && <Refusal>{error}</Refusal>}
+        <Alert messages={error ? [error] : []} />
         {card ? (
           <>
             <Details card={card} />

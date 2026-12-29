@@ -30,7 +30,7 @@ it("un fichier daté par son nom reste un an ; le programme d'arrière-plan et l
 })
 
 it("rien ne sort du dossier", async () => {
-  for (const path of ["/../secret.txt", "/%2e%2e/secret.txt", "/assets/..%2f..%2fsecret.txt", "/absent.js"])
+  for (const path of ["/../secret.txt", "/%2e%2e/secret.txt", "/assets/..%2f..%2fsecret.txt", "/absent.js", "/assets/a%00.js"])
     expect((await read(path))[0], path).toBe(404)
   expect(publicFiles(join(folder, "absent"))).toBeNull()
 })

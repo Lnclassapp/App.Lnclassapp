@@ -16,7 +16,7 @@ export type InteractionRow = {
 /** GET /teams/schools/:school_public_id/interactions?page : 20 échanges, du plus récent au plus ancien. */
 export type InteractionsModel = { schoolPublicId: string; page: number; hasOlder: boolean; interactions: InteractionRow[] }
 
-const text = z.string().nullish()
+const text = z.string().nullish().catch(undefined)
 /** POST /teams/schools/:school_public_id/interactions ; sans aucun champ connu : 400, comme `params.expect`. */
 export const InteractionBody = z
   .object({
@@ -27,7 +27,7 @@ export const InteractionBody = z
     contact_name: text,
     next_step: text,
     note: text,
-    create_follow_up: z.union([z.string(), z.boolean()]).nullish(),
+    create_follow_up: z.union([z.string(), z.boolean()]).nullish().catch(undefined),
     follow_up_due_on: text,
     source: text,
   })

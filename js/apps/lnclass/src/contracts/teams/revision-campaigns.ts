@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { someField } from "./some-field.ts"
+import { sentText, someField } from "./some-field.ts"
 
 export type RevisionCampaignStatus = "draft" | "active" | "closed"
 type Shown = {
@@ -28,7 +28,6 @@ export type EditRevisionCampaignModel = Shown & {
   destinationUrl: string | null
 }
 
-export const RevisionCampaignBody = someField(
-  z.object({ notion: z.string().optional(), short_path: z.string().optional(), whatsapp_url: z.string().optional() }),
-)
-export const RevisionCampaignPathBody = z.object({ short_path: z.string().optional() })
+export const RevisionCampaignBody = someField(z.object({ notion: sentText, short_path: sentText, whatsapp_url: sentText }))
+/** Rails lit la valeur brute (.to_s) : une autre forme n'est pas vide, elle est invalide. */
+export const RevisionCampaignPathBody = z.object({ short_path: z.string().optional().catch("[]") })

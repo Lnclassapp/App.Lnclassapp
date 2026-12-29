@@ -1,12 +1,8 @@
 import { Errors } from "../shared/errors.ts"
+import { isBlank } from "../shared/natural-key.ts"
 import { Contact } from "./entities/contact.ts"
 import { Pin } from "./entities/pin.ts"
 
-/** String#strip : les espaces ASCII et l'octet nul. */
-export const strip = (text: string): string => text.replace(/^[\0\t-\r ]+|[\0\t-\r ]+$/g, "")
-/** String#squish et blank? de Rails : les espaces d'Unicode ([[:space:]]). */
-export const squish = (text: string): string => strip(text.replace(/\p{White_Space}+/gu, " "))
-export const isBlank = (text: string | null): boolean => text === null || /^\p{White_Space}*$/u.test(text)
 /** String#gsub(/\s/, "") : le \s de Ruby est ASCII. */
 export const withoutSpaces = (text: string): string => text.replace(/[\t-\r ]/g, "")
 

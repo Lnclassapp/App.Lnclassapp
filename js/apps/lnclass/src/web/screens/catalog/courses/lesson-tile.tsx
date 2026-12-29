@@ -6,7 +6,8 @@ import { Icon } from "#web/components/icon.tsx"
 import { asset } from "#web/lib/asset.ts"
 import { cx } from "#web/lib/cx.ts"
 import { subjectIllustration } from "#web/lib/subjects.ts"
-import { lessonIconKey, lessonIconShapes, lessonIconTint, lessonNumber, lessonShortTitle } from "../lesson-tile-helper.ts"
+import { lessonNumber } from "../lesson-subtitle.ts"
+import { lessonIconKey, lessonIconShapes, lessonIconTint, lessonShortTitle } from "../lesson-tile-helper.ts"
 
 const t = scope(courses, "catalog.courses.lesson_tile")
 

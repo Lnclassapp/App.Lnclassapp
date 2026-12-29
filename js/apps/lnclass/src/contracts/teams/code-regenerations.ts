@@ -1,6 +1,7 @@
 import type { ImportKind } from "@lnclass/domain/catalog/entities/import-kind"
 import type { SchoolSelectionKey } from "@lnclass/domain/school/dtos/school-selection"
 import { z } from "zod"
+import { sentText } from "./some-field.ts"
 
 export type CodeRegenerationTarget = (typeof ImportKind.CODE_REGENERATIONS)[number]
 /** GET /teams/schools/code-regenerations/new : la sélection recomptée, et ce qu'elle nomme ; jamais un code ni un jeton. */
@@ -20,10 +21,9 @@ export type CodeRegenerationRefusal = { errors: Record<string, string[]>; model:
 export const CodeRegenerationQueryString = z.record(z.string(), z.string())
 
 /** Comme params.permit : tout est facultatif, une valeur d'une autre forme est ignorée. */
-const text = z.string().optional().catch(undefined)
 export const CodeRegenerationBody = z.object({
-  target: text,
-  typed_count: text,
-  current_year_only: text,
+  target: sentText,
+  typed_count: sentText,
+  current_year_only: sentText,
   selection: z.record(z.string(), z.unknown()).optional().catch(undefined),
 })

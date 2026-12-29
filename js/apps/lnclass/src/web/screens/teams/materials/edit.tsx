@@ -8,7 +8,15 @@ const t = scope(materials, "teams.materials.edit")
 
 /** Une matière à modifier ; son code ne change jamais. */
 export const EditMaterial = ({ slug, values }: EditMaterialModel) => (
-  <FormWindow id="material-modal" form="material-form" title={t(".title")} submit={t(".submit")} cancel={t(".cancel")} icon="check">
+  <FormWindow
+    id="material-modal"
+    home="/teams/materials"
+    form="material-form"
+    title={t(".title")}
+    submit={t(".submit")}
+    cancel={t(".cancel")}
+    icon="check"
+  >
     <MaterialForm action={`/teams/materials/${slug}`} method="patch" values={values} />
   </FormWindow>
 )

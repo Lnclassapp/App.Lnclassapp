@@ -105,6 +105,8 @@ it(
 it(
   "un élève s'inscrit une seule fois, le propriétaire jamais",
   scenario(async ({ owner, guest, issue }) => {
+    // Une invitation plus ancienne, expirée, ne compte pas pour celle-ci.
+    await issue({ expiresAt: new Date(now.getTime() - 1000) })
     const { code } = await issue()
     for (const user of [guest, guest, owner]) expect((await redeem(code, actor(user))).ok).toBe(true)
     const members = await db().selectFrom("private_study_room_memberships").select("student_id").execute()
@@ -191,5 +193,61 @@ it(
     expect(await update(guest, roomId, other, "promote")).toMatchObject({ code: "forbidden" })
     expect((await update(guest, roomId, other, "remove")).ok).toBe(true)
     expect((await membershipRow(other)).revoked_at).toEqual(now)
+  }),
+)
+
+it(
+  "chaque geste agit sur sa salle, jamais sur une autre",
+  inRollback(async () => {
+    const [stranger, owner, guest] = [await create("users"), await create("users"), await create("users")]
+    // L'autre salle existe en premier : une lecture sans filtre tomberait sur elle.
+    const other = unwrap(await repository.create({ ownerId: stranger.id, name: "Histoire" }))
+    const room = unwrap(await repository.create({ ownerId: owner.id, name: "Maths" }))
+    const issue = { actor: actor(owner), roomId: room.publicId, role: "student", guestName: null, expiresAt: later(1), policy } as const
+
+    const { invitation, code } = unwrap(await repository.issue(issue))
+    expect(invitation.roomPublicId).toBe(room.publicId)
+    expect(unwrap(await redeem(code, actor(guest))).room).toMatchObject({ id: room.id, name: "Maths", ownerId: owner.id })
+    expect(await membershipRow(guest)).toMatchObject({ private_study_room_id: room.id })
+    expect((await update(owner, room.publicId, guest, "promote")).ok).toBe(true)
+    // La propriétaire d'une salle ne peut rien dans la salle d'une autre.
+    expect(await repository.issue({ ...issue, roomId: other.publicId })).toMatchObject({ ok: false, code: "not_found" })
+    expect(await update(owner, other.publicId, guest, "remove")).toMatchObject({ ok: false, code: "not_found" })
+  }),
+)
+
+it(
+  "une élève membre de deux salles : inscrire, nommer, retirer et révoquer ne touchent que la salle visée",
+  scenario(async (world) => {
+    const { owner, guest, roomId } = world
+    const [stranger, neighbour] = [await create("users"), await create("users")]
+    const other = unwrap(await repository.create({ ownerId: stranger.id, name: "Histoire" }))
+    const input = { actor: actor(stranger), roomId: other.publicId, role: "student", guestName: null, expiresAt: later(1), policy } as const
+    const foreign = unwrap(await repository.issue(input))
+    unwrap(await redeem(foreign.code, actor(guest)))
+    // Déjà membre ailleurs, et même retirée ailleurs : elle s'inscrit quand même ici.
+    expect((await update(stranger, other.publicId, guest, "remove")).ok).toBe(true)
+    await join(world)
+    await join(world, neighbour)
+
+    expect(await update(owner, other.publicId, guest, "promote")).toMatchObject({ code: "not_found" })
+    expect((await update(owner, roomId, guest, "promote")).ok).toBe(true)
+    const members = await db()
+      .selectFrom("private_study_room_memberships")
+      .innerJoin("private_study_rooms as room", "room.id", "private_study_room_id")
+      .select(["room.public_id as room", "student_id as student", "admin", "revoked_at as revoked"])
+      .orderBy("private_study_room_memberships.id")
+      .execute()
+    expect(members).toEqual([
+      { room: other.publicId, student: guest.id, admin: false, revoked: now },
+      { room: roomId, student: guest.id, admin: true, revoked: null },
+      { room: roomId, student: neighbour.id, admin: false, revoked: null },
+    ])
+    // Retirée ailleurs, elle n'est plus membre là-bas : sa présence ici n'y change rien.
+    expect(await update(stranger, other.publicId, guest, "remove")).toMatchObject({ code: "not_found" })
+
+    const invitationId = foreign.invitation.publicId
+    expect(await repository.revokeInvitation({ actor: actor(owner), roomId, invitationId, at: now })).toMatchObject({ code: "not_found" })
+    expect((await invitationRow(invitationId)).revoked_at).toBeNull()
   }),
 )

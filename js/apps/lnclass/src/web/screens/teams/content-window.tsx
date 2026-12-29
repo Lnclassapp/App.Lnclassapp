@@ -6,6 +6,8 @@ import { ContentStatusBadge } from "#web/screens/catalog/content-status-helper.t
 
 type ContentWindowProps = {
   id: string
+  /** Où mène l'enregistrement quand la fenêtre est ouverte seule. */
+  home: string
   form: string
   title: string
   status: string
@@ -17,7 +19,7 @@ type ContentWindowProps = {
 }
 
 /** La grande fenêtre où l'équipe écrit une leçon, une notion ou un exercice : son statut, puis le formulaire. */
-export const ContentWindow = ({ id, form, title, status, notice, submit, cancel, children }: ContentWindowProps) => (
+export const ContentWindow = ({ id, home, form, title, status, notice, submit, cancel, children }: ContentWindowProps) => (
   <Shell title={title}>
     <Modal
       title={title}
@@ -25,6 +27,7 @@ export const ContentWindow = ({ id, form, title, status, notice, submit, cancel,
       id={id}
       size="lg"
       open
+      home={home}
       footer={
         <>
           <ModalClose variant="secondary">{cancel}</ModalClose>

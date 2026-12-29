@@ -59,14 +59,19 @@ it(
 )
 
 it(
-  "touch et markSecondFactorVerified datent la session",
+  "touch et markSecondFactorVerified datent la session, et elle seule",
   inRollback(async () => {
-    const id = await open(await person("team"))
+    const user = await person("team")
+    const id = await open(user)
+    // Un autre appareil du même compte, et un autre compte.
+    await open(user, "e")
+    await open(await person("team"), "f")
     expect(await repository.touch({ id, at: after(10 * MINUTE) })).toBe(true)
     expect((await find())?.lastSeenAt).toEqual(after(10 * MINUTE))
     expect((await find())?.isVerified).toBe(false)
     expect(await repository.markSecondFactorVerified({ id, at: after(11 * MINUTE) })).toBe(true)
     expect(await find()).toMatchObject({ isVerified: true, lastSeenAt: after(11 * MINUTE) })
+    for (const letter of ["e", "f"]) expect(await find(letter)).toMatchObject({ isVerified: false, lastSeenAt: AT })
   }),
 )
 

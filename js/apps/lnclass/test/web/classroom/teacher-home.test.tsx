@@ -1,13 +1,17 @@
 import type { TeacherTodayGesture } from "@lnclass/domain/classroom/entities/teacher-today"
-import { describe, expect, it } from "vitest"
+import { beforeAll, describe, expect, it } from "vitest"
 import type { TeacherHomeAssignment, TeacherHomeClassroom, TeacherHomeLevel, TeacherHomeModel } from "#contracts/classroom/teacher-homes.ts"
 import type { TeachingSelectionModel } from "#contracts/classroom/teaching-selections.ts"
 import type { ShellModel, ShellUser } from "#web/lib/shell.ts"
 import { TeacherHome } from "#web/screens/classroom/teacher-homes/show.tsx"
 import { TeacherMenu } from "#web/screens/classroom/teacher-menus/show.tsx"
 import { TeachingSelection } from "#web/screens/classroom/teaching-selections/index.tsx"
+import { Carousel } from "#web/screens/communication/messages/views.ts"
 import { Referrals } from "#web/screens/identity/referrals/show.tsx"
 import { page } from "../public-support.tsx"
+
+// Le `loader` de la page attend ce morceau.
+beforeAll(() => Carousel.preload?.())
 
 const teacher: ShellUser = {
   name: "Awa Traoré",

@@ -1,6 +1,6 @@
 import type { Actor } from "../../identity/entities/actor.ts"
-import { charLength } from "../../school/entities/ruby-text.ts"
 import type { Clock } from "../../shared/clock.ts"
+import { charLength } from "../../shared/natural-key.ts"
 import { failure, type Result } from "../../shared/result.ts"
 import type { PrivateStudyRoomPolicy } from "../policies/private-study-room-policy.ts"
 import type { IssuedStudyRoomInvitation, PrivateStudyRoomRepositoryPort } from "../ports/private-study-room-repository-port.ts"

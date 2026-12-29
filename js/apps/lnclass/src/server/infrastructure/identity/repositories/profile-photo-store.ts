@@ -1,6 +1,7 @@
 import { db } from "@lnclass/db"
 import type { ProfilePhotoStorePort, StoredPhoto } from "@lnclass/domain/identity/ports/profile-photo-store-port"
-import { fileStore } from "#server/infrastructure/shared/file-store.ts"
+import { log } from "#server/http/log.ts"
+import { FileNotFoundError, fileStore } from "#server/infrastructure/shared/file-store.ts"
 
 const EXTENSIONS: Readonly<Record<string, string>> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" }
 
@@ -27,10 +28,17 @@ export class ProfilePhotoStore implements ProfilePhotoStorePort {
     return fileStore.purge(photoOf(userId))
   }
 
+  /** Le fichier absent du stockage se lit comme une photo absente : l'écran montre les initiales, le journal le dit. */
   async read({ userId }: { userId: number }): Promise<StoredPhoto | null> {
     await requireUser(userId)
-    const file = await fileStore.read(photoOf(userId))
-    return file && { contentType: file.contentType ?? "", data: file.data }
+    try {
+      const file = await fileStore.read(photoOf(userId))
+      return file && { contentType: file.contentType ?? "", data: file.data }
+    } catch (error) {
+      if (!(error instanceof FileNotFoundError)) throw error
+      log.error("account_photo_missing", { user_id: userId })
+      return null
+    }
   }
 }
 

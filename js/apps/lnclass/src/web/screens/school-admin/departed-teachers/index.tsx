@@ -1,12 +1,13 @@
 import type { DepartedTeacherModel, DepartedTeachersModel } from "#contracts/school-admin/departed-teachers.ts"
 import texts from "#i18n/generated/school_admin/departed_teachers.ts"
-import { l, type Moment, scope, toDate } from "#i18n/index.ts"
+import { scope } from "#i18n/index.ts"
 import { ActionForm } from "#web/components/action-form.tsx"
 import { Button } from "#web/components/button.tsx"
 import { Card } from "#web/components/card.tsx"
 import { PageHeader } from "#web/components/page-header.tsx"
 import { EmptyState } from "#web/components/states.tsx"
 import { Shell } from "#web/layouts/shell.tsx"
+import { longDay } from "#web/lib/long-day.ts"
 import { RankNote } from "../shared/rank-note.tsx"
 import { BackToTeachers, TEACHERS_PATH } from "../teachers/back-link.tsx"
 import { Materials } from "../teachers/materials.tsx"
@@ -48,7 +49,7 @@ const Row = ({
       <span>
         <Materials materials={materials} missing={t(".missing")} />
       </span>
-      <span className="text-sm text-mute">{t(".detached_on", { date: day(detachedAt) })}</span>
+      <span className="text-sm text-mute">{t(".detached_on", { date: longDay(detachedAt) })}</span>
     </div>
     {manageable && (
       <ActionForm id={`reinstate-${publicId}-form`} action={`${TEACHERS_PATH}/${publicId}/reinstatement`}>
@@ -59,9 +60,3 @@ const Row = ({
     )}
   </li>
 )
-
-/** Le premier du mois s'écrit « 1er ». */
-function day(moment: Moment): string {
-  const date = toDate(moment)
-  return date.getUTCDate() === 1 ? `1er ${l(date, "%B %Y")}` : l(date.toISOString().slice(0, 10), "long")
-}

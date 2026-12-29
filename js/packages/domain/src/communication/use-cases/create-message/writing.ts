@@ -5,7 +5,7 @@ import type { AuditLogPort } from "../../../identity/ports/audit-log-port.ts"
 import type { SchoolRepositoryPort } from "../../../school/ports/school-repository-port.ts"
 import type { Clock } from "../../../shared/clock.ts"
 import type { ErrorRecord } from "../../../shared/errors.ts"
-import { isBlank } from "../../../shared/natural-key.ts"
+import { presence } from "../../../shared/natural-key.ts"
 import type { Result } from "../../../shared/result.ts"
 import type { TransactionPort } from "../../../shared/transaction-port.ts"
 import type { MessageInput } from "../../dtos/message-input.ts"
@@ -41,7 +41,6 @@ export type Targets = {
 }
 
 const KINDS: readonly AttachmentKind[] = ["image", "audio"]
-const presence = (value: string | null): string | null => (isBlank(value) ? null : value)
 
 /** Ce que la création et la modification partagent : destinataires, saisie validée, dessin choisi, fichiers et journal. */
 export abstract class Writing<Dependencies extends WritingDependencies> extends Parution<Dependencies> {

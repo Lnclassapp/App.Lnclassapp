@@ -59,6 +59,7 @@ describe("POST /school-admin/school/link-share", () => {
       await db().deleteFrom("teacher_schools").where("teacher_id", "=", awa.id).execute()
       for (const id of [other.public_id, "inconnu", awa.public_id])
         expect(await share(`?teacher=${id}`), id).toEqual({ status: 404, url: null })
+      expect(await share(`?teacher[]=${other.public_id}`), "une liste").toEqual({ status: 404, url: null })
       expect(await shares()).toEqual([])
     }),
   )

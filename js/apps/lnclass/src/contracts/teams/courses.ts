@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { someField } from "./some-field.ts"
+import { sentText, someField } from "./some-field.ts"
 
 type Option = { slug: string; name: string }
 export type CourseOptions = {
@@ -21,7 +21,6 @@ export type EditCourseModel = { slug: string; status: string; values: CourseValu
 /** refused : des élèves se sont servis de la leçon. */
 export type CourseDeletionModel = { slug: string; name: string; refused: boolean }
 
-const field = z.string().optional()
 export const CourseBody = someField(
-  z.object({ name: field, subtitle: field, level_slug: field, series_slug: field, material_slug: field, content: field }),
+  z.object({ name: sentText, subtitle: sentText, level_slug: sentText, series_slug: sentText, material_slug: sentText, content: sentText }),
 )

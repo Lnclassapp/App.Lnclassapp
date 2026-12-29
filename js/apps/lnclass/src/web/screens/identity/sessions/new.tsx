@@ -5,6 +5,7 @@ import common from "#i18n/generated/shared/common.ts"
 import { scope } from "#i18n/index.ts"
 import { A } from "#web/components/a.tsx"
 import { ActionForm } from "#web/components/action-form.tsx"
+import { Alert } from "#web/components/alert.tsx"
 import { Button } from "#web/components/button.tsx"
 import { Card } from "#web/components/card.tsx"
 import { Field } from "#web/components/field.tsx"
@@ -13,7 +14,6 @@ import { InfoTip } from "#web/components/info-tip.tsx"
 import { PinPad } from "#web/components/pin-pad.tsx"
 import { SESSION_PATH, SIGN_IN_PATH } from "#web/lib/paths.ts"
 import { ENTRY_LINK, EntryFrame, EntryNumber, HiddenUsername, SubmitText } from "../entry-frame.tsx"
-import { BaseErrors } from "../student-entries/base-errors.tsx"
 import { usePhoneDigits } from "../use-phone-digits.ts"
 import { useRefusedScreen } from "../use-refused-screen.ts"
 import { KnownAccount } from "./known-account.tsx"
@@ -34,7 +34,7 @@ export function SignIn({ model: loaded, teacher = false }: { model: SignInModel;
   const alerts = (
     <>
       {model.wrongApp && <WrongApp {...model.wrongApp} />}
-      <BaseErrors id="session-alert" errors={errors.base} />
+      <Alert id="session-alert" messages={errors.base ?? []} />
     </>
   )
   const number = <EntryNumber id="session-number" label={t(".number_label")} contact={contact} />

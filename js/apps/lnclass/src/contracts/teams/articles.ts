@@ -1,5 +1,6 @@
 import { z } from "zod"
 import type { ArticleStatus } from "../communication/articles.ts"
+import { sentText } from "./some-field.ts"
 
 /** Dates ISO. authorName : le nom réel, quelle que soit la signature. */
 export type TeamArticleRow = {
@@ -34,13 +35,12 @@ export type RefusedPublicationModel = EditArticleModel & { errors: Record<string
 /** POST et PATCH ; un corps vide est mal formé (params.expect). image_alts : public_id → texte de remplacement. */
 export const ArticleBody = z
   .object({
-    title: z.string(),
-    excerpt: z.string(),
-    body: z.string(),
-    signature: z.string(),
-    cover_public_id: z.string(),
-    cover_alt: z.string(),
-    image_alts: z.record(z.string(), z.string()),
+    title: sentText,
+    excerpt: sentText,
+    body: sentText,
+    signature: sentText,
+    cover_public_id: sentText,
+    cover_alt: sentText,
+    image_alts: z.record(z.string(), z.string()).optional().catch(undefined),
   })
-  .partial()
-  .refine((body) => Object.keys(body).length > 0)
+  .refine((body) => Object.values(body).some((value) => value !== undefined))

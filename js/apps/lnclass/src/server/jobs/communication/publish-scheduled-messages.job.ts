@@ -12,7 +12,7 @@ import { MessageRepository } from "#server/infrastructure/communication/reposito
 import { errorReporter } from "#server/infrastructure/health/error-reporter.ts"
 import { AuditLogRepository } from "#server/infrastructure/identity/repositories/audit-log-repository.ts"
 import { UserRepository } from "#server/infrastructure/identity/repositories/user-repository.ts"
-import { defineJob, enqueue } from "#server/jobs/runner.ts"
+import { defineJob } from "#server/jobs/runner.ts"
 
 /** Publie les annonces programmées dont l'heure est venue, à cinq minutes près. */
 export default defineJob({
@@ -28,7 +28,7 @@ export default defineJob({
       auditLog: new AuditLogRepository(),
       transaction: databaseTransaction,
       clock: systemClock,
-      pushPass: new PushPass({ enqueue: () => enqueue("communication/deliver_push_notifications"), errorReporter }),
+      pushPass: new PushPass(),
       eventLog: new EventLogRepository(),
       attachments: new AttachmentStore(),
       reporter: errorReporter,

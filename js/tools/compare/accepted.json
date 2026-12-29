@@ -56,7 +56,7 @@
     "path": "/salle-de-revision/:kind/:room_public_id/seances/:public_id/copie",
     "kind": "statut",
     "contains": "Rails 500, Node 422",
-    "reason": "Sans aucun champ, Rails plante (500 : fetch(:answers, {}).to_h sur un paramètre non permis) ; Node répond comme pour une saisie vide."
+    "reason": "Sans aucun champ, Rails plante (500 : fetch(:answers, {}).to_h sur un paramètre non permis) ; Node répond comme pour une saisie vide, et par un refus quand la version ne tient pas dans la colonne (Rails : 500)."
   },
   {
     "path": "/salle-de-revision/:kind/:room_public_id/seances/:public_id/copie",
@@ -141,5 +141,53 @@
     "kind": "statut",
     "contains": "Rails 500, Node 422",
     "reason": "Un texte envoyé à la place des champs (invitation=…) fait planter Rails (500 : fetch(:invitation, {}).permit sur un texte) ; Node répond comme pour un formulaire vide."
+  },
+  {
+    "path": "/c/:code",
+    "kind": "message",
+    "contains": "- Cette classe est archivée : tu ne peux pas la rejoindre.",
+    "reason": "Après le refus, les deux écrans disent la même phrase : Rails la répète dans la page rendue, Node la tire de l'état de la classe (preview) et non de `errors`. La phrase elle-même se compare sur le GET de la même adresse."
+  },
+  {
+    "path": "/c/:code",
+    "kind": "message",
+    "contains": "- Cette classe est complète.",
+    "reason": "Après le refus, les deux écrans disent la même phrase : Rails la répète dans la page rendue, Node la tire de l'état de la classe (preview) et non de `errors`. La phrase elle-même se compare sur le GET de la même adresse."
+  },
+  {
+    "path": "/c/:code",
+    "kind": "message",
+    "contains": "+ Tu es déjà inscrit dans une classe.",
+    "reason": "Envoi forgé d'un élève déjà inscrit vers une classe pleine : les deux serveurs refusent pour cette raison, et les deux écrans montrent « Cette classe est complète. » sans bouton."
+  },
+  {
+    "path": "/student-signup",
+    "kind": "message",
+    "contains": "- Ce lien n'est plus valable. Choisis ta classe.",
+    "reason": "Les deux écrans disent cette phrase : Node la tire de `linkInvalid` et non de `errors`. Tenu par student-registrations.test.ts (API) et student-signup.test.tsx (texte)."
+  },
+  {
+    "path": "/sessions/:public_id/copy",
+    "kind": "message",
+    "contains": "- Question ",
+    "reason": "L'API range chaque message sous le numéro de sa question ; l'écran écrit « Question 1 : » devant, comme Rails. Tenu par exercise-copies.test.ts (message et numéro) et exercise-session.test.tsx (phrase entière)."
+  },
+  {
+    "path": "/invitations/:token",
+    "kind": "message",
+    "contains": "- Ce lien d'invitation n'est plus valable",
+    "reason": "L'API répond { expired: true } en 422 ; l'écran remplace alors le formulaire par cette même phrase et le lien « Se connecter » (invitations/show.tsx, onExpired)."
+  },
+  {
+    "path": "/accounts/:user_public_id/photo",
+    "kind": "statut",
+    "contains": "Rails 500, Node 404",
+    "reason": "Le fichier de la photo manque dans le stockage : Rails plante, Node répond comme pour une photo absente et l'écrit au journal (account_photo_missing)."
+  },
+  {
+    "path": "/teams/schools/:public_id",
+    "kind": "statut",
+    "contains": "Rails 500, Node 400",
+    "reason": "Un caractère nul dans le nom d'un établissement : la base le refuse, Rails plante, Node répond que la requête est mal formée."
   }
 ]

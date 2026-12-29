@@ -39,14 +39,18 @@ export function sortAccepted(
 /** « espaces » est un avis, pas un échec. */
 export const isFailed = (entry: Case): boolean => entry.differences.some(({ kind }) => kind !== "espaces")
 
+/** Une panne des deux côtés ne prouve rien : ni identique, ni en écart, à lire à part. */
+export const isBothBroken = (entry: Case): boolean => entry.left === "500" && entry.right === "500"
+
 const LINES_PER_CASE = 12
 
 export function markdown(cases: readonly Case[], names: readonly [string, string]): string {
   const out: string[] = [`# ${names[0]} et ${names[1]}`, ""]
   for (const lot of [...new Set(cases.map((entry) => entry.lot))]) {
     const own = cases.filter((entry) => entry.lot === lot)
+    const broken = own.filter(isBothBroken)
     out.push(
-      `## ${lot} : ${own.filter((entry) => !isFailed(entry)).length} / ${own.length} appels identiques`,
+      `## ${lot} : ${own.filter((entry) => !isFailed(entry) && !isBothBroken(entry)).length} / ${own.length} appels identiques`,
       "",
       "| Route | Appels | Écarts | Sortes | Pixels |",
       "|---|--:|--:|---|--:|",
@@ -61,21 +65,17 @@ export function markdown(cases: readonly Case[], names: readonly [string, string
       )
     }
     out.push("", ...own.filter((entry) => entry.differences.length > 0).flatMap(details))
+    if (broken.length > 0) out.push("", `### ${broken.length} appels en 500 des deux côtés : rien n'est prouvé`, "", ...broken.map(heading))
   }
   return `${out.join("\n")}\n`
 }
 const nameOf = (entry: Case): string => `${entry.method} ${entry.route}${entry.action ? ` (${entry.action})` : ""}`
 const percent = (score: number): string => `${(score * 100).toFixed(2)} %`
+const heading = (entry: Case): string => `- ${entry.method} \`${entry.path}\` · ${entry.role}${entry.action ? ` · ${entry.action}` : ""}`
 const details = (entry: Case): string[] => {
   const lines = entry.differences.flatMap(({ kind, lines }) => lines.map((line) => `  ${kind} : ${line}`))
   const more = lines.length - LINES_PER_CASE
-  return [
-    `- ${entry.method} \`${entry.path}\` · ${entry.role}${entry.action ? ` · ${entry.action}` : ""}`,
-    "  ```",
-    ...lines.slice(0, LINES_PER_CASE),
-    ...(more > 0 ? [`  … ${more} de plus, dans le JSON`] : []),
-    "  ```",
-  ]
+  return [heading(entry), "  ```", ...lines.slice(0, LINES_PER_CASE), ...(more > 0 ? [`  … ${more} de plus, dans le JSON`] : []), "  ```"]
 }
 
 export function writeReport(folder: string, cases: readonly Case[], names: readonly [string, string]): string {

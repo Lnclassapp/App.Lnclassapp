@@ -82,6 +82,9 @@ export default [
 
   { ...hint("Copie7z1111111", 73, 1), name: "question sans indice" },
   { ...hint("Copie7z1111111", 198, 3), name: "question d'un autre exercice" },
+  { ...hint("Copie25z111111", 198, 3), name: "ouvrir un indice", role: "student_tle" },
+  { ...hint("Copie25z111111", 196, 1), name: "copie en cours, question sans indice", role: "student_tle" },
+  { ...hint("Copie25z111111", 73, 9), name: "copie en cours, question inconnue", role: "student_tle" },
   { ...hint("Copie2oz111111", 198, 3), name: "copie rendue", role: "student_tle" },
   { ...hint("Copie23z111111", 1, 1), name: "copie d'un autre" },
   { ...hint("Copie2oz111111", 198, 3), name: "enseignant", role: "teacher" },

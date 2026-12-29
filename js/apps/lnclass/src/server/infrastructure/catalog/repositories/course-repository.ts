@@ -1,4 +1,4 @@
-import { db, isUniqueViolation, sql, transaction } from "@lnclass/db"
+import { db, isForeignKeyViolation, isUniqueViolation, sql, transaction } from "@lnclass/db"
 import { Course } from "@lnclass/domain/catalog/entities/course"
 import { StudentActivity } from "@lnclass/domain/catalog/entities/student-activity"
 import {
@@ -240,6 +240,9 @@ async function persist(write: () => Promise<number>): Promise<Result<Course>> {
   try {
     return success(await read(await transaction(write, { requiresNew: true })))
   } catch (error) {
+    // Le niveau, la série ou la matière vient d'être supprimé : la même réponse que pour un slug inconnu.
+    const [, gone] = (isForeignKeyViolation(error) && error.detail?.match(/^Key \((level|series|material)_id\)=/)) || []
+    if (gone) return failure("invalid", { [`${gone}_slug`]: ["inclusion"] })
     if (!isUniqueViolation(error)) throw error
     return failure("conflict", { name: ["taken"] })
   }

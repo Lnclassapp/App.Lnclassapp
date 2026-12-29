@@ -26,7 +26,7 @@ export type TeacherRegistrationForm = {
 /** rate_limited : un lien ouvert trop souvent ; ni formulaire, ni établissement. */
 export type TeacherRegistrationModel = TeacherRegistrationForm | { stage: "rate_limited"; errors: FormErrors }
 
-const text = z.string().nullish()
+const text = z.string().nullish().catch(undefined)
 /** params.expect : au moins un champ connu, sinon 400. */
 export const TeacherRegistrationBody = z
   .object({

@@ -44,11 +44,11 @@ it(
 )
 
 it(
-  "remove rend la période retirée, not_found si elle est inconnue",
+  "remove rend la période retirée et garde les autres, not_found si elle est inconnue",
   inRollback(async () => {
-    const holiday = await christmas()
+    const [holiday, kept] = [await christmas(), await toussaint()]
     expect(unwrap(await repository.remove(holiday))).toEqual(holiday)
-    expect(await repository.all()).toEqual([])
+    expect(await repository.all()).toEqual([kept])
     expect(await repository.remove(holiday)).toMatchObject({ code: "not_found" })
   }),
 )

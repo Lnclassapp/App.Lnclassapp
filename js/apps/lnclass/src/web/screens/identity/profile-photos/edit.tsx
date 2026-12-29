@@ -63,7 +63,7 @@ function PhotoField({ picker }: { picker: ReturnType<typeof usePhotoPicker> }) {
   const unreadableId = `${id}_unreadable`
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="block text-sm font-medium text-ink">
+      <label htmlFor={id} className={cx("block text-sm font-medium text-ink", error && "mb-0")}>
         {texts.activemodel.attributes["dtos/identity/profile_photo_input"].photo}
         <RequiredMark />
       </label>
@@ -77,7 +77,7 @@ function PhotoField({ picker }: { picker: ReturnType<typeof usePhotoPicker> }) {
         aria-invalid={error || picker.unreadable ? "true" : undefined}
         aria-describedby={cx(aria["aria-describedby"], picker.unreadable && unreadableId)}
         onChange={picker.onChange}
-        className={cx(FILE_INPUT, error ? "border-error" : "border-line")}
+        className={cx(FILE_INPUT, error ? "mb-0 border-error" : "border-line")}
       />
       <p id={`${id}_hint`} className="text-sm text-mute">
         {tone(".hint")}

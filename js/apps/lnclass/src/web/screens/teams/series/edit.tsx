@@ -7,7 +7,14 @@ import { SeriesForm } from "./form.tsx"
 const t = scope(series, "teams.series.edit")
 
 export const EditSeries = ({ slug, name, values }: EditSeriesModel) => (
-  <FormWindow id="series-modal" form="series-form" title={t(".title", { name })} submit={t(".submit")} cancel={t(".cancel")}>
+  <FormWindow
+    id="series-modal"
+    home="/teams/series"
+    form="series-form"
+    title={t(".title", { name })}
+    submit={t(".submit")}
+    cancel={t(".cancel")}
+  >
     <SeriesForm action={`/teams/series/${slug}`} method="patch" values={values} />
   </FormWindow>
 )

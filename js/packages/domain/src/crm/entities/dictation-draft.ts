@@ -1,4 +1,4 @@
-import { strip } from "../../identity/validation.ts"
+import { strip } from "../../shared/natural-key.ts"
 import { isOneOf } from "../one-of.ts"
 import { Contact } from "./contact.ts"
 import { Interaction, type InteractionKind, type InteractionOutcome } from "./interaction.ts"

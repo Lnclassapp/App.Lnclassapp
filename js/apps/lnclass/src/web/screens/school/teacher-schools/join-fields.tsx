@@ -1,9 +1,8 @@
 import type { FormErrors } from "#contracts/classroom/class-picker.ts"
 import type { SchoolSearchModel } from "#contracts/school/school-searches.ts"
-import { toSentence } from "#i18n/index.ts"
 import { ActionForm } from "#web/components/action-form.tsx"
+import { Alert } from "#web/components/alert.tsx"
 import { Button } from "#web/components/button.tsx"
-import { Icon } from "#web/components/icon.tsx"
 import type { ActionOptions } from "#web/lib/use-action.ts"
 import { SchoolSearchField, schoolError } from "../school-searches/field.tsx"
 
@@ -33,12 +32,7 @@ export const JoinFields = ({ getUrl, postUrl, submitLabel, search, errors, onFai
       onFailure={onFailure}
       {...(top && { top })}
     >
-      {errors.base && errors.base.length > 0 && (
-        <div role="alert" className="flex items-start gap-2 rounded-ln bg-error-soft px-4 py-3 text-sm font-medium text-error">
-          <Icon name="exclamation-circle" variant="mini" size="sm" className="mt-0.5 shrink-0" />
-          <p>{toSentence(errors.base)}</p>
-        </div>
-      )}
+      <Alert messages={errors.base ?? []} />
       <SchoolSearchField scope="school_join" search={search} error={schoolError(errors)} searchForm={SEARCH_FORM} />
       <Button type="submit" full>
         {submitLabel}

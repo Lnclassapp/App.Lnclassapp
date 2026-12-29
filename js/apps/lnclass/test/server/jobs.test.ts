@@ -1,4 +1,4 @@
-import { db, sql } from "@lnclass/db"
+import { db, sql, transaction } from "@lnclass/db"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { config, configure } from "#server/config.ts"
 import { captureLogs } from "#server/http/log.ts"
@@ -55,6 +55,13 @@ describe("file de tâches", () => {
 
   it("les tâches de l'application se chargent", async () => {
     for (const { name } of await loadJobs()) expect(name).toMatch(/^[a-z_]+\/[a-z_]+$/)
+  })
+
+  it("après un arrêt brutal, une tâche exclusive ne bloque jamais sa file plus de 10 minutes", async () => {
+    const exclusive = (await loadJobs()).filter((job) => job.exclusive)
+    expect(exclusive.length).toBeGreaterThan(0)
+    // Absent, il vaut une heure : chaque tâche exclusive dit donc le sien.
+    expect(exclusive.filter(({ expireInSeconds }) => !(expireInSeconds && expireInSeconds <= 600)).map(({ name }) => name)).toEqual([])
   })
 })
 
@@ -142,5 +149,80 @@ describe("pg-boss", () => {
     } finally {
       await boss.stop()
     }
+  }, 40_000)
+
+  it("arrêt : la tâche trop longue est dite, puis remise en file et rejouée au démarrage suivant ; une courte finit", async () => {
+    await jobsWith(1)
+    const lines: string[] = []
+    captureLogs((line) => lines.push(line))
+    const reported = vi.spyOn(errorReporter, "report").mockImplementation(() => {})
+    const started: unknown[] = []
+    let free = () => {}
+    const held = new Promise<void>((resolve) => (free = resolve))
+    let enqueued: boolean | null = null
+    const long = defineJob<{ n: number }>({
+      name: "probe/long",
+      exclusive: true,
+      async perform(payload) {
+        if (started.push(payload) === 1) await held
+      },
+    })
+    const short = defineJob({
+      name: "probe/short",
+      async perform() {
+        started.push("short")
+        await new Promise((resolve) => setTimeout(resolve, 300))
+        // Pendant l'arrêt, une tâche qui finit peut encore se replanifier.
+        enqueued = await enqueue("probe/later", {}, { at: new Date(Date.now() + 3_600_000) })
+      },
+    })
+    const jobs = [long, short, defineJob({ name: "probe/later", perform: async () => {} })]
+    const stateOf = async (name: string) =>
+      (await sql<{ state: string }>`SELECT state::text FROM lnclass_js_jobs.job WHERE name = ${name}`.execute(db())).rows.map(
+        ({ state }) => state,
+      )
+
+    const first = await startJobs(jobs)
+    await enqueue("probe/long", { n: 7 })
+    await until(() => started.length === 1)
+    await enqueue("probe/short")
+    await until(() => started.length === 2)
+    await first.stop(1000)
+    expect(enqueued).toBe(true)
+    expect(await Promise.all(["probe/long", "probe/short", "probe/later"].map(stateOf))).toEqual([["retry"], ["completed"], ["created"]])
+    expect(lines.map((line) => JSON.parse(line)).filter(({ event }) => event === "job_interrupted")).toMatchObject([
+      { level: "error", job: "probe/long", requeued: true },
+    ])
+    expect(reported).toHaveBeenCalledOnce()
+    free()
+
+    const second = await startJobs(jobs)
+    try {
+      await until(() => started.length === 3)
+      expect(started[2]).toEqual({ n: 7 })
+    } finally {
+      await second.stop()
+    }
+    expect(await stateOf("probe/long")).toEqual(["completed"])
+  }, 40_000)
+
+  it("une requête de tâche a 5 minutes, sur ses propres connexions ; celles du web gardent 15 s", async () => {
+    await jobsWith(1)
+    const limit = async () => (await sql<{ statement_timeout: string }>`SHOW statement_timeout`.execute(db())).rows[0]?.statement_timeout
+    const seen: unknown[] = []
+    const boss = await startJobs([
+      defineJob({
+        name: "probe/limit",
+        perform: async () => void seen.push(await limit(), await transaction(limit)),
+      }),
+    ])
+    try {
+      await enqueue("probe/limit")
+      await until(() => seen.length === 2)
+    } finally {
+      await boss.stop()
+    }
+    expect(seen).toEqual(["5min", "5min"])
+    expect(await limit()).toBe("15s")
   }, 40_000)
 })

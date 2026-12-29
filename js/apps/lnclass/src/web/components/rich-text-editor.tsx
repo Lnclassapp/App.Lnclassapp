@@ -256,7 +256,7 @@ export function RichTextEditor(props: RichTextEditorProps) {
   })
 
   const title = (
-    <label id={labelId} htmlFor={field.id} className="block text-sm font-medium text-ink">
+    <label id={labelId} htmlFor={field.id} className={cx("block text-sm font-medium text-ink", field.error && "mb-0")}>
       {label}
     </label>
   )

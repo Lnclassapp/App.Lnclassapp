@@ -83,7 +83,7 @@ const POSITION =
   // Comme `layouts/print` de Rails : jamais de notification sur une page à imprimer.
   "group-has-[.print-sheet]/body:hidden"
 
-/** Les notifications de la page ; `flash` : celles que le serveur a rendues avec elle. Posé par la racine. */
+/** Les notifications de la page, la plus récente en tête comme en Rails ; `flash` : celles que le serveur a rendues avec elle. Posé par la racine. */
 export function Toasts({ flash }: { flash: readonly Flash[] }) {
   const [served, setServed] = useState(() =>
     flash.map(({ kind, message, title }, index) => ({ id: `flash-${index}`, type: toastTypeFor(kind), message, title: title ?? null })),
@@ -91,11 +91,11 @@ export function Toasts({ flash }: { flash: readonly Flash[] }) {
   const items = useToasts()
   return (
     <div id="toasts" aria-live="polite" className={POSITION}>
-      {served.map((item) => (
-        <TimedToast key={item.id} {...item} dismiss={(id) => setServed((list) => list.filter((other) => other.id !== id))} />
-      ))}
       {items.map((item) => (
         <TimedToast key={item.id} {...item} dismiss={dismissToast} />
+      ))}
+      {served.map((item) => (
+        <TimedToast key={item.id} {...item} dismiss={(id) => setServed((list) => list.filter((other) => other.id !== id))} />
       ))}
     </div>
   )

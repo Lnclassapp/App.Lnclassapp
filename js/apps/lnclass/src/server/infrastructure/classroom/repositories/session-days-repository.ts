@@ -1,13 +1,8 @@
-import { db, transaction } from "@lnclass/db"
+import { db, isForeignKeyViolation, transaction } from "@lnclass/db"
 import { SessionDays } from "@lnclass/domain/classroom/entities/session-days"
 import type { SessionDaysRepositoryPort } from "@lnclass/domain/classroom/ports/session-days-repository-port"
-import pg from "pg"
 
 type Teaching = { teacherId: number; classroomId: number }
-
-// 23001 : PostgreSQL 18 nomme ainsi le refus d'une clé étrangère RESTRICT.
-const isForeignKeyViolation = (error: unknown): boolean =>
-  error instanceof pg.DatabaseError && (error.code === "23503" || error.code === "23001")
 
 /** Jours de séance d'un enseignant dans une classe, une ligne par jour ; remplacer = supprimer puis insérer. */
 export class SessionDaysRepository implements SessionDaysRepositoryPort {

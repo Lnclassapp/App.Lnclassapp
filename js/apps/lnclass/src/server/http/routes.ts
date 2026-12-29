@@ -2,6 +2,7 @@ import { glob } from "node:fs/promises"
 import { join } from "node:path"
 import { pathToFileURL } from "node:url"
 import { Hono, type MiddlewareHandler } from "hono"
+import { DEFAULT_BODY_BYTES, isBodyLimit, limitBody } from "./body.ts"
 import type { AppEnv, Router, RoutesFile } from "./env.ts"
 import { DEFAULT_GUARD, enforce, type Guard, guardOf } from "./guards.ts"
 import { isAtRailsPath, isSecret } from "./protection.ts"
@@ -83,7 +84,7 @@ export function collectRoutes(files: Readonly<Record<string, RoutesFile>>): Rout
     .map(({ route }) => route)
 }
 
-/** La garde passe avant tout le reste de la route, où qu'elle soit écrite. */
+/** La garde passe avant tout le reste de la route, où qu'elle soit écrite ; puis la limite du corps, 1 Mo si la route ne dit rien. */
 export function mountRoutes(app: Router, routes: readonly Route[]): void {
   for (const { method, path, guard, handlers, atRailsPath } of routes) {
     const name: MiddlewareHandler<AppEnv> = async (c, next) => {
@@ -91,6 +92,7 @@ export function mountRoutes(app: Router, routes: readonly Route[]): void {
       await next()
     }
     const paths = atRailsPath && method === "GET" ? [path, path.slice("/api".length)] : [path]
-    app.on(method, paths, name, enforce(guard ?? DEFAULT_GUARD), ...handlers)
+    const limit = handlers.some(isBodyLimit) ? [] : [limitBody(DEFAULT_BODY_BYTES)]
+    app.on(method, paths, name, enforce(guard ?? DEFAULT_GUARD), ...limit, ...handlers)
   }
 }

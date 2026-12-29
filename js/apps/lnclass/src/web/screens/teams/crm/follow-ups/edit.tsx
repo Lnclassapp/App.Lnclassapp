@@ -15,6 +15,7 @@ export const EditFollowUpAssignee = (model: EditFollowUpAssigneeModel) => (
       id="follow-up-assignee-modal"
       size="sm"
       open
+      home="/teams/follow-ups"
       documentTitle={t(".title")}
       footer={
         <>

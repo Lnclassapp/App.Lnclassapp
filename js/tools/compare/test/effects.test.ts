@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { purgedBlobs } from "../lib/databases.ts"
 import { effectDifferences, hideFresh, type Row, type Tables, tableChange } from "../lib/effects.ts"
 
 const references = { target: new Map([["copies.session_id", "sessions"]]), last: new Map([["sessions", 10]]) }
@@ -39,6 +40,12 @@ describe("effets sur la base", () => {
       [`copies #1 : modifiée par Rails seul ({"score":2})`],
     ],
   ])("%s", (_, left, right, expected) => expect(effectDifferences(left, right)).toEqual(expected))
+
+  it("lit le fichier qu'une tâche ActiveStorage::PurgeJob effacera", () => {
+    const job = (id: number): string => `{"arguments":[{"_aj_globalid":"gid://lnclass/ActiveStorage::Blob/${id}"}]}`
+    expect(purgedBlobs(job(41))).toEqual([41])
+    expect(purgedBlobs(`{"arguments":[{"_aj_globalid":"gid://lnclass/Orm::User/3"}]}`)).toEqual([])
+  })
 
   it("nomme les valeurs neuves dans une adresse", () => {
     expect(hideFresh(added({ public_id: "abcdefghijklmn" }))("/copies/abcdefghijklmn/fin")).toBe("/copies/‹copies.public_id›/fin")

@@ -10,7 +10,7 @@ import {
   IllustrationBody,
 } from "#contracts/teams/announcement-illustrations.ts"
 import { t } from "#i18n/server.ts"
-import { mediaType, readJson, readMultipart } from "#server/http/body.ts"
+import { FILE_BODY_BYTES, limitBody, mediaType, readJson, readMultipart } from "#server/http/body.ts"
 import type { AppContext, Router } from "#server/http/env.ts"
 import { team } from "#server/http/guards.ts"
 import { notFound, redirectTo, sendResult } from "#server/http/responses.ts"
@@ -37,7 +37,7 @@ export default (router: Router): void => {
     } satisfies AnnouncementIllustrationsModel)
   })
 
-  router.post(`/api${PATH}`, team(), async (c) => {
+  router.post(`/api${PATH}`, team(), limitBody(FILE_BODY_BYTES), async (c) => {
     const dto = await addInput(c)
     const result = await new AddIllustration({ ...dependencies(), drawings: new DrawingReader() }).call({ actor: c.var.actor, dto })
     const added = () => redirectTo(c, PATH, { notice: t("teams.announcement_illustrations.create.added") })

@@ -7,7 +7,7 @@ import { SeriesForm } from "./form.tsx"
 const t = scope(series, "teams.series.new")
 
 export const NewSeries = ({ values }: NewSeriesModel) => (
-  <FormWindow id="series-modal" form="series-form" title={t(".title")} submit={t(".submit")} cancel={t(".cancel")}>
+  <FormWindow id="series-modal" home="/teams/series" form="series-form" title={t(".title")} submit={t(".submit")} cancel={t(".cancel")}>
     <SeriesForm action="/teams/series" values={values} />
   </FormWindow>
 )

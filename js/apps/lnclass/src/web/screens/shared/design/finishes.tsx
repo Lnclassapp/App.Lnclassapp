@@ -6,7 +6,6 @@ import layouts from "#i18n/generated/shared/layouts.ts"
 import navigation from "#i18n/generated/shared/navigation.ts"
 import { scope } from "#i18n/index.ts"
 import { ActionForm } from "#web/components/action-form.tsx"
-import { AnnouncementIllustration, ILLUSTRATION_KEYS } from "#web/components/announcement-illustration.tsx"
 import { Autosubmit } from "#web/components/autosubmit.tsx"
 import { RoleBadge } from "#web/components/badge.tsx"
 import { CopyButton, DownloadButton, PrintButton } from "#web/components/browser-buttons.tsx"
@@ -22,6 +21,7 @@ import { SearchButton, SearchForm, SearchResults } from "#web/components/search-
 import { EmptyState } from "#web/components/states.tsx"
 import { composeTitle } from "#web/lib/page-title.ts"
 import { ROLES } from "#web/lib/shell.ts"
+import { announcementIllustration } from "../../communication/illustrations-helper.ts"
 
 const t = scope(design, "design.index")
 const f = scope(design, "design.frame")
@@ -204,13 +204,13 @@ const Illustrations = () => (
   <Section
     id="announcement_illustrations"
     title={t(".sections.announcement_illustrations")}
-    api='<AnnouncementIllustration of="info" className="size-16" /> · ILLUSTRATION_KEYS'
+    api='announcementIllustration("info", { className: "size-16" }) · Message.ILLUSTRATIONS'
   >
     <ul className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-      {ILLUSTRATION_KEYS.map((key) => (
+      {Object.entries(communication.communication.illustrations).map(([key, name]) => (
         <li key={key} data-illustration={key} className="flex flex-col items-center gap-2 rounded-ln bg-brand-soft p-4 text-school">
-          <AnnouncementIllustration of={key} className="size-16" />
-          <p className="text-sm font-medium">{communication.communication.illustrations[key]}</p>
+          {announcementIllustration(key, { className: "size-16" })}
+          <p className="text-sm font-medium">{name}</p>
           <p className="font-mono text-2xs text-school/80">{key}</p>
         </li>
       ))}

@@ -1,4 +1,3 @@
-import type { ReactNode } from "react"
 import navigation from "#i18n/generated/shared/navigation.ts"
 import billingNav from "#i18n/generated/teams/billing_nav.ts"
 import { scope } from "#i18n/index.ts"
@@ -78,7 +77,7 @@ function Brand({ href, teacher = false, className, text }: { href: string; teach
 }
 
 /** `shared/navigation/header`. `user` null : l'inscription d'un enseignant ; `homeBand` : la page a son bandeau au téléphone. */
-export function Header({ user, homeBand = false, accountMenu }: { user: ShellUser | null; homeBand?: boolean; accountMenu?: ReactNode }) {
+export function Header({ user, homeBand = false }: { user: ShellUser | null; homeBand?: boolean }) {
   const accent = user && user.role !== "teacher" ? ROLE_ACCENTS[user.role] : undefined
   return (
     <header
@@ -111,14 +110,14 @@ export function Header({ user, homeBand = false, accountMenu }: { user: ShellUse
           </div>
         </div>
       ) : (
-        <StaffHeader user={user} accountMenu={accountMenu} />
+        <StaffHeader user={user} />
       )}
     </header>
   )
 }
 
 /** L'équipe et la direction : badge du rôle, thème, menu du compte. */
-const StaffHeader = ({ user, accountMenu }: { user: ShellUser; accountMenu: ReactNode }) => (
+const StaffHeader = ({ user }: { user: ShellUser }) => (
   <div className={`${HEADER_ROW} max-lg:pr-2 lg:px-8`}>
     <Brand href={homePathFor(user.role)} className="flex" text="text-xl" />
     <div className="flex items-center gap-3">
@@ -142,7 +141,6 @@ const StaffHeader = ({ user, accountMenu }: { user: ShellUser; accountMenu: Reac
           {user.detail && <p className="truncate text-xs text-mute">{user.detail}</p>}
         </div>
         <div className="pt-1.5">
-          {accountMenu}
           <DropdownItem href="/profile" icon="user-circle">
             {t(".profile")}
           </DropdownItem>

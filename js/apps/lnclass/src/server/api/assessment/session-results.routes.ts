@@ -10,6 +10,7 @@ import type { OwnerResult, ReaderResult, ReviewQuestionModel, SessionResultModel
 import { behavior } from "#server/api/analytics/behavior.ts"
 import { refuseOutOfLevel } from "#server/api/catalog/reads-own-level.ts"
 import { pushInvitation } from "#server/api/communication/push-invitation.ts"
+import { queryParam } from "#server/http/body.ts"
 import type { AppContext, Router } from "#server/http/env.ts"
 import { signedIn } from "#server/http/guards.ts"
 import { notFound, redirectTo, sendResult } from "#server/http/responses.ts"
@@ -98,10 +99,10 @@ async function recordCorrectionOpened(actor: Actor, session: ExerciseSession, { 
 
 async function ownerResult(c: AppContext, actor: Actor, session: ExerciseSession, row: SessionResultRow): Promise<OwnerResult> {
   const { progress, scorePercent } = row
-  const asked = c.req.query("return_to")
+  const asked = queryParam(c, "return_to")
   // Deux cibles de retour, jamais une adresse libre.
   const returnTo = asked === "sheet" || asked === "class" ? asked : null
-  const anchor = c.req.query("sheet") ?? ""
+  const anchor = queryParam(c, "sheet") ?? ""
   const completions = await new ExerciseSessionRepository().recentCompletions({
     studentId: session.studentId,
     exerciseId: session.exerciseId,

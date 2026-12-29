@@ -2,8 +2,9 @@ import { ImportKind } from "@lnclass/domain/catalog/entities/import-kind"
 import { useState } from "react"
 import type { ImportReportModel, ImportStartedReply, NewImportModel } from "#contracts/teams/imports.ts"
 import imports from "#i18n/generated/teams/imports.ts"
-import { numberWithDelimiter, scope, toSentence } from "#i18n/index.ts"
+import { numberWithDelimiter, scope } from "#i18n/index.ts"
 import { ActionForm } from "#web/components/action-form.tsx"
+import { Alert } from "#web/components/alert.tsx"
 import { Button } from "#web/components/button.tsx"
 import { Icon } from "#web/components/icon.tsx"
 import { Modal, ModalClose } from "#web/components/modal.tsx"
@@ -88,7 +89,7 @@ function Upload({ kind, referential, drenas, onStarted }: NewImportModel & { onS
         {({ errors }) => (
           <>
             <input type="hidden" name="import[kind]" value={kind} autoComplete="off" />
-            <Refusal messages={[...(errors.kind ?? []), ...(errors.base ?? [])]} />
+            <Alert messages={[...(errors.kind ?? []), ...(errors.base ?? [])]} />
             <FilesField kind={kind} selection={selection} error={errors.files?.[0]} />
             {referential && <CourseTreeHelp referential={referential} />}
             {drenas && <SchoolsHelp drenas={drenas} />}
@@ -99,14 +100,6 @@ function Upload({ kind, referential, drenas, onStarted }: NewImportModel & { onS
     </Modal>
   )
 }
-
-const Refusal = ({ messages }: { messages: readonly string[] }) =>
-  messages.length > 0 && (
-    <div role="alert" className="flex items-start gap-2 rounded-ln bg-error-soft px-4 py-3 text-sm font-medium text-error">
-      <Icon name="exclamation-circle" variant="mini" size="sm" className="mt-0.5 shrink-0" />
-      <p>{toSentence(messages)}</p>
-    </div>
-  )
 
 type FilesFieldProps = { kind: string; selection: ReturnType<typeof useImportFiles>; error: string | undefined }
 /** Un fichier, ou plusieurs avec le résumé de la sélection : nombre, taille, noms, et la limite dépassée. */
@@ -119,7 +112,7 @@ function FilesField({ kind, selection, error }: FilesFieldProps) {
   const invalid = refusal !== null || (error !== undefined && files.length === 0)
   return (
     <div className="space-y-1.5">
-      <label htmlFor="import_files" className="block text-sm font-medium text-ink">
+      <label htmlFor="import_files" className={cx("block text-sm font-medium text-ink", error && "mb-0")}>
         {t(multiple ? ".files" : ".file")}
         <span className="text-error" aria-hidden="true">
           {" "}
@@ -139,7 +132,7 @@ function FilesField({ kind, selection, error }: FilesFieldProps) {
         aria-describedby={described}
         className={cx(
           "block w-full cursor-pointer rounded-ln border bg-white text-sm text-ink file:mr-4 file:min-h-tap file:cursor-pointer file:border-0 file:bg-mist file:px-4 file:font-medium",
-          error ? "border-error" : "border-line",
+          error ? "mb-0 border-error" : "border-line",
         )}
       />
       <p id="import_io_hint" className="text-sm text-mute">

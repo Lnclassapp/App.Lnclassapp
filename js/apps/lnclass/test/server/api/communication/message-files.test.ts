@@ -1,7 +1,10 @@
+import { rm } from "node:fs/promises"
 import { db } from "@lnclass/db"
 import { beforeAll, expect } from "vitest"
 import files from "#server/api/communication/message-files.routes.ts"
+import { config } from "#server/config.ts"
 import type { Router } from "#server/http/env.ts"
+import { captureLogs } from "#server/http/log.ts"
 import { clientFor, testApp, type UserRow, visitor, withDatabase } from "../../../support/index.ts"
 import * as s from "./support.ts"
 
@@ -141,4 +144,22 @@ s.check("AN-09 — un visiteur part à la connexion", async () => {
   const { message } = await setting()
   const reply = await visitor().get(path("audio", message))
   expect([reply.status, reply.headers.get("Location")]).toEqual([302, "/login"])
+})
+
+s.check("un fichier disparu du stockage : 404, entier ou par plage, et le journal le dit", async () => {
+  const { awa, message } = await setting()
+  await rm(config().storage.root, { recursive: true, force: true })
+  const lines: string[] = []
+  captureLogs((line) => lines.push(line))
+  expect((await bytes(awa, path("image", message))).status).toBe(404)
+  expect((await bytes(awa, path("audio", message), { Range: "bytes=0-3" })).status).toBe(404)
+  captureLogs(null)
+  expect(lines.filter((line) => line.includes("message_file_missing") && line.includes(message.public_id))).toHaveLength(2)
+})
+
+s.check("une plage démesurée ne fait pas tomber la lecture", async () => {
+  const { awa, message } = await setting()
+  const huge = "9".repeat(40)
+  for (const range of [`bytes=${huge}-`, `bytes=0-${huge}`, `bytes=-${huge}`])
+    expect((await bytes(awa, path("audio", message), { Range: range })).status, range).toBeLessThan(500)
 })

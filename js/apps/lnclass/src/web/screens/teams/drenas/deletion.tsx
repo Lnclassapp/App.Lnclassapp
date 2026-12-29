@@ -7,7 +7,6 @@ import { Button } from "#web/components/button.tsx"
 import { Modal, ModalClose } from "#web/components/modal.tsx"
 import { Shell } from "#web/layouts/shell.tsx"
 import { useFrame } from "#web/lib/frame.ts"
-import { useVisit } from "#web/lib/navigation-hooks.ts"
 import { useRefusal } from "../taxonomy-parts.tsx"
 
 const t = scope(drenas, "teams.drenas.deletion")
@@ -18,13 +17,6 @@ export function DrenaDeletion({ publicId, name }: DrenaDeletionModel) {
   const id = `delete-drena-${publicId}`
   const title = t(".title", { name })
   const isFramed = useFrame() !== null
-  const visit = useVisit()
-  // Seule, cette page n'existe plus une fois la DRENA supprimée : la relire répondrait « introuvable ».
-  const leave = () => {
-    if (isFramed) return true
-    void visit(LIST_PATH)
-    return false
-  }
   return (
     <Shell title={title} navKey="referential">
       {!isFramed && (
@@ -40,11 +32,12 @@ export function DrenaDeletion({ publicId, name }: DrenaDeletionModel) {
         id={id}
         size="sm"
         open
+        home={LIST_PATH}
         title={title}
         footer={
           <>
             <ModalClose variant="secondary">{t(".cancel")}</ModalClose>
-            <ActionForm action={`${LIST_PATH}/${publicId}`} method="delete" id={`${id}-form`} onSuccess={leave} onFailure={useRefusal(id)}>
+            <ActionForm action={`${LIST_PATH}/${publicId}`} method="delete" id={`${id}-form`} onFailure={useRefusal(id)}>
               <Button type="submit" variant="danger" icon="trash" full>
                 {t(".confirm")}
               </Button>
