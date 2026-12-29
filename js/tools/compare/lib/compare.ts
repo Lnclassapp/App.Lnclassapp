@@ -87,6 +87,7 @@ export const railsSide = (name: string, port: number, copy: Copy): Side => ({
         ...railsHeaders(copy),
         cookie: cookieHeader(cookies),
         accept: isWrite ? "text/vnd.turbo-stream.html, text/html, application/xhtml+xml" : "text/html,application/xhtml+xml,*/*;q=0.8",
+        ...(route.kind === "frame" && { "turbo-frame": "frame" }), // certaines routes refusent une demande hors cadre
         ...(isWrite && { "x-csrf-token": csrf, "content-type": "application/x-www-form-urlencoded" }),
       },
       ...(isWrite && { body: encodeForm(form ?? {}) }),
@@ -97,7 +98,7 @@ export const railsSide = (name: string, port: number, copy: Copy): Side => ({
       page: null,
       html,
       raw: html === null && reply.status < 300 ? digest(reply) : null,
-      messages: isWrite && html !== null ? [...flashOf(reply), ...toastsOf(html)] : flashOf(reply),
+      messages: [...flashOf(reply), ...(isWrite && html !== null ? toastsOf(html) : []), ...(isWrite ? errorsOf(jsonOf(reply)) : [])],
     })
   },
 })
@@ -143,6 +144,11 @@ export const nodeSide = (port: number, copy: Copy): Side => ({
         messages: [],
       })
     }
+    if (route.path === "/join") {
+      // Une adresse sans API : la page seule renvoie ailleurs.
+      const reply = await send({ method: "GET", port, path, headers: { ...headers, accept: "text/html" } })
+      return settled(copy, { status: statusOf(reply.status, header(reply, "location")), page: null, html: null, raw: null, messages: [] })
+    }
     const api = await settled(copy, {
       ...fromApi(await send({ method: "GET", port, path: `/api${path}`, headers })),
       page: null,
@@ -164,10 +170,19 @@ export const nodeSide = (port: number, copy: Copy): Side => ({
 })
 
 type ApiBody = { redirect?: unknown; flash?: { message?: unknown }; errors?: Record<string, unknown> }
+const jsonOf = (reply: Reply): ApiBody | null =>
+  header(reply, "content-type").includes("json") ? (JSON.parse(reply.body.toString("utf8")) as ApiBody | null) : null
+const errorsOf = (body: ApiBody | null): string[] => {
+  const errors = body?.errors
+  return errors && typeof errors === "object"
+    ? Object.values(errors)
+        .flat()
+        .filter((text) => typeof text === "string")
+    : []
+}
 function fromApi(reply: Reply): Pick<Answer, "status" | "messages"> {
-  const body = header(reply, "content-type").includes("json") ? (JSON.parse(reply.body.toString("utf8")) as ApiBody | null) : null
-  const errors = Object.values(body?.errors ?? {}).flat()
-  const messages = [body?.flash?.message, ...errors].filter((text) => typeof text === "string")
+  const body = jsonOf(reply)
+  const messages = [body?.flash?.message, ...errorsOf(body)].filter((text) => typeof text === "string")
   const redirect = reply.status < 300 && typeof body?.redirect === "string" ? body.redirect : null
   return { status: redirect === null ? statusOf(reply.status, header(reply, "location")) : redirectionTo(redirect), messages }
 }
@@ -200,7 +215,7 @@ const brief = (raw: string): string => (raw.length > 300 ? `${raw.slice(0, 300)}
 
 /** Rails dit ses messages dans la session ou dans la page rendue ; Node, dans son JSON. */
 function messageDifferences(left: Answer, right: Answer): Difference[] {
-  const page = left.html === null ? "" : squeeze(readContent(left.html).text.join(" "))
+  const page = left.html === null ? "" : squeeze(hideCode(readContent(left.html).text.join(" ")))
   const [said, answered] = [left.messages.map(hideCode), right.messages.map(hideCode)]
   const unknown = answered.filter((text) => !said.includes(text) && !page.includes(squeeze(text)))
   const missing = said.filter((text) => !answered.includes(text) && text !== SAID_BY_PAGE[right.status])

@@ -21,8 +21,8 @@ const admin = async (sql: string): Promise<void> => {
 
 const isAlive = (pid: number): boolean => existsSync(`/proc/${pid}`)
 
-/** Files, cache et moteur de tâches : chaque application a les siens, leurs lignes ne se comparent pas. */
-const TECHNICAL = /^solid_/
+/** Files, cache, moteur de tâches et mesures de santé : chaque application a les siens, leurs lignes ne se comparent pas. */
+const TECHNICAL = /^(solid_|health_samples$)/
 
 /** Une copie de la base de référence, à soi. Après chaque requête, on lit les tables touchées, puis on les remet. */
 export class Copy {

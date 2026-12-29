@@ -39,7 +39,7 @@ export class Screens {
       if (!left || !right) throw new Error("deux captures attendues")
       if (viewport.width === VIEWPORTS[0].width) differences = contentDifferences(readContent(left.html), readContent(right.html))
       const { score, image } = await this.#pixels(left.png, right.png)
-      const file = join(this.#folder, `${call.role}${call.path.replace(/[^\w-]+/g, "_")}-${viewport.width}.png`)
+      const file = join(this.#folder, `${`${call.role}${call.path.replace(/[^\w-]+/g, "_")}`.slice(0, 120)}-${viewport.width}.png`)
       writeFileSync(file, Buffer.from(image, "base64"))
       screens.push({ width: viewport.width, score, file })
     }

@@ -83,7 +83,10 @@ export function readContent(html: string): Content {
 
 const attribute = (element: Element, name: string): string | undefined => element.attrs.find((attr) => attr.name === name)?.value
 /** Le même texte des deux côtés, que la formule soit encore entre $…$ ou déjà dessinée par KaTeX. */
-const clean = (text: string): string => text.replace(/\$/g, "").replace(/\s+/g, " ").trim().replace(TOTP_KEY, "‹clé à usage unique›")
+const clean = (text: string): string =>
+  text.replace(/\$/g, "").replace(/\s+/g, " ").trim().replace(TOTP_KEY, "‹clé à usage unique›").replace(OWN_ORIGIN, "")
+/** Une adresse complète écrite dans la page : chaque application a son port. */
+const OWN_ORIGIN = /https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?/g
 /** Tirée au hasard à chaque affichage de l'enrôlement, sans trace en base. */
 const TOTP_KEY = /\b(?:[A-Z2-7]{4} ){7}[A-Z2-7]{4}\b/
 
@@ -116,6 +119,8 @@ function formulaOf(element: Element): string | null {
 function textOf(node: Node): string {
   if ("value" in node) return node.value
   if (!("childNodes" in node) || ("tagName" in node && isSkipped(node))) return ""
+  const formula = "tagName" in node ? formulaOf(node) : null
+  if (formula !== null) return ` ${formula} `
   return node.childNodes.map(textOf).join("")
 }
 

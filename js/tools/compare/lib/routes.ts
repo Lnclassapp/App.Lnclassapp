@@ -12,7 +12,7 @@ export function readRoutes(): Route[] {
     "method" | "path"
   > &
     Partial<Route>)[]
-  return [...listed, { method: "GET", path: "/join", kind: "redirect" as const, lot: "inscription-eleve" }].map((route) => ({
+  return listed.map((route) => ({
     method: route.method,
     path: route.path,
     kind: route.kind ?? (route.method === "GET" ? "page" : "write"),
