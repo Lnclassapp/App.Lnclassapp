@@ -22,7 +22,7 @@ Le porteur essaie la nouvelle version de Lnclass sur le site de test ([passage �
 | 5 | Comptes, interrogations et fiches | Les données sont trop pauvres pour essayer. | Des élèves fictifs avec des exercices faits, une classe et des exercices déjà prêts. | Corrigé, pas encore en ligne |
 | 6 | Tableau de bord arrêté au 21 décembre | Ce n'est pas une panne : il montre la dernière semaine finie ([UDR-0201](../../decisions/udr/0201-cockpit-de-l-equipe.md)). | Proposition : montrer la semaine en cours. | En attente : « ne change pas le tableau de bord pour le moment » (porteur, 2026-12-29) |
 | 7 | Refaire le tableau de bord | La maquette est prête ([fiche](../tableau-de-bord-equipe/fiche.md)). | À valider. | En attente : « ne change pas le tableau de bord pour le moment » (porteur, 2026-12-29) |
-| 8 | Moins de rechargements et de clics, grandes fenêtres, le profil d'abord | Fenêtre au centre, menu et barre du haut visibles ([fiche](../fenetres/fiche.md)). | Maquette acceptée. | En cours |
+| 8 | Moins de rechargements et de clics, grandes fenêtres, le profil d'abord | Interface actuelle gardée ; une fenêtre seulement si elle est strictement nécessaire ([fiche](../fenetres/fiche.md)). | Rien n'a été codé. | En attente, à la demande du porteur |
 | 9 | Un agent Claude avec son rôle et un accès MCP | Idée notée ([fiche](../agent-claude/fiche.md)). | Après les tests. | Plus tard |
 | 10 | Cours le samedi | Il n'y a pas de cours le samedi. | En tenir compte. | Corrigé, pas encore en ligne |
 | 11 | Note et médaille | La note doit venir d'abord, la médaille en récompense. | Revenir sur l'[UDR-0167](../../decisions/udr/0167-medailles-remplacent-notes-et-moyennes.md). | Corrigé, pas encore en ligne |

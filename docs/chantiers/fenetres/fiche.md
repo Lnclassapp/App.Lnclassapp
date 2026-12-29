@@ -3,9 +3,11 @@
 | | |
 |---|---|
 | **Type de cycle** | feature |
-| **Statut** | en cours — accord du porteur le 2026-12-29 |
+| **Statut** | en attente — le porteur garde l'interface actuelle pour le moment (2026-12-29) |
 | **Ouvert le** | 2026-12-29 |
 | **Poids** | normal |
+
+> **En attente.** Décision du porteur, le 2026-12-29 : on garde l'interface actuelle, et on n'ouvre une fenêtre que si elle est strictement nécessaire. Rien n'a été codé. Aucun lot ne démarre sans un nouveau oui du porteur ; la suite de la fiche garde l'idée telle qu'elle était prévue.
 
 ## Problème
 
@@ -70,37 +72,37 @@ Restent des pages : la classe, la leçon entière et la fiche de révision, les 
 
 Ordre : 0 seul, puis 1 et 6, **essai par le porteur**, puis 2 à 5 ensemble. Chemins dans `js/apps/lnclass/`, sauf `config/`.
 
-### Lot 0 — La grande fenêtre et tous les textes · à faire
+### Lot 0 — La grande fenêtre et tous les textes · en attente
 - **Fichiers** : `src/web/components/{modal,frame,action-form}.tsx`, `src/web/lib/{modal-context,dialog,use-action,navigation-hooks}.ts`, `src/web/styles/app.css`, `test/web/shared/`, `config/locales/` (textes des lots 0 à 5), UDR nouvelle
 - **Dépend de** : —
 - **Critères** : 1, 2, 3, 4, 6, 8, 9
 
-### Lot 1 — Le profil · à faire
+### Lot 1 — Le profil · en attente
 - **Fichiers** : `src/web/screens/identity/profile*`, `src/web/screens/profile-modals-helper.ts`, `src/web/components/{account-menu,navigation}.tsx`, `src/web/lib/navigation.ts`
 - **Dépend de** : lot 0
 - **Critères** : 5
 
-### Lot 2 — Les annonces · à faire
+### Lot 2 — Les annonces · en attente
 - **Fichiers** : `src/web/screens/communication/authored-messages/`, `src/web/screens/teams/homes/show.tsx`, `src/web/screens/teams/schools/header.tsx`, `src/server/api/communication/authored-messages.routes.ts`
 - **Dépend de** : lot 1 essayé, accord sur l'UDR-0071
 - **Critères** : 7
 
-### Lot 3 — Les écoles de l'enseignant · à faire
+### Lot 3 — Les écoles de l'enseignant · en attente
 - **Fichiers** : `src/web/screens/school/teacher-schools/`
 - **Dépend de** : lot 1 essayé
 - **Critères** : 7
 
-### Lot 4 — Les formulaires de l'équipe · à faire
+### Lot 4 — Les formulaires de l'équipe · en attente
 - **Fichiers** : `src/web/screens/teams/{revision-campaigns,announcement-illustrations}/`, `src/web/screens/teams/billing/{card-cancellations,cashboxes}/`, `src/web/screens/catalog/courses/role-actions.tsx`, et leurs routes dans `src/server/api/`
 - **Dépend de** : lot 1 essayé
 - **Critères** : 7
 
-### Lot 5 — Agrandir les fenêtres existantes · à faire
+### Lot 5 — Agrandir les fenêtres existantes · en attente
 - **Fichiers** : `src/web/screens/teams/content-window.tsx`, `src/web/screens/teams/articles/`, `src/web/screens/teams/schools/edit.tsx`
 - **Dépend de** : lot 1 essayé
 - **Critères** : 6
 
-### Lot 6 — Matière, niveau, leçon et exercice · à faire
+### Lot 6 — Matière, niveau, leçon et exercice · en attente
 - **Fichiers** : `src/web/screens/catalog/{courses,level-pages,material-pages,series-pages}/`, `src/web/screens/classroom/{classrooms,classroom-courses,student-classrooms,student-homes,teacher-homes}/`, `src/web/screens/assessment/`
 - **Dépend de** : lot 0
 - **Critères** : 9, 10
