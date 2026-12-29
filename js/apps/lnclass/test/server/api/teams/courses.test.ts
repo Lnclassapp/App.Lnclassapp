@@ -286,6 +286,11 @@ it(
       "draft",
       "draft",
     ])
+    expect((await audits()).map(({ action, subject_type, subject_id }) => [action, subject_type, subject_id])).toEqual([
+      ["content.published", "Course", course.id],
+      ["content.published", "Essential", meiosis.id],
+      ["content.published", "Exercise", complete.id],
+    ])
   }),
 )
 

@@ -89,6 +89,14 @@ describe("le bloc « Suivi »", () => {
     ])
     expect(text(part(html, "school_crm_title", "h2"))).toBe("Suivi")
     expect(render(<SchoolCrmPage schoolPublicId="lycee" />)).toContain('id="school_crm_stage"')
+    // Des cadres en ligne en Rails : les cartes se touchent.
+    expect([...html.matchAll(/class="(min-w-0 [^"]*)"/g)].map(([, name]) => name?.includes("space-y-"))).toEqual([false, false])
+  })
+
+  it("seul à son adresse, il n'allume aucune entrée du menu", () => {
+    const html = render(<SchoolCrmPage schoolPublicId="lycee" />, "/teams/schools/lycee/follow-up")
+    expect(html).toContain('href="/teams/schools"')
+    expect(html).not.toContain('aria-current="page"')
   })
 })
 

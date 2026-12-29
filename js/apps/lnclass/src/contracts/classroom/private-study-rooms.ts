@@ -31,6 +31,9 @@ export type IssuedInvitationModel = {
   expiresAt: string
 }
 
-export const PrivateRoomBody = z.object({ name: z.string().default("") })
-export const IssueInvitationBody = z.object({ role: z.string().nullable().default(null), guest_name: z.string().default("") })
-export const RoomMemberBody = z.object({ operation: z.string().nullable().default(null) })
+/** Une valeur d'une autre forme vaut absente, comme `permit`. */
+const text = z.string().default("").catch("")
+const choice = z.string().nullable().default(null).catch(null)
+export const PrivateRoomBody = z.object({ name: text })
+export const IssueInvitationBody = z.object({ role: choice, guest_name: text })
+export const RoomMemberBody = z.object({ operation: choice })

@@ -96,6 +96,7 @@ describe("RunImport", () => {
     ["json_invalid", "$", "{ pas du JSON"],
     ["format_mismatch", "format", schools(["Lycée A"], { format: "lnclass.course-tree" })],
     ["version_unsupported", "version", schools(["Lycée A"], { version: 2 })],
+    ["version_unsupported", "version", JSON.stringify(schools(["Lycée A"])).replace('"version":1', '"version": 1.0')],
     ["schema", "drena", schools(["Lycée A"]), [schemaError("drena")]],
     ["unknown_target", "drena", schools(["Lycée A"], { drena: "inconnue" })],
     ["too_many_roots", "schools", schools(names(5_001))],

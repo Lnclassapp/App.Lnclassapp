@@ -2,6 +2,7 @@ import { databaseTransaction } from "@lnclass/db"
 import { ImportUploadInput, Upload } from "@lnclass/domain/catalog/dtos/import-upload-input"
 import { ImportKind } from "@lnclass/domain/catalog/entities/import-kind"
 import { ImportReport } from "@lnclass/domain/catalog/entities/import-report"
+import { presence } from "@lnclass/domain/catalog/entities/ruby-text"
 import { StartImport } from "@lnclass/domain/catalog/use-cases/start-import"
 import { SchoolSelection } from "@lnclass/domain/school/dtos/school-selection"
 import { systemClock } from "@lnclass/domain/shared/clock"
@@ -92,13 +93,13 @@ async function referential(): Promise<NonNullable<NewImportModel["referential"]>
   }
 }
 
-/** Le type, sinon celui de l'adresse, et les fichiers envoyés ; tout ce qui n'est pas un fichier téléversé est ignoré. */
+/** Le type de l'adresse, sinon celui du formulaire, et les fichiers envoyés ; tout ce qui n'est pas un fichier téléversé est ignoré. */
 async function readUpload(c: AppContext): Promise<{ kind: unknown; files: Upload[] }> {
-  const asked = readQuery(c, ImportsQueryString).kind
-  if (mediaType(c) !== "multipart/form-data") return { kind: (await readJson(c, NewImportBody)).kind ?? asked, files: [] }
+  const asked = presence(readQuery(c, ImportsQueryString).kind ?? "")
+  if (mediaType(c) !== "multipart/form-data") return { kind: asked ?? (await readJson(c, NewImportBody)).kind, files: [] }
   const form = await readMultipart(c)
   return {
-    kind: form.fields.kind ?? asked,
+    kind: asked ?? form.fields.kind,
     files: form.files("files[]").map(({ bytes, filename }) => new Upload({ content: bytes, filename })),
   }
 }

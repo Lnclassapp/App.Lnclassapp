@@ -42,12 +42,20 @@ function readOrigin(c: AppContext): Origin | null {
   return { v, s: source, c: campaign, t }
 }
 
+/** Une étiquette de l'adresse : répétée, la dernière compte ; une liste (utm_source[]) est envoyée mais n'est pas un texte. */
+function sent(c: AppContext, name: string): string | readonly string[] | undefined {
+  const queries = c.req.queries()
+  const list = Object.keys(queries).find((key) => key.startsWith(`${name}[`))
+  return queries[name]?.at(-1) ?? (list && queries[list])
+}
 /** Le nom de source écrit dans l'adresse, tel quel. */
-export const askedSource = (c: AppContext): string | undefined => c.req.query("utm_source") ?? c.req.query("src")
+export const askedSource = (c: AppContext): string | readonly string[] | undefined => sent(c, "utm_source") ?? sent(c, "src")
 /** Un identifiant de campagne ou de publication ; null s'il manque ou s'il est mal formé. */
-export const campaignCode = (raw: string | undefined): string | null => (raw !== undefined && CAMPAIGN.test(raw) ? raw : null)
+export const campaignCode = (raw: unknown): string | null => (typeof raw === "string" && CAMPAIGN.test(raw) ? raw : null)
 export const arrivalSource = (c: AppContext): Source => Source.normalize(askedSource(c))
-export const arrivalCampaign = (c: AppContext): string | null => campaignCode(c.req.query("utm_campaign"))
+export const arrivalCampaign = (c: AppContext): string | null => campaignCode(sent(c, "utm_campaign"))
+/** La publication d'où vient le visiteur ; null si elle manque ou si elle est mal formée. */
+export const arrivalPublication = (c: AppContext): string | null => campaignCode(sent(c, "utm_content"))
 const freshOrigin = (c: AppContext): Origin => ({
   v: randomUUID(),
   s: arrivalSource(c),

@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { someField } from "./some-field.ts"
+import { sentText, someField } from "./some-field.ts"
 
 export type SeriesRowModel = { slug: string; name: string; levelNames: string[]; classroomsCount: number; coursesCount: number }
 /** Une case de la matrice. used : le couple est porté par une classe ou une fiche de cours. */
@@ -20,4 +20,4 @@ export type SeriesValues = { name: string }
 export type NewSeriesModel = { values: SeriesValues }
 export type EditSeriesModel = { slug: string; name: string; values: SeriesValues }
 
-export const SeriesBody = someField(z.object({ name: z.string().optional() }))
+export const SeriesBody = someField(z.object({ name: sentText }))

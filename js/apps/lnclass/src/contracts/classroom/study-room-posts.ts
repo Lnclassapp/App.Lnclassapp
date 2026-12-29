@@ -36,6 +36,7 @@ export type StudyRoomPostsModel = {
   subject: StudyRoomQuotedSession | null
 }
 
-const text = z.string().default("")
+/** Une valeur d'une autre forme vaut absente, comme `permit`. */
+const text = z.string().default("").catch("")
 export const StudyRoomPostsQueryInput = z.object({ reply_to: text, subject: text, mode: text })
 export const StudyRoomPostBody = z.object({ post_kind: text, body: text, reply_to: text, subject: text })

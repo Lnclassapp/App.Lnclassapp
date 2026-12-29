@@ -51,6 +51,12 @@ check("5 élèves et aucun devoir : la marche 5 est franchie, pas le premier dev
   ])
 })
 
+check("les instants se comparent à la seconde : une classe créée un peu avant l'inscription, dans la même seconde, compte", async () => {
+  await teacher(1, { at: new Date(SIGNUP.getTime() + 500) })
+  await teach(1, "class_created", SIGNUP, 11)
+  expect(await count("classes_chosen")).toBe(1)
+})
+
 check("une marche ne compte que qui a franchi la précédente : un devoir sans classe ne compte pas", async () => {
   await teacher(1)
   await teach(1, "assignment_created", later(HOUR))

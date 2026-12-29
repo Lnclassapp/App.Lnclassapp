@@ -151,4 +151,31 @@ export default [
   removeStaff("retirer une direction déjà retirée", "AncienCenseur1"),
   removeStaff("retirer une direction d'une autre école", "Directrice1111"),
   removeStaff("retirer, établissement inconnu", "Educateur11111", UNKNOWN),
+
+  send("ajouter une classe, niveau en liste", "POST", `${PALMIERS}/level-classrooms`, { "level[]": ["6eme"] }),
+  send("archiver un niveau, en liste", "POST", `${PALMIERS}/level-archivals`, { "level[]": ["3eme"] }),
+  send("archiver un niveau, sans niveau", "POST", `${PALMIERS}/level-archivals`, {}),
+  send("réglages, suffixe en liste", "PATCH", `${PALMIERS}/classroom-settings/C3e11111111111`, {
+    "classroom_settings[suffix][]": ["Z"],
+    "classroom_settings[max_students]": "50",
+  }),
+  send("réglages, effectif en liste", "PATCH", `${PALMIERS}/classroom-settings/C3e11111111111`, {
+    "classroom_settings[suffix]": "Z",
+    "classroom_settings[max_students][]": ["50"],
+  }),
+  send("réglages, suffixe seul", "PATCH", `${PALMIERS}/classroom-settings/C3e11111111111`, { "classroom_settings[suffix]": "Z" }),
+  send("réglages, aucun champ", "PATCH", `${PALMIERS}/classroom-settings/C3e11111111111`, {}),
+  settings("réglages, effectif avec espaces", "1", " 60 "),
+  settings("réglages, effectif en puissance", "1", "6e1"),
+  send("inviter, contact en liste", "POST", `${PALMIERS}/staff-invitations`, {
+    "invitation[contact][]": ["0700000099"],
+    "invitation[position]": "deputy",
+  }),
+  send("inviter, poste en liste", "POST", `${PALMIERS}/staff-invitations`, {
+    "invitation[contact]": "0700000099",
+    "invitation[position][]": ["deputy"],
+  }),
+  send("inviter, sans poste", "POST", `${PALMIERS}/staff-invitations`, { "invitation[contact]": "0700000099" }),
+  send("poste, en liste", "PATCH", `${PALMIERS}/staff/Secretaire1111/position`, { "staff_position[position][]": ["deputy"] }),
+  send("poste, aucun champ", "PATCH", `${PALMIERS}/staff/Secretaire1111/position`, {}),
 ] satisfies readonly Action[]

@@ -73,6 +73,10 @@ it(
       invalid({ shortname: ["Une matière porte déjà cet abrégé."] }),
     )
     expect((await team.post(PATH, {})).status).toBe(400)
+    // Un champ d'une autre forme est ignoré, comme s'il manquait.
+    expect(await team.post(PATH, { ...input({ name: "Espagnol", shortname: "Esp" }), category: ["science"] })).toMatchObject(
+      invalid({ category: [expect.any(String)] }),
+    )
     expect(await countOf("materials")).toBe(1)
   }),
 )

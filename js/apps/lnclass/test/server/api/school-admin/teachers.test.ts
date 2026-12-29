@@ -2,6 +2,7 @@ import { db } from "@lnclass/db"
 import { inRollback } from "@lnclass/db/testing"
 import { describe, expect, it } from "vitest"
 import type { TeachersModel } from "#contracts/school-admin/teachers.ts"
+import teacherHomes from "#server/api/classroom/teacher-homes.routes.ts"
 import activity from "#server/api/school-admin/activities.routes.ts"
 import departedTeachers from "#server/api/school-admin/departed-teachers.routes.ts"
 import schools from "#server/api/school-admin/schools.routes.ts"
@@ -20,14 +21,14 @@ import {
   teacher,
   update,
 } from "../../../school/queries/support.ts"
-import { type Client, testApp, withDatabase } from "../../../support/index.ts"
+import { type Client, clientFor, testApp, withDatabase } from "../../../support/index.ts"
 import { auditsOf } from "../identity/support.ts"
 import { seen } from "../teams/structure-support.ts"
 import { assignmentOf, attachments, departures, FORBIDDEN, NOT_FOUND, notice, rankNoteOf } from "./people-support.ts"
 import { direction, expectOwnSchoolOnly } from "./support.ts"
 
 withDatabase()
-testApp([routes, activity, departedTeachers, schools])
+testApp([routes, activity, departedTeachers, schools, teacherHomes])
 
 const PATH = "/api/school-admin/teachers"
 const removal = (publicId: string) => `${PATH}/${publicId}/removal` as const
@@ -192,6 +193,7 @@ describe("DELETE /school-admin/teachers/:public_id", () => {
       const audit = { actor_id: admin.user.id, subject_type: "User", subject_id: awa.id, metadata }
       expect(await auditsOf("teacher.detached")).toMatchObject([audit])
       expect((await read(admin)).teachers).toEqual([])
+      expect((await (await clientFor(awa)).get("/api/teachers")).json).toMatchObject({ redirect: "/account/pending" })
 
       expect(await detach(admin, awa)).toEqual(NOT_FOUND)
     }),
@@ -269,6 +271,9 @@ describe("un enseignant de deux établissements", () => {
       expect(await attachments(kone)).toEqual([[b.id, true]])
       expect((await assignmentOf(inB)).status).toBe("active")
       expect(await classesOf(ofB)).toEqual([["Ibrahim Koné", ["4ème 2"]]])
+      const home = await (await clientFor(kone)).get("/api/teachers")
+      expect(home.status).toBe(200)
+      expect(home.text).toContain("4ème 2")
     }),
   )
 })

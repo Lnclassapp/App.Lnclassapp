@@ -1,16 +1,21 @@
-import { type CalendarDate, toCalendarDate } from "../../shared/calendar-date.ts"
+import type { CalendarDate } from "../../shared/calendar-date.ts"
 import { Validated } from "../validation.ts"
 
-const YEAR_FIRST = /^(\d{4})([-/.])(\d{1,2})\2(\d{1,2})$/
+const YEAR_FIRST = /^(\d{4}|[1-9]\d{4,5})([-/.])(\d{1,2})\2(\d{1,2})$/
 const DAY_FIRST = /^(\d{1,2})([-/.])(\d{1,2})\2(\d{4})$/
+const TIME = /[t\s]+\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:z|[-+]\d{2}:?\d{2})?$/i
+/** Le champ date accepte une année de 5 ou 6 chiffres : « dans le futur », jamais « absente ». CalendarDate en veut 4. */
+const LAST_DAY: CalendarDate = "9999-12-31"
 
-/** « 2026-09-01 » (le champ date du navigateur) ou « 01/09/2026 » ; tout le reste, y compris un 30 février, devient null. */
+/** « 2026-09-01 » (le champ date du navigateur) ou « 01/09/2026 », heure ignorée ; le reste, y compris un 30 février, devient null. */
 function parseDate(raw: string): CalendarDate | null {
-  const yearFirst = raw.trim().replace(DAY_FIRST, "$4$2$3$2$1")
-  const [, year, , month = "", day = ""] = YEAR_FIRST.exec(yearFirst) ?? []
-  const date = `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`
+  const yearFirst = raw.trim().replace(TIME, "").replace(DAY_FIRST, "$4$2$3$2$1")
+  const [, year = "", , month = "", day = ""] = YEAR_FIRST.exec(yearFirst) ?? []
+  const isLong = year.length > 4
+  const date = `${isLong ? `+${year.padStart(6, "0")}` : year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`
   const at = new Date(`${date}T00:00:00.000Z`)
-  return !Number.isNaN(at.getTime()) && toCalendarDate(at) === date ? date : null
+  if (Number.isNaN(at.getTime()) || !at.toISOString().startsWith(date)) return null
+  return isLong ? LAST_DAY : date
 }
 
 export class DeletionRequestInput extends Validated {

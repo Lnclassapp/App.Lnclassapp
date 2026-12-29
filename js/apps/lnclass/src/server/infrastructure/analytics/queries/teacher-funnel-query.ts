@@ -29,7 +29,7 @@ type Follow = { teacher: Teacher; times: Times }
 
 /**
  * Entonnoir des enseignants : la cohorte des 4 semaines qui finissent à la semaine choisie, chacun suivi 14 jours. Une marche ne compte que
- * si la précédente est franchie. Trois requêtes, quel que soit le nombre d'enseignants.
+ * si la précédente est franchie. Trois requêtes, quel que soit le nombre d'enseignants. Les instants se comparent à la seconde.
  */
 export class TeacherFunnelQuery implements TeacherFunnelReadPort {
   async funnel({ week }: { week: SchoolWeek }): Promise<TeacherFunnel> {
@@ -41,7 +41,7 @@ export class TeacherFunnelQuery implements TeacherFunnelReadPort {
 
 const signups = (from: CalendarDate, to: CalendarDate): Promise<Teacher[]> =>
   Sql.rows(sql<Teacher>`
-    SELECT DISTINCT ON (user_id) user_id, occurred_at AS at, school_id, COALESCE(properties->>'flow', 'other') AS channel
+    SELECT DISTINCT ON (user_id) user_id, date_trunc('second', occurred_at) AS at, school_id, COALESCE(properties->>'flow', 'other') AS channel
     FROM analytics_events
     WHERE name = 'signup_completed' AND role = 'teacher' AND user_id IS NOT NULL
       AND occurred_on BETWEEN ${Sql.day(from)} AND ${Sql.day(to)}
@@ -49,7 +49,7 @@ const signups = (from: CalendarDate, to: CalendarDate): Promise<Teacher[]> =>
 
 const ownEvents = (userIds: number[], lastDay: CalendarDate): Promise<OwnEvent[]> =>
   Sql.rows(sql<OwnEvent>`
-    SELECT user_id, name, classroom_id, occurred_at AS at FROM analytics_events
+    SELECT user_id, name, classroom_id, date_trunc('second', occurred_at) AS at FROM analytics_events
     WHERE role = 'teacher' AND user_id = ANY(${userIds}) AND name = ANY(${OWN_EVENTS})
       AND occurred_on <= ${Sql.day(addDays(lastDay, FOLLOW_DAYS))}`)
 
@@ -57,7 +57,7 @@ const ownEvents = (userIds: number[], lastDay: CalendarDate): Promise<OwnEvent[]
 async function classEvents(classroomIds: number[], lastDay: CalendarDate): Promise<ClassEvent[]> {
   if (classroomIds.length === 0) return []
   return Sql.rows(sql<ClassEvent>`
-    SELECT classroom_id, user_id, name, MIN(occurred_at) AS at FROM analytics_events
+    SELECT classroom_id, user_id, name, date_trunc('second', MIN(occurred_at)) AS at FROM analytics_events
     WHERE role = 'student' AND user_id IS NOT NULL AND classroom_id = ANY(${classroomIds}) AND name = ANY(${CLASS_EVENTS})
       AND occurred_on <= ${Sql.day(addDays(lastDay, FOLLOW_DAYS))}
     GROUP BY classroom_id, user_id, name`)

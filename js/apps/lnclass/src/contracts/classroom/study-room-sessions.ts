@@ -56,13 +56,17 @@ export type StudyRoomSessionModel = {
 }
 export type StudyRoomRetainedQuestion = Pick<StudyRoomQuestion, "key" | "prompt" | "options" | "choices" | "blankOptions">
 
-const text = z.string().default("")
+/** Une valeur d'une autre forme vaut absente, comme `permit`. */
+const text = z.string().default("").catch("")
 const input = { title: text, instructions: text, starts_at: text, ends_at: text, course_slug: text, sheet: text, exercise_public_id: text }
 const question = z.object({ type: text, prompt: text, details: text })
 export const NewStudyRoomSessionQuery = z.object({ ...input, from: text })
 /** questions : par rang (« questions[0][prompt] »), ou une liste. */
 export const StudyRoomSessionBody = z.object({
   ...input,
-  questions: z.union([z.record(z.string(), question).transform((rows) => Object.values(rows)), z.array(question)]).default([]),
+  questions: z
+    .union([z.record(z.string(), question).transform((rows) => Object.values(rows)), z.array(question)])
+    .default([])
+    .catch([]),
 })
 export type StudyRoomSessionInput = z.infer<typeof StudyRoomSessionBody>

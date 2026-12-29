@@ -17,9 +17,10 @@ export type StudyRoomPilotsModel = {
 }
 
 export const PilotQuery = z.object({ school: z.string().optional() })
+/** Une valeur d'une autre forme vaut absente, comme `permit`. */
 export const PilotBody = z.object({
-  scope: z.string().nullable().default(null),
-  key: z.string().default(""),
-  enabled: z.string().optional(),
-  school: z.string().optional(),
+  scope: z.string().nullable().default(null).catch(null),
+  key: z.string().default("").catch(""),
+  enabled: z.string().optional().catch(undefined),
+  school: z.string().optional().catch(undefined),
 })

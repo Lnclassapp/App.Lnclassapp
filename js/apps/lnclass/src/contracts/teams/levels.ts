@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { someField } from "./some-field.ts"
+import { sentText, someField } from "./some-field.ts"
 
 export type LevelRowModel = {
   slug: string
@@ -17,4 +17,4 @@ export type LevelValues = { name: string | null; position: string | null; cycle:
 export type NewLevelModel = { values: LevelValues }
 export type EditLevelModel = { slug: string; values: LevelValues }
 
-export const LevelBody = someField(z.object({ name: z.string().optional(), position: z.string().optional(), cycle: z.string().optional() }))
+export const LevelBody = someField(z.object({ name: sentText, position: sentText, cycle: sentText }))

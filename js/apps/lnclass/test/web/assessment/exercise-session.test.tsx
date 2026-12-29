@@ -290,6 +290,8 @@ it("copie refusée après la confirmation : la fenêtre se referme, le message m
   one(root, "#question-1 fieldset[aria-invalid=true][aria-describedby=question-1-error]")
   expect(one<HTMLInputElement>(root, "#q1-answer_0").checked).toBe(true)
   expect(localStorage.getItem(KEY)).not.toBeNull()
+  // Comme en Rails, l'élève revient à la première question vide.
+  expect(document.activeElement?.id).toBe("q2-answer_0")
 })
 
 it("réseau coupé : la copie et son brouillon restent, l'élève peut renvoyer ; envoyée, le message d'échec s'en va", async () => {

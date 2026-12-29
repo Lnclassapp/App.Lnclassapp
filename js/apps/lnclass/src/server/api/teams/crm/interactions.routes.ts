@@ -136,13 +136,18 @@ function followUpOf(body: z.infer<typeof InteractionBody>, assigneeId: number) {
   return { dueOn: parseIsoDate(body.follow_up_due_on), assigneeId, reason }
 }
 
-const DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?Z?)?$/
-/** Ce qu'envoie un champ datetime-local, à Abidjan (UTC). Comme Time.zone.parse en Ruby, un 30 février déborde sur mars. */
+const DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|([+-]\d{2}):?(\d{2}))?)?$/
+/**
+ * Ce qu'envoie un champ datetime-local, à Abidjan (UTC). Comme Time.zone.parse en Ruby, un 30 février déborde sur mars et un
+ * décalage horaire compte.
+ */
 function parseTime(text: string): Date | null {
-  const [, year, ...parts] = DATE_TIME.exec(text.trim()) ?? []
+  const [, year, ...fields] = DATE_TIME.exec(text.trim()) ?? []
   if (year === undefined) return null
-  const [month = 0, day = 0, hour = 0, minute = 0, second = 0] = parts.map((part) => Number(part ?? 0))
+  const [month = 0, day = 0, hour = 0, minute = 0, second = 0] = fields.slice(0, 5).map((part) => Number(part ?? 0))
   const isPossible = month >= 1 && month <= 12 && day >= 1 && day <= 31 && minute <= 59 && second <= 60
   if (!isPossible || hour > 24 || (hour === 24 && minute + second > 0)) return null
-  return new Date(Date.UTC(Number(year), month - 1, day, hour, minute, second))
+  const [hours = "+00", minutes = "00"] = fields.slice(5)
+  const offset = Number(`${hours[0]}1`) * (Number(hours.slice(1)) * 60 + Number(minutes))
+  return new Date(Date.UTC(Number(year), month - 1, day, hour, minute - offset, second))
 }

@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { someField } from "./some-field.ts"
+import { sentText, someField } from "./some-field.ts"
 
 export type EditStaffPositionModel = {
   schoolPublicId: string
@@ -8,4 +8,4 @@ export type EditStaffPositionModel = {
   displayName: string
   position: string | null
 }
-export const StaffPositionBody = someField(z.object({ position: z.string().optional() }))
+export const StaffPositionBody = someField(z.object({ position: sentText }))

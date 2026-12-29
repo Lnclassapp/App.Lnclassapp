@@ -109,14 +109,21 @@ describe("arrivée d'un visiteur", () => {
   )
 
   it(
-    "src vaut utm_source ; une étiquette inconnue est « unknown », aucune est « direct »",
+    "src vaut utm_source ; une étiquette inconnue est « unknown », aucune est « direct », la dernière compte",
     inRollback(async () => {
       const client = visitor()
-      for (const [index, path] of ["/?src=tiktok", "/?utm_source=inconnu", "/"].entries()) {
+      const paths = ["/?src=tiktok", "/?utm_source=inconnu", "/", "/?utm_source=facebook&utm_source=ecole", "/?utm_source[]=tiktok"]
+      for (const [index, path] of paths.entries()) {
         freeze(Date.UTC(2026, 2, 1, 9) + index * 31 * MINUTE)
         await client.get(path)
       }
-      expect((await visits()).map(({ properties }) => (properties as { source: string }).source)).toEqual(["tiktok", "unknown", "direct"])
+      expect((await visits()).map(({ properties }) => (properties as { source: string }).source)).toEqual([
+        "tiktok",
+        "unknown",
+        "direct",
+        "ecole",
+        "unknown",
+      ])
     }),
   )
 

@@ -97,7 +97,8 @@ async function sync(useCase: SyncOfflineCopy, packs: Packs, actor: Actor, copy: 
  * l'ancien site les porte encore : elle part telle quelle.
  */
 async function answersById(packs: Packs, { answers, exercise_public_id }: Posted): Promise<unknown> {
-  if (!isRecord(answers) || typeof exercise_public_id !== "string") return answers
+  // Postgres refuse un caractère nul : le jeton est jugé d'abord, comme pour toute autre adresse.
+  if (!isRecord(answers) || typeof exercise_public_id !== "string" || exercise_public_id.includes("\0")) return answers
   const ids = new Map((await packs(exercise_public_id))?.questions.map(({ id }, index) => [String(index + 1), String(id)]))
   const entries = Object.entries(answers)
   if (!entries.every(([number]) => ids.has(number))) return answers

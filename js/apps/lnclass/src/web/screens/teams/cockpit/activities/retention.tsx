@@ -73,8 +73,8 @@ function CohortForm({ query, population, cohort, today }: CohortFormProps) {
         <input key={name} type="hidden" name={name} value={value} />
       ))}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-        <DateField id="activity_cohort_from" name="cohort_from" label={t(".cohort_from")} value={cohort.from} max={today} />
-        <DateField id="activity_cohort_to" name="cohort_to" label={t(".cohort_to")} value={cohort.to} max={today} />
+        <DateField id="activity_cohort_from" name="cohort_from" label={t(".cohort_from")} query={query} value={cohort.from} max={today} />
+        <DateField id="activity_cohort_to" name="cohort_to" label={t(".cohort_to")} query={query} value={cohort.to} max={today} />
         <button
           type="submit"
           className="min-h-tap w-full shrink-0 rounded-ln bg-ink px-5 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-brand sm:w-auto"

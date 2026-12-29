@@ -21,7 +21,7 @@ type FiltersProps = Pick<ActivityModel, "query" | "role" | "period"> & { frame: 
 export function Filters({ query, role, period, frame, today }: FiltersProps) {
   const isHydrated = useHydrated()
   const isCustom = period.preset === "custom"
-  const limits = { min: frame.firstDay, max: today }
+  const shared = { query, min: frame.firstDay, max: today }
   return (
     <SearchForm action={COCKPIT_PATHS.activity} className="mb-5">
       {CARRIED.map((name) => query[name] !== undefined && <input key={name} type="hidden" name={name} value={query[name]} />)}
@@ -32,8 +32,8 @@ export function Filters({ query, role, period, frame, today }: FiltersProps) {
           value={period.preset}
           choices={ActivityPeriod.PRESETS.map((preset) => [t(`.periods.${preset}`), preset])}
         />
-        <DateField id="activity_from" name="from" label={t(".from")} value={isCustom ? period.from : null} {...limits} />
-        <DateField id="activity_to" name="to" label={t(".to")} value={isCustom ? period.to : null} {...limits} />
+        <DateField id="activity_from" name="from" label={t(".from")} value={isCustom ? period.from : null} {...shared} />
+        <DateField id="activity_to" name="to" label={t(".to")} value={isCustom ? period.to : null} {...shared} />
         <Select
           name="role"
           label={t(".role")}

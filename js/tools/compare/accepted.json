@@ -80,7 +80,7 @@
     "path": "/salle-de-revision/:kind/:room_public_id/seances/:public_id/corrige",
     "kind": "statut",
     "contains": "Rails 500, Node",
-    "reason": "Sans aucun champ, Rails plante (500 : fetch(:entries, {}).to_h sur un paramètre non permis) ; Node répond comme pour une saisie vide."
+    "reason": "Sans aucun champ, ou avec un texte ou une liste à la place des entrées, Rails plante (500 : fetch(:entries, {}).to_h sur un paramètre non permis) ; Node répond comme pour une saisie vide."
   },
   {
     "path": "/teams/follow-ups",
@@ -135,5 +135,11 @@
     "kind": "champs",
     "contains": "_steps",
     "reason": "Rails répète le même nom (method_steps[]) pour chaque étape ; Node numérote les champs pour qu'une étape vidée garde sa place (contrat teams/essentials.ts). Les étapes enregistrées et refusées sont les mêmes."
+  },
+  {
+    "path": "/invitations/:token",
+    "kind": "statut",
+    "contains": "Rails 500, Node 422",
+    "reason": "Un texte envoyé à la place des champs (invitation=…) fait planter Rails (500 : fetch(:invitation, {}).permit sur un texte) ; Node répond comme pour un formulaire vide."
   }
 ]

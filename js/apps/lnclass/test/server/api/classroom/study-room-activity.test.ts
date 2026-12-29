@@ -232,6 +232,7 @@ describe("la Récré", () => {
     expect((await say(student, path, "Genre inconnu", { post_kind: "poster" })).status).toBe(422)
     expectFeedback(await say(student, path, "   "), path, "invalid")
     expectFeedback(await say(student, path, "a".repeat(2_001)), path, "invalid")
+    expectFeedback(await student.post(path, { post_kind: "message", body: ["Texte en liste"] }), path, "invalid")
     expectFeedback(await say(student, path, "Deux cibles", { reply_to: "x", subject: "y" }), path, "invalid")
     expect((await say(student, path, "Cible inconnue", { reply_to: UNKNOWN })).status).toBe(404)
     expect((await say(student, path, "Séance inconnue", { subject: UNKNOWN })).status).toBe(404)

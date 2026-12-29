@@ -2,13 +2,15 @@ import { inRollback } from "@lnclass/db/testing"
 import { UpdateClassroom } from "@lnclass/domain/classroom/use-cases/update-classroom"
 import { failure } from "@lnclass/domain/shared/result"
 import { afterEach, expect, it, vi } from "vitest"
+import type { LevelClassroomsReply } from "#contracts/school/level-classrooms.ts"
+import levelClassrooms from "#server/api/school/level-classrooms.routes.ts"
 import routes from "#server/api/teams/classroom-settings.routes.ts"
-import { expectRights, signInAs, testApp, withDatabase } from "../../../support/index.ts"
+import { expectRights, signInAs, testApp, visitor, withDatabase } from "../../../support/index.ts"
 import { refused } from "../identity/support.ts"
 import { audits, classroomOf, daysAgo, enrol, outsiders, refusal, seen, structure, update } from "./structure-support.ts"
 
 withDatabase()
-testApp(routes)
+testApp([routes, levelClassrooms])
 afterEach(() => vi.restoreAllMocks())
 
 type Target = { public_id: string }
@@ -90,6 +92,25 @@ it(
 )
 
 it(
+  "le plafond relevé d'une classe complète : l'inscription ne la marque plus « Complète »",
+  inRollback(async () => {
+    const { school, levels, open, path } = await setup()
+    const full = await open("6ème 5", "6eme", { max_students: 2 })
+    await enrol(full, 2)
+    const isFull = async () => {
+      const { json } = await visitor().get<LevelClassroomsReply>(
+        `/api/schools/${school.public_id}/levels/${levels["6eme"].slug}/classrooms`,
+      )
+      return json.classrooms.find(({ publicId }) => publicId === full.public_id)?.full
+    }
+    expect(await isFull()).toBe(true)
+    const member = await signInAs("team")
+    expect(seen(await member.patch(path(full), { suffix: "5", max_students: 3 }))).toEqual(saved("6ème 5"))
+    expect(await isFull()).toBe(false)
+  }),
+)
+
+it(
   "les erreurs sous leur champ, rien n'est écrit",
   inRollback(async () => {
     const { open, classroom, final, path, stored } = await setup()
@@ -100,6 +121,7 @@ it(
     const range = ["Entre 1 et 150 élèves."]
     refused(await send(" ", 151), { suffix: ["Saisissez la fin du nom."], max_students: range })
     refused(await send("B", "beaucoup"), { max_students: range })
+    refused(await member.patch(path(classroom), { suffix: "B", max_students: ["90"] }), { max_students: range })
     refused(await send("A", 95), { suffix: ["Ce nom est déjà pris dans l'établissement cette année (classes archivées comprises)."] })
     refused(await send("B", 40), { max_students: ["La classe compte déjà 42 élèves : le plafond ne peut pas être plus bas."] })
     refused(await send("Excellence", 80, final), { suffix: ["Le nom complet tient en 15 caractères au plus (Tle D + 9)."] })

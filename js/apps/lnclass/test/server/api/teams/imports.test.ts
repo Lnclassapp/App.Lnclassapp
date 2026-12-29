@@ -200,15 +200,20 @@ it(
 )
 
 it(
-  "sans type dans le corps, celui de l'adresse vaut ; celui du corps passe avant",
+  "le type de l'adresse passe avant celui du corps ; vide, il ne compte pas",
   inRollback(async () => {
     const client = await member()
     const missing = { errors: { files: ["Choisissez au moins un fichier .json."] } }
-    for (const body of [{}, { import: "forged" }]) {
+    for (const body of [{}, { import: "forged" }, { kind: { x: "1" } }, { kind: "unknown" }]) {
       const reply = await client.post(`${PATH}?kind=schools`, body)
       expect([reply.status, reply.json]).toEqual([422, missing])
     }
-    expect((await client.post(`${PATH}?kind=schools`, { kind: { x: "1" } })).status).toBe(404)
+    expect((await client.post(`${PATH}?kind=unknown`, { kind: "schools" })).status).toBe(404)
+    expect((await client.post(`${PATH}?kind=%20`, { kind: "schools" })).status).toBe(422)
+
+    openQueue()
+    expect((await client.post(`${PATH}?kind=drenas`, form("schools", [["a.json", "{}"]]))).status).toBe(200)
+    expect(await rows("import_reports")).toMatchObject([{ kind: "drenas" }])
   }),
 )
 

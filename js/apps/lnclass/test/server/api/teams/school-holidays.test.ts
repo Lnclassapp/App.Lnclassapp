@@ -48,6 +48,11 @@ it(
     )
     for (const label of [" ", "x".repeat(61)])
       expect(await team.post(PATH, noel({ label }))).toMatchObject({ status: 422, json: { errors: { label: [expect.any(String)] } } })
+    expect(await team.post(PATH, { ...noel(), label: ["Noël"] })).toMatchObject({
+      status: 422,
+      json: { errors: { label: [expect.any(String)] } },
+    })
+    expect((await team.post(PATH, { label: ["Noël"] })).status).toBe(400)
     expect((await team.delete(`${PATH}/unknown`)).status).toBe(404)
     expect(await saved()).toEqual([])
   }),

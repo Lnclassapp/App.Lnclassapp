@@ -39,16 +39,17 @@ export function useCopy({ sessionPublicId, total }: { sessionPublicId: string; t
       answeredByServer()
     },
     onFailure: ({ status }) => {
+      confirmed.current = false
       if (status !== 0) {
         answeredByServer()
         return closeDialog(CONFIRM_DIALOG)
       }
-      confirmed.current = false
       unsent.current.push(toast(t(".offline"), { type: "error" }))
     },
   })
   useEffect(() => {
-    if (Object.keys(errors).length > 0) alert.current?.focus()
+    // S'il reste une question vide, la fermeture de la confirmation y ramène déjà l'élève (closed).
+    if (Object.keys(errors).length > 0 && form.current && emptyQuestions(form.current).length === 0) alert.current?.focus()
   }, [errors])
 
   const save = () => {
@@ -77,7 +78,7 @@ export function useCopy({ sessionPublicId, total }: { sessionPublicId: string; t
     void run(`/sessions/${sessionPublicId}/copy`, { body: { answers: answersIn(draftOf(sheet)) } })
   }
 
-  /** « Continuer ma copie » ou Échap : le focus va à la première question vide. Fermée par le serveur, il va au message. */
+  /** « Continuer ma copie » ou Échap, ou copie refusée : le focus va à la première question vide. */
   const closed = () => {
     if (!confirmed.current && form.current)
       emptyQuestions(form.current)[0]?.querySelector<HTMLElement>("input:not([type=hidden]), select, button")?.focus()

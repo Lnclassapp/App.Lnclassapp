@@ -231,6 +231,17 @@ describe("« Noter un échange »", () => {
     }),
   )
 
+  it.each([
+    ["2026-11-04T09:00+02:00", "2026-11-04T07:00:00Z"],
+    ["2026-11-03T22:15-0530", "2026-11-04T03:45:00Z"],
+  ])("comme en Ruby, le décalage horaire de %s est retiré", (occurred_at, saved) =>
+    inRollback(async () => {
+      const { note } = await world()
+      expect((await note({ occurred_at })).status).toBe(200)
+      expect(await noted()).toMatchObject([{ occurred_at: new Date(saved) }])
+    })(),
+  )
+
   it(
     "sans résultat, avec une relance passée ou illisible : 422 par champ, rien n'est écrit ; sans aucun champ : 400",
     inRollback(async () => {

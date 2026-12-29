@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { someField } from "./some-field.ts"
+import { sentText, someField } from "./some-field.ts"
 
 /** null : « non défini ». */
 export type ClassroomPlanCounts = { public: number | null; private: number | null }
@@ -28,4 +28,4 @@ export type EditClassroomPlanLineModel = {
   values: { public_count: string | null; private_count: string | null }
 }
 
-export const ClassroomPlanLineBody = someField(z.object({ public_count: z.string().optional(), private_count: z.string().optional() }))
+export const ClassroomPlanLineBody = someField(z.object({ public_count: sentText, private_count: sentText }))

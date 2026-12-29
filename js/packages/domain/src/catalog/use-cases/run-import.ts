@@ -233,7 +233,7 @@ class Run<Data extends object, Plan> {
     if (!isHash(document) || document.format !== kind.format) {
       return { ...source, rejection: [this.#formatMismatch(source, document, kind)] }
     }
-    const { version } = document
+    const version = DECIMAL_VERSION.test(file.content) ? null : document.version
     if (typeof version !== "number" || !kind.accepts(version)) return { ...source, rejection: [this.#versionError(source, version, kind)] }
 
     const rejection: ImportError[] = []
@@ -376,6 +376,8 @@ class Run<Data extends object, Plan> {
 }
 
 const UNREADABLE = Symbol("illisible")
+/** « 3.0 » ou « 3e0 » n'est pas un entier pour Ruby ; JavaScript n'en garde aucune trace une fois le fichier lu. */
+const DECIMAL_VERSION = /"version"\s*:\s*-?\d+(?:\.\d|e)/i
 function read(raw: string): unknown {
   try {
     return parseJson(raw)

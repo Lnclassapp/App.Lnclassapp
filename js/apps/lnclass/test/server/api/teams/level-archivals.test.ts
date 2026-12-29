@@ -34,6 +34,7 @@ it(
     const member = await signInAs("team")
     expect((await member.post(path({ public_id: "inconnu" }), { level: "6eme" })).status).toBe(404)
     expect((await member.post(path(school), { level: "inconnu" })).status).toBe(404)
+    expect((await member.post(path(school), { level: ["6eme"] })).status).toBe(404)
     expect(await audits()).toEqual([])
   }),
 )

@@ -156,6 +156,10 @@ it(
       invalid({ public_count: [expect.any(String)], private_count: [expect.any(String)] }),
     )
     expect((await team.patch(`${PATH}/tle/d`, {})).status).toBe(400)
+    // Un champ d'une autre forme est ignoré, comme s'il manquait.
+    expect(await team.patch(`${PATH}/tle/d`, { public_count: ["8"], private_count: "3" })).toMatchObject(
+      invalid({ public_count: [expect.any(String)] }),
+    )
     expect(await countsOf(fetch(levels, "tle"), fetch(series, "d"))).toEqual([6, 3])
     expect(await countOf("audit_events")).toBe(0)
   }),

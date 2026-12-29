@@ -42,6 +42,7 @@ export function Frame({ src, onClose, keeps, onMissing, onOffline, onLoad }: Fra
         void inner.navigate({ href })
       },
       onOffline: () => latest.current.onOffline?.(),
+      opener: { current: null },
     }
   }, [outer, inner])
 
@@ -79,8 +80,8 @@ export function Frame({ src, onClose, keeps, onMissing, onOffline, onLoad }: Fra
   )
 }
 
-const frameRouter = (outer: AnyRouter, src: string): AnyRouter =>
-  createRouter({
+function frameRouter(outer: AnyRouter, src: string): AnyRouter {
+  const inner = createRouter({
     ...outer.options,
     history: createMemoryHistory({ initialEntries: [src] }),
     context: { frame: true },
@@ -88,6 +89,10 @@ const frameRouter = (outer: AnyRouter, src: string): AnyRouter =>
     defaultPendingComponent: undefined,
     defaultErrorComponent: () => null,
   } as never) as AnyRouter
+  // `false` coupe la mémoire du défilement, pas le retour en haut à chaque écran : la page du dessous ne doit pas bouger.
+  inner.update({ ...inner.options, scrollRestoration: () => false })
+  return inner
+}
 
 const OpenModal = createContext<((href: string) => void) | null>(null)
 

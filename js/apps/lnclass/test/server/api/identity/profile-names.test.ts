@@ -69,6 +69,10 @@ it(
       const { status, json } = await student.patch("/api/profile/name", { first_name: "Aya Marie", last_name: "Koné", ...entry })
       expect([status, json]).toEqual([422, { errors }])
     }
+    // Une liste à la place d'un texte : le champ manque, comme avec params.expect.
+    const list = await student.patch("/api/profile/name", { first_name: "Aya Marie", last_name: ["Koné"] })
+    expect([list.status, list.json]).toEqual([422, { errors: { last_name: ["Le nom est obligatoire."] } }])
+    expect((await student.patch("/api/profile/name", { last_name: ["Koné"] })).status).toBe(400)
     expect((await student.patch("/api/profile/name", {})).status).toBe(400)
     expect((await nameOf(student.user.id)).first_name).toBe("Aya")
     expect(await audits()).toEqual([])

@@ -28,7 +28,12 @@ const MIXED: Answers = {
   78: { display_order: ["0"] },
 }
 
-type Copy = { name: string; exercise: Exercise; role?: "student" | "student_new" | "teacher" | "visitor"; answers?: Answers }
+type Copy = {
+  name: string
+  exercise: Exercise
+  role?: "student" | "student_new" | "teacher" | "school_head" | "team_admin" | "visitor"
+  answers?: Answers
+}
 type Fields = Partial<Record<"client_copy_id" | "pack_token" | "started_at" | "submitted_at" | "score_percent", string>>
 
 /** La même copie, en champs Rails (« copies[][…] ») et dans le corps de l'API, où une question porte son rang et non son identifiant. */
@@ -83,6 +88,25 @@ export default [
   send({ name: "exercice d'une autre série", exercise: CELL }),
   send({ name: "exercice inconnu", exercise: { ...THALES, publicId: "inconnu1111111" } }),
   send({ name: "enseignant refusé", exercise: THALES, role: "teacher" }),
+  send({ name: "caractère nul dans l'exercice", exercise: { ...THALES, publicId: "ThaX\u00008z" }, answers: CHOICES }),
+  send({ name: "caractère nul dans une réponse", exercise: WEIGHTS, answers: { 73: { response_text: "8\u00005" } } }),
+  send({ name: "réponse très longue", exercise: WEIGHTS, answers: { 73: { response_text: "8".repeat(5000) } } }),
+  send({ name: "ordre d'affichage qui n'est pas un nombre", exercise: THALES, answers: { 132: { display_order: ["un", "-1", "1.5"] } } }),
+  send({ name: "même choix deux fois", exercise: THALES, answers: { 132: { display_order: ["1", "1"] } } }),
+  send({ name: "identifiant en majuscules", exercise: THALES }, { client_copy_id: "3F2B8A1E-5C4D-4E6F-9A7B-1C2D3E4F0001" }),
+  send({ name: "identifiant entouré d'espaces", exercise: THALES }, { client_copy_id: " 3f2b8a1e-5c4d-4e6f-9a7b-1c2d3e4f0001\n" }),
+  send({ name: "jeton trop long", exercise: THALES }, { pack_token: "a".repeat(2001) }),
+  send({ name: "jeton vide", exercise: THALES }, { pack_token: "" }),
+  send({ name: "jeton venu du futur", exercise: THALES }, { pack_token: token(THALES, AWA, minutesAgo(-60)) }),
+  send({ name: "dates sans fuseau", exercise: THALES }, { started_at: "2026-12-10T08:00:00", submitted_at: "2026-12-10 08:05" }),
+  send({ name: "jour seul", exercise: THALES }, { started_at: "2026-12-10", submitted_at: "2026-12-10" }),
+  send(
+    { name: "rendue avant d'être commencée", exercise: THALES },
+    { started_at: minutesAgo(1).toISOString(), submitted_at: minutesAgo(10).toISOString() },
+  ),
+  send({ name: "date vide", exercise: THALES }, { started_at: "" }),
+  send({ name: "direction refusée", exercise: THALES, role: "school_head" }),
+  send({ name: "équipe refusée", exercise: THALES, role: "team_admin" }),
   send({ name: "visiteur", exercise: THALES, role: "visitor" }),
   { name: "pas une liste", role: "student", method: "POST", path: "/offline_copies", form: { copies: "texte" } },
   { name: "une liste de textes", role: "student", method: "POST", path: "/offline_copies", form: { "copies[]": ["texte"] } },

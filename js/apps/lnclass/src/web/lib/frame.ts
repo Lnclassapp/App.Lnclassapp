@@ -11,6 +11,8 @@ export type FrameState = {
   keeps(href: string): boolean
   /** Un envoi n'a pas pu partir : le cadre le dit lui-même. */
   onOffline?: (() => void) | undefined
+  /** Ce qui a ouvert le cadre : sa seconde fenêtre (« Invitation créée ») lui rend aussi le focus. */
+  opener?: { current: Element | null }
 }
 
 /** Rempli dans un écran ouvert par-dessus une page (`ModalLink`, panneau « Mon compte », fenêtre de la salle de révision). */

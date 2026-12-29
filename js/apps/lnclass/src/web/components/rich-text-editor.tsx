@@ -288,7 +288,7 @@ export function RichTextEditor(props: RichTextEditorProps) {
         title
       )}
       <TrixValue id={inputId} name={field.name} initial={initial} />
-      <div ref={holder} className={images ? undefined : "min-h-32 rounded-ln bg-white"} />
+      <div ref={holder} className={images ? undefined : "rounded-ln bg-white"} />
       {images && (
         <>
           <div ref={errorBox} className="space-y-1" role="alert" tabIndex={-1} hidden={problems.length === 0}>

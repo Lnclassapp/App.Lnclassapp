@@ -9,9 +9,9 @@ import { isPrefetch } from "#server/http/client.ts"
 import type { AppContext } from "#server/http/env.ts"
 import {
   arrivalCampaign,
+  arrivalPublication,
   arrivalSource,
   askedSource,
-  campaignCode,
   isRobot,
   registrationOrigin,
   trackedVisitor,
@@ -70,7 +70,7 @@ function remember(c: AppContext, { publicId, essentialId }: RevisionCampaign, vi
   const previous = storedJourney(c, { publicId })
   const window = currentWindow()
   const campaign = arrivalCampaign(c)
-  const publication = campaignCode(c.req.query("utm_content"))
+  const publication = arrivalPublication(c)
   if (previous?.window === window && askedSource(c) === undefined && campaign === null && publication === null) return previous
 
   const source = arrivalSource(c)

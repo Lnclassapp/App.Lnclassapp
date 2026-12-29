@@ -131,7 +131,7 @@ export default (router: Router): void => {
     if (c.var.session) return redirectToHome(c)
     const schoolQ = sentSearch(c)
     // L'inscription commence à /teacher, numéro d'abord ; sauf le numéro déjà donné, ou la recherche d'un formulaire déjà ouvert.
-    if (c.req.query("confirmed") !== "1" && isBlank(schoolQ ?? "")) return redirectTo(c, "/teacher")
+    if (c.req.queries("confirmed")?.at(-1) !== "1" && isBlank(schoolQ ?? "")) return redirectTo(c, "/teacher")
 
     await recordSignupStarted(c, SIGNUP)
     return c.json(await registrationPage(new TeacherRegistrationInput(), { entryContact: keptContact(c), schoolQ }))

@@ -63,4 +63,19 @@ export default [
   settings("classe archivée entre-temps", "8", "80", "C3e9Arch111111"),
   settings("classe d'une année passée", "2", "80", "C4e1Passe11111"),
   settings("classe d'un autre établissement", "2", "80", "C6eA1111111111"),
+
+  send("ajouter une classe, niveau en liste", "POST", "/level-classrooms", { "level[]": ["6eme"] }),
+  send("ajouter une classe, série en liste", "POST", "/level-classrooms", { level: "tle", "series[]": ["d"] }),
+  send("ajouter une classe, sans champ", "POST", "/level-classrooms", {}),
+  send("archiver un niveau, en liste", "POST", "/level-archivals", { "level[]": ["3eme"] }),
+  send("réglages, suffixe en liste", "PATCH", "/classroom-settings/CTeD1111111111", {
+    "classroom_settings[suffix][]": ["Z"],
+    "classroom_settings[max_students]": "50",
+  }),
+  send("réglages, effectif en liste", "PATCH", "/classroom-settings/CTeD1111111111", {
+    "classroom_settings[suffix]": "Z",
+    "classroom_settings[max_students][]": ["50"],
+  }),
+  send("réglages, effectif seul", "PATCH", "/classroom-settings/CTeD1111111111", { "classroom_settings[max_students]": "50" }),
+  send("réglages, aucun champ", "PATCH", "/classroom-settings/CTeD1111111111", {}),
 ] satisfies readonly Action[]

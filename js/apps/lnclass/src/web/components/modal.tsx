@@ -67,7 +67,9 @@ export function Modal(props: ModalProps) {
   const open = useEffectEvent((event?: MouseEvent) => {
     const element = dialog.current
     if (!element || element.matches(":modal")) return
-    opener.current = event?.currentTarget ?? (document.activeElement === document.body ? null : document.activeElement)
+    opener.current =
+      event?.currentTarget ?? (document.activeElement === document.body ? (frame?.opener?.current ?? null) : document.activeElement)
+    if (startsOpen && frame?.opener) frame.opener.current ??= opener.current
     element.removeAttribute("open")
     element.showModal()
     if (documentTitle && previousTitle.current === null) {

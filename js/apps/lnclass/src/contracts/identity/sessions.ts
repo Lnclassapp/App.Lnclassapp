@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { someField } from "#contracts/teams/some-field.ts"
+import { sentText, someField } from "#contracts/teams/some-field.ts"
 
 export type EntryErrors = Record<string, string[] | undefined>
 
@@ -27,7 +27,8 @@ export type SignInModel = {
   errors: EntryErrors
 }
 
-const fields = z.object({ contact: z.string().optional(), pin: z.string().optional(), device_account: z.string().optional() })
+// Le compte de l'appareil reste désigné, même d'une autre forme : c'est alors un compte inconnu, comme en Rails (known_device_posted?).
+const fields = z.object({ contact: sentText, pin: sentText, device_account: z.string().optional().catch("") })
 /** Un champ absent n'est pas un champ vide : contact seul, code seul, les deux, ou le code d'un compte de l'appareil. */
 export const SignInBody = someField(fields)
 /** Le même corps, relu pour un refus de débit : rien n'y est exigé. */

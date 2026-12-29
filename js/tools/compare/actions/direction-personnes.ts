@@ -47,4 +47,6 @@ export default [
   removeStaff("retirer une direction déjà retirée", "AncienCenseur1"),
   removeStaff("retirer un enseignant comme direction", "Koffi111111111"),
   removeStaff("retirer une direction inconnue", "Inconnu1111111"),
+
+  share("partager, enseignant en liste", "?teacher[]=Koffi111111111"),
 ] satisfies readonly Action[]

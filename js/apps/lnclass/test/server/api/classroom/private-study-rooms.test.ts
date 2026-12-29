@@ -43,6 +43,24 @@ describe("droits", () => {
     }),
   )
 
+  test("un champ envoyé en liste vaut un champ absent, comme permit", async () => {
+    const { owner, room } = await privateRoom()
+    const rooms = await roomCount()
+    const answers = [
+      [await owner.post(PRIVATE, { name: ["Maths"] }), await owner.post(PRIVATE, {})],
+      [await owner.post(JOIN, { code: ["0123456789abcdef"] }), await owner.post(JOIN, {})],
+      [
+        await owner.post(`${PRIVATE}/${room.public_id}/invitations`, { role: ["student"] }),
+        await owner.post(`${PRIVATE}/${room.public_id}/invitations`, {}),
+      ],
+    ]
+    for (const [listed, absent] of answers) {
+      expect(listed?.status).not.toBe(400)
+      expect([listed?.status, listed?.json]).toEqual([absent?.status, absent?.json])
+    }
+    expect([await roomCount(), await invitationsOf(room)]).toEqual([rooms, []])
+  })
+
   test("un code valide n'ouvre ni une autre salle, ni la gestion, ni les invitations", async () => {
     const { owner, room } = await privateRoom()
     const code = await issue(owner, room, "student")

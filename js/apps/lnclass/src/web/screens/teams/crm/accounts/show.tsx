@@ -36,8 +36,9 @@ export const SchoolCrm = ({ schoolPublicId }: AccountModel) => {
       <h2 id="school_crm_title" className="mb-4 font-display text-xl font-medium">
         {t(".title")}
       </h2>
+      {/* Comme en Rails, les cartes d'une colonne se touchent : ses cadres ne prennent pas de marge. */}
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="min-w-0 space-y-6 lg:col-span-1">
+        <div className="min-w-0 lg:col-span-1">
           {block<StageModel>("stage", "stage", (model, reload) => (
             <StageCard {...model} reload={reload} />
           ))}
@@ -51,7 +52,7 @@ export const SchoolCrm = ({ schoolPublicId }: AccountModel) => {
             <Contacts {...model} reload={reload} />
           ))}
         </div>
-        <div className="min-w-0 space-y-6 lg:col-span-2 lg:col-start-1 lg:row-start-1">
+        <div className="min-w-0 lg:col-span-2 lg:col-start-1 lg:row-start-1">
           {block<UsageModel>("usage", "usage", (model, reload) => (
             <UsageCard {...model} reload={reload} />
           ))}
@@ -66,7 +67,7 @@ export const SchoolCrm = ({ schoolPublicId }: AccountModel) => {
 
 /** Le bloc à sa propre adresse : le lien « prochaine étape » du cockpit y mène. */
 export const SchoolCrmPage = (model: AccountModel) => (
-  <Shell title={null} navKey="schools">
+  <Shell title={null}>
     <SchoolCrm {...model} />
   </Shell>
 )

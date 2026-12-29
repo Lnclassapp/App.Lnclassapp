@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { someField } from "./some-field.ts"
+import { sentText, someField } from "./some-field.ts"
 
 export type MaterialRowModel = {
   slug: string
@@ -14,6 +14,4 @@ export type MaterialValues = { name: string; shortname: string; category: string
 export type NewMaterialModel = { values: MaterialValues }
 export type EditMaterialModel = { slug: string; values: MaterialValues }
 
-export const MaterialBody = someField(
-  z.object({ name: z.string().optional(), shortname: z.string().optional(), category: z.string().optional() }),
-)
+export const MaterialBody = someField(z.object({ name: sentText, shortname: sentText, category: sentText }))

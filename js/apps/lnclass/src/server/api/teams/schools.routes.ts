@@ -118,7 +118,7 @@ export default (router: Router): void => {
       stage: stage ?? null,
       owner: await ownerOf(owner, actor),
       withCrm,
-      page: c.req.query("page") ?? null,
+      page: c.req.queries("page")?.at(-1) ?? null,
     })
     return c.json<SchoolsModel>({
       filters,
@@ -149,7 +149,7 @@ export default (router: Router): void => {
   router.get("/api/teams/schools/:public_id", team(), async (c) => {
     const { actor } = c.var
     const publicId = c.req.param("public_id")
-    const detail = await new SchoolDetailQuery().call({ publicId, archives: c.req.query("archives") === "1" })
+    const detail = await new SchoolDetailQuery().call({ publicId, archives: c.req.queries("archives")?.at(-1) === "1" })
     const school = detail && (await new SchoolRepository().findByPublicId({ publicId }))
     if (!school) return notFound(c)
 

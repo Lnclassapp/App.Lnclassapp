@@ -142,6 +142,14 @@ describe("une copie refusée ne bloque pas les autres", () => {
   )
 
   it(
+    "un caractère nul dans l'exercice, avec un jeton faux : refusé pour son jeton, l'appareil ne retente pas",
+    inRollback(async () => {
+      const { copy, outcomes } = await ready()
+      expect(await outcomes(copy(0, { exercise_public_id: "a\0b", pack_token: "x" }))).toEqual(["wrong_owner"])
+    }),
+  )
+
+  it(
     "stale : exercice modifié ; expired : jeton de plus de 30 jours ; locked : accès bloqué",
     inRollback(async () => {
       const { first, student, token, outcomes, copy } = await ready()

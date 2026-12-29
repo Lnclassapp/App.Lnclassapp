@@ -102,6 +102,8 @@ it(
     const invalid = refused("Ce niveau ne peut pas recevoir de classe dans cet établissement.")
     expect(seen(await member.post(add, { level: "6eme", series: "d" }))).toEqual(invalid)
     expect(seen(await member.post(add, {}))).toEqual(invalid)
+    expect(seen(await member.post(add, { level: ["6eme"] }))).toEqual(invalid)
+    expect(seen(await member.post(add, { level: "6eme", series: ["d"] }))).toEqual(invalid)
     expect(await names()).toEqual(SIXTHS)
     expect(await audits()).toEqual([])
   }),

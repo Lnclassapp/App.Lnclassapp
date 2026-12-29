@@ -60,7 +60,8 @@ it(
   "sans numéro gardé ni recherche, /teacher-signup renvoie à /teacher ; « confirmed » et une recherche ouvrent le formulaire",
   inRollback(async () => {
     const { material } = await setup()
-    for (const search of ["", "?confirmed=0", "?school_q=%20"]) expect((await page(search)).json, search).toEqual({ redirect: "/teacher" })
+    for (const search of ["", "?confirmed=0", "?confirmed=1&confirmed=0", "?school_q=%20"])
+      expect((await page(search)).json, search).toEqual({ redirect: "/teacher" })
     expect((await page()).json).toEqual({
       stage: "registration",
       entryContact: null,

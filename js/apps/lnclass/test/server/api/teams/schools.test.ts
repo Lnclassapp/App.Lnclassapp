@@ -255,6 +255,7 @@ describe("la fiche", () => {
       expect(model.archivesShown).toBe(false)
       const all = await show(lycee, member, "?archives=1")
       expect(all.archivesShown).toBe(true)
+      expect((await show(lycee, member, "?archives=1&archives=0")).archivesShown).toBe(false)
       expect(all.levels[1]?.archived.map(({ publicId }) => publicId)).toEqual([tle.public_id, old.public_id])
       const draft = await school({ status: "draft" })
       await open("6ème 1", "6eme", { school_id: draft.id })

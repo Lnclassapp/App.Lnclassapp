@@ -34,4 +34,12 @@ export default [
     role: "teacher",
   },
   { ...check({ ...MASS, path: "/courses/thales/notions/inconnue/practice_check" }), name: "notion inconnue" },
+  { ...check(MASS, { "answers[0][blanks][0]": "   ", "answers[2][ids][]": "" }), name: "réponses blanches" },
+  { ...check(MASS, { "answers[2][ids][]": "99" }), name: "proposition hors de la question" },
+  { ...check(MASS, { "answers[2][ids]": "1" }), name: "proposition sans liste" },
+  { ...check(MASS, { "answers[0]": "4,2" }), name: "réponse d'une autre forme" },
+  { ...check(MASS, { answers: "x" }), name: "réponses d'une autre forme" },
+  { ...check(MASS, { "answers[9][blanks][0]": "4,2" }), name: "question inconnue" },
+  { ...check(MASS, { "answers[0][blanks][0]": "9".repeat(5000) }), name: "réponse très longue" },
+  { ...check({ ...MASS, digest: "" }, RIGHT), name: "sans empreinte" },
 ] satisfies readonly Action[]

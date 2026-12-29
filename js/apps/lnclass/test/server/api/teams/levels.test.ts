@@ -115,6 +115,8 @@ it(
     expect(await team.post(PATH, input({ position: "-1" }))).toMatchObject(invalid({ position: ["doit être supérieur ou égal à 0"] }))
     expect((await team.post(PATH, {})).status).toBe(400)
     expect((await team.post(PATH, { name: ["6ème"] })).status).toBe(400)
+    // Un champ d'une autre forme parmi d'autres est ignoré, comme s'il manquait.
+    expect(await team.post(PATH, { ...input(), name: ["6ème"] })).toMatchObject(invalid({ name: [expect.any(String)] }))
     expect(await countOf("levels")).toBe(0)
   }),
 )

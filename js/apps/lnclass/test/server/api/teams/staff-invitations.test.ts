@@ -89,6 +89,7 @@ it(
     const member = await field()
     const send = (given: Record<string, string>, target = school) => member.post(path(target), input(given))
     refused(await send({ position: "" }), { position: ["Choisissez une fonction."] })
+    refused(await member.post(path(school), { ...input(), position: ["deputy"] }), { position: ["Choisissez une fonction."] })
     refused(await send({ position: "head" }), { position: ["Cet établissement a déjà un chef d'établissement actif."] })
     refused(await send({ contact: contact ?? "" }), { contact: ["Ce numéro a déjà un compte Lnclass."] })
     refused(await send({ contact: "08 11 22 33 44" }), {
