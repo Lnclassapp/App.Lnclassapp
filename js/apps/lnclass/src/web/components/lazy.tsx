@@ -41,6 +41,7 @@ export function useModel<T>(path: string): Model<T> {
 type LazyProps<T> = {
   /** L'adresse du morceau, comme `src:` d'un cadre paresseux de Rails. */
   path: string
+  /** Ce que le cadre montre avant sa réponse ; `null` : rien. */
   loading?: ReactNode
   error?: (reload: () => void) => ReactNode
   id?: string
@@ -63,7 +64,7 @@ export function Lazy<T>({ id, className, ...props }: LazyProps<T>) {
   }, [])
   return (
     <div id={id} ref={box} className={className} aria-busy={busy || undefined}>
-      {seen ? <Loaded {...props} onBusy={setBusy} /> : (props.loading ?? <LoadingState variant="skeleton" />)}
+      {seen ? <Loaded {...props} onBusy={setBusy} /> : waiting(props.loading)}
     </div>
   )
 }
@@ -74,5 +75,8 @@ function Loaded<T>({ path, loading, error, onBusy, children }: LazyProps<T> & { 
   useEffect(() => onBusy(isReading), [onBusy, isReading])
   if (data !== null) return children(data, reload)
   if (status !== null) return error?.(reload) ?? <ErrorState onRetry={reload} />
-  return loading ?? <LoadingState variant="skeleton" />
+  return waiting(loading)
 }
+
+/** `loading={null}` : un cadre vide en attendant, comme Rails ; sans `loading`, le squelette. */
+const waiting = (loading: ReactNode) => (loading === undefined ? <LoadingState variant="skeleton" /> : loading)

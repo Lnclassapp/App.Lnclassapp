@@ -165,9 +165,7 @@
   max-width: 100%; /* entre 1 000 et 1 280 px, la colonne du shell est plus étroite que la page : elle suit la colonne */
   min-height: var(--sheet-page-min-height);
   background: var(--sheet-paper);
-  box-shadow:
-    0 1px 0 rgb(0 0 0 / 0.05),
-    0 14px 40px rgb(var(--sheet-shadow-tint) / 0.18);
+  box-shadow: 0 1px 0 rgb(0 0 0 / 0.05), 0 14px 40px rgb(var(--sheet-shadow-tint) / 0.18);
 }
 
 /* Papier Seyès : marge rouge à 74 px, lignes fines tous les 8 px, lignes marquées tous les 32 px */
@@ -443,7 +441,7 @@
   }
 
   .sheet-page,
-  .sheet-page-body > * {
+.sheet-page-body > * {
     min-width: 0;
     overflow-wrap: anywhere;
   }
@@ -474,16 +472,16 @@
   }
 
   .sheet-page img,
-  .sheet-page video,
-  .sheet-page svg {
+.sheet-page video,
+.sheet-page svg {
     max-width: 100%;
     height: auto;
   }
 
   .sheet-box,
-  .sheet-box[data-tone="method"],
-  .sheet-box[data-tone="remember"],
-  .sheet-box[data-tone="pitfall"] {
+.sheet-box[data-tone="method"],
+.sheet-box[data-tone="remember"],
+.sheet-box[data-tone="pitfall"] {
     padding: 20px 16px 14px;
   }
 

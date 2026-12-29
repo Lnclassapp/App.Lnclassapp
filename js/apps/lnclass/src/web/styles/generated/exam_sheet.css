@@ -148,13 +148,7 @@
   z-index: -1;
   pointer-events: none;
   background-image:
-    linear-gradient(
-      to right,
-      transparent var(--sheet-margin-x),
-      var(--sheet-margin) var(--sheet-margin-x),
-      var(--sheet-margin) calc(var(--sheet-margin-x) + 2px),
-      transparent calc(var(--sheet-margin-x) + 2px)
-    ),
+    linear-gradient(to right, transparent var(--sheet-margin-x), var(--sheet-margin) var(--sheet-margin-x), var(--sheet-margin) calc(var(--sheet-margin-x) + 2px), transparent calc(var(--sheet-margin-x) + 2px)),
     repeating-linear-gradient(to bottom, var(--sheet-rule) 0 1px, transparent 1px 32px),
     repeating-linear-gradient(to bottom, var(--sheet-rule-fine) 0 1px, transparent 1px 8px);
 }

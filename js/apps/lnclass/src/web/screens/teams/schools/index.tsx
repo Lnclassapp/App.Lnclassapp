@@ -46,8 +46,8 @@ export function Schools(model: SchoolsModel) {
           <ClassroomsMenu />
           {model.canRegenerateCodes && !byCrm && <CodesMenu filters={filters} empty={totalCount === 0} />}
         </div>
+        <GenerateClassrooms schoolYear={model.schoolYear} />
       </PageHeader>
-      <GenerateClassrooms schoolYear={model.schoolYear} />
       <Filters filters={filters} canManageCrm={model.canManageCrm} drenas={model.drenas} owners={model.owners} />
       <SearchResults id="schools">
         <p id="schools_total" className="mb-3 text-sm text-mute" aria-live="polite">
