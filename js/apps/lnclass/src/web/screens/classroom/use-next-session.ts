@@ -1,4 +1,5 @@
 import { type FormEvent, useState } from "react"
+import { useHydrated } from "#web/lib/shell-context.tsx"
 
 const DAY = 86_400_000
 const FORMAT = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "short", timeZone: "UTC" })
@@ -18,10 +19,11 @@ export function nextSessionAfter(today: string, weekdays: readonly number[]): Da
 /** Le contrôleur `classroom--next-session` : à poser sur le `fieldset` des jours (`onChange`). */
 export function useNextSession(today: string, checked: readonly number[] = []) {
   const [weekdays, setWeekdays] = useState(checked)
-  const next = nextSessionAfter(today, weekdays)
+  const hydrated = useHydrated()
+  const next = hydrated && nextSessionAfter(today, weekdays)
   return {
-    /** « lundi 26 oct. » ; null : la ligne reste cachée. */
-    next: next && FORMAT.format(next),
+    /** « lundi 26 oct. » ; null : la ligne reste cachée, comme avant l'hydratation. */
+    next: next ? FORMAT.format(next) : null,
     /** Un jour coché efface l'erreur ; tout décocher la rétablit. */
     picked: weekdays.length > 0,
     change({ currentTarget }: FormEvent<HTMLFieldSetElement>) {

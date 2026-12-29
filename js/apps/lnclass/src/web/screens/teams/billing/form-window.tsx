@@ -11,7 +11,7 @@ type Props = {
   id: string
   title: string
   /** Le nom de la page quand la fenêtre est ouverte seule. */
-  pageTitle: string | null
+  pageTitle: string
   submit: string
   submitting: string
   cancel: string

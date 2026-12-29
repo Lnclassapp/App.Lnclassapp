@@ -59,10 +59,18 @@ it(
 )
 
 it(
+  "un identifiant mal formé n'est pas une adresse : 404",
+  inRollback(async () => {
+    for (const publicId of ["inconnu", "x".repeat(300), "ecopalmiers111"])
+      expect((await scan(publicId, visitor())).status, publicId).toBe(404)
+  }),
+)
+
+it(
   "CA-9 : la 61e ouverture d'une minute reçoit 429 et ne dit rien",
   inRollback(async () => {
     const { school } = await signupSetup()
-    for (let index = 0; index < 60; index++) expect((await scan("inconnu", visitor())).status).toBe(200)
+    for (let index = 0; index < 60; index++) expect((await scan("Zzzzzzzzzzzzzz", visitor())).status).toBe(200)
     const { status, text } = await scan(school.public_id, visitor())
     expect(status).toBe(429)
     expect(text).not.toContain(school.name)

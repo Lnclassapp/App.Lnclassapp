@@ -18,16 +18,8 @@ import { CourseShow } from "#web/screens/catalog/courses/show.tsx"
 import { mount, one, press, render, stubApi, texts } from "../communication/support.tsx"
 import { lesson as revisionLesson } from "./revision-support.ts"
 
-// Les statuts d'un contenu ont leurs propres tests ; ici, leur place dans la page.
-type Content = { type: string; contentKey: string; status: string }
-vi.mock("#web/screens/catalog/content-status-helper.ts", () => ({
-  ContentStatusBadge: ({ status }: { status: string }) => <b data-status="">{status}</b>,
-  ContentStatusPanel: ({ type, contentKey, status }: Content) => <b id={`content_status_${type}_${contentKey}`}>{status}</b>,
-  ContentTransitionItems: ({ type, contentKey }: Content) => <div id={`content_transitions_${type}_${contentKey}`} />,
-  ContentStatusMenu: () => null,
-}))
-// La figure aussi.
-vi.mock("#web/components/figure.tsx", () => ({ Figure: () => <figure /> }))
+const entries = (menu: ParentNode) =>
+  [...menu.querySelectorAll("[role=menuitem]")].map((item) => [item.textContent, item.getAttribute("href")])
 
 /** Tout ce qui est observé est à l'écran. */
 beforeEach(() => {
@@ -402,10 +394,10 @@ describe("le catalogue de l'équipe et de la direction", () => {
     expect(one(root, "a[href='/teams/courses/new']").textContent).toBe("Nouvelle fiche de cours")
     expect(one(root, "a[href='/teams/imports/new?kind=course_tree']").textContent).toBe("Importer des fiches de cours")
     expect(one(root, "#course_genetique h2").textContent).toBe("Génétique et évolution")
-    expect(texts(root, "#course_genetique .ui-badge")).toEqual(["SVT", "Tle D"])
     expect(one(root, "#course_genetique .whitespace-nowrap").textContent).toBe("2026-2027")
     expect(one(root, "#course_genetique").textContent).toContain("Ouvrir la fiche de cours")
-    expect(texts(root, "[data-status]")).toEqual(["draft"])
+    expect(texts(root, "#course_genetique .ui-badge")).toEqual(["SVT", "Tle D"])
+    expect(texts(root, "#course_brouillon .ui-badge")).toEqual(["SVT", "Tle D", "Brouillon — visible uniquement par l'équipe"])
     expect(one(root, "#courses_total").textContent).toBe("2 fiches de cours")
     expect(root.querySelector("details, #lesson_materials, #student_courses, #courses_groups, #courses_reset, svg.text-success")).toBeNull()
   })
@@ -528,16 +520,24 @@ describe("la page d'une leçon", () => {
 
   it("l'équipe : le statut et le menu, supprimer en dernier", async () => {
     const root = await open(staff("draft"), "team")
-    expect(one(root, "#content_status_course_genetique").textContent).toBe("draft")
-    const menu = one(root, "#course-actions-menu")
-    one(menu, "#content_transitions_course_genetique")
-    const entries = [...menu.querySelectorAll("a[role=menuitem]")].map((a) => [a.textContent, a.getAttribute("href")])
-    expect(entries).toEqual([
+    expect(one(root, "#content_status_course_genetique").textContent).toBe("Brouillon — visible uniquement par l'équipe")
+    expect(entries(one(root, "#course-actions-menu"))).toEqual([
       ["Modifier", "/teams/courses/genetique/edit"],
-      [expect.any(String), "/teams/courses/genetique/answer-key"],
-      [expect.any(String), "/teams/courses/genetique/publish-all"],
+      ["Corrigé", "/teams/courses/genetique/answer-key"],
+      ["Publier", "/teams/courses/genetique/publish"],
+      ["Tout publier", "/teams/courses/genetique/publish-all"],
       ["Supprimer", "/teams/courses/genetique/deletion"],
     ])
+    const published = await open(staff("published"), "team")
+    expect(texts(published, "#content_transitions_course_genetique [role=menuitem]")).toEqual(["Archiver"])
+  })
+
+  it("« Tout publier » envoie PATCH, sans quitter la page avant la réponse", async () => {
+    const calls = stubApi({ "PATCH /api/teams/courses/genetique/publish-all": { body: {} } })
+    const root = await mount(<CourseShow course={staff("draft")} />, { role: "team", path: "/courses/genetique" })
+    await press(one(root, "button[aria-controls=course-actions-menu]"))
+    await press(one(root, "#course-actions-menu [href$='/publish-all']"))
+    expect(calls[0]).toBe("PATCH /api/teams/courses/genetique/publish-all")
   })
 
   it("la direction : l'en-tête et la page entière, sans action ; une leçon vide le dit", async () => {

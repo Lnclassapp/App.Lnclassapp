@@ -28,4 +28,6 @@ export function focusFirst(root: HTMLElement): void {
     find("[data-autofocus]") ??
     (dialog ? (find(FIELDS) ?? find("[data-autofocus-fallback]") ?? find("[data-autofocus-footer] [data-close]")) : undefined)
   target?.focus({ preventScroll: false })
+  // Un groupe en erreur (fieldset) ne prend pas le focus : il reste dans la fenêtre, sur son premier bouton, comme à l'ouverture.
+  if (dialog && !root.contains(document.activeElement)) root.querySelector<HTMLElement>("button:not([disabled])")?.focus()
 }

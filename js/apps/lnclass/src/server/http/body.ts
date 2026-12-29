@@ -3,6 +3,7 @@ import { bodyLimit } from "hono/body-limit"
 import { HTTPException } from "hono/http-exception"
 import type { ZodType } from "zod"
 import type { AppContext, AppEnv } from "./env.ts"
+import { refuse } from "./error-pages.ts"
 
 /** http_content_length_limit de Puma : 50 Mo de fichiers d'import et leurs champs. Une route peut demander moins (limitBody). */
 export const MAX_BODY_BYTES = 55 * 1024 * 1024
@@ -10,8 +11,10 @@ export const MAX_BODY_BYTES = 55 * 1024 * 1024
 const MAX_FILES = 128
 
 /** Refuse un corps trop gros avant de le lire, avec ou sans Content-Length. 413, comme Puma. */
-export const limitBody = (maxSize: number): MiddlewareHandler<AppEnv> =>
-  bodyLimit({ maxSize, onError: (c) => c.json({ error: "too_large" }, 413) })
+export const limitBody =
+  (maxSize: number): MiddlewareHandler<AppEnv> =>
+  (c, next) =>
+    bodyLimit({ maxSize, onError: () => refuse(c, 413, "too_large") })(c, next)
 
 /**
  * Le corps JSON, contrôlé par son schéma. Un corps illisible ou d'une autre forme que prévu répond 400, comme params.expect.

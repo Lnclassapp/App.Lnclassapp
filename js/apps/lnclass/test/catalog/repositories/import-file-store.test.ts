@@ -43,6 +43,20 @@ test(
 )
 
 test(
+  "un fichier qui n'est pas en UTF-8 est relu et signalé ; la marque d'ordre des octets reste",
+  inRollback(async () => {
+    const reportId = (await importReport()).id
+    const files = [new Upload({ filename: "windows.json", content: Uint8Array.from([0x22, 0xe9, 0x22]) }), upload("bom.json", "\uFEFF{}")]
+    await store.attach({ reportId, files })
+
+    expect(await store.read({ reportId })).toEqual([
+      { name: "windows.json", content: '"\uFFFD"', malformed: true },
+      { name: "bom.json", content: "\uFEFF{}" },
+    ])
+  }),
+)
+
+test(
   "un rapport sans fichier relit une liste vide ; un rapport absent lève",
   inRollback(async () => {
     expect(await store.read({ reportId: (await importReport()).id })).toEqual([])

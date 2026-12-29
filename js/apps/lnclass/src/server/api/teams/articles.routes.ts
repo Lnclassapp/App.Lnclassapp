@@ -22,7 +22,7 @@ import { readJson } from "#server/http/body.ts"
 import type { AppContext, Router } from "#server/http/env.ts"
 import { translateErrors } from "#server/http/errors.ts"
 import { team } from "#server/http/guards.ts"
-import { flashOf, forbidden, notFound, redirectTo, sendResult } from "#server/http/responses.ts"
+import { flashOf, forbidden, notFound, sendResult } from "#server/http/responses.ts"
 import { ArticleFormImagesQuery } from "#server/infrastructure/communication/queries/article-form-images-query.ts"
 import { TeamArticlesQuery, type TeamArticlesQueryRow } from "#server/infrastructure/communication/queries/team-articles-query.ts"
 import { ArticleRepository } from "#server/infrastructure/communication/repositories/article-repository.ts"
@@ -50,12 +50,12 @@ export default (router: Router): void => {
 
   router.get(`/api${PATH}/new`, team(), (c) => (manages(c) ? c.json({} satisfies NewArticleModel) : forbidden(c)))
 
-  // Le brouillon arrive en tête de la liste.
+  // La fenêtre se ferme, et la liste en dessous se relit à sa page, le brouillon en tête.
   router.post(`/api${PATH}`, team(), async (c) => {
     if (!manages(c)) return forbidden(c)
     const dto = await formInput(c, null)
     const result = await new CreateArticle(dependencies()).call({ actor: c.var.actor, dto })
-    const created = ({ title }: Article) => redirectTo(c, PATH, { notice: t("teams.articles.create.created", { title }) })
+    const created = ({ title }: Article) => ({ flash: flashOf({ notice: t("teams.articles.create.created", { title }) }) })
     return sendResult(c, result, created, { modelKey })
   })
 
@@ -71,8 +71,9 @@ export default (router: Router): void => {
     if ((await find(publicId)) === null) return notFound(c)
     const dto = await formInput(c, publicId)
     const result = await new UpdateArticle(dependencies()).call({ actor: c.var.actor, publicId, dto })
-    const saved = ({ title, isPublished }: Article) =>
-      redirectTo(c, PATH, { notice: t(isPublished ? "teams.articles.update.updated_live" : "teams.articles.update.updated", { title }) })
+    const saved = ({ title, isPublished }: Article) => ({
+      flash: flashOf({ notice: t(isPublished ? "teams.articles.update.updated_live" : "teams.articles.update.updated", { title }) }),
+    })
     return sendResult(c, result, saved, { modelKey })
   })
 

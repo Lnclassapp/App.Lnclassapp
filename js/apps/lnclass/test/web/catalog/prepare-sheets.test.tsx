@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it } from "vitest"
 import type { FillSheetModel, PrepareSheetHeading, PrepareSheetModel } from "#contracts/catalog/prepare-sheets.ts"
 import type { FillExercise, PaperExercise } from "#contracts/catalog/sheets.ts"
 import type { ClassroomPrepareSheetModel } from "#contracts/classroom/classroom-prepare-sheets.ts"
@@ -11,11 +11,6 @@ import { ClassroomPrepareSheet } from "#web/screens/classroom/classroom-prepare-
 import { AssignedSheetFill } from "#web/screens/classroom/student-assigned-sheets/fill.tsx"
 import { AssignedSheetShow } from "#web/screens/classroom/student-assigned-sheets/show.tsx"
 import { one, render, texts } from "../communication/support.tsx"
-
-vi.mock("#web/components/figure.tsx", () => ({ Figure: () => null }))
-vi.mock("#web/screens/catalog/content-status-helper.ts", () => ({
-  ContentStatusMenu: ({ contentKey, status }: { contentKey: string; status: string }) => <b id={`status_${contentKey}`}>{status}</b>,
-}))
 
 const paper = (number: number, attributes: Partial<PaperExercise> = {}): PaperExercise => ({
   publicId: `exo${number}`,
@@ -128,8 +123,8 @@ describe("le sujet d'une feuille", () => {
 
     const team: ClassroomPrepareSheetModel = { ...inClass, mode: "team", exercises: [paper(1, { status: "published" })], studentsDone: {} }
     const staff = await render(<ClassroomPrepareSheet model={team} />, { role: "team" })
-    expect([one(staff, "#status_exo1").textContent, one(staff, ".ps-xcard-done").textContent]).toEqual([
-      "published",
+    expect([one(staff, "#content_status_exercise_exo1").textContent, one(staff, ".ps-xcard-done").textContent]).toEqual([
+      "Publié",
       "Personne ne l'a encore fait",
     ])
   })

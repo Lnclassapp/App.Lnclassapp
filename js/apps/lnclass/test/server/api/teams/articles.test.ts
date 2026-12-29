@@ -142,7 +142,7 @@ check("BL-07 : un membre Contenu crée un brouillon, l'image citée est rattach�
   const image = await createArticleImage()
   const body = await trixHtml(bodyWith([image]))
   const { status, json } = await create(author, { body, image_alts: { [image.public_id]: "Une salle de classe" } })
-  expect([status, json]).toEqual([200, { redirect: "/teams/blog", ...notice(`Article « ${TITLE} » créé (brouillon).`) }])
+  expect([status, json]).toEqual([200, notice(`Article « ${TITLE} » créé (brouillon).`)])
   const [article] = await rows("articles")
   if (!article) throw new Error("article non créé")
   expect(article).toMatchObject({ slug: "reviser-le-bepc-en-4-semaines", status: "draft", author_id: author.user.id, signature: "team" })
@@ -265,7 +265,7 @@ check("BL-07 : une modification garde l'état ; un article en ligne le dit, et s
   const client = await content()
   const draft = await createArticle({ status: "draft", title: "Ancien titre" })
   const saved = await update(client, draft.public_id, { title: "Nouveau titre", excerpt: "" })
-  expect(saved.json).toEqual({ redirect: "/teams/blog", ...notice("Article « Nouveau titre » enregistré.") })
+  expect(saved.json).toEqual(notice("Article « Nouveau titre » enregistré."))
   expect(await reload(draft)).toMatchObject({ title: "Nouveau titre", slug: draft.slug, status: "draft", excerpt: null })
 
   const online = await createArticle({ title: "En ligne" })

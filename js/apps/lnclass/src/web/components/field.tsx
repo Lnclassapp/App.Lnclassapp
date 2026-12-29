@@ -86,7 +86,7 @@ export function Field({
   const shape = as === "textarea" ? "min-h-32 py-3" : as === "select" ? "min-h-tap appearance-none pr-10" : "min-h-tap"
   const classes = checkbox
     ? cx(FIELD_CHECKBOX, className)
-    : cx(FIELD_INPUT, shape, error ? FIELD_INVALID : FIELD_VALID, reveal && "pr-14", className)
+    : cx(FIELD_INPUT, shape, error ? FIELD_INVALID : FIELD_VALID, reveal && "pr-14", error && "mb-0", className)
   const controlled = "value" in input || "checked" in input
   const initial = field.value === null || field.value === undefined ? "" : String(field.value)
   const common = {
@@ -116,7 +116,8 @@ export function Field({
         </div>
       ) : (
         <>
-          <label htmlFor={field.id} className="block text-sm font-medium text-ink">
+          {/* Rails enveloppe le libellé et le champ refusés : ils perdent l'écart de la pile. */}
+          <label htmlFor={field.id} className={cx("block text-sm font-medium text-ink", error && "mb-0")}>
             {label}
             {mark}
           </label>
@@ -125,7 +126,10 @@ export function Field({
           ) : as === "select" ? (
             <div className="relative">
               <select {...common}>
-                {prompt !== undefined && initial === "" && <option value="">{prompt}</option>}
+                {/* Comme Rails : sans invite, un choix obligatoire commence par une option vide, quelle que soit la valeur. */}
+                {prompt === undefined
+                  ? required && !input.multiple && (input.size ?? 1) === 1 && <option value="" label=" " />
+                  : initial === "" && <option value="">{prompt}</option>}
                 {choices.map((choice) =>
                   "choices" in choice ? (
                     <optgroup key={choice.label} label={choice.label}>

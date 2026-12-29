@@ -33,12 +33,17 @@ export const flashOf = (options: FlashOptions): Flash | undefined => {
   return undefined
 }
 
-/** redirect_to : 200 et l'adresse que l'écran doit ouvrir, avec son message éventuel. */
+/** redirect_to : 200 et l'adresse que l'écran doit ouvrir, avec son message éventuel. À l'adresse de Rails (un fichier), une vraie redirection. */
 export function redirectTo(c: AppContext, path: string, options: FlashOptions = {}): Response {
+  if (!isApi(c)) return c.redirect(path)
   const flash = flashOf(options)
   return c.json({ redirect: path, ...(flash && { flash }) })
 }
 
+export const isApi = (c: AppContext): boolean => c.req.path.startsWith("/api/")
+/** request_authentication. */
+export const signInRequired = (c: AppContext): Response =>
+  isApi(c) ? c.json({ redirect: SIGN_IN_PATH }, 401) : redirectTo(c, SIGN_IN_PATH)
 export const forbidden = (c: AppContext): Response => c.json({ error: "forbidden" }, 403)
 export const notFound = (c: AppContext): Response => c.json({ error: "not_found" }, 404)
 /** head :too_many_requests. */
@@ -95,8 +100,12 @@ function failureErrors(result: Failure): ErrorRecord {
 
 const isOtherSchool = (result: Failure): boolean => (result.errors.base ?? []).includes(OTHER_SCHOOL)
 
-/** UDR-0098 : une classe d'un autre établissement ramène l'enseignant à son accueil, avec quoi faire. */
-const otherSchool = (c: AppContext): Response => redirectTo(c, HOME_PATHS.teacher_home, { alert: t("errors.codes.other_school") })
+/** UDR-0098 : une classe d'un autre établissement ramène l'enseignant à son accueil, avec quoi faire ; une écriture le dit sur place. */
+const otherSchool = (c: AppContext): Response => {
+  const alert = t("errors.codes.other_school")
+  if (c.req.method === "GET") return redirectTo(c, HOME_PATHS.teacher_home, { alert })
+  return c.json({ error: "forbidden", flash: flashOf({ alert }) }, 403)
+}
 
 /** retry_after : « until_recovery », ou des secondes. */
 export function lockedMessage(retryAfter: unknown, now: Date = new Date()): string {

@@ -83,6 +83,24 @@ describe("une copie envoyée", () => {
   )
 
   it(
+    "une copie enregistrée demande une passe de notifications, une copie déjà reçue n'en demande pas",
+    inRollback(async () => {
+      const asked: string[] = []
+      setQueue({
+        enqueue: async (name) => {
+          asked.push(name)
+          return true
+        },
+      })
+      const { outcomes, copy } = await ready()
+      await outcomes(copy())
+      expect(asked).toEqual(["communication/deliver_push_notifications"])
+      await outcomes(copy())
+      expect(asked).toHaveLength(1)
+    }),
+  )
+
+  it(
     "le jeton du paquet réellement servi est accepté",
     inRollback(async () => {
       const { exercise, client, outcomes, copy } = await ready()

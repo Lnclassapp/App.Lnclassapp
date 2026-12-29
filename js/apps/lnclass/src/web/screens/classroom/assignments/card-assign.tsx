@@ -1,10 +1,8 @@
-import type { AssignedReply } from "#contracts/classroom/assignments.ts"
 import assignments from "#i18n/generated/classroom/assignments.ts"
 import { l, scope } from "#i18n/index.ts"
 import { ButtonTo } from "#web/components/action-form.tsx"
 import { ModalLink } from "#web/components/frame.tsx"
 import { Icon } from "#web/components/icon.tsx"
-import { showUndoToast } from "./undo-toast.ts"
 
 const t = scope(assignments, "classroom.assignments.card_assign")
 
@@ -87,11 +85,10 @@ type AssignNowProps = Pick<Parameters<typeof ButtonTo>[0], "className" | "childr
 }
 /** Le bouton qui assigne tout de suite à la prochaine séance. */
 export const AssignNow = ({ classroomPublicId, exerciseId, ...button }: AssignNowProps) => (
-  <ButtonTo<AssignedReply>
+  <ButtonTo
     {...button}
     action={`/classrooms/${classroomPublicId}/assignments`}
     body={{ assignable_type: "Exercise", assignable_key: exerciseId, card: "1" }}
     form={{ className: "contents" }}
-    onSuccess={showUndoToast}
   />
 )

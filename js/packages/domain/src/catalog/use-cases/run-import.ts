@@ -79,6 +79,7 @@ type Readable = FileSource & {
   readonly document: Hash
   readonly version: number
   readonly target: unknown
+  readonly malformed: boolean
   /** Les erreurs de schéma, par rang d'élément. */
   readonly schemaErrors: ReadonlyMap<number, readonly ImportError[]>
 }
@@ -250,7 +251,7 @@ class Run<Data extends object, Plan> {
       const value = kind.targetKey === null ? null : (document[kind.targetKey] ?? null)
       return { ...source, rejection: [this.#error(source, kind.targetKey ?? ROOT_PATH, "unknown_target", { value })] }
     }
-    return { ...source, rejection: null, document, version, target: target.value, schemaErrors }
+    return { ...source, rejection: null, document, version, target: target.value, malformed: file.malformed ?? false, schemaErrors }
   }
 
   /** Le format reçu, s'il est un texte, permet à l'écran de nommer l'import auquel le fichier appartient. */
@@ -277,6 +278,8 @@ class Run<Data extends object, Plan> {
     const kept: Tracked<Plan>[] = []
     let processed = 0
     for (const source of readable) {
+      // Comme en Ruby, un texte qui n'est pas en UTF-8 fait échouer l'import : rien n'est écrit avec des lettres perdues.
+      if (source.malformed) throw new Error(`fichier d'import qui n'est pas en UTF-8 : ${source.index}`)
       const seen = new Set<string | null>()
       // Un envoi peut mêler des fichiers de deux versions : l'adaptateur lit celle du fichier de l'élément.
       const own = context.with({ data: { ...context.data, version: source.version } })

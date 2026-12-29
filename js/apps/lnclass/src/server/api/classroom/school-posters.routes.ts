@@ -27,7 +27,7 @@ async function show(c: AppContext, actor: Actor, school: School | null): Promise
     const posters = school.id === null ? [] : await new PosterQuery().forSchool({ schoolId: school.id })
     return {
       schoolName: school.name,
-      backHref: actor.isTeam ? `/schools/${school.publicId}` : "/school-admin/school",
+      backHref: actor.isTeam ? `/teams/schools/${school.publicId}` : "/school-admin/school",
       posters: posters.map((poster) => posterCard(c, poster)),
     }
   })

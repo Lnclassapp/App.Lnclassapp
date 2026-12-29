@@ -2,8 +2,8 @@ import { useEffect, useState } from "react"
 import type { DismissalReply } from "#contracts/communication/message-dismissals.ts"
 import messages from "#i18n/generated/communication/messages.ts"
 import { scope } from "#i18n/index.ts"
+import type { Flash } from "#web/lib/flash.ts"
 import { useMaybeRouter } from "#web/lib/navigation-hooks.ts"
-import { toast } from "#web/lib/toasts.ts"
 
 const t = scope(messages, "communication.dismissal")
 const listeners = new Set<(reply: DismissalReply) => void>()
@@ -20,6 +20,7 @@ export function useDismissal(publicId: string) {
     for (const listener of [...listeners]) listener(reply)
     return false
   }
+  // Le serveur dit le message ; « Annuler », qui corrige la page sur place, ne peut venir que d'ici.
   const dismissed = (reply: DismissalReply): false => {
     const undo = {
       label: t(".undo"),
@@ -28,7 +29,8 @@ export function useDismissal(publicId: string) {
       onSuccess: (data: unknown) => replace(data as DismissalReply),
     } as const
     replace(reply)
-    toast(t(".message"), { type: "info", title: t(".title"), action: undo })
+    const flash: Flash | undefined = reply.flash
+    if (flash) flash.action = undo
     return false
   }
   return { action, dismissed, restored: replace }

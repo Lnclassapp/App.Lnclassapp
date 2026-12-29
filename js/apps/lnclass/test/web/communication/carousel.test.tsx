@@ -61,7 +61,12 @@ it("masquer : la bande perd la carte, le titre prend le focus, « Annuler » la 
     carousel: { cards, anyReadable: true },
   })
   const calls = stubApi({
-    "POST /api/announcements/f/dismissal": { body: reply([official, rentree], true) },
+    "POST /api/announcements/f/dismissal": {
+      body: {
+        ...reply([official, rentree], true),
+        flash: { kind: "info", title: "Annonce masquée", message: "Elle n'apparaît plus sur ton accueil." },
+      } satisfies DismissalReply,
+    },
     "DELETE /api/announcements/f/dismissal": { body: reply(ALL, false) },
   })
   const root = await mount(

@@ -41,7 +41,7 @@ export default (router: Router): void => {
         return {
           publicId,
           name: classroom.name,
-          backHref: actor.isTeam ? `/schools/${classroom.schoolPublicId}` : HOME_PATHS.teacher_home,
+          backHref: actor.isTeam ? `/teams/schools/${classroom.schoolPublicId}` : HOME_PATHS.teacher_home,
           schoolLabel: overview.schoolSigle?.trim() ? overview.schoolSigle : classroom.schoolName,
           schoolYear: classroom.schoolYear,
           studentsCount: classroom.activeStudentsCount,

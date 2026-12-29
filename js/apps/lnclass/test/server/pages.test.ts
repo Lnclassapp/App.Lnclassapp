@@ -323,7 +323,9 @@ describe("pages gardées hors connexion", () => {
     "« forget » pour un visiteur, sur toute réponse HTML, redirection comprise, et sur elle seule",
     inRollback(async () => {
       const client = visitor()
-      for (const path of ["/students", "/ailleurs", "/absente"]) expect(await offline(client, path), path).toBe("forget")
+      for (const path of ["/students", "/ailleurs"]) expect(await offline(client, path), path).toBe("forget")
+      // Une adresse sans route : Rails rend sa page statique, hors du contrôleur qui pose l'en-tête.
+      expect(await offline(client, "/absente")).toBeNull()
       expect(await offline(client, "/api/probe/signup")).toBeNull()
     }),
   )

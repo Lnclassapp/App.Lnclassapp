@@ -1,6 +1,6 @@
 import { ImportKind } from "@lnclass/domain/catalog/entities/import-kind"
 import { SchoolSelection } from "@lnclass/domain/school/dtos/school-selection"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import type { CodeRegenerationModel, CodeRegenerationRefusal } from "#contracts/teams/code-regenerations.ts"
 import regenerations from "#i18n/generated/teams/code_regenerations.ts"
 import { numberWithDelimiter, scope } from "#i18n/index.ts"
@@ -11,9 +11,11 @@ import { ModalLink } from "#web/components/frame.tsx"
 import { Icon } from "#web/components/icon.tsx"
 import { Modal, ModalClose } from "#web/components/modal.tsx"
 import { RichHtml } from "#web/components/rich-html.tsx"
+import { openDialog } from "#web/lib/dialog.ts"
 import { codeRegenerationFilterLabels } from "../code-regenerations-helper.ts"
 
 const t = scope(regenerations, "teams.code_regenerations.form")
+const MODAL = "code-regeneration-modal"
 const RECOUNT_LINK = "inline-flex min-h-tap items-center font-medium text-brand-strong underline-offset-4 hover:underline"
 
 const isRefusal = (body: unknown): body is CodeRegenerationRefusal => typeof body === "object" && body !== null && "model" in body
@@ -37,10 +39,17 @@ export function CodeRegenerationForm(asked: CodeRegenerationModel) {
   const filters = selection.school === null ? codeRegenerationFilterLabels(selection) : []
   const hidden = { target, current_year_only: currentYearOnly ? "1" : "0" }
   const query = new URLSearchParams({ target, ...model.selection, ...(currentYearOnly && { all_years: "1" }) })
+  // Rails range les paramètres d'une adresse par nom.
+  query.sort()
+
+  // L'autre année rend un nouveau formulaire dans la fenêtre déjà ouverte : le focus retourne au nombre à taper.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: seul le changement d'année remplace le formulaire
+  useEffect(() => openDialog(MODAL), [currentYearOnly])
+
   return (
     <Modal
       title={t(`.title.${target}`)}
-      id="code-regeneration-modal"
+      id={MODAL}
       size="sm"
       open
       documentTitle={t(`teams.code_regenerations.new.page_title.${target}`)}

@@ -53,7 +53,9 @@ it("sans jours de séance, ou sans date : un lien vers la fenêtre des jours, ja
 it("après l'envoi : « Assigné à la 3e 1 · pour lun. 12 oct. », avec « Annuler »", async () => {
   const message = "Assigné à la 3e 1 · pour lun. 12 oct."
   vi.stubGlobal("fetch", async () =>
-    Response.json({ message, undo: { label: t(".create.undo"), method: "patch", href: "/assignments/asg1/archive" } }),
+    Response.json({
+      flash: { kind: "notice", message, action: { label: t(".create.undo"), method: "patch", href: "/assignments/asg1/archive" } },
+    }),
   )
   const page = (
     <>

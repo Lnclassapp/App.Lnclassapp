@@ -200,6 +200,19 @@ it(
 )
 
 it(
+  "sans type dans le corps, celui de l'adresse vaut ; celui du corps passe avant",
+  inRollback(async () => {
+    const client = await member()
+    const missing = { errors: { files: ["Choisissez au moins un fichier .json."] } }
+    for (const body of [{}, { import: "forged" }]) {
+      const reply = await client.post(`${PATH}?kind=schools`, body)
+      expect([reply.status, reply.json]).toEqual([422, missing])
+    }
+    expect((await client.post(`${PATH}?kind=schools`, { kind: { x: "1" } })).status).toBe(404)
+  }),
+)
+
+it(
   "un envoi accepté : le rapport en file, sa tâche lancée, le message et ce que montrent le suivi et la nouvelle ligne",
   inRollback(async () => {
     openQueue()
@@ -295,6 +308,22 @@ it(
       ],
     })
     expect(JSON.stringify(shown)).not.toMatch(/"(id|byte_size|byteSize|checksum\w*)":/)
+  }),
+)
+
+it(
+  "une erreur notée sans paramètres se lit avec des paramètres vides",
+  inRollback(async () => {
+    const report = await importReport({
+      status: "rejected",
+      ...done(),
+      import_errors: JSON.stringify([{ path: "schools[0].name", code: "blank" }]),
+      files: [{ name: "a.json", byte_size: 9, status: "rejected", reason: { code: "json_invalid" } }],
+    })
+    expect((await show(report.public_id)).import).toMatchObject({
+      importErrors: [{ path: "schools[0].name", code: "blank", params: {}, file: null }],
+      files: [{ name: "a.json", reason: { code: "json_invalid", params: {} } }],
+    })
   }),
 )
 

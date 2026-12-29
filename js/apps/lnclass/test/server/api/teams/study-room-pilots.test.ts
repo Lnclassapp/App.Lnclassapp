@@ -25,7 +25,7 @@ test("réservé aux admins de l'équipe ; une valeur inconnue est refusée", asy
   expect([(await field.get(PATH)).status, (await field.patch(PATH, body)).status]).toEqual([403, 403])
   const admin = await signInAs("team")
   for (const wrong of [{ enabled: "anything" }, { enabled: undefined }, { enabled: "constructor" }, { scope: "school" }])
-    expect((await admin.patch(PATH, { ...body, ...wrong })).status, JSON.stringify(wrong)).toBe(422)
+    expect(await admin.patch(PATH, { ...body, ...wrong }), JSON.stringify(wrong)).toMatchObject({ status: 422, json: { error: "invalid" } })
   expect(await isOpen("levels", level.id)).toBe(false)
 })
 

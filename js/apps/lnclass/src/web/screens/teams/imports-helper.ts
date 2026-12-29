@@ -6,7 +6,7 @@ import regenerations from "#i18n/generated/teams/code_regenerations.ts"
 import courseTree from "#i18n/generated/teams/import_course_tree.ts"
 import schools from "#i18n/generated/teams/import_schools.ts"
 import imports from "#i18n/generated/teams/imports.ts"
-import { type Args, type Messages, scope, translate } from "#i18n/index.ts"
+import { type Args, lookup, type Messages, scope, translate } from "#i18n/index.ts"
 import type { BadgeTone } from "#web/components/badge.tsx"
 
 const t = scope(imports, "teams.imports")
@@ -62,8 +62,14 @@ export function importErrorMessage({ code, params }: ImportReasonModel): string 
       return (params.keyword ? maybe(`schema_keywords.${params.keyword}`) : null) ?? t(".error_codes.schema")
     default:
       // Un code sans texte se lit comme en Rails, clé mise en mots : le rapport reste lisible.
-      return maybe(`error_codes.${code}`, textArgs(params)) ?? code.split("_").map(capitalized).join(" ")
+      return maybe(`error_codes.${code}`, { ...ownPlaces(code), ...textArgs(params) }) ?? code.split("_").map(capitalized).join(" ")
   }
+}
+
+/** Un vieux rapport peut avoir perdu les valeurs d'un motif : comme en Rails, la phrase garde alors ses repères au lieu de planter. */
+function ownPlaces(code: string): Args {
+  const text = SOURCES.map((source) => lookup(source, `teams.imports.error_codes.${code}`)).find((found) => typeof found === "string")
+  return Object.fromEntries(Array.from(String(text ?? "").matchAll(/%\{([^}]+)\}/g), ([place, name]) => [name, place]))
 }
 
 function formatMismatch(params: Record<string, unknown>): string {

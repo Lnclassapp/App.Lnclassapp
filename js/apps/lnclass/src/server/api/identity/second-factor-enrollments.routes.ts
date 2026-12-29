@@ -22,7 +22,7 @@ import { redirectTo, sendResult } from "#server/http/responses.ts"
 import { AuditLogRepository } from "#server/infrastructure/identity/repositories/audit-log-repository.ts"
 import { SessionRepository } from "#server/infrastructure/identity/repositories/session-repository.ts"
 import { UserRepository } from "#server/infrastructure/identity/repositories/user-repository.ts"
-import { qrDrawing } from "./qr-drawing.ts"
+import { qrDrawing } from "#web/lib/qr-drawing.ts"
 import { secondFactorRepository } from "./second-factor-repository.ts"
 
 const leaveWhenEnrolled: MiddlewareHandler<AppEnv> = async (c, next) => {

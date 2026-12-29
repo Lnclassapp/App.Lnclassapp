@@ -132,7 +132,7 @@ describe("l'en-tête et le lien", () => {
     expect(text).not.toMatch(/0102030405|••|contact|score|comprehension|"id"/i)
 
     const team = await read(await signInAs("team"), classroom)
-    expect([team.backHref, team.sessionDays]).toEqual([`/schools/${school.public_id}`, null])
+    expect([team.backHref, team.sessionDays]).toEqual([`/teams/schools/${school.public_id}`, null])
     expect(team.link).toEqual(json.link)
     await update("schools", school.id, { sigle: " " })
     expect((await read(client, classroom)).schoolLabel).toBe("Lycée Classique d'Abidjan")

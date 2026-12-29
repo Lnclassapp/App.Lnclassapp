@@ -61,7 +61,7 @@ function PhoneCourses({ courses: { filters, title, hasClassroom, lessons } }: St
         <ResultsBar
           id="courses_total"
           total={totalOf(lessons.total)}
-          totalClassName="text-sm font-medium text-ink"
+          totalClassName="text-sm font-medium text-mute"
           resetId="courses_reset"
           resetHref={resetHref}
         />

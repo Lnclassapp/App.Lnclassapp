@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import pg from "pg"
+import { onTestFinished, TestRunner } from "vitest"
 import { closeDatabase, configureDatabase, rollbackAfter } from "../database.ts"
 
 const SERVER = process.env.TEST_DATABASE_SERVER ?? "postgresql://trial:trial@127.0.0.1:5432"
@@ -62,5 +63,18 @@ export async function useTestDatabase(): Promise<{ url: string; drop: () => Prom
   }
 }
 
-/** Enveloppe d'un test : tout ce qu'il écrit est annulé à la fin. Pour un test de concurrence, ne pas l'utiliser. */
-export const inRollback = (test: () => Promise<void>) => (): Promise<void> => rollbackAfter(test)
+/**
+ * Enveloppe d'un test : tout ce qu'il écrit est annulé à la fin. Pour un test de concurrence, ne pas l'utiliser.
+ * Rend une fonction : `it(titre, inRollback(…))`. Fabriquée dans un test sans être appelée, elle ferait passer un test vide : il échoue.
+ */
+export function inRollback(test: () => Promise<void>): () => Promise<void> {
+  let called = false
+  if (TestRunner.getCurrentTest())
+    onTestFinished(() => {
+      if (!called) throw new Error("inRollback(…) jamais appelé : écrire it(titre, inRollback(…)), sans « () => » devant")
+    })
+  return () => {
+    called = true
+    return rollbackAfter(test)
+  }
+}

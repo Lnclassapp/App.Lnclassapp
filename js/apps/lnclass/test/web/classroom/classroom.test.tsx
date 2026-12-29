@@ -142,7 +142,7 @@ describe("la liste des élèves", () => {
   it("le filtre garde la recherche, la recherche garde le filtre", async () => {
     const { texts, attributes, count } = await render({ roster: roster({ badge: "gold", search: "koffi", students: list(1) }) })
     expect(texts(CURRENT)).toEqual(["Or"])
-    expect(attributes("#classroom_roster_badge_silver", "href")).toEqual(["/classrooms/c1?q=koffi&badge=silver#classroom_roster"])
+    expect(attributes("#classroom_roster_badge_silver", "href")).toEqual(["/classrooms/c1?badge=silver&q=koffi#classroom_roster"])
     expect(attributes('#classroom_roster form input[name="q"]', "value")).toEqual(["koffi"])
     expect(count('#classroom_roster form input[type="hidden"][name="badge"][value="gold"]')).toBe(1)
   })

@@ -74,7 +74,7 @@ export function StudyRoomSession({ session }: Props) {
               {after(".retention_over")}
             </p>
           )
-        )}
+        )}{" "}
         <Button href={`${roomPath}/recre?subject=${publicId}`} variant="secondary">
           {t(".discuss")}
         </Button>

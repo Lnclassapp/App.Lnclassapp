@@ -18,7 +18,6 @@ export const ContactForm = ({ schoolPublicId }: NewContactModel) => (
       as="select"
       required
       label={t(".position")}
-      prompt=""
       choices={Contact.POSITIONS.map((position) => [label(`.positions.${position}`), position])}
     />
     <Field name="phone" as="tel" inputMode="tel" autoComplete="off" label={t(".phone")} hint={t(".phone_hint")} />

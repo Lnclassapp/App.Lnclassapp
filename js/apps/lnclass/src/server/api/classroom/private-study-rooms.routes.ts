@@ -111,6 +111,7 @@ export default (router: Router): void => {
       operation,
       at: new Date(),
     })
+    if (!result.ok && result.code === "invalid") return c.json({ error: "invalid" }, 422)
     return sendResult(c, result, () => redirectTo(c, roomPath(roomId)))
   })
 }

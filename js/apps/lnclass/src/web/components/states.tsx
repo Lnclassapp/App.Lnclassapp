@@ -57,7 +57,19 @@ export const ErrorState = ({ title, message, retryHref, retryLabel, retryMethod,
     <p className="mt-1 max-w-sm text-sm text-mute">{message ?? t(".error_state.message")}</p>
     {(retryHref || onRetry) && (
       <div className="mt-5">
-        <Button href={retryHref} method={retryMethod} variant="secondary" icon="arrow-path" onClick={onRetry}>
+        <Button
+          href={retryHref}
+          method={retryMethod}
+          variant="secondary"
+          icon="arrow-path"
+          onClick={
+            onRetry &&
+            ((event) => {
+              event.preventDefault()
+              onRetry()
+            })
+          }
+        >
           {retryLabel ?? t(".error_state.retry")}
         </Button>
       </div>

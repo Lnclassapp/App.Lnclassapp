@@ -1,9 +1,11 @@
 // @vitest-environment happy-dom
+import { readFileSync } from "node:fs"
 import { act } from "react"
 import { afterEach, expect, it, vi } from "vitest"
 import type { CopyModel, CopyQuestion } from "#contracts/assessment/exercise-sessions.ts"
 import messages from "#i18n/generated/assessment/exercise_sessions.ts"
 import { scope } from "#i18n/index.ts"
+import { Toasts } from "#web/components/toasts.tsx"
 import { ExerciseSessionShow } from "#web/screens/assessment/exercise-sessions/show.tsx"
 import { Solution, type SolutionQuestion } from "#web/screens/assessment/exercises/solution.tsx"
 import { mount, one, press, render, stubApi, texts } from "../communication/support.tsx"
@@ -16,6 +18,8 @@ vi.mock("#web/components/figure.tsx", () => ({
 const t = scope(messages, "assessment.exercise_sessions.show")
 const tk = scope(messages, "assessment.exercise_sessions.kinds")
 const KEY = "lnclass:copy:copie1"
+/** Le fichier d'icônes ne porte que les noms écrits en entier dans les écrans. */
+const SPRITE = readFileSync("public/icons/outline.svg", "utf8")
 const COPY = "POST /api/sessions/copie1/copy"
 
 const question = (number: number, kind: CopyQuestion["kind"], content: string, more: Partial<CopyQuestion> = {}): CopyQuestion => ({
@@ -288,15 +292,26 @@ it("copie refusée après la confirmation : la fenêtre se referme, le message m
   expect(localStorage.getItem(KEY)).not.toBeNull()
 })
 
-it("réseau coupé : la copie et son brouillon restent, l'élève peut renvoyer", async () => {
+it("réseau coupé : la copie et son brouillon restent, l'élève peut renvoyer ; envoyée, le message d'échec s'en va", async () => {
   vi.stubGlobal("fetch", async () => {
     throw new TypeError("réseau coupé")
   })
-  const root = await live([choice(1)])
+  const root = await mount(
+    <>
+      <ExerciseSessionShow {...model([choice(1)])} />
+      <Toasts flash={[]} />
+    </>,
+    page,
+  )
   await press(one(root, "#q1-answer_0"))
   await press(one(root, "#copy-form > div > button[type=submit]"))
   expect(localStorage.getItem(KEY)).not.toBeNull()
   expect(one<HTMLButtonElement>(root, "#copy-form > div > button[type=submit]").disabled).toBe(false)
+  expect(one(root, "[role=alert]").textContent).toContain(t(".offline"))
+
+  stubApi({ [COPY]: { body: { redirect: "/sessions/copie1/result" } } })
+  await press(one(root, "#copy-form > div > button[type=submit]"))
+  expect(root.querySelector("[role=alert]")).toBeNull()
 })
 
 it("« Continuer ma copie » referme la fenêtre, ne rend rien et ramène à la première question vide", async () => {
@@ -332,6 +347,7 @@ it("remettre dans l'ordre : les flèches déplacent l'étape, l'annoncent et cha
   const lists = () => [...root.querySelectorAll<HTMLSelectElement>(field(1, "[display_order][]"))].map(({ value }) => value)
   expect([lists(), texts(root, "#copy-counter")]).toEqual([["0", "1", "2"], [t(".counter", { answered: 1, total: 1 })]])
   one(root, "li[data-index='0'] button[data-direction=up][disabled]")
+  for (const use of root.querySelectorAll("#question-1 use")) expect(SPRITE).toContain(`id="${use.getAttribute("href")?.split("#")[1]}"`)
   await press(one(root, "li[data-index='1'] button[data-direction=up]"))
   expect(lists()).toEqual(["1", "0", "2"])
   expect(texts(root, "#question-1 [role=status]")).toEqual([tk(".ordering.moved", { n: 1 })])

@@ -1,6 +1,7 @@
 import type { PosterCard } from "#contracts/classroom/posters.ts"
 import posters from "#i18n/generated/classroom/posters.ts"
 import { scope } from "#i18n/index.ts"
+import { asset } from "#web/lib/asset.ts"
 import { useBrandLogo } from "#web/lib/brand.ts"
 import { ClassJoinQr } from "#web/screens/classroom/join-qr-helper.ts"
 
@@ -12,7 +13,7 @@ export function Poster({ poster: { classroomName, schoolName, joinUrl } }: { pos
   return (
     <article className="mx-auto flex max-w-180 flex-col items-center gap-8 py-8 text-center break-inside-avoid break-after-page last:break-after-auto">
       <header className="flex items-center gap-3">
-        <img src={useBrandLogo()} alt="" width={40} height={40} className="size-10 rounded-sm" />
+        <img src={asset(useBrandLogo())} alt="" width={40} height={40} className="size-10 rounded-sm" />
         <p className="font-display text-2xl text-ink">{t(".brand")}</p>
       </header>
       <h2 className="font-display text-6xl font-medium text-ink">{classroomName}</h2>

@@ -190,6 +190,7 @@ it("l'enseignant : une bascule par classe, ou aucune classe de ce niveau", async
   })
   const targets = { level: "Tle D", classrooms: [target("c1", "Tle D 1", null), target("c2", "Tle D 2", "devoir1")] }
   const page = await show({ targets }, "teacher")
+  expect(page.querySelector("#start-exercise-form, #restart-exercise-form")).toBeNull()
   expect(one(page, "#exercise_assign ul").getAttribute("aria-label")).toBe("Assigner « Méiose » à vos classes")
   expect(one(page, "#exercise_assign h2").textContent).toBe("Assigner à mes classes")
   expect(texts(page, "#exercise_assign li")).toEqual([

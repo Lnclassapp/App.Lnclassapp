@@ -8,13 +8,7 @@ import { ArchiveAssignment } from "@lnclass/domain/classroom/use-cases/archive-a
 import { AssignResource } from "@lnclass/domain/classroom/use-cases/assign-resource"
 import { toCalendarDate } from "@lnclass/domain/shared/calendar-date"
 import { systemClock } from "@lnclass/domain/shared/clock"
-import {
-  ArchiveParams,
-  type AssignedReply,
-  AssignmentBody,
-  type NewAssignmentModel,
-  NewAssignmentQuery,
-} from "#contracts/classroom/assignments.ts"
+import { ArchiveParams, AssignmentBody, type NewAssignmentModel, NewAssignmentQuery } from "#contracts/classroom/assignments.ts"
 import { l, t } from "#i18n/server.ts"
 import { readJson, readQuery } from "#server/http/body.ts"
 import type { Router } from "#server/http/env.ts"
@@ -70,14 +64,12 @@ export default (router: Router): void => {
     return sendResult(c, result, (assigned) => {
       const message = assignedMessage(assigned, isCard)
       if (!isCard) return { flash: { kind: "notice", message } }
-      return {
-        message,
-        undo: {
-          label: t("classroom.assignments.create.undo"),
-          method: "patch",
-          href: `/assignments/${assigned.assignment.publicId}/archive?batch_sheet=1&classroom_public_id=${assigned.classroom.publicId}`,
-        },
-      } satisfies AssignedReply
+      const undo = {
+        label: t("classroom.assignments.create.undo"),
+        method: "patch",
+        href: `/assignments/${assigned.assignment.publicId}/archive?batch_sheet=1&classroom_public_id=${assigned.classroom.publicId}`,
+      }
+      return { flash: { kind: "notice", message, action: undo } }
     })
   })
 

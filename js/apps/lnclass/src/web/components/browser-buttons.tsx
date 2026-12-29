@@ -27,7 +27,12 @@ export function CopyButton({ text, copied, failed = t(".failed"), onCopied, ...b
       },
       () => toast(failed, { type: "error" }),
     )
-  return <Button variant="secondary" size="sm" icon="clipboard-document" {...button} hidden={!hydrated} onClick={() => void copy()} />
+  // Comme Rails, un <span> autour : dans une colonne flex, le bouton garde sa largeur.
+  return (
+    <span>
+      <Button variant="secondary" size="sm" icon="clipboard-document" {...button} hidden={!hydrated} onClick={() => void copy()} />
+    </span>
+  )
 }
 
 /** Le contrôleur `print`. */

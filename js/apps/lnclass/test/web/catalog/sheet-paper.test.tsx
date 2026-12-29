@@ -1,20 +1,11 @@
 // @vitest-environment happy-dom
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it } from "vitest"
 import type { PaperExercise, PaperQuestion, SheetResults, SheetTargets } from "#contracts/catalog/sheets.ts"
 import courses from "#i18n/generated/catalog/courses.ts"
 import { scope } from "#i18n/index.ts"
 import type { Role } from "#web/lib/shell.ts"
 import { Paper, type PaperProps } from "#web/screens/catalog/courses/sheets/paper.tsx"
 import { one, render, texts } from "../communication/support.tsx"
-
-// La figure a ses propres tests ; ici, sa place dans la page.
-vi.mock("#web/components/figure.tsx", () => ({ Figure: ({ description }: { description: string }) => <figure>{description}</figure> }))
-// Le menu d'état est rendu et testé par le lot des statuts.
-vi.mock("#web/screens/catalog/content-status-helper.ts", () => ({
-  ContentStatusMenu: ({ contentKey, status }: { contentKey: string; status: string }) => (
-    <b id={`content_status_exercise_${contentKey}`}>{status}</b>
-  ),
-}))
 
 const t = scope(courses, "catalog.courses.sheets.paper")
 const question = (number: number, attributes: Partial<PaperQuestion> = {}): PaperQuestion => ({
@@ -170,7 +161,7 @@ describe("la barre de chaque exercice", () => {
   it("l'équipe : « Brouillon » ou « Publié », et un brouillon ne s'assigne pas", async () => {
     const exercises = [exercise(1, first.questions, { status: "published" }), exercise(2, second.questions, { status: "draft" })]
     const root = await show({ exercises, mode: "team", student: null, targets, studentsDone: { exo1: 4 } }, "team")
-    expect(texts(root, ".ps-xcard-head [id^=content_status]")).toEqual(["published", "draft"])
+    expect(texts(root, ".ps-xcard-head [id^=content_status]")).toEqual(["Publié", "Brouillon — visible uniquement par l'équipe"])
     expect(one(root, "#sheet-exercise-exo1 .ps-btn--primary").textContent).toBe("Assigner à 3e 1")
     expect(one(root, "#sheet-exercise-exo2").querySelector("[id^=assignment_]")).toBeNull()
     expect(texts(root, ".ps-xcard-done")).toEqual([4, 0].map((count) => t(".card.students_done", { count })))

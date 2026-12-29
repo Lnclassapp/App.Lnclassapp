@@ -6,9 +6,6 @@ import { Show } from "#web/screens/classroom/classroom-courses/show.tsx"
 import { mount, one, press, render, texts } from "../communication/support.tsx"
 import { lesson as revisionLesson } from "./revision-support.ts"
 
-// La figure a ses propres tests ; ici, sa place dans la page.
-vi.mock("#web/components/figure.tsx", () => ({ Figure: ({ description }: { description: string }) => <figure>{description}</figure> }))
-
 const course = {
   name: "Génétique et évolution",
   subtitle: "Leçon 3 · Progression DPFC 2026-2027",
@@ -105,4 +102,14 @@ it("l'équipe et la direction : le contexte, la fiche et les cases, sans bascule
     expect(one(root, "a#notion-1.ps-card").getAttribute("href")).toBe("/classrooms/cls1/courses/genetique/feuilles/notion-1")
     expect(root.querySelector("[id^=assignment_]")).toBeNull()
   }
+})
+
+it("l'ancienne ancre #fiche-de-revision mène à la fiche, dans la classe", async () => {
+  const replace = vi.spyOn(window.location, "replace").mockImplementation(() => {})
+  sessionStorage.clear()
+  window.location.hash = "#fiche-de-revision"
+  await mount(<Show lesson={teacher()} />, page)
+  expect(replace.mock.calls).toEqual([["/classrooms/cls1/courses/genetique?view=revision"]])
+  window.location.hash = ""
+  replace.mockRestore()
 })

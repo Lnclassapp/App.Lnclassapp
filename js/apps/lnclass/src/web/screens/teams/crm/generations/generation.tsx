@@ -10,7 +10,7 @@ const t = scope(assistants, "teams.crm.generations.generation")
 type Props = {
   /** La réponse du serveur ; la suite se lit toute seule. */
   generation: GenerationModel
-  /** « Réessayer » sur place ; sinon le bouton envoie `retryHref`. */
+  /** « Réessayer » sur place ; sinon le lien envoie une écriture à `retryHref`. */
   onRetry?: (() => void) | undefined
   /** L'affichage de la réponse prête. */
   children: (generation: GenerationModel) => ReactNode
@@ -20,7 +20,7 @@ type Props = {
 export function Generation({ generation: initial, onRetry, children }: Props) {
   const { generation, timedOut } = useGenerationPoll(initial)
   const { publicId, status, errorCode, retryHref, kind } = generation
-  const retry = { retryLabel: t(".retry"), ...(onRetry ? { onRetry } : retryHref && { retryHref, retryMethod: "post" as const }) }
+  const retry = { retryLabel: t(".retry"), ...(retryHref && { retryHref, retryMethod: "post" as const }), ...(onRetry && { onRetry }) }
   const pending = status === "pending"
   return (
     <div id={`generation_${publicId}`} aria-live="polite" aria-busy={(pending && !timedOut) || undefined}>

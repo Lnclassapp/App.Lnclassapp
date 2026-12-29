@@ -118,11 +118,12 @@ describe("la bascule d'une classe", () => {
     expect(kept).toEqual([{ id: work.id }, { id: copy.id }])
   })
 
-  test("UDR-0098 : une classe d'un autre établissement ramène à l'accueil en disant quoi faire, sans rien changer", async () => {
+  test("UDR-0098 : une classe d'un autre établissement est refusée en disant quoi faire, sans rien changer", async () => {
     const { sixth, teacher, client } = await world()
     const elsewhere = await createClassroom({ school_id: (await create("schools")).id, level_id: sixth.id, name: "6ème 1" })
-    const { json } = await client.post(pathOf(elsewhere))
-    expect(json).toMatchObject({ redirect: "/teachers", flash: { kind: "alert", message: expect.stringMatching(/établissement/) } })
+    const { status, json } = await client.post(pathOf(elsewhere))
+    expect(status).toBe(403)
+    expect(json).toMatchObject({ flash: { kind: "alert", message: expect.stringMatching(/établissement/) } })
     expect(await declaredBy(teacher)).toEqual([])
   })
 

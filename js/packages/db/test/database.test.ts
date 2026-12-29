@@ -69,3 +69,15 @@ test(
     expect([typeof session.id, grade.mark, holiday.starts_on]).toEqual(["number", 12.25, "2026-12-20"])
   }),
 )
+
+test.fails("un test qui fabrique inRollback(…) sans l'appeler échoue au lieu de passer à vide", () =>
+  inRollback(async () => {
+    expect(true).toBe(false)
+  }))
+
+test("inRollback(…)() appelé dans le test : ce qu'il lève fait échouer le test", async () => {
+  const call = inRollback(async () => {
+    throw new Error("vu")
+  })
+  await expect(call()).rejects.toThrow("vu")
+})

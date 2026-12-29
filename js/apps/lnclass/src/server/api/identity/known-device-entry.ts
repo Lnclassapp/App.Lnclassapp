@@ -1,5 +1,4 @@
 import { CredentialsInput } from "@lnclass/domain/identity/dtos/credentials-input"
-import { NumberEntryInput } from "@lnclass/domain/identity/dtos/number-entry-input"
 import type { KnownDevice } from "@lnclass/domain/identity/entities/known-device"
 import type { KnownDeviceAccount } from "@lnclass/domain/identity/entities/known-device-account"
 import { Authenticate, type AuthenticateDependencies } from "@lnclass/domain/identity/use-cases/authenticate"
@@ -104,7 +103,7 @@ export async function signInOnKnownDevice(c: AppContext, sent: Sent, entry: Know
     await startSession(c, token)
     return redirectToHome(c, { notice: t("identity.sessions.create.signed_in") })
   }
-  return sendResult(c, result, signedIn, { modelKey: [NumberEntryInput.modelKey, CredentialsInput.modelKey], extra: entry.screen(known) })
+  return sendResult(c, result, signedIn, { modelKey: CredentialsInput.modelKey, extra: entry.screen(known) })
 }
 
 /** Trop de tentatives : le même écran, le message en tête. */

@@ -79,7 +79,9 @@ function ToastButton({ action, onDismiss }: { action: ToastAction; onDismiss: ((
 const POSITION =
   "pointer-events-none fixed inset-x-0 z-50 flex flex-col items-center gap-3 p-4 sm:items-end sm:p-6 top-0 sm:top-auto sm:bottom-0 " +
   // Un écran `toastsBottom` a ses commandes en haut : au téléphone, les notifications passent en bas.
-  "group-has-data-toasts-bottom/body:top-auto group-has-data-toasts-bottom/body:bottom-24 sm:group-has-data-toasts-bottom/body:bottom-0"
+  "group-has-data-toasts-bottom/body:top-auto group-has-data-toasts-bottom/body:bottom-24 sm:group-has-data-toasts-bottom/body:bottom-0 " +
+  // Comme `layouts/print` de Rails : jamais de notification sur une page à imprimer.
+  "group-has-[.print-sheet]/body:hidden"
 
 /** Les notifications de la page ; `flash` : celles que le serveur a rendues avec elle. Posé par la racine. */
 export function Toasts({ flash }: { flash: readonly Flash[] }) {

@@ -73,7 +73,7 @@ function gaps(classroomPublicId: string) {
     .where("courses.status", "=", "published")
 }
 
-/** Les rangs se calculent en base : une date JavaScript perdrait les microsecondes qui départagent deux lacunes. */
+/** Les instants de tri sont en texte : une date JavaScript perdrait les microsecondes qui départagent deux lacunes. */
 function gapRows(input: { classroomPublicId: string; courseSlug: string; essentialSlug: string | null; schoolYear: string }) {
   const [from, to] = yearRange(input.schoolYear)
   let scope = gaps(input.classroomPublicId).where("courses.slug", "=", input.courseSlug)
@@ -94,8 +94,9 @@ function gapRows(input: { classroomPublicId: string; courseSlug: string; essenti
       "knowledge_gaps.resolved_at as resolvedAt",
       "knowledge_gaps.failed_sessions_count as failedSessionsCount",
       "knowledge_gaps.student_id as studentId",
-      sql<number>`ROW_NUMBER() OVER (ORDER BY knowledge_gaps.created_at, knowledge_gaps.id)`.as("openedRank"),
-      sql<number>`ROW_NUMBER() OVER (ORDER BY knowledge_gaps.resolved_at DESC NULLS LAST, knowledge_gaps.id DESC)`.as("liftedRank"),
+      "knowledge_gaps.id",
+      sql<string>`knowledge_gaps.created_at::text`.as("openedAt"),
+      sql<string>`COALESCE(knowledge_gaps.resolved_at::text, '')`.as("liftedAt"),
     ])
     .execute()
 }
@@ -108,10 +109,12 @@ function yearRange(schoolYear: string): [Date, Date] {
   return [opening(first), opening(first + 1)]
 }
 
+const compare = (a: string, b: string): number => Number(a > b) - Number(a < b)
+
 function detailOf(rows: GapRow[]): ClassroomGapsDetail {
   const displayName = (row: GapRow): string => `${row.firstName} ${row.lastName}`
-  const pending = rows.filter((row) => row.status === "pending").sort((a, b) => a.openedRank - b.openedRank)
-  const lifted = rows.filter((row) => row.status !== "pending").sort((a, b) => a.liftedRank - b.liftedRank)
+  const pending = rows.filter((row) => row.status === "pending").sort((a, b) => compare(a.openedAt, b.openedAt) || a.id - b.id)
+  const lifted = rows.filter((row) => row.status !== "pending").sort((a, b) => compare(b.liftedAt, a.liftedAt) || b.id - a.id)
   return {
     pending: pending.map((row) => ({
       displayName: displayName(row),

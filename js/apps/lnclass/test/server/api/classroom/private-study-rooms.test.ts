@@ -106,7 +106,10 @@ describe("créer et gérer une salle", () => {
 
     const student = await studentIn()
     await student.post(JOIN, { code: await issue(owner, room, "student") })
-    expect((await owner.patch(`/api${path}/membres/${student.user.public_id}`, { operation: "ban" })).status).toBe(422)
+    expect(await owner.patch(`/api${path}/membres/${student.user.public_id}`, { operation: "ban" })).toMatchObject({
+      status: 422,
+      json: { error: "invalid" },
+    })
     expect(await membershipsOf(room)).toMatchObject([{ admin: false, revoked_at: null }])
   })
 

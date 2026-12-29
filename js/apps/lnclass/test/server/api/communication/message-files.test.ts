@@ -140,5 +140,5 @@ s.check("une plage mal écrite ou hors du fichier : le fichier entier", async ()
 s.check("AN-09 — un visiteur part à la connexion", async () => {
   const { message } = await setting()
   const reply = await visitor().get(path("audio", message))
-  expect([reply.status, reply.json]).toEqual([401, { redirect: "/login" }])
+  expect([reply.status, reply.headers.get("Location")]).toEqual([302, "/login"])
 })

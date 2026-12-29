@@ -79,7 +79,7 @@ describe("les affiches d'un établissement", () => {
     expect(json).toEqual(own)
     expect(text).not.toContain(school.public_id)
     const team = await (await signInAs("team")).get(pathOf(school))
-    expect(team.json).toEqual({ ...own, backHref: `/schools/${school.public_id}` })
+    expect(team.json).toEqual({ ...own, backHref: `/teams/schools/${school.public_id}` })
   })
 
   test("enseignant de l'établissement ou autre direction 404, élève 403, visiteur 401 ; inconnu, ou sans établissement : 404", async () => {

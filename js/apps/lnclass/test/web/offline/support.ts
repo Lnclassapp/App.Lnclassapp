@@ -127,7 +127,10 @@ export function quiet(level: "warn" | "error"): unknown[][] {
   return lines
 }
 
-export const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 20))
+/** Dix tours de minuterie, et non une durée : une machine chargée laisse quand même finir les transactions en chaîne. */
+export async function settle(): Promise<void> {
+  for (let turn = 0; turn < 10; turn += 1) await new Promise((resolve) => setTimeout(resolve, 2))
+}
 
 export const copy = (id: string, extra: Partial<NewCopy> = {}): NewCopy => ({
   client_copy_id: id,

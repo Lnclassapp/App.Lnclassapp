@@ -20,7 +20,7 @@ export function NewRemittance({ relayPoints, values }: NewRemittanceModel) {
     <FormWindow
       id="remittance-modal"
       title={t(".title")}
-      pageTitle={null}
+      pageTitle={t(".title")}
       submit={t(".submit")}
       submitting={t(".submitting")}
       cancel={t(".cancel")}

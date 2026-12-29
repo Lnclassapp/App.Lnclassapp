@@ -41,6 +41,7 @@ export default (router: Router): void => {
     const { scope, key, enabled, school } = await readJson(c, PilotBody)
     const useCase = new UpdateStudyRoomPilot({ targets: new StudyRoomPilotRepository(), policy: new ManageStudyRoomPilotPolicy() })
     const result = await useCase.call({ actor: c.var.actor, scope, key, enabled: enabledOf(enabled) })
+    if (!result.ok && result.code === "invalid") return c.json({ error: "invalid" }, 422)
     const back = school === undefined ? PATH : `${PATH}?${new URLSearchParams({ school })}`
     return sendResult(c, result, () => redirectTo(c, back, { notice: t("teams.study_room_pilots.update.saved") }))
   })

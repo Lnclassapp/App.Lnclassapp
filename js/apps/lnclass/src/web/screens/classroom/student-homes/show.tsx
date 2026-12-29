@@ -100,7 +100,7 @@ function Home({ model, onRefusal }: { model: StudentHomeModel; onRefusal: (data:
               id="student_home_recent_activity"
               className="block min-h-px"
               loading={null}
-              error={() => <></>}
+              error={() => null}
             >
               {(history) => <History model={history} />}
             </Lazy>

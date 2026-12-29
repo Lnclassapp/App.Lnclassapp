@@ -1,3 +1,4 @@
+import { isUtf8 } from "node:buffer"
 import { db } from "@lnclass/db"
 import type { Upload } from "@lnclass/domain/catalog/dtos/import-upload-input"
 import type { ImportFile } from "@lnclass/domain/catalog/entities/import-file"
@@ -29,8 +30,11 @@ export class ImportFileStore implements ImportFileStorePort {
   async read({ reportId }: { reportId: number }): Promise<ImportFile[]> {
     await requireReport(reportId)
     const files: ImportFile[] = []
-    for (const file of await fileStore.list(sourcesOf(reportId)))
-      files.push({ name: file.filename, content: new TextDecoder("utf-8", { ignoreBOM: true }).decode(await fileStore.download(file)) })
+    for (const file of await fileStore.list(sourcesOf(reportId))) {
+      const bytes = await fileStore.download(file)
+      const content = new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes)
+      files.push({ name: file.filename, content, ...(!isUtf8(bytes) && { malformed: true }) })
+    }
     return files
   }
 }

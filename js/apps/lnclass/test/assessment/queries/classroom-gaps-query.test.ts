@@ -125,6 +125,23 @@ describe("ClassroomGapsQuery", () => {
   )
 
   it(
+    "detail : deux lacunes de la même milliseconde se rangent à la microseconde",
+    inRollback(async () => {
+      const { awa, bintou, gap, detail } = await setup()
+      const first = await gap(awa.id)
+      const second = await gap(bintou.id)
+      const day = "2026-10-12 08:00:00.123"
+      await update("knowledge_gaps", first.id, { created_at: `${day}900` })
+      await update("knowledge_gaps", second.id, { created_at: `${day}100` })
+      expect((await detail())?.pending.map((row) => row.displayName)).toEqual(["Bintou Diallo", "Awa Bamba"])
+
+      await update("knowledge_gaps", first.id, { status: "remediated", resolved_at: `${day}900` })
+      await update("knowledge_gaps", second.id, { status: "remediated", resolved_at: `${day}100` })
+      expect((await detail())?.lifted.map((row) => row.displayName)).toEqual(["Awa Bamba", "Bintou Diallo"])
+    }),
+  )
+
+  it(
     "detail : l'année scolaire de la classe, de septembre à août",
     inRollback(async () => {
       const { awa, bintou, yao, gap, detail } = await setup()

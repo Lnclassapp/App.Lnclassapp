@@ -192,12 +192,12 @@ describe("droits", () => {
   )
 
   it(
-    "l'enseignant de la classe, passé dans un autre établissement, est ramené à son accueil",
+    "l'enseignant de la classe, passé dans un autre établissement, est refusé avec quoi faire",
     inRollback(async () => {
       const { path, bodyOf, exercise, classroom } = await setup()
       const moved = await teacherOf({ school: await create("schools"), classrooms: [classroom] })
       const reply = await (await clientFor(moved)).post(path, bodyOf(exercise.public_id))
-      expect(reply).toMatchObject({ status: 200, json: { redirect: "/teachers", flash: { kind: "alert" } } })
+      expect(reply).toMatchObject({ status: 403, json: { error: "forbidden", flash: { kind: "alert" } } })
       expect(await assigned()).toEqual([])
     }),
   )
@@ -224,7 +224,9 @@ describe("depuis la carte de l'exercice", () => {
       const reply = await assign({ card: "1" })
       const [row] = await assigned()
       const href = `/assignments/${row?.public_id}/archive?batch_sheet=1&classroom_public_id=${classroom.public_id}`
-      expect(reply.json).toEqual({ message: "Assigné à la 6ème 1 · pour jeu. 8 oct.", undo: { label: "Annuler", method: "patch", href } })
+      expect(reply.json).toEqual({
+        flash: { kind: "notice", message: "Assigné à la 6ème 1 · pour jeu. 8 oct.", action: { label: "Annuler", method: "patch", href } },
+      })
       expect(await assign({ card: "1" })).toMatchObject(refused("Déjà assigné à cette classe"))
 
       expect((await client.patch(`/api${href}`)).json).toEqual(notice("Méiose retiré de 6ème 1."))
@@ -239,7 +241,7 @@ describe("depuis la carte de l'exercice", () => {
       const { teacher, classroom, assign } = await setup()
       await knowDays(teacher, classroom)
       const due = day >= 5 && day < 8 ? ["2026-10-08", "jeu. 8 oct."] : ["2026-10-12", "lun. 12 oct."]
-      expect((await assign({ card: "1" })).json).toMatchObject({ message: `Assigné à la 6ème 1 · pour ${due[1]}` })
+      expect((await assign({ card: "1" })).json).toMatchObject({ flash: { message: `Assigné à la 6ème 1 · pour ${due[1]}` } })
       expect((await assigned())[0]?.due_on).toBe(due[0])
     })(),
   )

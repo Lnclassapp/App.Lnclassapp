@@ -92,6 +92,18 @@ it(
 )
 
 it(
+  "un code vide ou trop court se dit avec les mots du compte connu, comme en Rails",
+  inRollback(async () => {
+    const student = await account("student")
+    const client = visitor()
+    await remember(client, student)
+    const pinErrors = async (pin: string) => (await signIn(client, { device_account: await publicIdOf(student), pin })).json.errors.pin
+    expect(await pinErrors("")).toEqual(["doit être rempli(e)"])
+    expect(await pinErrors("12")).toEqual(["Le code secret compte 4 chiffres."])
+  }),
+)
+
+it(
   "sans cookie d'appareil, le code d'un compte connu ramène au numéro",
   inRollback(async () => {
     expect((await signIn(visitor(), { device_account: "AcCoUnT0000001", pin: "2468" })).json).toEqual({ redirect: "/login" })

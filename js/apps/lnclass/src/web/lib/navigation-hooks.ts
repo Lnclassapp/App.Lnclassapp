@@ -12,9 +12,18 @@ export const isScreen = (router: AnyRouter | undefined, href: string): router is
   router !== undefined && !isExternal(href) && router.getMatchedRoutes(new URL(href, "http://local").pathname)[2] !== undefined
 
 /** Mène à une adresse : dans l'application si elle la connaît, sinon par le navigateur. */
-export async function visit(router: AnyRouter | undefined, href: string, { replace = false, keepScroll = false } = {}): Promise<void> {
-  if (isScreen(router, href)) await router.navigate({ href, replace, resetScroll: !keepScroll })
-  else if (replace) window.location.replace(href)
+export async function visit(
+  router: AnyRouter | undefined,
+  href: string,
+  { replace = false, keepScroll = false, written = false } = {},
+): Promise<void> {
+  if (isScreen(router, href)) {
+    const before = router.state.location
+    await router.navigate({ href, replace, resetScroll: !keepScroll })
+    const { pathname, searchStr, hash } = router.state.location
+    // Le routeur ne relit pas une page dont seule l'ancre change ; après une écriture, il le faut.
+    if (written && pathname === before.pathname && searchStr === before.searchStr && hash !== before.hash) await router.invalidate()
+  } else if (replace) window.location.replace(href)
   else window.location.assign(href)
 }
 
@@ -24,6 +33,8 @@ export type VisitOptions = {
   top?: boolean
   /** Un filtre, une page de liste : l'écran ne remonte pas en haut, comme un cadre Turbo. */
   keepScroll?: boolean
+  /** La visite suit une écriture : la page est toujours relue. */
+  written?: boolean
 }
 
 /** Le routeur qui affiche cette adresse : celui du cadre s'il la garde, sinon celui de la page. */
@@ -35,10 +46,10 @@ export function useVisit(): (href: string, options?: VisitOptions) => Promise<vo
   const router = useMaybeRouter()
   const frame = useFrame()
   return useCallback(
-    (href, { top = false, replace = false, keepScroll = false } = {}) => {
+    (href, { top = false, replace = false, keepScroll = false, written = false } = {}) => {
       const target = routerFor(router, frame, href, top)
       if (frame && target === frame.outer) frame.close()
-      return visit(target, href, { replace, keepScroll })
+      return visit(target, href, { replace, keepScroll, written })
     },
     [router, frame],
   )

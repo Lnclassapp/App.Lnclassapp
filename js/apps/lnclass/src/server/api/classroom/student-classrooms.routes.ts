@@ -2,7 +2,6 @@ import { ReadClassroomPolicy } from "@lnclass/domain/classroom/policies/read-cla
 import type { Actor } from "@lnclass/domain/identity/entities/actor"
 import type { StudentClassroomModel } from "#contracts/classroom/student-classrooms.ts"
 import { behavior } from "#server/api/analytics/behavior.ts"
-import { qrDrawing } from "#server/api/identity/qr-drawing.ts"
 import { baseUrl } from "#server/http/client.ts"
 import type { AppContext, Router } from "#server/http/env.ts"
 import { roles } from "#server/http/guards.ts"
@@ -11,6 +10,7 @@ import { RemediationProposalsQuery } from "#server/infrastructure/assessment/que
 import { ClassroomHeaderQuery } from "#server/infrastructure/classroom/queries/classroom-header-query.ts"
 import { StudentAssignedSheetsQuery } from "#server/infrastructure/classroom/queries/student-assigned-sheets-query.ts"
 import { StudentClassroomQuery, type StudentClassroomQueryRow } from "#server/infrastructure/classroom/queries/student-classroom-query.ts"
+import { qrDrawing } from "#web/lib/qr-drawing.ts"
 import { teacherSignupUrl } from "./teacher-signup-url.ts"
 
 export default (router: Router): void => {

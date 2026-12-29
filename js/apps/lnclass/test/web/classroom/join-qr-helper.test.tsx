@@ -22,6 +22,7 @@ it("dessine le lien de classe marqué s=qr, au niveau M, noir sur blanc", () => 
 it("n'écrit dans le QR que le lien de classe", () => {
   const create = vi.spyOn(QRCode, "create")
   drawn()
-  expect(create.mock.calls.map(([text]) => text)).toEqual(["http://test.host/c/abc123token?s=qr"])
+  const bytes = new TextEncoder().encode("http://test.host/c/abc123token?s=qr")
+  expect(create.mock.calls.map(([segments]) => segments)).toEqual([[{ data: bytes, mode: "byte" }]])
   expect(qrUrl(LINK)).toBe("http://test.host/c/abc123token?s=qr")
 })

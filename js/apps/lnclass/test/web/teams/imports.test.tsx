@@ -73,6 +73,7 @@ describe("fenêtre d'envoi", () => {
     expect(html).toMatch(/<input type="hidden"[^>]* name="import\[kind\]" value="schools"\/>/)
     expect(text(html, "import_io_hint")).toMatch(/^Un fichier \.json de 20 Mo au plus, avec 5\s000 éléments au plus\.$/)
     expect(tag(html, "import_files_summary")).toBeNull()
+    expect(html).toContain("<title>Importer des établissements · Équipe · Lnclass</title>")
     texts(html, "Importer : Établissements", "schoolstatus", "drena-abidjan-1", "Slug de la DRENA (1)", '"format": "lnclass.schools"')
     expect(html).toMatch(/<button[^>]*form="import-upload-form"/)
   })

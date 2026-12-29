@@ -3,5 +3,137 @@
     "path": "/service-worker",
     "kind": "octets",
     "reason": "Le service worker est réécrit pour l'application Node : voir PORTAGE.md."
+  },
+  {
+    "path": "/exercises/:public_id/offline_copy",
+    "kind": "champs",
+    "contains": "| answers[",
+    "reason": "Les champs portent le rang de la question et non son identifiant interne (CONVENTIONS, règle 3) ; le serveur retrouve l'identifiant à l'envoi de la copie."
+  },
+  {
+    "path": "/sessions/:public_id",
+    "kind": "champs",
+    "contains": "| answers[",
+    "reason": "Les champs portent le rang de la question et non son identifiant interne (CONVENTIONS, règle 3) ; le serveur retrouve l'identifiant à l'envoi de la copie."
+  },
+  {
+    "path": "/sessions/:public_id/result",
+    "kind": "liens",
+    "contains": "#question_review_",
+    "reason": "Les ancres de la correction portent le rang de la question et non son identifiant interne (CONVENTIONS, règle 3) ; le lien et son bloc portent le même rang."
+  },
+  {
+    "path": "/teachers/schools",
+    "kind": "message",
+    "contains": "+ Cet établissement ne peut pas être rejoint.",
+    "reason": "Sans établissement choisi, Rails refuse deux champs (établissement, DRENA) et n'affiche que la première erreur ; la réponse de Node porte les deux et l'écran montre la même première erreur."
+  },
+  {
+    "path": "/teacher-signup",
+    "kind": "message",
+    "contains": "+ Cet établissement n'accepte pas d'inscription. Choisissez-en un autre.",
+    "reason": "Sans établissement choisi, Rails refuse deux champs (établissement, DRENA) et n'affiche que la première erreur ; la réponse de Node porte les deux et l'écran montre la même première erreur."
+  },
+  {
+    "path": "/student-signup",
+    "kind": "message",
+    "contains": "+ Ce code ne correspond à aucune classe.",
+    "reason": "La page de Rails ne montre jamais une erreur du code de classe (join_code n'a pas de champ dans le formulaire) ; l'écran Node non plus. Le serveur l'envoie pour rouvrir l'étape 1, et le comparateur lit sa réponse."
+  },
+  {
+    "path": "/student-signup",
+    "kind": "message",
+    "contains": "+ Choisis ta classe.",
+    "reason": "Le lien d'une classe archivée garde sa classe à l'étape « Toi » : la liste des classes n'est pas dessinée, donc ni Rails ni l'écran Node ne montrent cette erreur, que seule la réponse du serveur porte."
+  },
+  {
+    "path": "/teams/revision-campaigns/:revision_campaign_public_id/whatsapp",
+    "kind": "statut",
+    "contains": "Rails 500, Node 422",
+    "reason": "Rails plante quand l'invitation d'une campagne en préparation est refusée : son contrôleur ne trouve pas le partiel « short_path_field », rangé sous un autre contrôleur. Node répond 422 avec l'erreur sur le champ, comme Rails le fait pour une campagne publiée."
+  },
+  {
+    "path": "/salle-de-revision/:kind/:room_public_id/seances/:public_id/copie",
+    "kind": "statut",
+    "contains": "Rails 500, Node 422",
+    "reason": "Sans aucun champ, Rails plante (500 : fetch(:answers, {}).to_h sur un paramètre non permis) ; Node répond comme pour une saisie vide."
+  },
+  {
+    "path": "/salle-de-revision/:kind/:room_public_id/seances/:public_id/copie",
+    "kind": "statut",
+    "contains": "/copie, Node ok",
+    "reason": "Rails répond en JSON à la page, qui enregistre seule, et par une redirection à un formulaire sans JavaScript, que l'outil envoie. Node n'a que la réponse JSON, avec le statut du JSON de Rails : copie enregistrée, ou version déjà dépassée."
+  },
+  {
+    "path": "/salle-de-revision/:kind/:room_public_id/seances/:public_id/copie",
+    "kind": "statut",
+    "contains": "/copie, Node 422",
+    "reason": "Rails répond en JSON à la page, qui enregistre seule, et par une redirection à un formulaire sans JavaScript, que l'outil envoie. Node n'a que la réponse JSON, avec le statut du JSON de Rails : copie invalide."
+  },
+  {
+    "path": "/salle-de-revision/:kind/:room_public_id/seances/:public_id/copie",
+    "kind": "statut",
+    "contains": ", Node 409",
+    "reason": "Rails répond en JSON à la page, qui enregistre seule, et par une redirection à un formulaire sans JavaScript, que l'outil envoie. Node n'a que la réponse JSON, avec le statut du JSON de Rails : trop tôt ou trop tard."
+  },
+  {
+    "path": "/salle-de-revision/:kind/:room_public_id/seances/:public_id/corrige",
+    "kind": "statut",
+    "contains": "Rails 500, Node",
+    "reason": "Sans aucun champ, Rails plante (500 : fetch(:entries, {}).to_h sur un paramètre non permis) ; Node répond comme pour une saisie vide."
+  },
+  {
+    "path": "/teams/follow-ups",
+    "kind": "texte",
+    "contains": "- Sans destinataire",
+    "reason": "Onglet sans relance : Rails écrit l'état vide et, à côté, le tableau vide (titre et en-têtes) que le CSS ui-follow-ups cache ; Node n'écrit que ce qui se voit."
+  },
+  {
+    "path": "/teams/follow-ups",
+    "kind": "texte",
+    "contains": "- École",
+    "reason": "Onglet sans relance : Rails écrit l'état vide et, à côté, le tableau vide (titre et en-têtes) que le CSS ui-follow-ups cache ; Node n'écrit que ce qui se voit."
+  },
+  {
+    "path": "/teams/follow-ups",
+    "kind": "texte",
+    "contains": "- Échéance",
+    "reason": "Onglet sans relance : Rails écrit l'état vide et, à côté, le tableau vide (titre et en-têtes) que le CSS ui-follow-ups cache ; Node n'écrit que ce qui se voit."
+  },
+  {
+    "path": "/teams/follow-ups",
+    "kind": "texte",
+    "contains": "- Destinataire",
+    "reason": "Onglet sans relance : Rails écrit l'état vide et, à côté, le tableau vide (titre et en-têtes) que le CSS ui-follow-ups cache ; Node n'écrit que ce qui se voit."
+  },
+  {
+    "path": "/teams/follow-ups",
+    "kind": "texte",
+    "contains": "- Motif",
+    "reason": "Onglet sans relance : Rails écrit l'état vide et, à côté, le tableau vide (titre et en-têtes) que le CSS ui-follow-ups cache ; Node n'écrit que ce qui se voit."
+  },
+  {
+    "path": "/teams/follow-ups",
+    "kind": "texte",
+    "contains": "- Actions",
+    "reason": "Onglet sans relance : Rails écrit l'état vide et, à côté, le tableau vide (titre et en-têtes) que le CSS ui-follow-ups cache ; Node n'écrit que ce qui se voit."
+  },
+  {
+    "path": "/teams/follow-ups",
+    "kind": "texte",
+    "contains": "- Aucune relance ouverte",
+    "reason": "Onglet qui a des relances : Rails écrit aussi l'état vide, que le CSS ui-follow-ups cache tant qu'une ligne reste ; Node ne l'écrit que si la liste est vide."
+  },
+  {
+    "path": "/teams/exercises/:public_id/texte",
+    "kind": "champs",
+    "contains": "| questions[",
+    "reason": "Les champs portent une clé opaque de la question et de la proposition, non leur identifiant interne (CONVENTIONS, règle 3) ; le serveur les retrouve à l'enregistrement."
+  },
+  {
+    "path": "/teams/essentials/:slug/texte",
+    "kind": "champs",
+    "contains": "_steps",
+    "reason": "Rails répète le même nom (method_steps[]) pour chaque étape ; Node numérote les champs pour qu'une étape vidée garde sa place (contrat teams/essentials.ts). Les étapes enregistrées et refusées sont les mêmes."
   }
 ]

@@ -21,7 +21,8 @@ const PATH = "/api/announcements/:public_id/dismissal"
 export default (router: Router): void => {
   router.post(PATH, roles("student", "teacher"), async (c) => {
     const target = { actor: c.var.actor, publicId: c.req.param("public_id") }
-    return answer(c, target, await new DismissMessage(dependencies()).call(target))
+    const flash = { kind: "info", title: t("communication.dismissal.title"), message: t("communication.dismissal.message") } as const
+    return answer(c, target, await new DismissMessage(dependencies()).call(target), { flash })
   })
   router.delete(PATH, roles("student", "teacher"), async (c) => {
     const target = { actor: c.var.actor, publicId: c.req.param("public_id") }
@@ -30,7 +31,12 @@ export default (router: Router): void => {
 }
 
 /** La carte et la bande de l'accueil, relues pour ce lecteur : la page se corrige sur place. Une annonce officielle dit son refus. */
-async function answer(c: AppContext, { actor, publicId }: { actor: Actor; publicId: string }, result: Result<Message>): Promise<Response> {
+async function answer(
+  c: AppContext,
+  { actor, publicId }: { actor: Actor; publicId: string },
+  result: Result<Message>,
+  said: Pick<DismissalReply, "flash"> = {},
+): Promise<Response> {
   if (!result.ok && result.code === "forbidden") {
     const flash: Flash = { kind: "alert", message: t("communication.dismissal.refused") }
     return c.json({ error: "forbidden", flash }, 403)
@@ -41,7 +47,7 @@ async function answer(c: AppContext, { actor, publicId }: { actor: Actor; public
     const inbox = new InboxQuery({ readable })
     const now = systemClock.now()
     const card = await inbox.card({ reader, now, publicId })
-    return { card: card && announcementCard(card), carousel: announcementCarousel(await inbox.carousel({ reader, now }), actor) }
+    return { card: card && announcementCard(card), carousel: announcementCarousel(await inbox.carousel({ reader, now }), actor), ...said }
   })
 }
 

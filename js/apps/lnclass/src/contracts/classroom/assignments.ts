@@ -10,11 +10,6 @@ export type NewAssignmentModel = {
   today: CalendarDate
 }
 
-/** Le retrait d'une assignation tout juste créée : le bouton « Annuler » de la notification. */
-export type UndoAction = { label: string; href: string; method: "patch" }
-/** card=1 : la carte de l'exercice reçoit le message avec son bouton ; ailleurs, le message suit le chemin ordinaire (flash). */
-export type AssignedReply = { message?: string; undo?: UndoAction }
-
 /** weekdays absent : la fenêtre des jours n'a pas été montrée ; [] : montrée, rien de coché. */
 export const AssignmentBody = z
   .object({

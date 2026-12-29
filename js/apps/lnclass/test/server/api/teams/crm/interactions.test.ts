@@ -179,6 +179,8 @@ describe("« Noter un échange »", () => {
       const { note } = await world()
       await note({ contact_name: "Le censeur", source: "dictation" })
       expect(await noted()).toMatchObject([{ contact_name: "Le censeur", contact_id: null, source: "dictation" }])
+      expect(await note({ source: "robot" })).toMatchObject(invalid({ source: ["n'est pas valide"] }))
+      expect(await noted()).toHaveLength(1)
       expect(await followUps()).toEqual([])
     }),
   )

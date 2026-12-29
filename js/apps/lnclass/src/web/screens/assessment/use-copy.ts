@@ -4,7 +4,7 @@ import messages from "#i18n/generated/assessment/exercise_sessions.ts"
 import { scope } from "#i18n/index.ts"
 import { closeDialog, openDialog } from "#web/lib/dialog.ts"
 import { readStored, store } from "#web/lib/storage.ts"
-import { toast } from "#web/lib/toasts.ts"
+import { dismissToast, toast } from "#web/lib/toasts.ts"
 import { useAction } from "#web/lib/use-action.ts"
 import { answersIn, type Draft, draftOf, emptyQuestions, fieldsOf, parseDraft } from "./copy-sheet.ts"
 
@@ -17,6 +17,7 @@ export function useCopy({ sessionPublicId, total }: { sessionPublicId: string; t
   const form = useRef<HTMLFormElement>(null)
   const alert = useRef<HTMLDivElement>(null)
   const confirmed = useRef(false)
+  const unsent = useRef<string[]>([])
   const [draft, setDraft] = useState<Draft | null>(null)
   const [answered, setAnswered] = useState(0)
   const [missing, setMissing] = useState(0)
@@ -28,12 +29,22 @@ export function useCopy({ sessionPublicId, total }: { sessionPublicId: string; t
   // biome-ignore lint/correctness/useExhaustiveDependencies: recompte une fois les réponses du brouillon remises dans les champs
   useEffect(count, [draft])
 
+  /** Le serveur a répondu : « Copie non envoyée » n'est plus vrai. */
+  const answeredByServer = () => {
+    for (const id of unsent.current.splice(0)) dismissToast(id)
+  }
   const { run, errors, pending, accepted } = useAction({
-    onSuccess: () => store("local", key, null),
+    onSuccess: () => {
+      store("local", key, null)
+      answeredByServer()
+    },
     onFailure: ({ status }) => {
-      if (status !== 0) return closeDialog(CONFIRM_DIALOG)
+      if (status !== 0) {
+        answeredByServer()
+        return closeDialog(CONFIRM_DIALOG)
+      }
       confirmed.current = false
-      toast(t(".offline"), { type: "error" })
+      unsent.current.push(toast(t(".offline"), { type: "error" }))
     },
   })
   useEffect(() => {

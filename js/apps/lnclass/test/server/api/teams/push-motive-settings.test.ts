@@ -41,6 +41,15 @@ check("décocher écrit faux et une ligne d'historique ; seule une valeur vraie 
   expect(await settings()).toMatchObject([{ motive: "quiz_prep", automatic: false }])
 })
 
+check("sans la case (rien d'envoyé), le motif se décoche ; un membre content reste refusé", async () => {
+  const admin = await signInAs("team", { team_role: "admin" })
+  await create("push_motive_settings", { motive: "quiz_prep", automatic: true, updated_by_id: admin.user.id })
+  const path = "/api/teams/notifications/motives/quiz_prep"
+  expect(await admin.patch(path, {})).toMatchObject({ status: 200, json: { mode: { automatic: false }, flash: SAVED } })
+  expect(await settings()).toMatchObject([{ motive: "quiz_prep", automatic: false }])
+  expect((await (await signInAs("team", { team_role: "content" })).patch(path, {})).status).toBe(403)
+})
+
 check("un membre content ou field est refusé, avec un message et la ligne inchangée ; rien n'est écrit", async () => {
   for (const team_role of ["content", "field"] as const) {
     const reply = await tick(await signInAs("team", { team_role }), "assignment_due")

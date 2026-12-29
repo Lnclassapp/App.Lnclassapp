@@ -3,7 +3,7 @@ export type Flash = {
   message: string
   title?: string | null
   /** `action:` de `turbo_stream_toast` : « Annuler », qui envoie une écriture. */
-  action?: { label: string; href: string; method?: "post" | "patch" | "put" | "delete" } | null
+  action?: { label: string; href: string; method?: "post" | "patch" | "put" | "delete"; onSuccess?: (data: unknown) => unknown } | null
   /** D'autres notifications du même geste, montrées à la suite (« 2 exercices restent en brouillon »). */
   also?: readonly { kind: Flash["kind"]; message: string }[]
 }

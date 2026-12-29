@@ -1,8 +1,8 @@
 import type { Env, MiddlewareHandler } from "hono"
 import { secondFactorPath } from "./authentication.ts"
 import type { AppEnv, Role, SessionEnv, SignedInEnv } from "./env.ts"
-import { HOME_PATHS, SIGN_IN_PATH } from "./paths.ts"
-import { forbidden, redirectTo } from "./responses.ts"
+import { HOME_PATHS } from "./paths.ts"
+import { forbidden, redirectTo, signInRequired } from "./responses.ts"
 
 export type Guard =
   | { readonly kind: "open" }
@@ -53,7 +53,7 @@ export const enforce =
     c.set("guarded", true)
     if (guard.kind === "open") return next()
     const { session, actor } = c.var
-    if (!session) return c.json({ redirect: SIGN_IN_PATH }, 401)
+    if (!session) return signInRequired(c)
     if (guard.kind === "session") return next()
     if (!actor) return redirectTo(c, secondFactorPath(session))
     // ADR-0063 : un enseignant sans école principale n'accède qu'à l'écran d'attente. Avant le rôle, comme en Rails.

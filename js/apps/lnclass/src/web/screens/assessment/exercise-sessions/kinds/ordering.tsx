@@ -52,7 +52,7 @@ export function Ordering({ question: { items }, name, number, values = {} }: Kin
                   aria-label={t(`.${direction}`, { n: rank + 1 })}
                   className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-ln bg-mist text-ink hover:bg-line disabled:cursor-default disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-brand"
                 >
-                  <Icon name={`chevron-${direction}`} size="sm" />
+                  <Icon name={direction === "up" ? "chevron-up" : "chevron-down"} size="sm" />
                 </button>
               ))}
             </li>

@@ -1,5 +1,5 @@
 import dmSans from "@fonts/dm-sans-latin-wght-normal.woff2?url"
-import { createRootRouteWithContext, HeadContent, Outlet, ScriptOnce, Scripts, useRouterState } from "@tanstack/react-router"
+import { createRootRouteWithContext, HeadContent, Outlet, ScriptOnce, Scripts, useRouter, useRouterState } from "@tanstack/react-router"
 import { lazy, type ReactNode, Suspense, useContext, useMemo } from "react"
 import layouts from "#i18n/generated/shared/layouts.ts"
 import { scope } from "#i18n/index.ts"
@@ -45,6 +45,7 @@ const useIsFrame = (): boolean => Route.useRouteContext({ select: ({ frame }) =>
 function Document({ children }: { children: ReactNode }) {
   const frame = useIsFrame()
   const data = useRootData()
+  const nonce = useRouter().options.ssr?.nonce
   if (frame) return children
   const { user, offlineKey } = data?.shell ?? EMPTY_SHELL
   const theme = data?.theme ?? undefined
@@ -58,6 +59,8 @@ function Document({ children }: { children: ReactNode }) {
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="application-name" content="Lnclass" />
         <meta name="mobile-web-app-capable" content="yes" />
+        {/* Trix y lit de quoi poser son style, qui cache la fenêtre « lien » de sa barre. */}
+        {nonce && <meta name="csp-nonce" content={nonce} suppressHydrationWarning />}
         {offlineKey && <meta name="lnclass-offline-key" content={offlineKey} />}
         {/* La fiche d'application n'est déclarée qu'au compte connecté : un visiteur n'est pas invité à installer. */}
         {user && <link rel="manifest" href="/manifest.json" />}

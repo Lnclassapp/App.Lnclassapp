@@ -6,12 +6,14 @@ import type { AssignmentFollowUpModel } from "#contracts/classroom/assignment-fo
 import type { ClassroomModel } from "#contracts/classroom/classrooms.ts"
 import type { StudentArchiveModel } from "#contracts/classroom/student-archives.ts"
 import type { ConfirmClassroomChangeModel, StudentClassroomChangeModel } from "#contracts/classroom/student-classroom-changes.ts"
+import type { DepartedStudentsModel } from "#contracts/school-admin/departed-students.ts"
 import assignmentFollowUps from "#server/api/classroom/assignment-follow-ups.routes.ts"
 import { CLASS_LINK_RATE_LIMIT } from "#server/api/classroom/class-picker.ts"
 import classrooms from "#server/api/classroom/classrooms.routes.ts"
 import studentArchives from "#server/api/classroom/student-archives.routes.ts"
 import studentClassroomChanges from "#server/api/classroom/student-classroom-changes.routes.ts"
 import studentClassroomChoices from "#server/api/classroom/student-classroom-choices.routes.ts"
+import departedStudents from "#server/api/school-admin/departed-students.routes.ts"
 import { captureLogs } from "#server/http/log.ts"
 import { isWithin } from "#server/http/rate-limit.ts"
 import { MembershipRepository } from "#server/infrastructure/classroom/repositories/membership-repository.ts"
@@ -19,10 +21,11 @@ import { attempt, done, recordMedal } from "../../../assessment/queries/support.
 import { exerciseWith } from "../../../assessment/repositories/support.ts"
 import { teacherOf } from "../../../classroom/queries/reads-support.ts"
 import { clientFor, expectRights, testApp, type UserRow, withDatabase } from "../../../support/index.ts"
+import { direction } from "../school-admin/support.ts"
 import { assignTo } from "./assigning-support.ts"
 
 withDatabase()
-testApp([studentClassroomChanges, studentClassroomChoices, assignmentFollowUps, classrooms, studentArchives])
+testApp([studentClassroomChanges, studentClassroomChoices, assignmentFollowUps, classrooms, studentArchives, departedStudents])
 afterEach(() => {
   vi.restoreAllMocks()
   captureLogs(null)
@@ -368,6 +371,22 @@ it(
     ])
     expect(await old.read()).toEqual({ students: [], newCount: 0, handedIn: 0, present: 0, pending: 0 })
     expect(await next.read()).toEqual({ students: [student.public_id], newCount: 1, handedIn: 0, present: 1, pending: 1 })
+  }),
+)
+
+it(
+  "l'ancien établissement le compte parmi ses anciens élèves, pas le nouveau ; un changement dans le même établissement n'y paraît pas",
+  inRollback(async () => {
+    const { client, b, cocody, viateur, cascade } = await setup()
+    const [left, joined] = [await direction(cocody), await direction(viateur)]
+    const departed = async (admin: typeof left) => {
+      const { json } = await admin.get<DepartedStudentsModel>("/api/school-admin/students/departed")
+      return json.students.map(({ displayName, classroomName }) => [displayName.split(" ")[0], classroomName])
+    }
+    await client.post(CHANGE, cascade(b))
+    expect(await departed(left)).toEqual([])
+    await client.post(CHANGE, cascade())
+    expect([await departed(left), await departed(joined)]).toEqual([[["Awa", "2nde B"]], []])
   }),
 )
 

@@ -48,8 +48,9 @@ export function ClassPicker({ scope, model, picker, errors, newPath, framed = fa
       </Button>
     </noscript>
   )
+  // L'écart suit aussi la dernière étape, comme dans Rails : ce qui vient sous la cascade en dépend.
   return (
-    <div className="space-y-4">
+    <div className="*:mb-4">
       <Step framed={framed} id="class-picker-step-school" number={1} legend={t(".step_school")}>
         <div className="flex min-w-0 flex-col">
           <SchoolSearchField

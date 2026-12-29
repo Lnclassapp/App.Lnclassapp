@@ -354,9 +354,11 @@ describe("les gestes", () => {
   })
 
   it("« Réessayer », dans le rapport, montre la nouvelle synthèse sur place", async () => {
-    const failed = { ...report.generation, status: "failed", errorCode: "timeout", ready: null } as const
+    const retryHref = "/teams/schools/lycee/pedagogy-reports"
+    const failed = { ...report.generation, status: "failed", errorCode: "timeout", ready: null, retryHref } as const
     await mount(<PedagogyReport {...report} generation={failed} />)
     served = () => Response.json({ redirect: "/teams/pedagogy-reports/gen2", generation: { ...report.generation, publicId: "gen2" } })
+    expect(place.querySelector(`a[href="${retryHref}"]`)).not.toBeNull()
     await click("Réessayer")
     expect(sent).toEqual(["POST /api/teams/schools/lycee/pedagogy-reports"])
     expect(place.querySelector("#generation_gen2")?.textContent).toContain("Les fractions inquiètent")

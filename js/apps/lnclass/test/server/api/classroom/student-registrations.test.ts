@@ -1,10 +1,10 @@
 import { db } from "@lnclass/db"
 import { create, inRollback } from "@lnclass/db/testing"
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { t } from "#i18n/server.ts"
 import { InviteCodeRepository } from "#server/infrastructure/classroom/repositories/invite-code-repository.ts"
 import { type Client, clientFor, events, signInAs, testApp, visitor, withDatabase } from "../../../support/index.ts"
-import { countSessions, fromIp } from "../identity/sign-in-support.ts"
+import { countSessions, fromIp, MINUTE, travel } from "../identity/sign-in-support.ts"
 import {
   enrolled,
   enterAsNew,
@@ -21,6 +21,7 @@ import {
 
 withDatabase()
 testApp(SIGNUP_ROUTES)
+afterEach(() => void vi.useRealTimers())
 
 const RECAP = { classroomName: "3e 2", schoolName: "Lycée Moderne de Cocody" }
 const message = (key: string) => t(`activemodel.errors.models.dtos/classroom/student_registration_input.attributes.${key}`)
@@ -202,6 +203,33 @@ describe("l'inscription", () => {
       })
       expect((await register(sent, await enterAsNew(visitor()))).json).toEqual(WELCOMED)
       expect([await userOf("0909090909"), (await userOf())?.contact]).toEqual([undefined, NEW_CONTACT])
+    }),
+  )
+
+  it(
+    "CA-7 : un numéro pris entre l'entrée et l'inscription est refusé, sans second compte",
+    inRollback(async () => {
+      const { register } = await signupSetup()
+      const client = await enterAsNew(visitor())
+      const taken = await create("users", { role: "student", contact: NEW_CONTACT })
+      const { status, json } = await register({ entry_mode: "1" }, client)
+      expect([status, json.isEntry, json.errors]).toEqual([422, true, { contact: ["Ce numéro est déjà utilisé."] }])
+      const accounts = await db().selectFrom("users").select("id").where("contact", "=", NEW_CONTACT).execute()
+      expect(accounts).toEqual([{ id: taken.id }])
+    }),
+  )
+
+  it(
+    "CA-11 : une entrée de plus de 30 minutes est oubliée ; son formulaire renvoie à l'entrée sans rien créer",
+    inRollback(async () => {
+      const { register } = await signupSetup()
+      const client = await enterAsNew(visitor())
+      travel(29 * MINUTE)
+      expect((await page(client)).isEntry).toBe(true)
+      travel(2 * MINUTE)
+      expect((await page(client)).isEntry).toBe(false)
+      expect((await register({ entry_mode: "1" }, client)).json.redirect).toBe("/student")
+      expect(await userOf()).toBeUndefined()
     }),
   )
 

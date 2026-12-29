@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useEffectEvent, useId, useRef, useState } from "react"
+import { memo, type ReactNode, useEffect, useEffectEvent, useId, useRef, useState } from "react"
 import type { TrixAttachment, TrixEditorElement, TrixRange } from "trix"
 import trixSheet from "trix/dist/trix.css?url"
 import components from "#i18n/generated/shared/components.ts"
@@ -48,12 +48,18 @@ const fill = (template: string, values: Record<string, string>) =>
   template.replace(/%\{(\w+)\}/g, (token, key: string) => values[key] ?? token)
 const attachmentOf = (event: Event): TrixAttachment => (event as Event & { attachment: TrixAttachment }).attachment
 
+/** Trix y écrit le texte. Jamais rendu une seconde fois : React y remettrait le texte de départ. */
+const TrixValue = memo(({ id, name, initial }: { id: string; name: string; initial: string }) => (
+  <input type="hidden" id={id} name={name} defaultValue={initial} autoComplete="off" />
+))
+
 /** `rich-text-editor` : Trix en français, et ses images envoyées une à une par l'adresse de l'équipe. */
 export function RichTextEditor(props: RichTextEditorProps) {
   const { name, label, hint, placeholder, images, className } = props
   const field = useFormField(name, { id: props.id, hint })
   const inputId = `${field.id}_trix_input`
   const labelId = useId()
+  const [initial] = useState(() => String(field.value ?? ""))
   const holder = useRef<HTMLDivElement>(null)
   const picker = useRef<HTMLInputElement>(null)
   const errorBox = useRef<HTMLDivElement>(null)
@@ -281,7 +287,7 @@ export function RichTextEditor(props: RichTextEditorProps) {
       ) : (
         title
       )}
-      <input type="hidden" id={inputId} name={field.name} defaultValue={String(field.value ?? "")} autoComplete="off" />
+      <TrixValue id={inputId} name={field.name} initial={initial} />
       <div ref={holder} className={images ? undefined : "min-h-32 rounded-ln bg-white"} />
       {images && (
         <>

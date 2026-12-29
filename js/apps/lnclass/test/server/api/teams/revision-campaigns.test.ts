@@ -239,6 +239,16 @@ it(
 )
 
 it(
+  "un brouillon garde son groupe quand l'invitation est refusée ; Rails y répond 500, faute d'une vue",
+  inTeam(async () => {
+    const { id, public_id } = await createCampaign(essential, { status: "draft" })
+    expect(await replaceGroup(public_id, "http://chat.whatsapp.com/abc")).toMatchObject(refused("whatsapp_url", "invalid"))
+    expect(await replaceGroup(public_id, " ")).toMatchObject(refused("whatsapp_url", "blank"))
+    expect(await invites(id)).toEqual([INVITE])
+  }),
+)
+
+it(
   "une campagne inconnue est introuvable pour chaque geste",
   inTeam(async () => {
     for (const id of [randomUUID(), "pas-un-identifiant"]) {

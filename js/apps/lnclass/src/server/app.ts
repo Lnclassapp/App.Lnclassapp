@@ -12,6 +12,7 @@ import { limitBody, MAX_BODY_BYTES } from "./http/body.ts"
 import { isPrefetch } from "./http/client.ts"
 import { Cookies } from "./http/cookies.ts"
 import type { AppContext, AppEnv, Router, RoutesFile } from "./http/env.ts"
+import { ERROR_PAGES, errorPage, refuse } from "./http/error-pages.ts"
 import { describeError, log } from "./http/log.ts"
 import { keepOfflineData, type Pages, servePage } from "./http/pages.ts"
 import { forgeryProtection, hostAuthorization, pullRequestGate, REVALIDATE, securityHeaders } from "./http/protection.ts"
@@ -33,7 +34,7 @@ type AppOptions = {
 export async function createApp({ routes, pages = null, assets = null }: AppOptions = {}): Promise<Router> {
   const app: Router = new Hono<AppEnv>()
   app.onError(renderError)
-  app.notFound((c) => c.json({ error: "not_found" }, 404))
+  app.notFound((c) => refuse(c, 404, "not_found"))
 
   app.use(observe)
   app.use(compress())
@@ -49,6 +50,7 @@ export async function createApp({ routes, pages = null, assets = null }: AppOpti
   app.use("/api/*", etag())
   app.use("/api/*", keepOfflineData)
   app.use(cacheControl)
+  for (const code of ERROR_PAGES.keys()) app.get(`/${code}.html`, (c) => errorPage(c, 200, code))
   mountRoutes(app, collectRoutes(routes ?? (await loadRouteFiles())))
   app.all("/api/*", (c) => c.json({ error: "not_found" }, 404)) // jamais une page
   if (pages) app.get("*", servePage(app, pages))
@@ -98,10 +100,11 @@ const cacheControl: MiddlewareHandler<AppEnv> = async (c, next) => {
 
 /** Aucun détail ne sort : le journal et le compteur de santé savent, la réponse non. */
 function renderError(error: Error, c: AppContext): Response {
-  if (error instanceof HTTPException) return c.json({ error: "refused" }, error.status as ContentfulStatusCode)
+  if (error instanceof HTTPException) return refuse(c, error.status as ContentfulStatusCode, "refused")
   // executeTakeFirstOrThrow est le find de Rails : une ligne absente répond 404.
-  if (error instanceof NoResultError) return c.json({ error: "not_found" }, 404)
+  if (error instanceof NoResultError) return refuse(c, 404, "not_found")
   log.error("error", { ...describeError(error), id: c.var.requestId, route: c.var.route })
   errorReporter.report(error, { handled: false, severity: "error", source: "application" })
-  return c.json({ error: "internal" }, 500)
+  if (c.env?.page) c.env.page.crashed = true
+  return refuse(c, 500, "internal")
 }

@@ -59,14 +59,17 @@ describe("file de tâches", () => {
 })
 
 describe("pg-boss", () => {
-  const until = (check: () => boolean): Promise<void> => vi.waitFor(() => expect(check()).toBe(true), { timeout: 15_000, interval: 100 })
-
-  it("dans son schéma : joue une tâche, une seule à la fois si elle est exclusive, tient son horaire, puis s'arrête", async () => {
+  const jobsWith = async (concurrency: number) => {
     const { rows } = await sql<{ name: string }>`SELECT current_database() AS name`.execute(db())
     const url = new URL(config().database.url)
     url.pathname = `/${rows[0]?.name}`
-    configure({ ...config(), database: { url: url.href, pool: 2 }, jobs: { enabled: true, concurrency: 1 } })
+    configure({ ...config(), database: { url: url.href, pool: 2 }, jobs: { enabled: true, concurrency } })
     captureLogs(() => {})
+  }
+  const until = (check: () => boolean): Promise<void> => vi.waitFor(() => expect(check()).toBe(true), { timeout: 15_000, interval: 100 })
+
+  it("dans son schéma : joue une tâche, une seule à la fois si elle est exclusive, tient son horaire, puis s'arrête", async () => {
+    await jobsWith(1)
     vi.spyOn(errorReporter, "report").mockImplementation(() => {})
 
     const seen: unknown[] = []
@@ -120,5 +123,24 @@ describe("pg-boss", () => {
     await (await startJobs([])).stop()
     const { rows: left } = await sql<{ name: string }>`SELECT name FROM lnclass_js_jobs.schedule`.execute(db())
     expect(left).toEqual([])
+  }, 40_000)
+
+  it("JOB_CONCURRENCY=0 : la tâche est mise en file, jamais jouée", async () => {
+    await jobsWith(0)
+    const perform = vi.fn(async () => {})
+    const boss = await startJobs([
+      defineJob({ name: "probe/kept", perform }),
+      defineJob({ name: "probe/kept_alone", exclusive: true, perform }),
+    ])
+    try {
+      expect([await enqueue("probe/kept"), await enqueue("probe/kept_alone")]).toEqual([true, true])
+      // Plus long que le tour de garde d'un ouvrier (2 s).
+      await new Promise((resolve) => setTimeout(resolve, 3000))
+      expect(perform).not.toHaveBeenCalled()
+      const { rows } = await sql<{ state: string }>`SELECT state::text FROM lnclass_js_jobs.job WHERE name LIKE 'probe/kept%'`.execute(db())
+      expect(rows.map(({ state }) => state)).toEqual(["created", "created"])
+    } finally {
+      await boss.stop()
+    }
   }, 40_000)
 })

@@ -36,6 +36,7 @@ s.check("AN-12 — masquer : la carte est marquée, la bande de l'accueil ne l'a
   expect(status).toBe(200)
   expect(await rows()).toEqual([{ message_id: fiches.id, user_id: awa.id }])
   expect(json.card).toMatchObject({ publicId: fiches.public_id, dismissed: true })
+  expect(json.flash).toEqual({ kind: "info", title: "Annonce masquée", message: "Elle n'apparaît plus sur ton accueil." })
   expect([s.titles(json.carousel.cards), json.carousel.anyReadable]).toEqual([["Devoirs communs", "Rentrée numérique"], true])
 })
 
@@ -43,7 +44,7 @@ s.check("AN-12 — « Annuler » : la carte et la bande la retrouvent", async ()
   const { awa, fiches } = await setting()
   await s.dismiss(fiches.id, awa.id)
   const { status, json } = await (await clientFor(awa)).delete<DismissalReply>(path(fiches))
-  expect([status, await rows(), json.card?.dismissed]).toEqual([200, [], false])
+  expect([status, await rows(), json.card?.dismissed, json.flash]).toEqual([200, [], false, undefined])
   expect(s.titles(json.carousel.cards)).toContain("Nouvelles fiches")
 })
 

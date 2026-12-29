@@ -92,11 +92,15 @@ async function referential(): Promise<NonNullable<NewImportModel["referential"]>
   }
 }
 
-/** Le type et les fichiers envoyés ; tout ce qui n'est pas un fichier téléversé est ignoré. */
+/** Le type, sinon celui de l'adresse, et les fichiers envoyés ; tout ce qui n'est pas un fichier téléversé est ignoré. */
 async function readUpload(c: AppContext): Promise<{ kind: unknown; files: Upload[] }> {
-  if (mediaType(c) !== "multipart/form-data") return { kind: (await readJson(c, NewImportBody)).kind, files: [] }
+  const asked = readQuery(c, ImportsQueryString).kind
+  if (mediaType(c) !== "multipart/form-data") return { kind: (await readJson(c, NewImportBody)).kind ?? asked, files: [] }
   const form = await readMultipart(c)
-  return { kind: form.fields.kind, files: form.files("files[]").map(({ bytes, filename }) => new Upload({ content: bytes, filename })) }
+  return {
+    kind: form.fields.kind ?? asked,
+    files: form.files("files[]").map(({ bytes, filename }) => new Upload({ content: bytes, filename })),
+  }
 }
 
 const isKnown = (kind: unknown): kind is string => typeof kind === "string" && ImportKind.isValid(kind)

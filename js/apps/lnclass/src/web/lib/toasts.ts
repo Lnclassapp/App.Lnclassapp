@@ -27,10 +27,12 @@ function set(next: readonly ToastItem[]): void {
   for (const listener of listeners) listener()
 }
 
-/** Ajoute une notification ; elle reste à l'écran d'une page à l'autre, comme en Rails. */
-export function toast(message: string, options: Omit<ToastItem, "id" | "message" | "type"> & { type?: ToastType } = {}): void {
+/** Ajoute une notification, qui reste à l'écran d'une page à l'autre ; rend de quoi la fermer. */
+export function toast(message: string, options: Omit<ToastItem, "id" | "message" | "type"> & { type?: ToastType } = {}): string {
   count += 1
-  set([...items, { ...options, id: `toast-${count}`, message, type: options.type ?? "info" }])
+  const id = `toast-${count}`
+  set([...items, { ...options, id, message, type: options.type ?? "info" }])
+  return id
 }
 
 export function flashToast({ kind, message, title, action, also = [] }: Flash): void {

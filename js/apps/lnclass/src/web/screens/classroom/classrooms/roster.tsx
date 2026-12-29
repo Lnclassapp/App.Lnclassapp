@@ -103,8 +103,9 @@ function Chips({ path, studentsCount, roster }: { path: string; studentsCount: n
   ]
   const current = roster.badge ?? roster.state ?? "all"
   const href = (filter: Record<string, string> = {}) => {
-    const query = new URLSearchParams({ ...(search.trim() && { q: search }), ...filter }).toString()
-    return `${path}${query && `?${query}`}#classroom_roster`
+    const query = new URLSearchParams({ ...(search.trim() && { q: search }), ...filter })
+    query.sort()
+    return `${path}${query.size > 0 ? `?${query}` : ""}#classroom_roster`
   }
   return (
     <nav id="classroom_roster_badges" aria-label={t(".badges_label")} className="mb-3 flex gap-2 overflow-x-auto pb-1">

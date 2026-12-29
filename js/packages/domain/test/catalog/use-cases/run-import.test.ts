@@ -154,6 +154,18 @@ describe("RunImport", () => {
     expect([codeOf(result), reports.finished, reads]).toEqual(["conflict", null, 0])
   })
 
+  // Ruby lève sur une chaîne qui n'est pas en UTF-8 : un fichier en Windows-1252 n'écrit pas « Lyc�e ».
+  it("un fichier lisible qui n'est pas en UTF-8 fait échouer l'import, sans rien écrire ; illisible, il est refusé", async () => {
+    const malformed = (content: string) =>
+      runEngine({ adapter, reports, transaction, files: [{ name: "ecoles.json", content, malformed: true }] })
+    await expect(malformed(JSON.stringify(schools(["Lyc\uFFFDe"])))).rejects.toThrow("UTF-8")
+    expect([reports.finished?.status, adapter.writes]).toEqual(["failed", 0])
+
+    reports = new FakeRunReports()
+    await malformed("\uFFFD\uFFFD{")
+    expect(paths()).toEqual([["$", "json_invalid"]])
+  })
+
   it("une panne imprévue passe le rapport failed avec ce qui était déjà écrit, puis remonte", async () => {
     adapter = new FakeImporter({ exploding: ["Lycée 120"] })
 

@@ -36,7 +36,11 @@ export function NewImport(props: NewImportModel) {
     announceImport(reply.import)
     return false
   }
-  return <Shell title={null}>{started ? <Tracking report={started} /> : <Upload {...props} onStarted={follow} />}</Shell>
+  return (
+    <Shell title={t.dynamic(`.page_titles.${props.kind}`)}>
+      {started ? <Tracking report={started} /> : <Upload {...props} onStarted={follow} />}
+    </Shell>
+  )
 }
 
 const Tracking = ({ report }: { report: ImportReportModel }) => (

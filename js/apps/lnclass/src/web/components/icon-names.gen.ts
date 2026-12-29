@@ -1,5 +1,5 @@
 // Généré par `pnpm assets` depuis Rails : ne pas modifier.
-export const ICONS_VERSION = "4b9005f3"
+export const ICONS_VERSION = "2c56df53"
 export type IconName =
   | "academic-cap"
   | "adjustments-horizontal"

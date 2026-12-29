@@ -99,7 +99,7 @@ export function useAction<T = unknown>(options: ActionOptions<T> = {}): Action<T
           // Comme Turbo, plus rien de gardé n'est vrai après une écriture.
           router?.clearCache()
           markShellStale()
-          if (target) await visit(target, { top })
+          if (target) await visit(target, { top, written: true })
           else await refresh()
           return outcome({ ok, status, body })
         }

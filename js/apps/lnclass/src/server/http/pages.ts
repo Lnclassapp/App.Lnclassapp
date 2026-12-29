@@ -10,6 +10,7 @@ import { errorReporter } from "#server/infrastructure/health/error-reporter.ts"
 import { UserRepository } from "#server/infrastructure/identity/repositories/user-repository.ts"
 import { lnclassApp, userAgent } from "./client.ts"
 import type { AppContext, AppEnv, PageVisit, Router } from "./env.ts"
+import { errorPage } from "./error-pages.ts"
 import { arrive } from "./growth.ts"
 import { markSecret } from "./protection.ts"
 import { railsAction } from "./rails-routes.ts"
@@ -77,6 +78,11 @@ export const servePage =
     }
 
     const response = await pages(c.req.raw, { nonce: c.var.nonce, apiFetch })
+    // Rails rend la page statique pour une adresse inconnue, une requête mal formée ou une panne ; son écran, pour un refus.
+    const { status } = response
+    // Une adresse courte sans campagne publiée (« /inconnue ») n'est pas une route non plus : RevisionShortPathConstraint.
+    const unknown = !action || (action === "catalog/revision_campaigns#show" && !c.req.path.startsWith("/r/"))
+    if ((status === 404 && unknown) || status === 400 || (status === 500 && visit.crashed)) return errorPage(c, status)
     c.res = new Response(response.body, response)
     // Une page qui montre une réponse secrète (code, lien d'invitation) ne reste pas non plus dans un cache.
     if (holdsSecret) markSecret(c)

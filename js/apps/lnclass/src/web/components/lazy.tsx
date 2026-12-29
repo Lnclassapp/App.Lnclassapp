@@ -74,7 +74,7 @@ function Loaded<T>({ path, loading, error, onBusy, children }: LazyProps<T> & { 
   // `aria-busy`, comme un cadre de Turbo : l'écran peut griser le morceau pendant la lecture.
   useEffect(() => onBusy(isReading), [onBusy, isReading])
   if (data !== null) return children(data, reload)
-  if (status !== null) return error?.(reload) ?? <ErrorState onRetry={reload} />
+  if (status !== null) return error ? error(reload) : <ErrorState onRetry={reload} />
   return waiting(loading)
 }
 

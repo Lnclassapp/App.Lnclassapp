@@ -61,8 +61,11 @@ export default (router: Router): void => {
     if (!actor) return redirectTo(c, `/c/${link.token}`)
 
     const result = await joinAsStudent().call({ actor, dto: new StudentRegistrationInput({ linkToken: link.token }) })
-    // Un refus nomme sa raison : la page la montre, en 403.
-    if (!result.ok && result.code === "forbidden") return c.json({ ...joinPage(c, link), errors: pickerErrors(result.errors) }, 403)
+    // Un refus nomme sa raison, en 403 ; la page d'une classe archivée la tait et propose de choisir sa classe.
+    if (!result.ok && result.code === "forbidden") {
+      const errors = link.preview.archived ? {} : pickerErrors(result.errors)
+      return c.json({ ...joinPage(c, link), errors }, 403)
+    }
     const joined = () => redirectTo(c, HOME_PATHS.student_home, { notice: t("classroom.joins.create.welcome") })
     return sendResult(c, result, joined, { modelKey: StudentRegistrationInput.modelKey, extra: joinPage(c, link) })
   })
@@ -142,9 +145,12 @@ async function visitorPage(c: AppContext, { token, preview }: Link) {
   } satisfies StudentEntryModel
 }
 
+/** La dernière valeur d'un nom répété, comme Rack. */
+const sentLast = (c: AppContext, name: string): string | null => c.req.queries(name)?.at(-1) ?? null
+
 /** Déclaratifs, jamais un droit : la saisie ne garde que « qr » et un code bien formé. */
 function rememberAttribution(c: AppContext, token: string): void {
-  const sent = { arrivalSource: c.req.query("s") ?? null, inviteCode: c.req.query("i") ?? null }
+  const sent = { arrivalSource: sentLast(c, "s"), inviteCode: sentLast(c, "i") }
   const { arrivalSource, inviteCode } = new StudentRegistrationInput(sent)
   if (arrivalSource || inviteCode)
     c.var.cookies.session.set(ATTRIBUTION_KEY, { link_token: token, s: arrivalSource, i: inviteCode, at: nowSeconds() })
@@ -160,7 +166,7 @@ const nowSeconds = (): number => Math.floor(Date.now() / 1000)
 
 /** Le lien d'une classe, son QR ou le code d'un camarade : une invitation ouverte, et le début d'une inscription. */
 async function recordArrival(c: AppContext, token: string): Promise<void> {
-  const kind = c.req.query("i")?.trim() ? "student_code" : c.req.query("s") === "qr" ? "qr" : "class_link"
+  const kind = sentLast(c, "i")?.trim() ? "student_code" : sentLast(c, "s") === "qr" ? "qr" : "class_link"
   await recordInviteOpened(c, { kind, token })
   await recordSignupStarted(c, { role: "student", flow: "class_link" })
 }

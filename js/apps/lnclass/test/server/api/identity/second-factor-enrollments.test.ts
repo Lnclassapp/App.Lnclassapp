@@ -3,9 +3,9 @@ import { inRollback } from "@lnclass/db/testing"
 import { toCalendarDate } from "@lnclass/domain/shared/calendar-date"
 import { expect, it } from "vitest"
 import type { BackupCodesModel, SecondFactorEnrollmentModel } from "#contracts/identity/second-factor-enrollments.ts"
-import { qrDrawing } from "#server/api/identity/qr-drawing.ts"
 import enrollments from "#server/api/identity/second-factor-enrollments.routes.ts"
 import { captureLogs } from "#server/http/log.ts"
+import { qrDrawing } from "#web/lib/qr-drawing.ts"
 import { signInAs, testApp, visitor, withDatabase } from "../../../support/index.ts"
 import { auditsOf, cipher, currentCode, digest, expectSecret, refused, unverifiedMember } from "./support.ts"
 
@@ -107,3 +107,8 @@ it(
     expect(await visitor().post(PATH, { code: "123456" })).toMatchObject({ status: 401, json: { redirect: "/login" } })
   }),
 )
+
+it("le QR code a la taille de celui de RQRCode : l'adresse entière en octets, au niveau H", () => {
+  const uri = "otpauth://totp/Lnclass:Awa%20Traore?secret=QPVUFLN7LLZ5HBOGZJSN5DRMD6F7AIEK&issuer=Lnclass"
+  expect(qrDrawing(uri).size).toBe(53)
+})

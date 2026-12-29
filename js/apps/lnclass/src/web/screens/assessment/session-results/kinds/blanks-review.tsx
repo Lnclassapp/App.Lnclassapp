@@ -1,3 +1,4 @@
+import { Fragment } from "react"
 import type { ReviewQuestionModel } from "#contracts/assessment/session-results.ts"
 import messages from "#i18n/generated/assessment/session_results.ts"
 import { numberWithPrecision, scope } from "#i18n/index.ts"
@@ -14,16 +15,20 @@ type Props = { question: ReviewQuestionModel; blanks: Blanks; isRevealed: boolea
 /** La phrase, la réponse et le verdict de chaque case à sa place, puis les points gagnés. */
 export const BlanksReview = ({ question, blanks, isRevealed, unit = null }: Props) => (
   <>
+    {/* En Rails, chaque morceau est sur sa propre ligne : le paragraphe garde les retours à la ligne. */}
     <p className="leading-loose whitespace-pre-line text-ink">
-      {blankSegments(question.content).map(([kind, part], index) =>
-        kind === "text" ? (
-          // biome-ignore lint/suspicious/noArrayIndexKey: une copie rendue ne bouge pas
-          <MathText key={index} text={part} />
-        ) : (
-          // biome-ignore lint/suspicious/noArrayIndexKey: une copie rendue ne bouge pas
-          <Blank key={index} blanks={blanks} at={part} isRevealed={isRevealed} suffix={unit ? ` ${unit}` : ""} />
-        ),
-      )}
+      {"\n"}
+      {blankSegments(question.content).map(([kind, part], index) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: une copie rendue ne bouge pas
+        <Fragment key={index}>
+          {kind === "text" ? (
+            <MathText text={part} />
+          ) : (
+            <Blank blanks={blanks} at={part} isRevealed={isRevealed} suffix={unit ? ` ${unit}` : ""} />
+          )}
+          {"\n"}
+        </Fragment>
+      ))}
     </p>
     <p className="mt-1 text-sm text-mute tabular-nums">
       {t(".blank_points", { earned: format(blanks.earned), total: format(blanks.total) })}

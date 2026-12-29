@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs"
+import { create, inRollback } from "@lnclass/db/testing"
 import { Hono } from "hono"
 import { describe, expect, it } from "vitest"
 import type { AppEnv, RoutesFile } from "#server/http/env.ts"
@@ -5,7 +7,9 @@ import { open, signedIn, team } from "#server/http/guards.ts"
 import { alsoAtRailsPath, secret } from "#server/http/protection.ts"
 import { railsAction } from "#server/http/rails-routes.ts"
 import { collectRoutes, loadRouteFiles, routesFrom } from "#server/http/routes.ts"
-import { testApp, visitor } from "../support/index.ts"
+import { signInAs, testApp, visitor, withDatabase } from "../support/index.ts"
+
+withDatabase()
 
 const real = collectRoutes(await loadRouteFiles())
 const label = ({ method, path, file }: { method: string; path: string; file: string }): string => `${method} ${path} (${file})`
@@ -57,6 +61,110 @@ describe("les routes de l'application", () => {
       forgotten: [],
       unexpected: [],
     })
+  })
+})
+
+/** Ce que Rails admet à chaque adresse (js/tools/plan/routes.json, tiré des contrôleurs). */
+type RailsRoute = { method: string; also?: string[]; controller: string; action: string; roles: string[] }
+const rails = JSON.parse(readFileSync(new URL("../../../../tools/plan/routes.json", import.meta.url), "utf8")) as RailsRoute[]
+const railsRoles = new Map(rails.map(({ controller, action, roles }) => [`${controller}#${action}`, roles]))
+/** allow_unverified_second_factor : une session suffit. */
+const SESSION_IS_ENOUGH = [
+  "identity/second_factor_enrollments#create",
+  "identity/second_factor_enrollments#new",
+  "identity/second_factors#create",
+  "identity/second_factors#new",
+  "identity/sessions#destroy",
+]
+
+/** skip_before_action :hold_pending_teacher : la policy répond 403. */
+const PENDING_REFUSED_BY_POLICY = "identity/referral_shares#create"
+
+/** Une adresse que la route accepte : « 1 » pour un paramètre libre, sinon la première forme que son motif admet. */
+const SAMPLES = ["1", "abc", "image", "classe", "assetlinks.json", "A1111111111111"]
+const addressOf = (path: string): string =>
+  path.replace(/:\w+(?:\{((?:[^{}]|\{[^}]*\})*)\})?/g, (_whole, pattern: string | undefined) => {
+    const sample = SAMPLES.find((candidate) => new RegExp(`^(?:${pattern ?? ".*"})$`).test(candidate))
+    if (!sample) throw new Error(`aucun exemple pour ${path}`)
+    return sample
+  })
+
+describe("un compte retenu l'est à chaque adresse où Rails le retient", () => {
+  const known = real.map((route) => {
+    const path = addressOf(route.path).replace(/^\/api/, "")
+    // « resources » de Rails donne PUT avec PATCH.
+    const action = railsAction(route.method === "PUT" ? "PATCH" : route.method, path) ?? ""
+    return { route, action, admitted: railsRoles.get(action) ?? null }
+  })
+  const heldPending = known.filter(
+    ({ admitted, action }) =>
+      !admitted?.includes("visitor") && !admitted?.includes("pending_teacher") && action !== PENDING_REFUSED_BY_POLICY,
+  )
+  const heldTeam = known.filter(({ admitted, action }) => !admitted?.includes("visitor") && !SESSION_IS_ENOUGH.includes(action))
+
+  /** Les routes qui ne renvoient pas ce compte à l'écran attendu, avec ce qu'elles ont répondu. */
+  async function escapes(held: typeof known, client: Awaited<ReturnType<typeof signInAs>>, screen: string): Promise<string[]> {
+    const found: string[] = []
+    for (const { route } of held) {
+      const address = addressOf(route.path)
+      const reply = await client[route.method.toLowerCase() as "get" | "post" | "patch" | "put" | "delete"](address)
+      if (reply.status !== 200 || JSON.stringify(reply.json) !== JSON.stringify({ redirect: screen }))
+        found.push(`${label(route)} : ${reply.status}`)
+      if (!route.atRailsPath) continue
+      const file = await client.get(address.slice("/api".length))
+      if (file.status !== 302 || file.headers.get("Location") !== screen) found.push(`${label(route)} sans /api : ${file.status}`)
+    }
+    return found
+  }
+
+  it("chaque route est celle d'une action de Rails, sauf l'activité récente, lue après la page de l'élève", () => {
+    expect(known.filter(({ admitted }) => admitted === null).map(({ route }) => route.path)).toEqual(["/api/students/recent-activity"])
+  })
+
+  it(
+    "enseignant en attente",
+    inRollback(async () => {
+      await testApp()
+      expect(heldPending.length).toBeGreaterThan(200)
+      expect(await escapes(heldPending, await signInAs("teacher", {}, { schoolId: null }), "/account/pending")).toEqual([])
+    }),
+    60_000,
+  )
+
+  it(
+    "équipe sans second facteur",
+    inRollback(async () => {
+      await testApp()
+      expect(heldTeam.length).toBeGreaterThan(200)
+      const client = await signInAs("team", {}, { isVerified: false })
+      expect(await escapes(heldTeam, client, "/identity/second-factor/enrollment/new")).toEqual([])
+    }),
+    60_000,
+  )
+
+  it(
+    "équipe qui n'a pas encore saisi son code",
+    inRollback(async () => {
+      await testApp()
+      const client = await signInAs("team", {}, { isVerified: false })
+      await create("totp_credentials", { user_id: client.user.id, confirmed_at: new Date() })
+      expect(await escapes(heldTeam, client, "/identity/second-factor/new")).toEqual([])
+    }),
+    60_000,
+  )
+
+  it("visiteur : la connexion, partout où Rails la demande", async () => {
+    await testApp()
+    const found: string[] = []
+    for (const { route } of known.filter(({ admitted }) => !admitted?.includes("visitor"))) {
+      const address = addressOf(route.path)
+      const reply = await visitor()[route.method.toLowerCase() as "get" | "post" | "patch" | "put" | "delete"](address)
+      if (reply.status !== 401) found.push(`${label(route)} : ${reply.status}`)
+      if (!route.atRailsPath) continue
+      const file = await visitor().get(address.slice("/api".length))
+      if (file.headers.get("Location") !== "/login") found.push(`${label(route)} sans /api : ${file.status}`)
+    }
+    expect(found).toEqual([])
   })
 })
 

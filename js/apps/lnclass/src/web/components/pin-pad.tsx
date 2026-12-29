@@ -44,6 +44,9 @@ export function PinPad(props: PinPadProps) {
     const input = block.current?.querySelector("input")
     if (input) input.value = value
   }
+  const focusFirstKey = () => {
+    if (visible()) pad.current?.querySelector<HTMLElement>("[data-digit]")?.focus({ preventScroll: true })
+  }
   const add = (digit: string) => {
     if (pending || digits.length >= LENGTH) return
     const next = digits + digit
@@ -72,6 +75,7 @@ export function PinPad(props: PinPadProps) {
     else {
       setDigits("")
       fill("")
+      focusFirstKey()
     }
   })
   const wasPending = useRef(false)
@@ -91,14 +95,17 @@ export function PinPad(props: PinPadProps) {
   const takeOver = useEffectEvent(() => {
     block.current?.querySelector("[data-autofocus]")?.removeAttribute("data-autofocus")
     fill("")
-    if (visible()) pad.current?.querySelector<HTMLElement>("[data-digit]")?.focus({ preventScroll: true })
+    focusFirstKey()
   })
   useEffect(() => {
     const listen = (event: KeyboardEvent) => keydown(event)
     document.addEventListener("keydown", listen)
-    takeOver()
     return () => document.removeEventListener("keydown", listen)
   }, [])
+  // Le pavé reste caché jusqu'à l'hydratation : avant, il ne peut pas prendre le focus.
+  useEffect(() => {
+    if (hydrated) takeOver()
+  }, [hydrated])
 
   const key = (digit: string) => (
     <button key={digit} type="button" className={KEY} data-digit={digit} onClick={() => add(digit)}>

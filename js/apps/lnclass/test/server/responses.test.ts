@@ -51,6 +51,7 @@ const probe = (router: Router): void => {
     const result = RESULTS[c.req.param("case") as keyof typeof RESULTS]
     return sendResult(c, result, (value) => ({ value }), c.req.query("form") ? { modelKey: MODEL } : {})
   })
+  router.post("/api/probe/other-school", open(), (c) => sendResult(c, RESULTS.other_school, () => ({})))
   router.get("/api/probe/preset", open(), (c) => {
     const input = new ChildInput()
     input.errors.add("code", "invalid")
@@ -125,8 +126,12 @@ describe("sendResult", () => {
     expect(forever.text).not.toContain("retry_after")
   })
 
-  it("une classe d'un autre établissement ramène l'enseignant à son accueil", async () => {
+  it("une classe d'un autre établissement ramène l'enseignant à son accueil ; une écriture le dit sur place", async () => {
     expect((await result("other_school")).json).toMatchObject({ redirect: "/teachers", flash: { kind: "alert" } })
+    expect(await visitor().post("/api/probe/other-school")).toMatchObject({
+      status: 403,
+      json: { error: "forbidden", flash: { kind: "alert", message: expect.stringMatching(/établissement/) } },
+    })
   })
 
   it("une erreur déjà portée par la saisie n'est pas répétée ; le texte de la classe mère sert à la fille", async () => {

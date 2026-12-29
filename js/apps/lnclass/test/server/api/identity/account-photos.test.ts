@@ -47,7 +47,7 @@ const photoOf = (client: Client, publicId = student.public_id) => client.get(`/a
 
 it("un visiteur est renvoyé à la connexion", async () => {
   const reply = await photoOf(visitor())
-  expect([reply.status, reply.json]).toEqual([401, { redirect: "/login" }])
+  expect([reply.status, reply.headers.get("Location")]).toEqual([302, "/login"])
 })
 
 it("l'élève, l'enseignant de sa classe et l'équipe reçoivent la photo, privée, en ligne, à l'adresse de Rails et à celle de l'API", async () => {

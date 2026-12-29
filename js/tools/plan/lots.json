@@ -1489,18 +1489,14 @@
     "screen_files": [
       "js/apps/lnclass/src/web/screens/identity/invitations/show.tsx",
       "js/apps/lnclass/src/web/screens/identity/pin-recovery-codes/code.tsx",
-      "js/apps/lnclass/src/web/screens/identity/pin-recovery-codes/show.tsx",
       "js/apps/lnclass/src/web/screens/identity/pin-resets/new.tsx",
       "js/apps/lnclass/src/web/screens/identity/school-staff-registrations/form.tsx",
       "js/apps/lnclass/src/web/screens/identity/school-staff-registrations/new.tsx",
       "js/apps/lnclass/src/web/screens/identity/second-factor-enrollments/backup-codes.tsx",
       "js/apps/lnclass/src/web/screens/identity/second-factor-enrollments/new.tsx",
       "js/apps/lnclass/src/web/screens/identity/second-factors/new.tsx",
-      "js/apps/lnclass/src/web/screens/shared/staff-position-fieldset.tsx",
       "js/apps/lnclass/src/web/screens/teams/invitations/created-part.tsx",
-      "js/apps/lnclass/src/web/screens/teams/invitations/created.tsx",
-      "js/apps/lnclass/src/web/screens/teams/invitations/new.tsx",
-      "js/apps/lnclass/src/web/screens/secret-response-helper.ts"
+      "js/apps/lnclass/src/web/screens/teams/invitations/new.tsx"
     ],
     "web_route_files": [
       "js/apps/lnclass/src/web/routes/identity/second-factor/new/index.tsx",
@@ -1511,13 +1507,7 @@
       "js/apps/lnclass/src/web/routes/teams/invitations/new/index.tsx"
     ],
     "job_files": [],
-    "shared": [
-      {
-        "view": "app/views/shared/_staff_position_fieldset.html.erb",
-        "component": "js/apps/lnclass/src/web/screens/shared/staff-position-fieldset.tsx",
-        "used_by": ["structure-ecole"]
-      }
-    ],
+    "shared": [],
     "notes": [
       "Secrets montrés une seule fois : code de secours, codes du double facteur, lien d'invitation. Jamais dans un cache, un journal ni l'adresse d'une API ; retour arrière sans secret.",
       "Un compte équipe non vérifié ne voit que le double facteur.",

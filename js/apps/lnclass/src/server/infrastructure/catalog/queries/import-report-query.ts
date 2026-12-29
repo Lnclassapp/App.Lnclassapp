@@ -19,17 +19,17 @@ export type ImportReportRow = ImportReportsRow & {
   files: ImportReportFileRow[]
 }
 
-type RawError = { path: string; code: string; params: Record<string, unknown>; file?: string | null }
+type RawError = { path: string; code: string; params?: Record<string, unknown> | null; file?: string | null }
 type RawFile = {
   name: string
   status: string
-  reason?: { code: string; params: Record<string, unknown> } | null
+  reason?: Pick<RawError, "code" | "params"> | null
   imported?: number
   skipped?: number
   errors?: number
 }
 
-const errorRow = ({ path, code, params, file = null }: RawError): ImportReportErrorRow => ({ path, code, params, file })
+const errorRow = ({ path, code, params, file = null }: RawError): ImportReportErrorRow => ({ path, code, params: params ?? {}, file })
 const fileRow = ({
   name,
   status,
@@ -40,7 +40,7 @@ const fileRow = ({
 }: RawFile): ImportReportFileRow => ({
   name,
   status,
-  reason: reason ? errorRow({ path: "$", code: reason.code, params: reason.params }) : null,
+  reason: reason ? errorRow({ path: "$", code: reason.code, params: reason.params ?? null }) : null,
   imported: imported ?? null,
   skipped: skipped ?? null,
   errors: errors ?? null,

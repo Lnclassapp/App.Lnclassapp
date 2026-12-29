@@ -10,8 +10,8 @@ import { SchoolSearchQuery } from "#server/infrastructure/school/queries/school-
 const limit = rateLimit({ to: 60, withinMs: MINUTE_MS, scope: "classroom/school_links" })
 
 export default (router: Router): void => {
-  // Inconnu, inactif ou en brouillon : la même redirection, rien gardé.
-  router.get("/api/ecole/:school_public_id", open(), limit, async (c) => {
+  // Inconnu, inactif ou en brouillon : la même redirection, rien gardé. Un identifiant mal formé n'a pas de route : 404.
+  router.get("/api/ecole/:school_public_id{[1-9A-HJ-NP-Za-km-z]{14}}", open(), limit, async (c) => {
     if (c.var.session) return redirectToHome(c)
 
     const school = await new SchoolSearchQuery().find({ publicId: c.req.param("school_public_id") })

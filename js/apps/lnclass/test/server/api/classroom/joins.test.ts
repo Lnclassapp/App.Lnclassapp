@@ -154,6 +154,7 @@ describe("l'attribution", () => {
       const link = (arrivalSource: string | null, inviteCode: string | null) => ({ token, arrivalSource, inviteCode })
       expect(await attributionAfterEntry(token, "?s=qr&i=K7M4Q2ZX")).toEqual(link("qr", "k7m4q2zx"))
       expect(await attributionAfterEntry(token, "?s=whatsapp&i=nope")).toEqual(link(null, null))
+      expect(await attributionAfterEntry(token, "?s=qr&s=whatsapp&i=nope&i=K7M4Q2ZX")).toEqual(link(null, "k7m4q2zx"))
       expect(await attributionAfterEntry(token)).toEqual(link(null, null))
     }),
   )
@@ -285,6 +286,18 @@ describe("l'élève", () => {
       expect((await open(classroom.link_token, client)).json).toMatchObject({ isStudent: true, preview: { full: true } })
       const { status, json } = await join(classroom.link_token, client)
       expect([status, json.errors]).toEqual([403, { base: [FULL] }])
+      expect(await membershipsOf(client.user.id)).toEqual([])
+    }),
+  )
+
+  it(
+    "le lien d'une classe archivée, envoyé : 403 sans adhésion ni message, la page propose « Choisis ta classe »",
+    inRollback(async () => {
+      const { classroom } = await signupSetup({ status: "archived" })
+      const client = await signInAs("student")
+      const { status, json } = await join(classroom.link_token, client)
+      expect([status, json.errors]).toEqual([403, {}])
+      expect(json).toMatchObject({ preview: { archived: true } })
       expect(await membershipsOf(client.user.id)).toEqual([])
     }),
   )

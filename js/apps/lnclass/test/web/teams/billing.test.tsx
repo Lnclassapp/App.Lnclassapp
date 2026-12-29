@@ -209,6 +209,7 @@ it("la fenêtre d'un versement : le point relais choisi et l'heure de maintenant
   const shown = await show(
     <NewRemittance relayPoints={[[NAME, ID]]} values={{ relay_point_public_id: ID, received_at: "2026-11-13T12:00" }} />,
   )
+  expect(shown.texts("title")).toEqual(["Saisir un versement · Équipe · Lnclass"])
   expect(shown.texts("dialog h2")).toEqual(["Saisir un versement"])
   expect(shown.attributes("#remittance-form", "action")).toEqual(["/teams/versements"])
   expect(shown.texts("#remittance_relay_point_public_id option[selected]")).toEqual([NAME])

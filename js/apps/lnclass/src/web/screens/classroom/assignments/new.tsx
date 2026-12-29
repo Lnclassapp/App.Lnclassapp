@@ -1,4 +1,4 @@
-import type { AssignedReply, NewAssignmentModel } from "#contracts/classroom/assignments.ts"
+import type { NewAssignmentModel } from "#contracts/classroom/assignments.ts"
 import assignments from "#i18n/generated/classroom/assignments.ts"
 import { scope } from "#i18n/index.ts"
 import { ActionForm } from "#web/components/action-form.tsx"
@@ -7,7 +7,6 @@ import { Modal, ModalClose } from "#web/components/modal.tsx"
 import { Shell } from "#web/layouts/shell.tsx"
 import { WeekdayChoices, WeekdaysError } from "../session-days/weekday-choices.tsx"
 import { useNextSession } from "../use-next-session.ts"
-import { showUndoToast } from "./undo-toast.ts"
 
 const t = scope(assignments, "classroom.assignments.new")
 
@@ -38,12 +37,11 @@ export function New({ classroomPublicId, classroomName, exercisePublicId, today,
           </>
         }
       >
-        <ActionForm<AssignedReply>
+        <ActionForm
           action={`/classrooms/${classroomPublicId}/assignments`}
           scope="assignment"
           id="assignment-days-form"
           className="space-y-4"
-          onSuccess={showUndoToast}
         >
           {({ errors: { weekdays: [error] = [] as string[] } }) => (
             <>

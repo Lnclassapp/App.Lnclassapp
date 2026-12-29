@@ -36,6 +36,12 @@ describe("motif d'une erreur d'import", () => {
     ],
     ["règle sans phrase", "question_structure", { rule: "inconnue" }, GENERIC_QUESTION],
     ["code sans texte", "tout_neuf", {}, "Tout Neuf"],
+    [
+      "motif sans ses valeurs : la page s'affiche",
+      "format_retired",
+      {},
+      "Ce format de fichier est retiré : utilisez la version %{expected} du format (voir l'aide de l'import).",
+    ],
   ])("%s", (_, code, params, expected) => {
     expect(message(code, params)).toBe(expected)
   })

@@ -112,6 +112,9 @@ export async function startNode(database: string): Promise<{ port: number; stop:
       PORT: String(port),
       DATABASE_URL: databaseUrl(database),
       STORAGE_ROOT: join(REFERENCE, "storage"),
+      // Comme le Rails de référence, sans ouvrier : une tâche est mise en file, jamais jouée.
+      JOBS_ENABLED: "true",
+      JOB_CONCURRENCY: "0",
       NODE_OPTIONS: `--import=${join(HERE, "lib/frozen-clock.ts")}`,
     },
   })

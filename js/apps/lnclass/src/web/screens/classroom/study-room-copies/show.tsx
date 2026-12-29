@@ -65,7 +65,6 @@ export function StudyRoomCopy({ copy }: { copy: StudyRoomCopyModel }) {
         <form
           ref={form}
           id="study_room_copy_form"
-          aria-label={t(".form_label")}
           action={path}
           method="post"
           onInput={sync.changed}

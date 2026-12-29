@@ -27,6 +27,8 @@ export type PageVisit = {
   readonly throttled: boolean
   /** Demandée en HEAD : lue par une machine, elle n'est pas une lecture (RecordArticleRead). */
   readonly head?: boolean
+  /** Un appel de la page est tombé en panne (exception, non un refus) : la page entière rend 500, comme en Rails. */
+  crashed?: boolean
 }
 
 export type AppEnv = { Bindings: Partial<HttpBindings> & { page?: PageVisit }; Variables: Variables }

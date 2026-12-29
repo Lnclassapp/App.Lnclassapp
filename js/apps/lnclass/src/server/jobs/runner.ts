@@ -140,9 +140,11 @@ async function register(boss: PgBoss, job: Job, concurrency: number): Promise<vo
   const options = { retryLimit: 0, expireInSeconds: job.expireInSeconds ?? HOUR_SECONDS }
   await boss.createQueue(job.name, { policy: job.exclusive ? "singleton" : "standard", ...options })
   await boss.updateQueue(job.name, options)
-  await boss.work<object>(job.name, { batchSize: 1, localConcurrency: job.exclusive ? 1 : concurrency }, async (batch) => {
-    for (const { data } of batch) await perform(job, data ?? {})
-  })
+  // JOB_CONCURRENCY=0 : ce serveur met en file et ne joue rien.
+  if (concurrency > 0)
+    await boss.work<object>(job.name, { batchSize: 1, localConcurrency: job.exclusive ? 1 : concurrency }, async (batch) => {
+      for (const { data } of batch) await perform(job, data ?? {})
+    })
   if (job.cron) await boss.schedule(job.name, job.cron, {}, { tz: "UTC" })
 }
 

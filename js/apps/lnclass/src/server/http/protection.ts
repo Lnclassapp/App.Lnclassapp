@@ -4,6 +4,7 @@ import { config } from "#server/config.ts"
 import { mediaType } from "./body.ts"
 import { baseUrl, hostname, publicHost } from "./client.ts"
 import type { AppContext, AppEnv } from "./env.ts"
+import { refuse } from "./error-pages.ts"
 
 const READ_ONLY = new Set(["GET", "HEAD", "OPTIONS"])
 /** Un en-tête à nous : une autre origine ne peut pas l'envoyer sans demande préalable (CORS), que nous n'accordons jamais. */
@@ -89,11 +90,11 @@ export const forgeryProtection: MiddlewareHandler<AppEnv> = async (c, next) => {
   const origin = c.req.header("origin")
   const isMarked = c.req.header(REQUEST_HEADER) !== undefined
   const isOurs = site !== undefined ? site === "same-origin" : origin !== undefined ? origin === baseUrl(c) : isMarked
-  if (!isOurs) return c.json({ error: "invalid_authenticity" }, 422)
+  if (!isOurs) return refuse(c, 422, "invalid_authenticity")
   // Un formulaire HTML peut envoyer du multipart sans script ; du JSON, non. Seul notre code pose l'en-tête.
   const type = mediaType(c)
   const isAccepted = type === "" || type === "application/json" || (type === "multipart/form-data" && isMarked)
-  return isAccepted ? next() : c.json({ error: "unsupported_media_type" }, 415)
+  return isAccepted ? next() : refuse(c, 415, "unsupported_media_type")
 }
 
 /** secret_response : ni navigateur (bfcache, Retour), ni proxy ne gardent la réponse. À déclarer sur la route, après la garde. */
