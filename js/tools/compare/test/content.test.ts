@@ -47,3 +47,8 @@ describe("réponse Turbo Stream", () => {
   it("lit ce qui est rangé dans un <template>", () => expect(readContent(stream).text).toContain("PIN faux."))
   it("rend le message du toast, sans son titre", () => expect(toastsOf(stream)).toEqual(["Vous n'avez pas accès."]))
 })
+
+it("n'ouvre pas les gabarits d'une page ordinaire", () => {
+  const page = `<main><template data-target="row"><p>gabarit</p></template><h1>Cours</h1></main>`
+  expect(openStream(page)).toBe(page)
+})

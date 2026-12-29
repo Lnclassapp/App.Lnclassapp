@@ -20,7 +20,8 @@ const INLINE = new Set(["a", "abbr", "b", "code", "em", "i", "mark", "small", "s
 const TECHNICAL_FIELDS = new Set(["authenticity_token", "_method", "utf8", "commit"])
 
 /** Turbo Stream range ce qu'il ajoute à la page dans des <template>, que le navigateur ouvre à l'arrivée. */
-export const openStream = (html: string): string => html.replace(/<(\/?)template>/g, "<$1div>")
+export const openStream = (html: string): string =>
+  html.replace(/(<turbo-stream\b[^>]*>\s*)<template>([\s\S]*?)<\/template>(\s*<\/turbo-stream>)/g, "$1<div>$2</div>$3")
 
 /** Les messages (toasts) que Rails écrit dans sa réponse au lieu de les laisser dans la session : ui_toast. */
 export function toastsOf(html: string): string[] {
