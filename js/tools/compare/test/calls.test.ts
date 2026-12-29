@@ -56,6 +56,9 @@ describe("réponses", () => {
   it.each([
     ["statut", read, answer({ status: "403" }), answer({ status: "ok" }), ["statut"]],
     ["page qui contredit son API", read, answer({ status: "404" }), answer({ status: "404", page: "ok" }), ["page"]],
+    ["refus que la page dit elle-même", write, answer({ status: "403", messages: ["Accès interdit."] }), answer({ status: "403" }), []],
+    ["autre refus", write, answer({ status: "403", messages: ["Classe archivée."] }), answer({ status: "403" }), ["message"]],
+    ["code tiré au hasard", write, answer({ messages: ["Code : ABC-123."] }), answer({ messages: ["Code : XYZ-789."] }), []],
     ["message absent", write, answer({ messages: ["Fait."] }), answer({}), ["message"]],
     [
       "erreur que Rails écrit dans la page",

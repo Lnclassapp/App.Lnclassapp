@@ -201,9 +201,14 @@ const brief = (raw: string): string => (raw.length > 300 ? `${raw.slice(0, 300)}
 /** Rails dit ses messages dans la session ou dans la page rendue ; Node, dans son JSON. */
 function messageDifferences(left: Answer, right: Answer): Difference[] {
   const page = left.html === null ? "" : squeeze(readContent(left.html).text.join(" "))
-  const unknown = right.messages.filter((text) => !left.messages.includes(text) && !page.includes(squeeze(text)))
-  const missing = left.messages.filter((text) => !right.messages.includes(text))
+  const [said, answered] = [left.messages.map(hideCode), right.messages.map(hideCode)]
+  const unknown = answered.filter((text) => !said.includes(text) && !page.includes(squeeze(text)))
+  const missing = said.filter((text) => !answered.includes(text) && text !== SAID_BY_PAGE[right.status])
   const lines = [...missing.map((text) => `- ${text}`), ...unknown.map((text) => `+ ${text}`)]
   return lines.length > 0 ? [{ kind: "message", lines }] : []
 }
+/** Pour ces deux refus, Node ne renvoie que le statut : c'est la page qui dit la phrase (web/lib/use-action.ts). */
+const SAID_BY_PAGE: Readonly<Record<string, string>> = { 403: "Accès interdit.", 404: "Page introuvable." }
+/** Un code d'établissement ou de classe se tire au hasard, et la base ne garde que son empreinte. */
+const hideCode = (text: string): string => text.replace(/\b[A-Z0-9]{3}-[A-Z0-9]{3}\b/g, "‹code›")
 const squeeze = (text: string): string => text.replace(/\s+/g, "")
