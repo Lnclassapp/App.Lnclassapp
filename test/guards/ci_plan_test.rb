@@ -46,7 +46,7 @@ class CiPlanTest < Minitest::Test
   # ADR-0069 §9 : « plan » decides, the parts of « unit » and « system » play bin/ci side by side, « ci » is the one
   # status the branches wait for. The only matrices are the parts of « unit » and « system ».
   def test_plan_decides_the_test_jobs_play_bin_ci_and_ci_gives_the_verdict
-    assert_equal %w[plan unit coverage system lecons ci], jobs.keys
+    assert_equal %w[plan unit coverage system lecons js ci], jobs.keys
     jobs.each do |name, job|
       assert_equal name, job["name"].to_s.split.first, "le job « #{name} » porte son nom"
       assert_nil job["strategy"], "pas de matrice : #{name}" unless (TEST_JOBS + %w[lecons]).include?(name)
@@ -55,8 +55,20 @@ class CiPlanTest < Minitest::Test
       assert_equal "plan", jobs.dig(name, "needs")
       assert_equal 1, steps(name).count { it["run"] == "bin/ci" }, "« #{name} » lance bin/ci une fois"
     end
-    assert_equal %w[plan unit coverage system lecons], jobs.dig("ci", "needs")
+    assert_equal %w[plan unit coverage system lecons js], jobs.dig("ci", "needs")
     %w[plan coverage ci lecons].each { |name| assert_nil bin_ci(name), "« #{name} » ne joue pas bin/ci" }
+  end
+
+  # Decision of the owner, 2026-12-30: the TypeScript suite, protections of the base and of the deployments included, is
+  # mandatory before production. A pull request into Develop plays it in pr.yml.
+  def test_the_whole_typescript_suite_plays_before_production
+    js = jobs.fetch("js")
+    assert_equal "./.github/workflows/essai-js.yml", js["uses"]
+    assert_equal({ "sha" => "${{ inputs.sha }}", "complet" => true }, js["with"])
+    assert_equal({ "contents" => "read" }, js["permissions"])
+    assert_nil js["secrets"]
+    assert_equal "${{ inputs.preuve || github.base_ref == 'main' }}", js["if"]
+    assert_equal js["if"], steps("ci").find { it["id"] == "verdict" }.dig("env", "JS_NEEDED"), "le verdict l'attend chaque fois qu'elle part"
   end
 
   # standard-de-test (Lot D) : the lessons are rendered in parts of 5 minutes at most, one process per part (several
@@ -199,7 +211,10 @@ class CiPlanTest < Minitest::Test
 
   # ADR-0107 : the owner's ceiling, five minutes, holds for every job: a part that grows past it turns the run red.
   def test_no_job_runs_longer_than_five_minutes
-    jobs.each { |name, job| assert job["timeout-minutes"].to_i.between?(1, JOB_MINUTES), "#{name} : timeout-minutes ≤ #{JOB_MINUTES}" }
+    called = YAML.safe_load_file(File.join(GITHUB, "workflows/essai-js.yml"), aliases: true).fetch("jobs")
+    jobs.reject { |_, job| job["uses"] }.merge(called.transform_keys { "essai-js, #{it}" }).each do |name, job|
+      assert job["timeout-minutes"].to_i.between?(1, JOB_MINUTES), "#{name} : timeout-minutes ≤ #{JOB_MINUTES}"
+    end
   end
 
   # ADR-0158 : every run plays the suite (no proof to skip it); only green test jobs publish the

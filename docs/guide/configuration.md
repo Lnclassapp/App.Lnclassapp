@@ -107,7 +107,7 @@ La commande de préparation est `bin/rails db:prepare db:seed` : `bin/docker-ent
 
 Railway n'existe plus : un push sur `Develop` ou `main` déploie l'environnement de la branche sur le VPS Hostinger (`.github/workflows/deploiement.yml`, ADR-0140 et ADR-0144). Un push qui ne touche que de la documentation (hors `docs/contenus/`) ne déploie pas.
 
-- **Preuve de l'arbre** : pour `main`, le job vérifie d'abord que l'arbre a eu son `ci` vert (`script/ci/tested_tree`). Sans preuve, il échoue avant tout appel à Hostinger. `Develop` n'a pas cette garde.
+- **Preuve de l'arbre** : pour `main`, le job vérifie d'abord que l'arbre a eu son `ci` vert (`script/ci/tested_tree`). Sans preuve, il échoue avant tout appel à Hostinger. `Develop` n'a pas cette garde. La suite TypeScript est verte pour toute preuve ; les tests Rails ne tournent que si le code Rails diffère d'un arbre déjà prouvé ([ADR-0160](../decisions/adr/0160-tests-de-chaque-contexte.md)).
 - **Où regarder** : onglet *Actions*, workflow *Déploiement*, un run par push. Le dernier pas, `/up`, doit être vert.
 - **Relancer** : *Actions › Déploiement › Run workflow*, depuis la branche de l'environnement, avec le SHA complet à déployer ([`retour-arriere.md`](retour-arriere.md) §2).
 

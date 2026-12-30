@@ -118,6 +118,8 @@ Mesuré en production le 2026-12-30, avec une sonde sur `/up` :
 
 Le retour à Rails n'a été joué que dans la [répétition](../../js/trial/rehearsal/README.md), sur une copie de la base (20 contrôles sur 20), jamais en production. Compter plusieurs minutes de coupure, et le faire à une heure creuse.
 
+Les tests Rails ne sont plus rejoués tant que le code Rails ne change pas : la version de Rails qui revient est celle de la dernière suite Rails verte.
+
 ## 9. Ouvrir ou couper l'envoi des faits vers HQ
 
 Node envoie à HQ (`lnclasshq.com`, l'application interne de l'équipe) les exercices donnés et terminés, les enseignants inscrits, les classes et les jours de séance. **Coupé par défaut**, et en production seulement : ni develop, ni les répétitions.

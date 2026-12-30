@@ -18,7 +18,7 @@ class CircuitWorkflowsTest < Minitest::Test
   def test_a_pull_request_into_develop_gets_one_status_from_the_level_of_its_change
     assert_equal [ "Develop" ], pr.fetch(true).dig("pull_request", "branches")
     jobs = pr.fetch("jobs")
-    assert_equal %w[niveau controles systeme complet pr], jobs.keys
+    assert_equal %w[niveau controles systeme complet js pr], jobs.keys
     assert_includes runs(jobs["niveau"]), "ruby bin/ci-quiet --plan"
     assert_includes runs(jobs["niveau"]), "*) niveau=train", "un niveau illisible joue tout"
     assert_includes runs(jobs["controles"]), "bin/ci-quiet"
@@ -27,7 +27,10 @@ class CircuitWorkflowsTest < Minitest::Test
     assert_equal "./.github/workflows/ci.yml", jobs.dig("complet", "uses")
     assert_equal true, jobs.dig("complet", "with", "complet")
     assert_nil jobs.dig("complet", "with", "preuve"), "une PR vers Develop ne prouve pas un arbre pour la production"
-    assert_equal %w[niveau controles systeme complet], jobs.dig("pr", "needs")
+    %w[controles systeme complet].each { assert_match(/\Aneeds\.niveau\.outputs\.rails == 'true' && /, jobs.dig(it, "if"), it) }
+    assert_equal "needs.niveau.outputs.js == 'true'", jobs.dig("js", "if")
+    assert_equal "./.github/workflows/essai-js.yml", jobs.dig("js", "uses")
+    assert_equal %w[niveau controles systeme complet js], jobs.dig("pr", "needs")
     jobs.each { |name, job| assert job["timeout-minutes"].to_i.between?(1, 5), name unless job["uses"] }
     refute_match SECRET, File.read(File.join(WORKFLOWS, "pr.yml"))
   end

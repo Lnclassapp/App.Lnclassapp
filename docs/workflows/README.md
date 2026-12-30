@@ -61,7 +61,7 @@ Un objectif qui demande plusieurs livraisons dépendantes : [`programme.md`](pro
 
 ## 3. Livrer
 
-`promotion.yml` part seul après chaque déploiement vert de `Develop` : suite complète, vérification de develop.lnclass.com, puis `main` avance et la production se déploie. Un rouge ouvre l'issue « Train rouge » et laisse la production telle quelle ([ADR-0158](../decisions/adr/0158-circuit-pr-production.md)).
+`promotion.yml` part seul après chaque déploiement vert de `Develop` : suite complète, vérification de develop.lnclass.com, puis `main` avance et la production se déploie. La suite TypeScript y est toujours jouée ; les tests Rails, seulement si le code Rails a changé ([ADR-0160](../decisions/adr/0160-tests-de-chaque-contexte.md)). Un rouge ouvre l'issue « Train rouge » et laisse la production telle quelle ([ADR-0158](../decisions/adr/0158-circuit-pr-production.md)).
 
 > **Aujourd'hui la livraison automatique est suspendue** (`PROMOTION_SUSPENDUE=true`). Jusqu'à sa mise en service ([marche à suivre](../guide/configuration.md#livraison-automatique--promotionyml)), livrer est une PR `Develop → main`, à la demande du porteur, qui la fusionne.
 
