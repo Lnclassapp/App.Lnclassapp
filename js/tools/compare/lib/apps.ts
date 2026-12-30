@@ -95,15 +95,18 @@ function lock(): boolean {
   }
 }
 
+// Les services du dehors : jamais ceux du terminal qui lance l'outil, puisque cross-read joue pour de vrai les tâches qui les appellent.
+const OUTSIDE = /^(HQ|OPENROUTER|VAPID|PUSH|BUCKET|ANDROID|RAILWAY|PR)_/
+
 /** Les réglages de l'app Node sur cette copie. */
 export const nodeEnvironment = (database: string): NodeJS.ProcessEnv => ({
-  ...process.env,
+  ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !OUTSIDE.test(name))),
   ...SETTINGS,
   NODE_ENV: "production",
   TZ: "UTC",
   DATABASE_URL: databaseUrl(database),
   STORAGE_ROOT: storageOf(database),
-  // Comme le Rails de référence, sans ouvrier : une tâche est mise en file, jamais jouée.
+  // Comme le Rails de référence, sans ouvrier : le serveur met une tâche en file et ne la joue pas ; cross-read/player.ts la joue à part.
   JOBS_ENABLED: "true",
   JOB_CONCURRENCY: "0",
   // LNCLASS_INSTANTS : cross-read.ts seul le pose.

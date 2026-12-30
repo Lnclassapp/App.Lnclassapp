@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto"
-import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs"
+import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import pg from "pg"
 
@@ -8,6 +8,8 @@ const { PGHOST = "db", PGUSER = "lnclass", PGDATABASE = "lnclass_production" } =
 const { DB_PASSWORD_FILE = "/secrets/db_password", ROLE_PASSWORD_FILE = "/node-secrets/password" } = process.env
 
 if (!existsSync(ROLE_PASSWORD_FILE)) {
+  // Laissé par un arrêt au milieu, il est en lecture seule : l'écriture serait refusée à chaque démarrage.
+  rmSync(`${ROLE_PASSWORD_FILE}.partiel`, { force: true })
   writeFileSync(`${ROLE_PASSWORD_FILE}.partiel`, randomBytes(32).toString("hex"), { mode: 0o400 })
   renameSync(`${ROLE_PASSWORD_FILE}.partiel`, ROLE_PASSWORD_FILE)
 }
