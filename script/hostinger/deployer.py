@@ -203,6 +203,9 @@ def serve_production(compose_path, env, sites, before, content):
         sys.exit(production.with_jobs(recover(production, target, before, content, failure)))
     if target == "node" and production.rails_stopped and not stop_rails:
         production.need("rails", production.revision, "Node sert toujours, Rails n'a pas redémarré")
+    # Node is gone: this Rails is alone, its last restart is waited for.
+    if target == "rails" and before.get("SERVED_BY") == "node":
+        production.need("rails", production.revision, "il a l'adresse, Node est arrêté, personne ne sert")
     print(f"production servie par {target} en {production.elapsed()} s")
 
 
@@ -246,7 +249,9 @@ class Production:
         check_and_send("lnclass", self.compose_path, sent, self.sites, self.content)
         if to_node and sent["NODE_JOBS"] == "0":
             self.node_has_tasks = False
-        self.applied, self.applied_content, self.unsure = {**sent, **kept}, self.content, []
+        # Sent without Node: what a failed send may have given it before is still not known.
+        self.unsure = [] if to_node else [{**sent, **kept, "NODE_JOBS": state["NODE_JOBS"]} for state in self.unsure[:-1]]
+        self.applied, self.applied_content = {**sent, **kept}, self.content
         rails = "arrêté" if sent.get("RAILS_REPLICAS") == "0" else f"tâches {sent['RAILS_JOBS']}"
         print(f"{sent['SERVED_BY']} sert, rails {rails}, node tâches {sent['NODE_JOBS']} : {self.elapsed()} s")
 
@@ -350,7 +355,7 @@ def to_node(production, stop_rails):
         production.push()
         if rails_runs:
             production.need("rails", revision, "Node n'a pas démarré" if idle else
-                            "Node sert toujours, dans sa version précédente")
+                            "Node garde l'adresse, dans sa version précédente")
     env["NODE_REVISION"] = revision
     sent = not applied
     if sent:
@@ -383,7 +388,7 @@ def recover(production, target, before, content, failure):
         return put_keys_back(production, failure)
     # A return to Rails that stops with Node serving changes nothing of it.
     if target == "rails" and wanted == "node" and production.healthy("node", timeout=60):
-        return str(failure)
+        return f"{failure} — Node sert toujours"
     print(f"{failure} — retour à ce qui servait")
     # The scheduled tasks stay where this deployment left them: on one side at most.
     kept = {name: production.env[name] for name in ("APP_REPLICAS", "RAILS_JOBS", "NODE_JOBS")}
@@ -442,11 +447,21 @@ def serve_with_node(production, previous, failure):
     if env["SERVED_BY"] != "node" or not env.get("NODE_REVISION") or unready:
         return None
     production.env, production.content, production.sites = dict(env), content, sites
+    stops = env["RAILS_REPLICAS"] == "0"
+    # A Rails that may run by now stops again only once Node is healthy: until then it is the only way out.
+    started = stops and any(state.get("RAILS_REPLICAS") != "0" for state in (production.applied, *production.unsure))
     # A Rails that stops again has no task any more.
-    jobs = {"RAILS_JOBS": "off"} if env["RAILS_REPLICAS"] == "0" else {}
-    sent = production.try_push(NODE_REPLICAS="1", COMPOSE_PROFILES="node", **jobs)
-    if production.healthy("node", env["NODE_REVISION"], timeout=300 if sent else 60):
-        return f"{failure} — version précédente de Node remise : Node sert"
+    rails = {"RAILS_JOBS": "off", "RAILS_REPLICAS": "" if started else "0"} if stops else {}
+    sent = production.try_push(NODE_REPLICAS="1", COMPOSE_PROFILES="node", **rails)
+    if not production.healthy("node", env["NODE_REVISION"], timeout=300 if sent else 60):
+        return None
+    ended = f"{failure} — version précédente de Node remise : Node sert"
+    if not started:
+        return ended
+    stopped = production.try_push(RAILS_REPLICAS="0")
+    # Rails leaving can start Node again.
+    if production.healthy("node", env["NODE_REVISION"], timeout=300 if stopped else 60):
+        return ended if stopped else f"{ended}, Rails est resté allumé, sans tâches"
 
 
 # Without Node's profile, Rails starts, takes the address once healthy, and its tasks once Node is gone. Each version
@@ -508,14 +523,14 @@ def leave_node(production, previous):
 # Rails does not run: nothing leaves Node before Rails is healthy; then the scheduled tasks, the route last.
 def start_rails(production):
     production.push_even_without_node(APP_REVISION=production.revision)
-    production.need("rails", production.revision, "Node sert toujours")
+    production.need("rails", production.revision, "Node garde l'adresse")
     # In maintenance nobody works; a Node that no longer works has no task to hand over: the route goes first.
     if production.maintenance or not production.healthy("node"):
         return
     if production.try_push(NODE_JOBS="0", COMPOSE_PROFILES="node") and production.healthy("node", timeout=120):
         production.push(RAILS_JOBS="on")
         production.need("rails", production.revision,
-                        "Node sert toujours, sans tâches programmées : relancer avec SERVED_BY=node pour les lui rendre")
+                        "Node garde l'adresse, sans tâches programmées : relancer avec SERVED_BY=node pour les lui rendre")
 
 
 # Without a password, as the VPS does: a private package or an image not published yet is refused here.

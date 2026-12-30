@@ -205,7 +205,7 @@ class ServeProductionTest(unittest.TestCase):
             self.assertIn("ÉCHEC", vps.deploy(revision="suivante"))
             self.assertTrue(vps.containers["node"][1].endswith(":neuve"))
         vps = Vps(SERVED, sick=["rails:suivante"])
-        self.assertIn("Node sert toujours, dans sa version précédente", vps.deploy(revision="suivante"))
+        self.assertIn("Node garde l'adresse, dans sa version précédente", vps.deploy(revision="suivante"))
         self.assertTrue(vps.containers["node"][1].endswith(":neuve"))
 
     def test_a_sick_new_node_gives_its_place_back_to_the_previous_one(self):
@@ -515,6 +515,45 @@ class ServeProductionTest(unittest.TestCase):
             real.deploy(target)
             dry.deploy(target, dry=True)
             self.assertEqual(dry.sent, real.sent)
+
+
+# Ce que la dernière ligne annonce est vérifié, et un Rails sain n'est jamais arrêté pour un Node qui ne l'est pas.
+class ClaimsTest(unittest.TestCase):
+    def test_a_rails_started_beside_a_broken_node_is_kept_until_node_is_healthy(self):
+        vps = Vps({**RAILS_OFF, "APP_REVISION": "neuve"}, sick=["node:neuve"])
+        self.assertIn("Rails sert", vps.deploy("node", "1", "neuve"))
+        started = next(i for i, state in enumerate(vps.applied) if state["containers"]["rails"])
+        self.assertTrue(all(state["containers"]["rails"] for state in vps.applied[started:]))
+        self.assertEqual(vps.env["SERVED_BY"], "rails")
+
+    def test_a_rails_that_was_stopped_stops_again_once_the_previous_node_is_healthy(self):
+        vps = Vps({**RAILS_OFF, "APP_REVISION": "neuve"}, sick=["node:suivante"])
+        self.assertIn("Node sert", vps.deploy("node", "1", "suivante"))
+        self.assertIsNone(vps.containers["rails"])
+        self.assertEqual((vps.env["RAILS_REPLICAS"], vps.env["NODE_REVISION"]), ("0", "neuve"))
+
+    def test_node_is_said_to_serve_only_when_it_is_healthy(self):
+        vps = Vps({**SERVED, "APP_REVISION": "neuve"}, sick=["node:neuve", "rails:suivante"])
+        self.assertNotIn("Node sert toujours", vps.deploy("node", revision="suivante"))
+        vps = Vps(RAILS_OFF, sick=["rails"])
+        self.assertIn("Node sert toujours", vps.deploy("rails"))
+
+    def test_a_return_to_an_unhealthy_rails_is_not_a_success(self):
+        vps = Vps({**SERVED, "APP_REVISION": "neuve"}, sick=["rails:suivante"])
+        said = vps.deploy("rails", revision="suivante")
+        self.assertIn("rails refusé, son conteneur n'est pas sain", said)
+        self.assertNotIn("production servie", said)
+
+    # Le profil de Node absent, un envoi réussi laisse Node tel que l'envoi en échec l'a peut-être mis.
+    def test_a_send_without_node_does_not_settle_what_node_received_before(self):
+        production = deployer.Production(COMPOSE, {**SERVED, "APP_REVISION": "neuve", "APP_REPLICAS": "1"}, [], {**SERVED, "NODE_JOBS": "0"}, None)
+        with mock.patch.object(deployer, "check_and_send", side_effect=[SystemExit("échec"), None, None]), \
+             contextlib.redirect_stdout(io.StringIO()):
+            production.try_push(NODE_JOBS="1", COMPOSE_PROFILES="node")
+            production.push(NODE_JOBS="0", COMPOSE_PROFILES="")
+            self.assertEqual([state["NODE_JOBS"] for state in production.unsure], ["1"])
+            production.push(COMPOSE_PROFILES="node")
+            self.assertEqual(production.unsure, [])
 
 
 # Une coupure est un échec comme un autre, que le retour en arrière sait prendre ; pendant l'attente, on redemande.
