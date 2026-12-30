@@ -18,9 +18,9 @@ PRODUCTION = deployer.ENVIRONMENTS["production"]["project"]
 ROOT = os.path.join(HERE, "..", "..")
 COMPOSE = os.path.join(ROOT, "deploy", "hostinger", "repetition.yaml")
 EMPTY = os.path.join(ROOT, "deploy", "hostinger", "repetition-vide.yaml")
-# deployer.py only knows « lnclass-node »: an image published under this name can be tried, never served.
-deployer.NODE_IMAGE = "lnclassapp/lnclass-node-repetition"
-THROWAWAY = f"ghcr.io/{deployer.NODE_IMAGE}:"
+# compose.yaml only knows « lnclass-node »: an image built under this name can be tried, never served.
+THROWAWAY = "lnclass-node-repetition:"
+DOCKERFILE = "js/trial/rehearsal/Dockerfile"
 SERVICES = 4
 # What the copy takes from the production's .env besides the keys: what changes a page, nothing that opens a service.
 FLAGS = ("SCHOOL_SPACE_ENABLED", "TEACHER_ANNOUNCEMENTS_ENABLED")
@@ -255,8 +255,8 @@ def rehearse(sha, mark, dry):
     if ahead:
         sys.exit(f"{len(ahead)} migration(s) que la production n'a pas encore : livrer d'abord, ou essayer une révision "
                  "plus ancienne. Rien envoyé")
-    if not deployer.image_published(tried):
-        sys.exit(f"image ghcr.io/{deployer.NODE_IMAGE}:{tried} absente ou privée : rien envoyé")
+    if not deployer.in_revision(tried, DOCKERFILE):
+        sys.exit("révision antérieure à la répétition : rien à essayer, rien envoyé")
     if dry:
         return print("essai : rien envoyé")
     before, failure, started, arrived = picture(PRODUCTION), None, time.monotonic(), False

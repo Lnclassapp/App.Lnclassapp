@@ -1,8 +1,8 @@
-# Chantier hebergement-cloudflare (amendement Hostinger) : construit l'image lnclass-app:<révision> sur le VPS.
-# Le gestionnaire Docker de Hostinger ne construit pas (il lance « up » sans construction) : ce projet à usage
-# unique, « lnclass-construction », télécharge l'archive du dépôt à la révision voulue (jeton GitHub en lecture
-# seule, dans le .env du projet) et la construit avec le Docker du serveur. Le projet « lnclass » démarre ensuite
-# cette image.
+# Chantier hebergement-cloudflare (amendement Hostinger) : construit sur le VPS les images de IMAGES, sous l'étiquette
+# de la révision (lnclass-app:<révision>, lnclass-node:<révision>…). Le gestionnaire Docker de Hostinger ne construit
+# pas (il lance « up » sans construction) : ce projet à usage unique, « lnclass-construction », télécharge l'archive du
+# dépôt à la révision voulue (jeton GitHub en lecture seule, dans le .env du projet) et la construit avec le Docker du
+# serveur. Les projets démarrent ensuite ces images, sans registre.
 name: lnclass-construction
 
 services:
@@ -13,20 +13,33 @@ services:
       - path: .env
         required: false
     volumes:
-      # The server's Docker builds the image; nothing else is done with it.
+      # The server's Docker builds the images; nothing else is done with it.
       - /var/run/docker.sock:/var/run/docker.sock
     entrypoint: ["sh", "-c"]
+    # One « CONSTRUCTION OK », at the very end: deployer.py deletes the project as soon as it reads it.
     command:
       - >-
         set -eu;
         trap '[ "$$?" = 0 ] || echo "CONSTRUCTION ECHEC"' EXIT;
         [ -n "$${APP_REVISION:-}" ] || { echo "APP_REVISION manquant"; exit 1; };
-        if docker image inspect "lnclass-app:$${APP_REVISION}" >/dev/null 2>&1; then echo "CONSTRUCTION OK (déjà là) lnclass-app:$${APP_REVISION}"; exit 0; fi;
-        apk add --no-cache -q curl;
+        [ -n "$${IMAGES:-}" ] || { echo "IMAGES manquant"; exit 1; };
         mkdir -p /src && cd /src;
+        for image in $${IMAGES}; do
+        tag="$${image}:$${APP_REVISION}";
+        if docker image inspect "$${tag}" >/dev/null 2>&1; then echo "déjà là : $${tag}"; continue; fi;
+        case "$${image}" in
+        lnclass-app) set -- Dockerfile;;
+        lnclass-node) set -- js/apps/lnclass/Dockerfile;;
+        lnclass-node-repetition) set -- js/trial/rehearsal/Dockerfile --build-arg "NODE_IMAGE=lnclass-node:$${APP_REVISION}";;
+        *) echo "image inconnue : $${image}"; exit 1;;
+        esac;
+        if [ ! -e /tmp/source.tgz ]; then
+        apk add --no-cache -q curl;
         printf 'header = "Authorization: Bearer %s"\n' "$${GH_DEPLOY_TOKEN}" |
         curl -fsSL -K - -o /tmp/source.tgz -H "Accept: application/vnd.github+json"
-        "https://api.github.com/repos/Lnclassapp/App.Lnclassapp/tarball/$${APP_REVISION}" || { echo "CONSTRUCTION ECHEC : archive GitHub illisible"; exit 1; };
+        "https://api.github.com/repos/Lnclassapp/App.Lnclassapp/tarball/$${APP_REVISION}" || { echo "archive GitHub illisible"; exit 1; };
         tar xzf /tmp/source.tgz --strip-components=1;
-        docker build --progress=plain -t "lnclass-app:$${APP_REVISION}" . &&
-        echo "CONSTRUCTION OK lnclass-app:$${APP_REVISION}" || { echo "CONSTRUCTION ECHEC"; exit 1; }
+        fi;
+        docker build --progress=plain -t "$${tag}" -f "$$@" . || { echo "construction refusée : $${tag}"; exit 1; };
+        done;
+        echo "CONSTRUCTION OK $${IMAGES} $${APP_REVISION}"

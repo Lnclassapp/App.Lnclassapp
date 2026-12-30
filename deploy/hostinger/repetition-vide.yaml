@@ -5,7 +5,8 @@
 name: lnclass-repetition
 
 x-service: &service
-  image: ghcr.io/lnclassapp/lnclass-node-repetition:${NODE_REVISION:?NODE_REVISION manquant}
+  image: lnclass-node-repetition:${NODE_REVISION:?NODE_REVISION manquant}
+  pull_policy: never
   # En vie le temps d'être vu dans la liste des conteneurs.
   command: ["sleep", "3000"]
   init: true

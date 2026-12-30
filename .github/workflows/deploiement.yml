@@ -116,20 +116,27 @@ jobs:
               exit 1
             fi
           done
-          python3 -I script/hostinger/deployer.py construction deploy/hostinger/construction.yaml "$REVISION" --dry-run
           if [ "$ENVIRONNEMENT" = production ]; then
+            python3 -I script/hostinger/deployer.py construction deploy/hostinger/construction.yaml "$REVISION" lnclass-app lnclass-node --dry-run
             python3 -I script/hostinger/deployer.py deploy/hostinger/compose.yaml "$REVISION" --dry-run
           else
+            python3 -I script/hostinger/deployer.py construction deploy/hostinger/construction.yaml "$REVISION" lnclass-app --dry-run
             python3 -I script/hostinger/deployer.py test deploy/hostinger/test.yaml "$ENVIRONNEMENT" "$REVISION" --dry-run
           fi
 
-      # construction() reads these two only.
+      # construction() reads these two secrets only. Every image is built on the VPS: nothing is published.
       - name: Construction
         env:
           HOSTINGER_API_TOKEN: ${{ secrets.HOSTINGER_API_TOKEN }}
           GH_DEPLOY_TOKEN: ${{ secrets.GH_DEPLOY_TOKEN }}
           REVISION: ${{ steps.cible.outputs.revision }}
-        run: python3 -I script/hostinger/deployer.py construction deploy/hostinger/construction.yaml "$REVISION"
+          ENVIRONNEMENT: ${{ steps.cible.outputs.environnement }}
+        run: |
+          if [ "$ENVIRONNEMENT" = production ]; then
+            python3 -I script/hostinger/deployer.py construction deploy/hostinger/construction.yaml "$REVISION" lnclass-app lnclass-node
+          else
+            python3 -I script/hostinger/deployer.py construction deploy/hostinger/construction.yaml "$REVISION" lnclass-app
+          fi
 
       - name: Déploiement
         env:
@@ -157,44 +164,3 @@ jobs:
         env:
           SITE: ${{ steps.cible.outputs.site }}
         run: curl -fsS -o /dev/null --retry 10 --retry-delay 15 --retry-all-errors --max-time 20 "https://$SITE/up"
-
-  # The TypeScript application, published beside the deployment, which waits for it only when Node serves (deployer.py).
-  # No secret here: the job's own token writes the package, and nothing else.
-  image-node:
-    name: image node
-    if: github.repository == 'Lnclassapp/App.Lnclassapp' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: read
-      packages: write
-    env:
-      IMAGE: ghcr.io/lnclassapp/lnclass-node
-      REVISION: ${{ inputs.sha || github.sha }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Construction et publication
-        env:
-          GH_TOKEN: ${{ github.token }}
-          ACTOR: ${{ github.actor }}
-        run: |
-          if ! printf '%s' "$REVISION" | grep -Eq '^[0-9a-f]{40}$' || ! git merge-base --is-ancestor "$REVISION" HEAD; then
-            echo "::error::La révision doit être un SHA complet, présent sur main."
-            exit 1
-          fi
-          git checkout --quiet --detach "$REVISION"
-          if [ ! -f js/apps/lnclass/Dockerfile ]; then
-            echo "::notice::Révision antérieure à l'image Node : rien à publier."
-            exit 0
-          fi
-          printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin
-          if docker manifest inspect "$IMAGE:$REVISION" > /dev/null 2>&1; then
-            echo "Image déjà publiée."
-            exit 0
-          fi
-          docker build --file js/apps/lnclass/Dockerfile --tag "$IMAGE:$REVISION" .
-          docker push --quiet "$IMAGE:$REVISION"

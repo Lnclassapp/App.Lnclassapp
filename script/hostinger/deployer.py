@@ -1,7 +1,7 @@
 # Deploys the Lnclass environments on the Hostinger VPS (ADR-0140). Prints names and statuses only, never a value.
 # Usage: python3 -I script/hostinger/deployer.py deploy/hostinger/compose.yaml <sha>          production ("lnclass")
 #        python3 -I script/hostinger/deployer.py test deploy/hostinger/test.yaml develop <sha>
-#        python3 -I script/hostinger/deployer.py construction deploy/hostinger/construction.yaml <sha>
+#        python3 -I script/hostinger/deployer.py construction deploy/hostinger/construction.yaml <sha> lnclass-app [lnclass-node]
 #        --dry-run on any of them: prints the variable names, sends nothing.
 # Where the variables come from, first found wins:
 #   1. the session's environment, for the secrets: LNCLASS_RAILS_MASTER_KEY, LNCLASS_CLAUDE_AGENTAI_SECRET,
@@ -17,7 +17,7 @@
 # what was asked. It ends with the previous Node or with Rails, in its previous version or in the new one.
 # <sha>: a full commit of origin/main (production) or origin/Develop. The one-off construction project
 # is deleted from the VPS once its container has finished.
-import base64, http.client, json, os, re, subprocess, sys, time, urllib.request, urllib.error
+import base64, http.client, json, os, re, signal, subprocess, sys, time, urllib.request, urllib.error
 
 VM = 2172236
 API = f"https://developers.hostinger.com/api/vps/v1/virtual-machines/{VM}"
@@ -35,7 +35,8 @@ SESSION_SECRETS = {"RAILS_MASTER_KEY": "LNCLASS_RAILS_MASTER_KEY", "MASTER_KEY":
 # What js/apps/lnclass/src/server/config.ts requires, under names Rails does not read: a wrong value cannot reach Rails.
 NODE_SECRETS = ("NODE_SECRET_KEY_BASE", "NODE_PRIMARY_KEY", "NODE_DETERMINISTIC_KEY", "NODE_KEY_DERIVATION_SALT")
 SESSION_SECRETS_NODE = {name: "LNCLASS_" + name for name in NODE_SECRETS}
-NODE_IMAGE = "lnclassapp/lnclass-node"
+# The images construction.yaml builds that an older revision does not have.
+DOCKERFILES = {"lnclass-node": "js/apps/lnclass/Dockerfile"}
 # What a running Node was started with.
 NODE_OWN = (*NODE_SECRETS, "NODE_REVISION", "NODE_JOBS")
 
@@ -140,13 +141,18 @@ def checked_revision(sha, branch):
 
 def main():
     if sys.argv[1] == "construction":
-        return construction(sys.argv[2], sys.argv[3])
+        return construction(sys.argv[2], sys.argv[3], [name for name in sys.argv[4:] if name != "--dry-run"])
     if sys.argv[1] == "test":
         return deploy_test(sys.argv[2], sys.argv[3], sys.argv[4])
     return deploy_production(sys.argv[1], sys.argv[2])
 
 
-def construction(compose_path, sha):
+def in_revision(sha, path):
+    return subprocess.run(["git", "cat-file", "-e", f"{sha}:{path}"], stderr=subprocess.DEVNULL).returncode == 0
+
+
+# Builds the named images on the VPS. An older revision has no Node: its Rails can still be served again.
+def construction(compose_path, sha, images):
     branches = [e["branch"] for e in ENVIRONMENTS.values()]
     on_branch = lambda b: (subprocess.run(["git", "fetch", "-q", "origin", b]).returncode == 0 and
                            subprocess.run(["git", "merge-base", "--is-ancestor", sha, "FETCH_HEAD"]).returncode == 0)
@@ -155,9 +161,17 @@ def construction(compose_path, sha):
     token = os.environ.get("GH_DEPLOY_TOKEN")
     if not token:
         sys.exit("GH_DEPLOY_TOKEN absent de l'environnement : rien construit")
-    env = {"APP_REVISION": sha, "GH_DEPLOY_TOKEN": token}
+    built = [name for name in images if name not in DOCKERFILES or in_revision(sha, DOCKERFILES[name])]
+    for name in images:
+        if name not in built:
+            print(f"::notice::révision antérieure à {name} : pas construite")
+    if not built:
+        sys.exit("aucune image à construire : rien construit")
+    env = {"APP_REVISION": sha, "GH_DEPLOY_TOKEN": token, "IMAGES": " ".join(built)}
     if "--dry-run" in sys.argv:
-        return print("variables:", ", ".join(sorted(env)))
+        return print("variables:", ", ".join(sorted(env)), "— images:", env["IMAGES"])
+    # A cancelled run ends with SIGTERM: run_once still has to delete its project, which holds the GitHub token.
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
     run_once("lnclass-construction", compose_path, env, "CONSTRUCTION OK", "CONSTRUCTION ECHEC", 3600)
 
 
@@ -340,8 +354,8 @@ def to_node(production, stop_rails):
     missing = [name for name in NODE_SECRETS if not env.get(name)]
     if missing:
         sys.exit(f"node refusé, rien envoyé — variables absentes : {', '.join(missing)}")
-    if "--dry-run" not in sys.argv:
-        wait_for_image(revision)
+    if not in_revision(revision, DOCKERFILES["lnclass-node"]):
+        sys.exit("node refusé, rien envoyé — cette révision est antérieure à l'image lnclass-node")
     # Rails stays stopped only if it already was; anything else starts it, and it stops last.
     env["RAILS_REPLICAS"] = "0" if stop_rails and production.rails_stopped else ""
     rails_runs, old, served = not env["RAILS_REPLICAS"], env.get("NODE_REVISION"), env["SERVED_BY"] == "node"
@@ -533,26 +547,6 @@ def start_rails(production):
                         "Node garde l'adresse, sans tâches programmées : relancer avec SERVED_BY=node pour les lui rendre")
 
 
-# Without a password, as the VPS does: a private package or an image not published yet is refused here.
-def image_published(revision):
-    try:
-        with urllib.request.urlopen(f"https://ghcr.io/token?scope=repository:{NODE_IMAGE}:pull", timeout=30) as r:
-            token = json.load(r)["token"]
-        headers = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.oci.image.index.v1+json, "
-                   "application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json"}
-        request = urllib.request.Request(f"https://ghcr.io/v2/{NODE_IMAGE}/manifests/{revision}", None, headers, method="HEAD")
-        with urllib.request.urlopen(request, timeout=30):
-            return True
-    except (urllib.error.URLError, TimeoutError):
-        return False
-
-
-# The « image-node » job publishes it beside this one.
-def wait_for_image(revision, timeout=1200):
-    if not wait_until(lambda: image_published(revision), timeout):
-        sys.exit(f"node refusé, rien envoyé — image {NODE_IMAGE}:{revision} absente ou privée (job « image-node »)")
-
-
 # Both /up read the base (js/apps/lnclass/src/server/app.ts for Node). Rails is the service « app ».
 def containers_of(containers, side):
     service = {"rails": "app", "node": "node"}[side]
@@ -659,7 +653,7 @@ def wait_for_action(action_id, timeout=900):
 
 
 # A one-off project: started, followed in its logs until its OK or ECHEC line, then deleted from the VPS
-# (containers and .env), whatever the outcome.
+# (containers and .env), whatever the outcome, an error or a cancelled run included.
 def run_once(project, compose_path, env, ok, failed, timeout):
     # Another environment's build holds the same project name: wait for it to be gone, 20 min at most.
     waited = 0
@@ -670,23 +664,30 @@ def run_once(project, compose_path, env, ok, failed, timeout):
         print(f"{project} déjà sur le VPS : attente ({waited // 60} min)")
         time.sleep(20)
         waited += 20
-    send(project, compose_path, env)
-    deadline, outcome, lines = time.time() + timeout, None, []
-    # The verdict must name this revision: two deployments of other branches may start in the same 20 s.
-    revision = env.get("APP_REVISION", "")
-    while outcome is None and time.time() < deadline:
-        time.sleep(20)
-        current = vps_env(project) or {}
-        if current.get("APP_REVISION", "") != revision:
-            # Another deployment replaced this project: it is its build now, left running.
-            sys.exit(f"{project} remplacé sur le VPS par un autre déploiement : rien supprimé, relancer ce run")
-        lines = [e.get("line", "") for s in hostinger(f"/docker/{project}/logs") for e in s.get("entries", [])]
-        outcome = (failed if any(failed in l for l in lines) else
-                   ok if any(ok in l and revision in l for l in lines) else None)
-    result = hostinger(f"/docker/{project}/down", method="DELETE")
-    if result.get("id"):
-        wait_for_action(result["id"])
-    print(f"projet {project} supprimé du VPS")
+    # Two runs may start in the same 20 s: the project is this one's only with the same revision and the same images.
+    mine = lambda found: all((found or {}).get(key, "") == env[key] for key in ("APP_REVISION", "IMAGES"))
+    built = f"{ok} {env['IMAGES']} {env['APP_REVISION']}"
+    outcome, lines, replaced = None, [], False
+    try:
+        send(project, compose_path, env)
+        deadline = time.time() + timeout
+        while outcome is None and time.time() < deadline:
+            time.sleep(20)
+            if not mine(vps_env(project)):
+                # Another deployment replaced this project: it is its build now, left running.
+                replaced = True
+                sys.exit(f"{project} remplacé sur le VPS par un autre déploiement : rien supprimé, relancer ce run")
+            lines = [e.get("line", "") for s in hostinger(f"/docker/{project}/logs") for e in s.get("entries", [])]
+            outcome = failed if any(failed in l for l in lines) else ok if any(built in l for l in lines) else None
+    finally:
+        # GitHub sends a second signal a few seconds after the first: it must not stop the deletion.
+        for number in (signal.SIGINT, signal.SIGTERM):
+            signal.signal(number, signal.SIG_IGN)
+        if not replaced and mine(vps_env(project)):
+            result = hostinger(f"/docker/{project}/down", method="DELETE")
+            if result.get("id"):
+                wait_for_action(result["id"])
+            print(f"projet {project} supprimé du VPS")
     if outcome != ok:
         # The logs leave with the project: the end is printed here, secrets masked.
         print("\n".join(mask(l)[:300] for l in lines[-30:]))
