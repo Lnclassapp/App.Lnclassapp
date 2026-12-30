@@ -109,7 +109,7 @@ Un chantier `/optimize` séparé : tâches de fond dans le processus web, KaTeX 
 - Un essai à blanc avec les vrais secrets, sur le serveur et sur une copie de la base détruite le jour même. Seuls des nombres en sortent ([marche à suivre](../../../js/trial/dry-run/README.md)).
 - Le module de compatibilité Rails, jeton CSRF compris.
 - Trois relevés : élèves actifs par semaine, usage des salles de révision, versions d'Android.
-- Le poids JS réel avec menu, textes, hors connexion et notifications ([mesure](../../../js/trial/weight/README.md)). Le nouveau plafond se fixe **après** cette mesure.
+- Le poids JS réel avec menu, textes, hors connexion et notifications (mesure : `js/apps/lnclass/scripts/bundle-size.ts`). Le nouveau plafond se fixe **après** cette mesure.
 
 **On continue si**
 

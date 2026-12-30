@@ -92,7 +92,7 @@ it(
     await repository.close({ userId: given.user.id, status: "cancelled", closedById: given.admin.id, at: AT })
     for (const { id } of [given.user, given.admin]) {
       const remove = () => db().deleteFrom("users").where("id", "=", id).execute()
-      await expect(transaction(remove, { requiresNew: true })).rejects.toMatchObject({ code: expect.stringMatching(/^2350[13]$/) })
+      await expect(transaction(remove, { requiresNew: true })).rejects.toMatchObject({ code: expect.stringMatching(/^(23503|23001)$/) })
     }
     expect(await rows(given.user.id)).toHaveLength(1)
   }),

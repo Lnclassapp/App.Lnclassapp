@@ -164,7 +164,10 @@ test(
     const { course, exercise, student } = await scene()
     const session = await createSession(student, exercise)
 
-    await expect(transaction(() => repository.delete({ id: course.id }), { requiresNew: true })).rejects.toMatchObject({ code: "23503" })
+    // PostgreSQL 18 : une suppression refusée par RESTRICT rend 23001, et non plus 23503.
+    await expect(transaction(() => repository.delete({ id: course.id }), { requiresNew: true })).rejects.toMatchObject({
+      code: expect.stringMatching(/^(23503|23001)$/),
+    })
     expect((await row("courses", course.id)).id).toBe(course.id)
     expect(await isThere("exercise_sessions", session.id)).toBe(true)
   }),

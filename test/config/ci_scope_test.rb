@@ -79,6 +79,14 @@ class CiScopeTest < ActiveSupport::TestCase
     %w[db/seeds.rb db/seeds/catalog.rb db/seeds/school.rb].each { assert_equal %w[test/db/seeds_test.rb], select.(it), it }
   end
 
+  test "a file of js/ plays the tests that name its path, never those that share its base name" do
+    files = { "test/domain/room_test.rb" => "Rooms App Index index.ts", "test/guards/js_test.rb" => 'Dir["js/tools/**/*.rb"]' }
+    select = ->(changed) { CiScope.tests_for([ changed ], test_files: files.keys, read: files.method(:[])) }
+
+    assert_equal %w[test/guards/js_test.rb], select.("js/tools/compare/seed/parts/rooms.rb")
+    %w[js/packages/rails-compat/test/rails/app.rb js/apps/lnclass/src/index.ts].each { assert_empty select.(it), it }
+  end
+
   test "the flat fallback of the pre-commit mapping: same first segment, base name" do
     files = { "test/controllers/years_controller_test.rb" => "" }
     tests = CiScope.tests_for([ "app/controllers/school/years_controller.rb" ], test_files: files.keys, read: files.method(:[]))

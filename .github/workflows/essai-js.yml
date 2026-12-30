@@ -31,14 +31,18 @@ permissions:
 jobs:
   # Un dossier par machine : à la file, les tests frôlent 5 minutes.
   js:
-    name: js (${{ matrix.part }})
+    name: js (${{ matrix.part }}${{ matrix.shard && format(' {0}', matrix.shard) }})
     if: ${{ !github.event.pull_request.draft && vars.CI_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     strategy:
       fail-fast: false
       matrix:
-        part: [ trial, packages, apps, tools ]
+        part: [ trial, packages, tools ]
+        # Les tests de l'application, en deux moitiés : toutes deux sont jouées.
+        include:
+          - { part: apps, shard: 1/2 }
+          - { part: apps, shard: 2/2 }
     defaults:
       run:
         working-directory: js
@@ -65,7 +69,7 @@ jobs:
       - run: pnpm exec biome check ${{ matrix.part }}
       - run: pnpm --filter "./${{ matrix.part }}/*" --if-present run types
       # 20 s par test : hacher un mot de passe est lent exprès, et la machine est partagée.
-      - run: pnpm --filter "./${{ matrix.part }}/*" --if-present run test --testTimeout=20000
+      - run: pnpm --filter "./${{ matrix.part }}/*" --if-present run test --testTimeout=20000 ${{ matrix.shard && format('--shard={0}', matrix.shard) }}
       - name: Deploy folder
         if: matrix.part == 'trial'
         run: |
