@@ -127,4 +127,4 @@ Node envoie à HQ (`lnclasshq.com`, l'application interne de l'équipe) les exer
 - **Ensuite**, chaque déploiement garde le réglage (`inchangé`). Un retour à Rails le coupe : après être repassé à Node, il faut le rouvrir.
 - **Le secret** reste dans le volume `lnclass-hq_passage` de HQ, que Node lit en lecture seule. Il n'est ni dans le `.env`, ni dans GitHub.
 - **Le volume de HQ a disparu** : Node continue de tourner, mais aucun nouveau déploiement ne démarre. Déployer avec `hq` = `coupé`, puis rouvrir une fois HQ revenu.
-- **Vérifier** : `script/hostinger/journaux.py lnclass` ; `hq_facts` compte les faits envoyés, `hq_off` dit pourquoi rien ne part. Node lit le secret à son démarrage : après un `hq_off`, ou si HQ change son secret, déployer avec `hq` = `coupé`, puis `ouvert`.
+- **Vérifier** : `script/hostinger/journaux.py lnclass` ; `hq_facts` compte les faits envoyés, `hq_off` dit pourquoi rien ne part. Node lit le secret à son démarrage : après un `hq_off`, si HQ change son secret, ou après une restauration de la base de HQ, déployer avec `hq` = `coupé`, puis `ouvert`.

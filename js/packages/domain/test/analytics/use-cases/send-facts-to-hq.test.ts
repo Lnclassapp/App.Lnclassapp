@@ -12,6 +12,7 @@ let state: Map<string, HqFact>
 let stateReads: number
 let failAt: number | null
 let onSlice: () => void
+let lags: () => boolean
 let refused: (fact: HqFact) => boolean
 let dropped: string[]
 
@@ -45,7 +46,7 @@ const build = () =>
         if (failAt !== null && sent.length >= failAt) throw new Error("coupé")
         if (batch.facts.some(refused)) throw new HqRefused("statut 422")
         sent.push(batch)
-        if (batch.complete_until > reached) reached = batch.complete_until
+        if (batch.complete_until > reached && !lags()) reached = batch.complete_until
         return reached
       },
     },
@@ -63,6 +64,7 @@ beforeEach(() => {
   stateReads = 0
   failAt = null
   onSlice = () => {}
+  lags = () => false
   refused = () => false
   dropped = []
 })
@@ -235,6 +237,35 @@ describe("l'état des classes", () => {
     onSlice = () => {}
     expect(await sender.call({ only: "events" })).toEqual({ events: 1, changes: 1, dropped: 0, caughtUp: true })
     expect(kinds()).toEqual([...Array(3).fill("classroom_saved"), "exercise_completed"])
+  })
+
+  it("ne ferme aucune classe tant que l'état n'est pas entièrement relu", async () => {
+    for (const key of ["c1", "c2", "c3"]) state.set(key, saved(40))
+    const sender = build()
+    await sender.call()
+    minuteLater()
+    state.delete("c2")
+    onSlice = () => {
+      now = new Date(now.getTime() + 5 * 60_000)
+    }
+    expect(await sender.call()).toMatchObject({ changes: 0, caughtUp: false })
+    onSlice = () => {}
+    expect(await sender.call()).toMatchObject({ changes: 1, caughtUp: true })
+    expect(batches().at(-2)).toMatchObject({ facts: [{ kind: "classroom_saved", active: false }] })
+  })
+
+  it("s'arrête si HQ recule entre deux tranches, puis lui renvoie tout", async () => {
+    for (const key of ["c1", "c2", "c3"]) state.set(key, saved(40))
+    const sender = build()
+    onSlice = () => {
+      if (kinds().length === 1) reached = new Date(0)
+    }
+    // Une base restaurée répond son ancienne heure, même à un paquet qui redit la nouvelle.
+    lags = () => reached.getTime() === 0
+    await expect(sender.call()).rejects.toThrow("reculé")
+    onSlice = () => {}
+    lags = () => false
+    expect(await sender.call()).toMatchObject({ changes: 3, caughtUp: true })
   })
 
   describe("un passage « événements »", () => {
