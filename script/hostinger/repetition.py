@@ -54,11 +54,11 @@ def patient(call, deadline):
             left = deadline - time.monotonic()
             if left <= 0:
                 raise
-            # deployer.py turns the API's refusal into a SystemExit: the answer is behind it.
-            while error and not isinstance(error, urllib.error.HTTPError):
-                error = error.__context__
-            asked = error.headers.get("Retry-After") if error and error.headers else None
-            time.sleep(min(max(delay, int(asked) if str(asked).isdecimal() else 0), left))
+            # deployer.py turns the API's refusal into a SystemExit: the answer is right behind it, an older one further.
+            answer = error.__context__ if isinstance(error, SystemExit) else error
+            asked = answer.headers.get("Retry-After") if isinstance(answer, urllib.error.HTTPError) and answer.headers else None
+            # Room is left for a last try after a wait longer than the time left.
+            time.sleep(min(max(delay, int(asked) if str(asked).isdecimal() else 0), max(left - 30, min(5, left))))
             delay = min(delay * 2, 60)
 
 

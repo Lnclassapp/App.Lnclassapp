@@ -237,6 +237,31 @@ class DeletionTest(Case):
         self.assertGreaterEqual(self.clock[0], 200)
         self.assert_gone(vps)
 
+    def patience(self, failures, seconds):
+        """When `patient` called again, each call failing in turn."""
+        clock, calls = [0.0], []
+
+        def call():
+            calls.append(clock[0])
+            if len(calls) <= len(failures):
+                failures[len(calls) - 1]()
+
+        with mock.patch.object(repetition.time, "monotonic", lambda: clock[0]), \
+             mock.patch.object(repetition.time, "sleep", lambda s: clock.__setitem__(0, clock[0] + s)):
+            repetition.patient(call, seconds)
+        return calls
+
+    def test_a_wait_longer_than_the_time_left_still_leaves_a_last_try(self):
+        self.assertEqual([0, 270], self.patience([lambda: refusal(429, "3600")], 300))
+
+    def test_an_older_refusal_does_not_slow_down_another_failure(self):
+        def lost_after_a_refusal():
+            try:
+                refusal(429, "200")
+            except SystemExit:
+                raise ConnectionResetError
+        self.assertEqual([0, 5], self.patience([lost_after_a_refusal], 300))
+
     def test_an_empty_project_that_will_not_go_can_be_deleted_by_hand(self):
         vps = Hostinger()
         vps.failures = {("DELETE", "/down"): 99}
