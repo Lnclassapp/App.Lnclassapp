@@ -2,7 +2,7 @@
 # check=error=true
 
 # L'application TypeScript pour la production (deploy/hostinger/compose.yaml, services « node » et « node-role »).
-# GitHub la construit et la publie sous le SHA du commit (.github/workflows/deploiement.yml) ; aucun secret n'y entre.
+# Le VPS la construit sous le SHA du commit (deploy/hostinger/construction.yaml) ; aucun secret n'y entre.
 # À la main, depuis la racine du dépôt : docker build -f js/apps/lnclass/Dockerfile -t lnclass-node .
 # L'arbre du dépôt est gardé tel quel : le serveur lit config/schemas, db/seeds/data et les leçons à leur place de Rails.
 # NODE_VERSION : la même que js/.node-version. L'image vient du miroir d'AWS, comme celle de Rails.

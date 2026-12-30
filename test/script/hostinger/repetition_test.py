@@ -79,7 +79,7 @@ class Hostinger:
 
 
 class Case(unittest.TestCase):
-    def play(self, vps, *arguments, ahead=(), published=True, known=True, environ=None, timeout=1800):
+    def play(self, vps, *arguments, ahead=(), built=True, known=True, environ=None, timeout=1800):
         """Everything the run prints, its exit message included, and whether it succeeded."""
         clock, out = [0.0], io.StringIO()
         self.clock = clock
@@ -88,7 +88,7 @@ class Case(unittest.TestCase):
         with mock.patch.object(deployer, "hostinger", vps), \
              mock.patch.object(repetition.subprocess, "run", lambda *_, **__: subprocess.CompletedProcess([], 0 if known else 1)), \
              mock.patch.object(repetition, "migrations_ahead", lambda *_: list(ahead)), \
-             mock.patch.object(deployer, "image_published", lambda _: published), \
+             mock.patch.object(deployer, "in_revision", lambda *_: built), \
              mock.patch.object(repetition.signal, "signal"), mock.patch.object(repetition, "TIMEOUT", timeout), \
              mock.patch.object(repetition.time, "sleep", tick), mock.patch.object(repetition.time, "monotonic", lambda: clock[0]), \
              mock.patch.dict(os.environ, environ, clear=True), contextlib.redirect_stdout(out):
@@ -163,8 +163,8 @@ class RefusalTest(Case):
         out = self.refused(vps, "RAILS_MASTER_KEY, LNCLASS_NODE_PRIMARY_KEY, LNCLASS_NODE_KEY_DERIVATION_SALT")
         self.assertNotIn("cle-fictive", out)
 
-    def test_a_private_or_absent_image_a_later_schema_and_a_short_sha(self):
-        self.refused(Hostinger(), "absente ou privée", published=False)
+    def test_an_older_revision_a_later_schema_and_a_short_sha(self):
+        self.refused(Hostinger(), "révision antérieure à la répétition", built=False)
         self.refused(Hostinger(), "1 migration(s)", ahead=["db/migrate/1.rb"])
         out = self.play(Hostinger(), "repeter", "abc")
         self.assertIn("SHA complet", out)
@@ -172,7 +172,9 @@ class RefusalTest(Case):
         self.refused(Hostinger(), "absente de origin/Develop", known=False)
 
     def test_the_image_it_tries_is_not_the_one_the_deployment_serves(self):
-        self.assertEqual("lnclassapp/lnclass-node-repetition", deployer.NODE_IMAGE)
+        self.assertEqual("lnclass-node-repetition:", repetition.THROWAWAY)
+        self.assertEqual("js/trial/rehearsal/Dockerfile", repetition.DOCKERFILE)
+        self.assertNotIn("lnclass-node-repetition", deployer.DOCKERFILES)
         text = (ROOT / "script/hostinger/deployer.py").read_text() + (ROOT / "deploy/hostinger/compose.yaml").read_text()
         self.assertNotIn("lnclass-node-repetition", text)
 
@@ -343,11 +345,11 @@ class DeletionTest(Case):
         self.assertGreater(repetition.LIFETIME, repetition.SENDING + repetition.TIMEOUT)
         self.assertLess(repetition.LIFETIME, 3600)
         workflow = (ROOT / ".github/workflows/repetition.yml").read_text().split("  repetition:\n")[1]
-        job, rehearsal, cleaning, asked = [int(minutes) * 60 for minutes in re.findall(r"timeout-minutes: (\d+)", workflow)]
+        job, checks, building, rehearsal, cleaning, asked = [int(minutes) * 60 for minutes in re.findall(r"timeout-minutes: (\d+)", workflow)]
         removal = repetition.OUTAGE + repetition.EMPTYING + repetition.DELETION
         self.assertGreaterEqual(rehearsal, repetition.SENDING + repetition.TIMEOUT + removal + 2 * repetition.OUTAGE + 300)
         self.assertGreaterEqual(min(cleaning, asked), removal + 300)
-        self.assertGreaterEqual(job, rehearsal + cleaning + 300)
+        self.assertGreaterEqual(job, checks + building + rehearsal + cleaning + 300)
 
     def test_says_when_the_production_moved(self):
         vps = Hostinger()

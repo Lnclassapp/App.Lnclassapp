@@ -101,7 +101,8 @@ services:
   # L'application Node à essayer et le programme de la répétition, qui l'allume et l'éteint.
   runner:
     <<: *service
-    image: ghcr.io/lnclassapp/lnclass-node-repetition:${NODE_REVISION:?NODE_REVISION manquant}
+    image: lnclass-node-repetition:${NODE_REVISION:?NODE_REVISION manquant}
+    pull_policy: never
     init: true
     command: ["exec node /repetition/rehearsal.mjs"]
     healthcheck: { disable: true }

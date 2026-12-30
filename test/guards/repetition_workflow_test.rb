@@ -12,9 +12,9 @@ class RepetitionWorkflowTest < Minitest::Test
 
   def jobs = workflow.fetch("jobs")
 
-  def image = jobs.fetch("image")
-
   def rehearsal = jobs.fetch("repetition")
+
+  def build = rehearsal.fetch("steps").find { |step| step["name"] == "Construction" }
 
   def all_steps = jobs.values.flat_map { |job| job.fetch("steps") }
 
@@ -35,14 +35,21 @@ class RepetitionWorkflowTest < Minitest::Test
 
   def test_permissions_are_the_least
     assert_equal({}, workflow["permissions"])
-    assert_equal({ "contents" => "read", "packages" => "write" }, image["permissions"])
+    assert_equal %w[repetition], jobs.keys
     assert_equal({ "contents" => "read" }, rehearsal["permissions"])
   end
 
-  # Develop's code is built there: it must find no secret.
-  def test_the_image_is_built_without_any_secret_nor_environment
-    refute_match(/secrets\./, image.to_s)
-    refute image.key?("environment")
+  # Develop's code is built on the VPS: this job only asks for it, and that step holds no key of the production.
+  def test_the_images_are_asked_for_without_any_production_key
+    assert_equal %w[GH_DEPLOY_TOKEN REVISION], build["env"].keys
+    assert_equal "inputs.mode == 'repeter'", build["if"], "un essai n'envoie rien"
+  end
+
+  def test_the_checks_come_before_an_hour_of_building
+    checks, building = rehearsal.fetch("steps").then { |all| [ all.index { |step| step["run"].to_s.include?("#{SCRIPT} essai") }, all.index(build) ] }
+
+    assert_operator checks, :<, building
+    assert_equal build["if"], rehearsal.fetch("steps")[checks]["if"]
   end
 
   def test_no_checkout_leaves_a_token_on_the_disk
@@ -52,9 +59,9 @@ class RepetitionWorkflowTest < Minitest::Test
     checkouts.each { |step| assert_equal false, step.dig("with", "persist-credentials") }
   end
 
-  # deployer.py only ever serves « lnclass-node ».
+  # deployer.py only ever serves « lnclass-node »: it does not know the name of the other image.
   def test_the_image_has_a_name_the_production_never_serves
-    assert_equal "ghcr.io/lnclassapp/lnclass-node-repetition", image.dig("env", "IMAGE")
+    assert_match(/construction\.yaml "\$REVISION" lnclass-node lnclass-node-repetition$/, build["run"])
     refute_match(/lnclass-node-repetition/, File.read(File.expand_path("../../script/hostinger/deployer.py", __dir__)))
   end
 
@@ -87,7 +94,8 @@ class RepetitionWorkflowTest < Minitest::Test
   def test_the_cleaning_step_has_time_left_whatever_the_one_before_took
     scripts = rehearsal.fetch("steps").select { |step| step["run"].to_s.include?(SCRIPT) }
 
-    assert_equal 3, scripts.count { |step| step["timeout-minutes"] }
-    assert_operator rehearsal["timeout-minutes"], :>=, scripts.first(2).sum { |step| step["timeout-minutes"] } + 5
+    assert_equal 4, scripts.count { |step| step["timeout-minutes"] }
+    longest = [ build, *scripts.first(3) ].sum { |step| step["timeout-minutes"] }
+    assert_operator rehearsal["timeout-minutes"], :>=, longest + 5
   end
 end
