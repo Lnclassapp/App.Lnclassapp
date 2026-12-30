@@ -80,6 +80,9 @@ const SESSION_IS_ENOUGH = [
 /** skip_before_action :hold_pending_teacher : la policy répond 403. */
 const PENDING_REFUSED_BY_POLICY = "identity/referral_shares#create"
 
+/** Vide le cache de l'appareil qui le demande : ni session, ni donnée. Sans action dans Rails, qui le fait à la page d'arrivée. */
+const CACHE_CLEARING = "/api/session/cache"
+
 /** Une adresse que la route accepte : « 1 » pour un paramètre libre, sinon la première forme que son motif admet. */
 const SAMPLES = ["1", "abc", "image", "classe", "assetlinks.json", "A1111111111111"]
 const addressOf = (path: string): string =>
@@ -96,11 +99,12 @@ describe("un compte retenu l'est à chaque adresse où Rails le retient", () => 
     const action = railsAction(route.method === "PUT" ? "PATCH" : route.method, path) ?? ""
     return { route, action, admitted: railsRoles.get(action) ?? null }
   })
-  const heldPending = known.filter(
+  const guarded = known.filter(({ route }) => route.path !== CACHE_CLEARING)
+  const heldPending = guarded.filter(
     ({ admitted, action }) =>
       !admitted?.includes("visitor") && !admitted?.includes("pending_teacher") && action !== PENDING_REFUSED_BY_POLICY,
   )
-  const heldTeam = known.filter(({ admitted, action }) => !admitted?.includes("visitor") && !SESSION_IS_ENOUGH.includes(action))
+  const heldTeam = guarded.filter(({ admitted, action }) => !admitted?.includes("visitor") && !SESSION_IS_ENOUGH.includes(action))
 
   /** Les routes qui ne renvoient pas ce compte à l'écran attendu, avec ce qu'elles ont répondu. */
   async function escapes(held: typeof known, client: Awaited<ReturnType<typeof signInAs>>, screen: string): Promise<string[]> {
@@ -117,8 +121,11 @@ describe("un compte retenu l'est à chaque adresse où Rails le retient", () => 
     return found
   }
 
-  it("chaque route est celle d'une action de Rails, sauf l'activité récente, lue après la page de l'élève", () => {
-    expect(known.filter(({ admitted }) => admitted === null).map(({ route }) => route.path)).toEqual(["/api/students/recent-activity"])
+  it("chaque route est celle d'une action de Rails, sauf l'activité récente, lue après la page de l'élève, et le cache à vider", () => {
+    expect(known.filter(({ admitted }) => admitted === null).map(({ route }) => route.path)).toEqual([
+      "/api/students/recent-activity",
+      CACHE_CLEARING,
+    ])
   })
 
   it(
@@ -156,7 +163,7 @@ describe("un compte retenu l'est à chaque adresse où Rails le retient", () => 
   it("visiteur : la connexion, partout où Rails la demande", async () => {
     await testApp()
     const found: string[] = []
-    for (const { route } of known.filter(({ admitted }) => !admitted?.includes("visitor"))) {
+    for (const { route } of guarded.filter(({ admitted }) => !admitted?.includes("visitor"))) {
       const address = addressOf(route.path)
       const reply = await visitor()[route.method.toLowerCase() as "get" | "post" | "patch" | "put" | "delete"](address)
       if (reply.status !== 401) found.push(`${label(route)} : ${reply.status}`)

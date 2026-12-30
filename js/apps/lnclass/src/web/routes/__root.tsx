@@ -105,7 +105,7 @@ function Page() {
   const path = usePath()
   const shell = data?.shell ?? EMPTY_SHELL
   const context = useMemo(() => ({ shell, theme: data?.theme ?? null, path }), [shell, data?.theme, path])
-  usePageLifecycle()
+  usePageLifecycle(shell.clearCache)
   return (
     <ShellContext value={context}>
       <VisitProgress />

@@ -45,6 +45,8 @@ export type ShellModel = {
   /** La coque Android d'où vient la requête. */
   app: "android_student" | "android_teacher" | null
   outdatedBrowser: boolean
+  /** Une déconnexion vient d'avoir lieu : la page demande, une fois affichée, que le navigateur vide son cache. */
+  clearCache: boolean
 }
 
 export const EMPTY_SHELL: ShellModel = {
@@ -60,6 +62,7 @@ export const EMPTY_SHELL: ShellModel = {
   publicPages: [],
   app: null,
   outdatedBrowser: false,
+  clearCache: false,
 }
 
 /** Prénom de salutation : le premier mot du nom. */

@@ -52,6 +52,10 @@ export const EXCEPTIONS: Exception[] = [
     },
   },
   {
+    reason: "suivi d'un devoir : élèves, progrès, remédiation et questions les moins réussies sur le même écran",
+    caps: { "/classrooms/$classroom_public_id/assignments/$public_id/": 155 },
+  },
+  {
     reason: "éditeur d'articles",
     caps: { "/teams/blog/": 160, "/teams/blog/new/": 157, "/teams/blog/$public_id/edit/": 157 },
   },

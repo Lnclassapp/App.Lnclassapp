@@ -92,12 +92,11 @@ export function takeBillingReturn(c: AppContext): string | null {
   return path
 }
 
-/** flash[:clear_site_cache] : la déconnexion demande que la prochaine page entière vide le cache HTTP du navigateur. */
+/** flash[:clear_site_cache] : la déconnexion demande que la prochaine page entière fasse vider le cache HTTP du navigateur. */
 export const askCacheClearing = (c: AppContext): void => c.var.cookies.session.set(CLEAR_CACHE_KEY, true)
-export function takeCacheClearing(c: AppContext): boolean {
-  if (c.var.cookies.session.get(CLEAR_CACHE_KEY) !== true) return false
-  c.var.cookies.session.delete(CLEAR_CACHE_KEY)
-  return true
+export const isCacheClearingAsked = (c: AppContext): boolean => c.var.cookies.session.get(CLEAR_CACHE_KEY) === true
+export function forgetCacheClearing(c: AppContext): void {
+  if (isCacheClearingAsked(c)) c.var.cookies.session.delete(CLEAR_CACHE_KEY)
 }
 
 /** La fenêtre « Ton premier exercice » : tant que la session d'un élève ne dit pas qu'il en a rendu un. */

@@ -2,6 +2,7 @@ import { db } from "@lnclass/db"
 import { create, inRollback } from "@lnclass/db/testing"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { orErrorPage } from "#server/api/shared/error-page.ts"
+import shell from "#server/api/shared/shell.routes.ts"
 import { terminateSession } from "#server/http/authentication.ts"
 import type { Router } from "#server/http/env.ts"
 import { recordInviteOpened, recordSignupStarted, registrationOrigin } from "#server/http/growth.ts"
@@ -21,6 +22,7 @@ const MINUTE = 60_000
 const HTML = { "Content-Type": "text/html; charset=utf-8" }
 
 const probe = (router: Router): void => {
+  shell(router)
   router.get("/api/probe/signup", open(), async (c) => {
     await recordSignupStarted(c, { role: "student", flow: "entry" })
     return c.json({ origin: registrationOrigin(c)?.source ?? null })
@@ -86,17 +88,14 @@ it(
 )
 
 it(
-  "après une déconnexion, la prochaine page réussie, et elle seule, vide le cache HTTP du navigateur",
+  "après une déconnexion, la prochaine page réussie, et elle seule, demande à vider le cache ; aucune page ne le vide elle-même",
   inRollback(async () => {
     const client = await signInAs("student")
     await client.post("/api/probe/sign-out")
-    const cleared = async (path: string) => (await client.get(path)).headers.get("Clear-Site-Data")
-    expect([await cleared("/absente"), await cleared("/ailleurs"), await cleared("/"), await cleared("/")]).toEqual([
-      null,
-      null,
-      '"cache"',
-      null,
-    ])
+    const pages = []
+    for (const path of ["/absente", "/ailleurs", "/?api=/api/shell", "/?api=/api/shell"]) pages.push(await client.get(path))
+    expect(pages.map(({ headers }) => headers.get("Clear-Site-Data"))).toEqual([null, null, null, null])
+    expect(pages.slice(2).map(({ text }) => /clearCache\W+(true|false)/.exec(text)?.[1])).toEqual(["true", "false"])
   }),
 )
 

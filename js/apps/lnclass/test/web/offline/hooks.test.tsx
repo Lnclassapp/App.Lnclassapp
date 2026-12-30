@@ -230,6 +230,27 @@ describe("useSession : la clé d'appareil et la déconnexion", () => {
     expect([errors.length, await pending(), calls]).toEqual([1, ["c1"], ["DELETE /api/session"]])
   })
 
+  it("envoi trop long et base bloquée par un autre onglet : la déconnexion part en deux secondes, la copie reste", async () => {
+    const errors = quiet("error")
+    await store.putCopy(KEY, copy("c1"))
+    const never = new Promise<void>(() => undefined)
+    const stop = store.registerBeforePurge(() => never)
+    vi.stubGlobal("caches", { delete: () => never })
+    await open(<Hook use={useSession} />)
+    vi.useFakeTimers()
+    try {
+      const done = logout()
+      await vi.advanceTimersByTimeAsync(900)
+      expect(calls).toEqual([])
+      await vi.advanceTimersByTimeAsync(1_200)
+      await done
+    } finally {
+      vi.useRealTimers()
+      stop()
+    }
+    expect([calls, errors.length, posted.at(-1), await pending()]).toEqual([["DELETE /api/session"], 2, forget, ["c1"]])
+  })
+
   it("les autres envois ne purgent rien", async () => {
     await open(<Hook use={useSession} />)
     await callApi("/session", { method: "post" })

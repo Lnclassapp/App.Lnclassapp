@@ -26,6 +26,7 @@ it(
       publicPages: ["mission", "privacy", "terms", "sales_terms"],
       app: null,
       outdatedBrowser: false,
+      clearCache: false,
     })
   }),
 )

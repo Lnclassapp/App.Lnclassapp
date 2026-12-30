@@ -2,9 +2,8 @@ import { useEffect } from "react"
 import { beforeLogout } from "#web/lib/api.ts"
 import { currentKey, purgeKey, rememberKey, runBeforePurge } from "./store.ts"
 
-/** L'envoi de la file ne retient jamais la déconnexion plus longtemps. */
-const BEFORE_PURGE_TIMEOUT_MS = 10_000
-const FORGET_TIMEOUT_MS = 1_000
+/** Ni l'envoi de la file, ni la purge, ni l'oubli ne retiennent la déconnexion plus longtemps : le reste finit seul, ou plus tard. */
+const STEP_TIMEOUT_MS = 1_000
 
 const report = (what: string) => (error: unknown) => console.error(`lnclass : ${what}`, error)
 
@@ -39,27 +38,28 @@ async function purgePrevious(key: string): Promise<void> {
 
 /** Rien de tout cela n'empêche la déconnexion : chaque échec est signalé, et le programme oublie la clé dans tous les cas. */
 async function leave(container: ServiceWorkerContainer | null, key: string): Promise<void> {
-  // Si la file n'a pas pu partir, ses copies restent : mieux vaut un reste sur le téléphone qu'une copie perdue.
+  // File vide : rien à attendre. Si elle n'a pas pu partir à temps, ses copies restent, et partent à la prochaine connexion du compte.
   let keepQueue = false
   try {
-    await withTimeout(runBeforePurge(), BEFORE_PURGE_TIMEOUT_MS)
+    await withTimeout(runBeforePurge())
   } catch (error) {
     keepQueue = true
-    report("file de copies non envoyée avant la déconnexion")(error)
+    report("copies non envoyées")(error)
   }
-  await purgeKey(key, { keepQueue }).catch(report("purge à la déconnexion incomplète"))
-  await forget(container, key).catch(report("oubli de la clé non transmis au programme d'arrière-plan"))
+  await Promise.all([
+    withTimeout(purgeKey(key, { keepQueue })).catch(report("purge de la clé incomplète")),
+    forget(container, key).catch(report("clé non oubliée par le programme d'arrière-plan")),
+  ])
 }
 
 async function forget(container: ServiceWorkerContainer | null, key: string): Promise<void> {
-  const worker = container && (container.controller ?? (await withTimeout(container.ready, FORGET_TIMEOUT_MS)).active)
+  const worker = container && (container.controller ?? (await withTimeout(container.ready)).active)
   worker?.postMessage({ type: "lnclass:forget", key })
 }
 
-function withTimeout<T>(promise: Promise<T>, delay: number): Promise<T> {
-  let timer: ReturnType<typeof setTimeout>
+function withTimeout<T>(promise: Promise<T>): Promise<T> {
   const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error("délai dépassé")), delay)
+    setTimeout(() => reject(new Error("délai dépassé")), STEP_TIMEOUT_MS)
   })
-  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer))
+  return Promise.race([promise, timeout])
 }

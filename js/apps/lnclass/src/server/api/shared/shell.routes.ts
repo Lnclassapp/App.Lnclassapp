@@ -7,7 +7,7 @@ import { config, keys } from "#server/config.ts"
 import { isOutdatedBrowser, lnclassApp, userAgent } from "#server/http/client.ts"
 import type { Router } from "#server/http/env.ts"
 import { open } from "#server/http/guards.ts"
-import { hasFirstExercisePrompt } from "#server/http/visit-session.ts"
+import { hasFirstExercisePrompt, isCacheClearingAsked } from "#server/http/visit-session.ts"
 import { PrivateStudyRoomsQuery } from "#server/infrastructure/classroom/queries/private-study-rooms-query.ts"
 import { StudyRoomPilotQuery } from "#server/infrastructure/classroom/queries/study-room-pilot-query.ts"
 import { PublishedArticlesQuery } from "#server/infrastructure/communication/queries/published-articles-query.ts"
@@ -71,6 +71,7 @@ export default (router: Router): void => {
       publicPages: PUBLIC_PAGES,
       app: lnclassApp(agent),
       outdatedBrowser: isOutdatedBrowser(agent),
+      clearCache: isCacheClearingAsked(c),
     })
   })
 }

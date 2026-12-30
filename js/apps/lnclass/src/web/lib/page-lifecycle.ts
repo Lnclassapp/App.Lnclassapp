@@ -1,6 +1,7 @@
 import { useRouter } from "@tanstack/react-router"
 import { useEffect } from "react"
 import { registerServiceWorker } from "#web/pwa/register.ts"
+import { clearCacheLater } from "./clear-cache.ts"
 import { focusFirst } from "./dialog.ts"
 
 type Held = { submits: [HTMLFormElement, HTMLElement | null][]; hold: (event: SubmitEvent) => void }
@@ -22,7 +23,7 @@ function replaySubmits(): void {
 }
 
 /** Ce que Rails fait à chaque page : focus du bon champ, page rendue par « Retour » relue, application installée. */
-export function usePageLifecycle(): void {
+export function usePageLifecycle(clearCache: boolean): void {
   const router = useRouter()
   useEffect(() => {
     replaySubmits()
@@ -43,6 +44,7 @@ export function usePageLifecycle(): void {
       window.removeEventListener("pageshow", shown)
     }
   }, [router])
+  useEffect(() => clearCacheLater(clearCache), [clearCache])
 }
 
 /** `?source=app` a servi au serveur à dater l'ouverture : il ne reste pas dans l'adresse. */
