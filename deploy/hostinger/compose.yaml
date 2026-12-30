@@ -92,26 +92,23 @@ services:
       - caddy_data:/data
       - caddy_config:/config
 
-  # Every night at 03:15 (Paris): pg_dump to R2 under backups/postgres/, kept 7 days by the script (prune)
-  # (owner's decision, 2026-11-17).
+  # Every night at 03:15 (Paris): pg_dump into a volume of this server, one file per weekday. No copy elsewhere for
+  # now (owner's decision, 2026-12-30: R2 is off): it survives a mistake, not the loss of the server.
   backup:
     image: postgres:18
+    init: true
     restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
-    # Only what the backup needs, not the application's whole .env (master key, agent secret).
     environment:
       TZ: Europe/Paris
-      BUCKET_NAME: ${BUCKET_NAME:?BUCKET_NAME manquant}
-      BUCKET_ENDPOINT: ${BUCKET_ENDPOINT:?BUCKET_ENDPOINT manquant}
-      BUCKET_ACCESS_KEY_ID: ${BUCKET_ACCESS_KEY_ID:?BUCKET_ACCESS_KEY_ID manquant}
-      BUCKET_SECRET_ACCESS_KEY: ${BUCKET_SECRET_ACCESS_KEY:?BUCKET_SECRET_ACCESS_KEY manquant}
     configs:
       - source: backup_script
         target: /usr/local/bin/lnclass-backup
     volumes:
       - secrets:/secrets:ro
+      - backups:/backups
     entrypoint: ["sh", "/usr/local/bin/lnclass-backup"]
     # Unhealthy when no backup succeeded in 26 hours: visible in the Docker manager.
     healthcheck:
@@ -154,46 +151,26 @@ configs:
     content: |
       #!/bin/sh
       set -eu
-      : "$${BUCKET_NAME:?BUCKET_NAME manquant}" "$${BUCKET_ENDPOINT:?BUCKET_ENDPOINT manquant}"
-      : "$${BUCKET_ACCESS_KEY_ID:?}" "$${BUCKET_SECRET_ACCESS_KEY:?}"
-      until apt-get update -qq && apt-get install -y -qq awscli >/dev/null; do echo "BACKUP FAILED: installation d'awscli, nouvel essai dans 5 min" >&2; sleep 300; done
-      export AWS_ACCESS_KEY_ID="$$BUCKET_ACCESS_KEY_ID" AWS_SECRET_ACCESS_KEY="$$BUCKET_SECRET_ACCESS_KEY" AWS_DEFAULT_REGION=auto
       PGPASSWORD="$$(cat /secrets/db_password)"; [ -n "$$PGPASSWORD" ]; export PGPASSWORD
-      # 7 days, after a successful backup only, our dump names only (no R2 lifecycle rule: read-only token).
-      prune() {
-        cutoff=$$(date -d '7 days ago' +%Y%m%d)
-        listing=$$(aws s3 ls "s3://$$BUCKET_NAME/backups/postgres/" --endpoint-url "$$BUCKET_ENDPOINT") ||
-          { echo "BACKUP PRUNE FAILED: liste illisible" >&2; return 0; }
-        echo "$$listing" | awk '{print $$4}' | while read -r name; do
-          case "$$name" in lnclass-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-[0-9][0-9][0-9][0-9].dump) ;; *) continue ;; esac
-          [ "$$(echo "$$name" | cut -c9-16)" -lt "$$cutoff" ] || continue
-          if aws s3 rm "s3://$$BUCKET_NAME/backups/postgres/$$name" --endpoint-url "$$BUCKET_ENDPOINT" --only-show-errors; then
-            echo "backup pruned $$name"
-          else
-            echo "BACKUP PRUNE FAILED $$name" >&2
-          fi
-        done
-      }
+      cd /backups
+      # Written aside, read back, then renamed over last week's: a failure never touches a good dump.
       backup() {
-        file=/tmp/lnclass-$$(date +%Y%m%d-%H%M).dump
-        key="backups/postgres/$$(basename "$$file")"
-        if pg_dump -h db -U lnclass -d lnclass_production --format=custom --file "$$file" &&
-           aws s3 cp "$$file" "s3://$$BUCKET_NAME/$$key" --endpoint-url "$$BUCKET_ENDPOINT" --only-show-errors &&
-           aws s3 ls "s3://$$BUCKET_NAME/$$key" --endpoint-url "$$BUCKET_ENDPOINT" >/dev/null; then
+        name=lnclass-jour-$$(date +%u).dump
+        if pg_dump -h db -U lnclass -d lnclass_production --format=custom --file partial &&
+           pg_restore --list partial | grep -q 'TABLE DATA public users' && mv partial "$$name"; then
           date +%s > /tmp/last_ok
-          echo "backup ok $$key"
-          prune
+          echo "backup ok $$name $$(du -h "$$name" | cut -f1)"
         else
           echo "BACKUP FAILED $$(date)" >&2
+          return 1
         fi
-        rm -f "$$file"
       }
-      backup
       while true; do
+        # A failure is tried again in 10 minutes, not the next night.
+        until backup; do sleep 600; done
         now=$$(date +%s); next=$$(date -d 'tomorrow 03:15' +%s)
         [ "$$(date +%H%M)" -lt 0315 ] && next=$$(date -d 'today 03:15' +%s)
         sleep $$((next - now))
-        backup
       done
 
 networks:
@@ -203,5 +180,6 @@ networks:
 volumes:
   secrets:
   pgdata:
+  backups:
   caddy_data:
   caddy_config:

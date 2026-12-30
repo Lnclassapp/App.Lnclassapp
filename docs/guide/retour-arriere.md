@@ -50,9 +50,23 @@ La garde `test/guards/migration_rules_test.rb` empêche le cas le plus dangereux
 Si la suppression est déjà jouée et que l'ancien code est indispensable :
 
 1. **Corriger en avant**, c'est-à-dire livrer un correctif sur le code actuel. C'est la voie par défaut.
-2. **Restaurer la base** depuis une sauvegarde de la base (voir ADR-0140 pour les sauvegardes du VPS). Toutes les écritures faites depuis la sauvegarde sont perdues.
+2. **Restaurer la base** depuis une sauvegarde de la base ([marche à suivre](#restaurer-la-base)). Toutes les écritures faites depuis la sauvegarde sont perdues.
 
 `down` dans une migration ne sert pas de retour arrière en production : aucune commande du déploiement ne le joue, et il ne rend pas les données supprimées (`RemoveMaterialIdFromTeacherProfiles#down` rajoute la colonne, mais la remplit par déduction).
+
+### Restaurer la base
+
+Chaque nuit à 3 h 15, le service `backup` écrit `lnclass-jour-1.dump` (lundi) à `lnclass-jour-7.dump` (dimanche) dans le volume `lnclass_backups` du serveur : sept jours, chacun remplacé la semaine suivante. Un redémarrage refait celui du jour.
+
+> ⚠️ Ces copies protègent d'une erreur, pas de la perte du serveur, et ne contiennent pas les fichiers envoyés (photos, sons, images). **Supprimer le projet `lnclass` dans hPanel les efface aussi.** L'autre recours est la copie hebdomadaire du serveur entier que garde Hostinger (hPanel, *VPS › Sauvegardes*) : la restaurer ramène **tout** le serveur à cette date.
+
+Dans le terminal du serveur, avec l'accord du porteur :
+
+1. Voir les copies et leur date : `docker exec lnclass-backup-1 ls -l /backups`
+2. Arrêter l'application, pour que rien ne s'écrive : `docker stop lnclass-app-1`
+3. Garder l'état présent, même abîmé : `docker exec lnclass-backup-1 sh -c 'PGPASSWORD=$(cat /secrets/db_password) pg_dump -h db -U lnclass -d lnclass_production -Fc -f /backups/avant-restauration.dump'`
+4. Restaurer, tout ou rien : `docker exec lnclass-backup-1 sh -c 'PGPASSWORD=$(cat /secrets/db_password) pg_restore -h db -U lnclass -d lnclass_production --clean --if-exists --single-transaction /backups/lnclass-jour-<n>.dump'`
+5. Relancer : `docker start lnclass-app-1`, puis vérifier `https://lnclass.com/up` et une connexion.
 
 ## 5. Quand Railway met les déploiements en pause
 
