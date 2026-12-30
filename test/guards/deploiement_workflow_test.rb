@@ -60,9 +60,19 @@ class DeploiementWorkflowTest < Minitest::Test
     assert_match(/github\.ref == 'refs\/heads\/main' && 'production'/, expression)
     refute_includes expression, "staging", "Staging n'existe plus (ADR-0158)"
     assert_match(/\|\| 'develop' \}\}\z/, expression)
-    assert_includes job["if"], "github.repository == 'Lnclassapp/App.Lnclassapp'"
+    assert_includes job["if"], "github.repository == 'Lnclassapp/App.Lnclassapp-26-dec-2026'"
     assert_includes job["if"], %(fromJSON('["refs/heads/Develop","refs/heads/main"]'), github.ref)
     refute_includes job["if"], "ref_name"
+  end
+
+  # The repository was renamed in late December 2026: a guard left on the old name skips its job without any error.
+  def test_every_workflow_guard_and_the_image_source_name_this_repository
+    root = File.expand_path("../..", __dir__)
+    names = Dir[File.join(root, ".github/workflows/*.yml")].flat_map { |file| File.read(file).scan(/github\.repository == '([^']+)'/) }.flatten
+    names += File.read(File.join(root, "deploy/hostinger/construction.yaml")).scan(%r{api\.github\.com/repos/([^/]+/[^/]+)/tarball}).flatten
+
+    assert_operator names.size, :>=, 6
+    assert_equal [ "Lnclassapp/App.Lnclassapp-26-dec-2026" ], names.uniq
   end
 
   def test_every_action_is_pinned_by_a_full_commit
