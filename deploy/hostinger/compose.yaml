@@ -9,15 +9,17 @@ x-app-env: &app-env
 
 services:
   # Generates the database password once, inside a volume: nobody types it, it never leaves the server.
+  # The files volume belongs to the application's user (1000), whoever mounts it first.
   secrets:
     image: alpine:3.22
     restart: "no"
     command:
       - sh
       - -c
-      - '[ -s /secrets/db_password ] || (tr -dc A-Za-z0-9 </dev/urandom | head -c 40 > /secrets/db_password); chmod 444 /secrets/db_password'
+      - '[ -s /secrets/db_password ] || (tr -dc A-Za-z0-9 </dev/urandom | head -c 40 > /secrets/db_password); chmod 444 /secrets/db_password; chown 1000:1000 /storage'
     volumes:
       - secrets:/secrets
+      - storage:/storage
 
   db:
     image: postgres:18
@@ -56,6 +58,9 @@ services:
       HTTP_PORT: "8080"
       # db:prepare db:seed at boot (bin/docker-entrypoint).
       PREPARE_DATABASE: "1"
+      # Audio and images on the storage volume below (owner's decision, 2026-12-30); the marker says it is mounted.
+      ACTIVE_STORAGE_SERVICE: local
+      ACTIVE_STORAGE_VOLUME: "1"
     entrypoint:
       - sh
       - -c
@@ -64,6 +69,7 @@ services:
     command: ["./bin/thrust", "./bin/rails", "server"]
     volumes:
       - secrets:/secrets:ro
+      - storage:/rails/storage
     # Caddy reaches the production by this name only; test apps sit on lnclass_web.
     networks:
       default:
@@ -92,28 +98,26 @@ services:
       - caddy_data:/data
       - caddy_config:/config
 
-  # Every night at 03:15 (Paris): pg_dump to R2 under backups/postgres/, kept 7 days by the script (prune)
-  # (owner's decision, 2026-11-17).
+  # At 03:15 (Paris), the base and the files, on this server, kept 7 days (owner's decision, 2026-12-30).
+  # Losing the server itself is covered by Hostinger's weekly backup only.
   backup:
     image: postgres:18
+    init: true
     restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
-    # Only what the backup needs, not the application's whole .env (master key, agent secret).
     environment:
       TZ: Europe/Paris
-      BUCKET_NAME: ${BUCKET_NAME:?BUCKET_NAME manquant}
-      BUCKET_ENDPOINT: ${BUCKET_ENDPOINT:?BUCKET_ENDPOINT manquant}
-      BUCKET_ACCESS_KEY_ID: ${BUCKET_ACCESS_KEY_ID:?BUCKET_ACCESS_KEY_ID manquant}
-      BUCKET_SECRET_ACCESS_KEY: ${BUCKET_SECRET_ACCESS_KEY:?BUCKET_SECRET_ACCESS_KEY manquant}
     configs:
       - source: backup_script
         target: /usr/local/bin/lnclass-backup
     volumes:
       - secrets:/secrets:ro
+      - storage:/storage:ro
+      - backups:/backups
     entrypoint: ["sh", "/usr/local/bin/lnclass-backup"]
-    # Unhealthy when no backup succeeded in 26 hours: visible in the Docker manager.
+    # Unhealthy when no backup succeeded in 26 hours.
     healthcheck:
       test: ["CMD-SHELL", "[ -f /tmp/last_ok ] && [ $$(( $$(date +%s) - $$(cat /tmp/last_ok) )) -lt 93600 ]"]
       interval: 10m
@@ -154,46 +158,52 @@ configs:
     content: |
       #!/bin/sh
       set -eu
-      : "$${BUCKET_NAME:?BUCKET_NAME manquant}" "$${BUCKET_ENDPOINT:?BUCKET_ENDPOINT manquant}"
-      : "$${BUCKET_ACCESS_KEY_ID:?}" "$${BUCKET_SECRET_ACCESS_KEY:?}"
-      until apt-get update -qq && apt-get install -y -qq awscli >/dev/null; do echo "BACKUP FAILED: installation d'awscli, nouvel essai dans 5 min" >&2; sleep 300; done
-      export AWS_ACCESS_KEY_ID="$$BUCKET_ACCESS_KEY_ID" AWS_SECRET_ACCESS_KEY="$$BUCKET_SECRET_ACCESS_KEY" AWS_DEFAULT_REGION=auto
       PGPASSWORD="$$(cat /secrets/db_password)"; [ -n "$$PGPASSWORD" ]; export PGPASSWORD
-      # 7 days, after a successful backup only, our dump names only (no R2 lifecycle rule: read-only token).
+      # lnclass-<date>-<time>/{base.dump,files/}, ".partiel" until it is complete.
+      tmp=/backups/.partiel
+      # Our names only, oldest first.
+      names() { ls /backups | grep -E '^lnclass-[0-9]{8}-[0-9]{6}$$'; }
+      # Files never change: one already in the last backup is hard linked.
+      copy_files() {
+        last=/backups/$$(names | tail -n 1)/files
+        mkdir "$$tmp/files" && (cd /storage && find . -type f) > "$$tmp/list" || return 1
+        while IFS= read -r f; do
+          mkdir -p "$$tmp/files/$$(dirname "$$f")" || return 1
+          if [ "$$(stat -c %s "$$last/$$f" 2>/dev/null)" = "$$(stat -c %s "/storage/$$f" 2>/dev/null)" ] &&
+             ln "$$last/$$f" "$$tmp/files/$$f" 2>/dev/null; then continue; fi
+          # Deleted since the list: not an error.
+          cp -p "/storage/$$f" "$$tmp/files/$$f" || [ ! -e "/storage/$$f" ] || return 1
+        done < "$$tmp/list"
+        rm "$$tmp/list"
+      }
+      # Older than 7 days, never the most recent one.
       prune() {
         cutoff=$$(date -d '7 days ago' +%Y%m%d)
-        listing=$$(aws s3 ls "s3://$$BUCKET_NAME/backups/postgres/" --endpoint-url "$$BUCKET_ENDPOINT") ||
-          { echo "BACKUP PRUNE FAILED: liste illisible" >&2; return 0; }
-        echo "$$listing" | awk '{print $$4}' | while read -r name; do
-          case "$$name" in lnclass-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-[0-9][0-9][0-9][0-9].dump) ;; *) continue ;; esac
+        for name in $$(names | head -n -1); do
           [ "$$(echo "$$name" | cut -c9-16)" -lt "$$cutoff" ] || continue
-          if aws s3 rm "s3://$$BUCKET_NAME/backups/postgres/$$name" --endpoint-url "$$BUCKET_ENDPOINT" --only-show-errors; then
-            echo "backup pruned $$name"
-          else
-            echo "BACKUP PRUNE FAILED $$name" >&2
-          fi
+          if rm -rf "/backups/$$name"; then echo "backup pruned $$name"; else echo "BACKUP PRUNE FAILED $$name" >&2; fi
         done
       }
+      # The disk is shared with the base: no backup above 85 %.
+      room() { used=$$(df --output=pcent /backups | tail -n 1 | tr -dc 0-9); [ "$$used" -lt 85 ] || { echo "disque plein à $$used %" >&2; return 1; }; }
       backup() {
-        file=/tmp/lnclass-$$(date +%Y%m%d-%H%M).dump
-        key="backups/postgres/$$(basename "$$file")"
-        if pg_dump -h db -U lnclass -d lnclass_production --format=custom --file "$$file" &&
-           aws s3 cp "$$file" "s3://$$BUCKET_NAME/$$key" --endpoint-url "$$BUCKET_ENDPOINT" --only-show-errors &&
-           aws s3 ls "s3://$$BUCKET_NAME/$$key" --endpoint-url "$$BUCKET_ENDPOINT" >/dev/null; then
+        dir=/backups/lnclass-$$(date +%Y%m%d-%H%M%S)
+        if rm -rf "$$tmp" && { room || { prune; room; }; } && mkdir "$$tmp" && pg_dump -h db -U lnclass -d lnclass_production --format=custom --file "$$tmp/base.dump" &&
+           pg_restore -f /dev/null "$$tmp/base.dump" && copy_files && mv "$$tmp" "$$dir"; then
           date +%s > /tmp/last_ok
-          echo "backup ok $$key"
+          echo "backup ok $$dir ($$(find "$$dir/files" -type f | wc -l) files)"
           prune
         else
+          rm -rf "$$tmp"
           echo "BACKUP FAILED $$(date)" >&2
+          return 1
         fi
-        rm -f "$$file"
       }
-      backup
       while true; do
+        until backup; do sleep 600; done
         now=$$(date +%s); next=$$(date -d 'tomorrow 03:15' +%s)
         [ "$$(date +%H%M)" -lt 0315 ] && next=$$(date -d 'today 03:15' +%s)
         sleep $$((next - now))
-        backup
       done
 
 networks:
@@ -203,5 +213,7 @@ networks:
 volumes:
   secrets:
   pgdata:
+  storage:
+  backups:
   caddy_data:
   caddy_config:

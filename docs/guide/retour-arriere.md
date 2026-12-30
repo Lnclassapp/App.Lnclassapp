@@ -27,6 +27,8 @@ L'image `lnclass-app:<sha>` est encore sur le VPS : la construction répond « d
 
 Preuve expirée (arbre testé il y a plus de 30 jours, `main`) : le workflow refuse. Lancer alors `python3 -I script/hostinger/deployer.py …` à la main, depuis une session Claude Code (usage en tête du script).
 
+**Exception : une version de production d'avant le passage des fichiers sur le serveur (ADR-0140, amendement du 2026-12-30).** Ne pas utiliser le workflow : il enverrait la configuration actuelle, que l'ancienne application refuse au démarrage, et le site tomberait. Corriger en avant, ou lancer `script/hostinger/deployer.py` à la main depuis une copie du dépôt placée sur l'ancien SHA. Les sons et images ajoutés depuis seront alors illisibles jusqu'au retour à la version actuelle.
+
 Après un retour arrière, la branche porte toujours le code fautif : **le prochain push la redéploie**. Le correctif suit le chemin normal, `Develop` → `main` ([`conventions.md`](conventions.md) §3).
 
 ## 3. Quand c'est sans risque
@@ -50,7 +52,17 @@ La garde `test/guards/migration_rules_test.rb` empêche le cas le plus dangereux
 Si la suppression est déjà jouée et que l'ancien code est indispensable :
 
 1. **Corriger en avant**, c'est-à-dire livrer un correctif sur le code actuel. C'est la voie par défaut.
-2. **Restaurer la base** depuis une sauvegarde de la base (voir ADR-0140 pour les sauvegardes du VPS). Toutes les écritures faites depuis la sauvegarde sont perdues.
+2. **Restaurer la base** depuis une sauvegarde de nuit du VPS (ADR-0140, 7 jours gardés). Toutes les écritures faites depuis la sauvegarde sont perdues. Dans le terminal du serveur, en remplaçant `<dossier>` :
+
+   ```bash
+   docker exec lnclass-backup-1 ls /backups
+   docker stop lnclass-app-1
+   docker exec lnclass-backup-1 sh -c 'PGPASSWORD=$(cat /secrets/db_password) pg_restore -h db -U lnclass -d lnclass_production --clean --if-exists --single-transaction /backups/<dossier>/base.dump'
+   docker run --rm -v lnclass_storage:/s -v lnclass_backups:/b:ro alpine:3.22 sh -c 'cp -a /b/<dossier>/files/. /s/ && chown -R 1000:1000 /s'
+   docker start lnclass-app-1
+   ```
+
+   La quatrième commande remet les sons et images ; elle n'efface pas les fichiers plus récents. Procédure répétée le 2026-12-30 sur un Docker de test (base et fichiers revenus identiques), pas encore sur le serveur.
 
 `down` dans une migration ne sert pas de retour arrière en production : aucune commande du déploiement ne le joue, et il ne rend pas les données supprimées (`RemoveMaterialIdFromTeacherProfiles#down` rajoute la colonne, mais la remplit par déduction).
 
