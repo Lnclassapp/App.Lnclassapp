@@ -3,6 +3,7 @@ import { Drena } from "@lnclass/domain/school/entities/drena"
 import type { DrenaRepositoryPort, DrenaRow } from "@lnclass/domain/school/ports/drena-repository-port"
 import { newPublicId } from "@lnclass/domain/shared/public-id"
 import { failure, type Result, success } from "@lnclass/domain/shared/result"
+import { requestHqPass } from "#server/infrastructure/analytics/gateways/hq-pass.ts"
 
 const COLUMNS = ["id", "public_id", "slug", "name"] as const
 const HAS_SCHOOLS = failure("conflict", { base: ["has_schools"] })
@@ -42,7 +43,7 @@ export class DrenaRepository implements DrenaRepositoryPort {
       .where("id", "=", drena.id ?? 0)
       .executeTakeFirstOrThrow()
     if (current.name === name) return success(toEntity(current))
-    return persist(() =>
+    const renamed = await persist(() =>
       db()
         .updateTable("drenas")
         .set({ name, updated_at: new Date() })
@@ -50,6 +51,8 @@ export class DrenaRepository implements DrenaRepositoryPort {
         .returning(COLUMNS)
         .executeTakeFirstOrThrow(),
     )
+    if (renamed.ok) requestHqPass("full")
+    return renamed
   }
 
   async delete({ id }: { id: number }): Promise<Result> {

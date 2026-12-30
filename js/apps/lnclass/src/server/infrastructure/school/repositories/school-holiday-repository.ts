@@ -5,6 +5,7 @@ import type { CalendarDate } from "@lnclass/domain/shared/calendar-date"
 import { newPublicId } from "@lnclass/domain/shared/public-id"
 import { failure, type Result, success } from "@lnclass/domain/shared/result"
 import type { Selectable } from "kysely"
+import { requestHqPass } from "#server/infrastructure/analytics/gateways/hq-pass.ts"
 
 export class SchoolHolidayRepository implements SchoolHolidayRepositoryPort {
   async all(): Promise<SchoolHoliday[]> {
@@ -33,12 +34,15 @@ export class SchoolHolidayRepository implements SchoolHolidayRepositoryPort {
       .values({ public_id: newPublicId(), starts_on: startsOn, ends_on: endsOn, label, created_at: now, updated_at: now })
       .returningAll()
       .executeTakeFirstOrThrow()
+    requestHqPass("full")
     return success(toEntity(row))
   }
 
   async remove({ publicId }: { publicId: string }): Promise<Result<SchoolHoliday>> {
     const row = await db().deleteFrom("school_holidays").where("public_id", "=", publicId).returningAll().executeTakeFirst()
-    return row ? success(toEntity(row)) : failure("not_found")
+    if (!row) return failure("not_found")
+    requestHqPass("full")
+    return success(toEntity(row))
   }
 }
 

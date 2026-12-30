@@ -3,7 +3,7 @@
 // Le numéro augmente à chaque changement de offline.html, de offline.css ou de offline.js.
 const CACHE = "lnclass-offline-v4"
 const ASSETS = "lnclass-assets-v2"
-/** Celui de Rails : là où il existe, les pages gardées sont celles de Rails, et leur JavaScript n'est plus servi. */
+/** Celui de Rails, relu sans être rempli : les fichiers des pages que Rails a laissées dans le téléphone. */
 const RAILS_ASSETS = "lnclass-assets-v1"
 const STATE = "lnclass-state-v1"
 const PAGES_PREFIX = "lnclass-pages-"
@@ -11,6 +11,8 @@ const OFFLINE_FILES = ["/offline.html", "/offline.css", "/offline.js", "/icon-19
 const KEEP_HEADER = "Lnclass-Offline"
 const KEY_HEADER = "Lnclass-Offline-Key"
 const SAVED_AT = "X-Lnclass-Saved-At"
+/** Une page gardée par ce programme : celui de Rails remplit le même cache, sans cette marque. */
+const FROM_NODE = "X-Lnclass-Node"
 const KEY_URL = "/__lnclass/key"
 const HOME_URL = "/__lnclass/home"
 // L'icône ouvre « /?source=app » (manifest) ; le paramètre suit le lancement jusqu'à l'accueil, où le serveur date l'ouverture.
@@ -47,14 +49,15 @@ self.addEventListener("install", (event) => {
   )
 })
 
-// Les versions anciennes partent. Les pages (un cache par clé) se purgent depuis la page ou sur « forget » ; ici, seulement celles de Rails.
+// Les versions anciennes partent. Les pages (un cache par clé) se purgent depuis la page ou sur « forget » ; celles de Rails restent, avec leurs
+// fichiers : sans réseau, l'élève n'a qu'elles tant qu'il n'a pas rouvert ses écrans ici.
 self.addEventListener("activate", (event) => {
-  const kept = [CACHE, ASSETS, STATE]
+  const kept = [CACHE, ASSETS, RAILS_ASSETS, STATE]
   event.waitUntil(
     caches
       .keys()
       .then((names) => {
-        const isOld = (name) => !kept.includes(name) && (names.includes(RAILS_ASSETS) || !name.startsWith(PAGES_PREFIX))
+        const isOld = (name) => !kept.includes(name) && !name.startsWith(PAGES_PREFIX)
         return Promise.all(names.filter(isOld).map((name) => caches.delete(name)))
       })
       .then(() => self.clients.claim()),
@@ -232,6 +235,7 @@ async function keepPage(request, response) {
   const headers = {
     "Content-Type": response.headers.get("Content-Type") || "text/html; charset=utf-8",
     [SAVED_AT]: new Date().toISOString(),
+    [FROM_NODE]: "1",
   }
   await cache.put(pageUrl(request.url), new Response(body, { status: 200, headers }))
   if (!stillCurrent(key)) return caches.delete(PAGES_PREFIX + key)
@@ -316,19 +320,28 @@ async function throughKeptPage(request) {
   if (request.mode !== "navigate" || new URL(request.url).searchParams.has(NEXT_PARAM)) return null
   const path = url.pathname + url.search
   const kept = await keptEntry({ url: `${url.origin}${API}${path}` })
-  const page = kept && (await kept.cache.keys()).filter((entry) => !isDataUrl(entry.url)).at(-1)
+  const page = kept && (await lastNodePage(kept.cache))
   if (!page) return null
   const target = new URL(page.url)
   target.searchParams.set(NEXT_PARAM, path)
   return Response.redirect(target.href, 302)
 }
 
+/** Une page de Rails ne connaît pas NEXT_PARAM : elle s'ouvrirait à la place de l'écran demandé. */
+async function lastNodePage(cache) {
+  for (const entry of (await cache.keys()).filter(({ url }) => !isDataUrl(url)).reverse())
+    if ((await cache.match(entry.url))?.headers.has(FROM_NODE)) return entry
+  return null
+}
+
 const offlineFile = async (path) => (await (await caches.open(CACHE)).match(path)) || Response.error()
+
+const railsAsset = async (url) => (await caches.has(RAILS_ASSETS)) && (await (await caches.open(RAILS_ASSETS)).match(url))
 
 async function assetFirst(event) {
   const { request } = event
   const cache = await caches.open(ASSETS)
-  const hit = await cache.match(request.url)
+  const hit = (await cache.match(request.url)) || (await railsAsset(request.url))
   if (hit) return hit
   const response = await fetch(request)
   if (response.status === 200 && !response.redirected)

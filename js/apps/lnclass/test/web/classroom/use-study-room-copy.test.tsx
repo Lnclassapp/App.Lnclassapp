@@ -3,9 +3,9 @@ import { act } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { StudyRoomCopyModel } from "#contracts/classroom/study-room-copies.ts"
 import { StudyRoomCopy } from "#web/screens/classroom/study-room-copies/show.tsx"
-import { studyRoomDraftKey } from "#web/screens/classroom/study-room-helper.ts"
 import { readDraft } from "#web/screens/classroom/use-study-room-copy.ts"
 import { one } from "../communication/support.tsx"
+import { railsCopyPage } from "./rails-copy-page.ts"
 import { mountFor } from "./student-support.tsx"
 import { question } from "./study-room-support.ts"
 
@@ -14,9 +14,17 @@ const TEXTS = {
   device: "Enregistré sur cet appareil. En attente de connexion.",
   rejected: "Cette réponse n’a pas pu être enregistrée. Recharge la page pour reprendre ta copie.",
 }
-const KEY = studyRoomDraftKey("s1", "abc")
+/** La clé que la page de Rails pose pour cette séance et ce compte (study_room_copies/show.html.erb). */
+const KEY = "lnclass:study-room:s1:77"
 const SESSION = "/salle-de-revision/classe/c1/seances/s1"
-type Reply = { status: number; body: unknown } | Error
+/** `html` : une page, comme celle d'un autre serveur que le nôtre. */
+type Reply = { status: number; body: unknown } | { status: number; html: string } | Error
+/** Notre écran envoie du JSON, la page de Rails les champs du formulaire. */
+const sent = (body: unknown): { revision: number; answers: unknown } => {
+  if (!(body instanceof URLSearchParams)) return JSON.parse(String(body))
+  const { revision, ...answers } = Object.fromEntries(body)
+  return { revision: Number(revision), answers }
+}
 let calls: { url: string; revision: number; answers: unknown }[]
 let replies: Reply[]
 let assigned: string[]
@@ -27,10 +35,11 @@ beforeEach(() => {
   assigned = []
   localStorage.clear()
   vi.stubGlobal("fetch", async (url: string, { body }: RequestInit = {}) => {
-    calls.push({ url, ...(JSON.parse(String(body)) as { revision: number; answers: unknown }) })
+    calls.push({ url, ...sent(body) })
     const reply = replies.shift()
     if (!reply) throw new TypeError("réponse non prévue")
     if (reply instanceof Error) throw reply
+    if ("html" in reply) return new Response(reply.html, { status: reply.status, headers: { "Content-Type": "text/html; charset=utf-8" } })
     return Response.json(reply.body, { status: reply.status })
   })
   vi.spyOn(window.location, "assign").mockImplementation((url) => void assigned.push(String(url)))
@@ -54,9 +63,10 @@ const open = async (given: Partial<StudyRoomCopyModel> = {}) => {
     revision: 1,
     answers: { q1: "ancienne" },
     questions: [question(), question({ key: "q2" })],
+    draftKey: KEY,
     ...given,
   }
-  const root = await mountFor(<StudyRoomCopy copy={copy} />, { shell: { offlineKey: "abc" } })
+  const root = await mountFor(<StudyRoomCopy copy={copy} />)
   const field = one<HTMLTextAreaElement>(root, "[name='answers[q1]']")
   const status = () => one(root, "#study_room_save_status").textContent
   const type = async (text: string) => {
@@ -105,8 +115,12 @@ describe("les réponses du serveur à l'envoi d'une copie", () => {
     expect(status()).toBe(TEXTS.saved)
   })
 
-  it.each([422, 404])("refus définitif (%i) : dit, plus à renvoyer, sans boucle", async (code) => {
-    replies.push({ status: code, body: { status: "invalid" } })
+  it.each([
+    [422, { status: "invalid" }],
+    [404, { status: "not_found" }],
+    [404, { error: "not_found" }],
+  ])("refus définitif de notre serveur (%i, %o) : dit, plus à renvoyer, sans boucle", async (code, body) => {
+    replies.push({ status: code, body })
     const { status, type } = await open()
     await type("nouvelle")
     expect(status()).toBe(TEXTS.rejected)
@@ -145,6 +159,13 @@ describe("sur l'appareil", () => {
     expect(field.value).toBe("écrite hors ligne")
     expect(calls).toMatchObject([{ revision: 4, answers: { q1: "écrite hors ligne" } }])
     expect(one(root, "#study_room_progress").textContent).toContain("1")
+  })
+
+  it("le brouillon d'un autre compte du téléphone n'est ni lu, ni touché", async () => {
+    const theirs = JSON.stringify({ revision: 9, entries: [["answers[q1]", "celle d'un autre"]], unsynced: true })
+    localStorage.setItem("lnclass:study-room:s1:78", theirs)
+    const { field } = await open()
+    expect([field.value, calls, localStorage.getItem("lnclass:study-room:s1:78")]).toEqual(["ancienne", [], theirs])
   })
 
   it("un brouillon déjà reçu ou plus ancien ne remplace rien", async () => {
@@ -188,5 +209,88 @@ describe("sur l'appareil", () => {
     await act(() => vi.advanceTimersByTimeAsync(3000))
     await turn("visible")
     expect(reminder.hidden).toBe(true)
+  })
+})
+
+describe("la bascule et le retour à Rails", () => {
+  const down: Reply = { status: 503, body: {} }
+  const settle = (ms = 10) => act(() => vi.advanceTimersByTimeAsync(ms))
+  /** Une saisie dans la page de Rails, que le serveur ne prend pas. */
+  const typedInRails = async (text: string) => {
+    replies.push(down)
+    const page = railsCopyPage({ storageKey: KEY, revision: 1, answer: "ancienne" })
+    page.type(text)
+    await settle(700)
+    page.close()
+    calls = []
+  }
+
+  it("serveur en panne (503) : le brouillon de Rails revient ici et reste lisible par Rails", async () => {
+    await typedInRails("écrite dans Rails")
+    const kept = localStorage.getItem(KEY)
+    replies.push(down)
+    const { field, status } = await open()
+    await settle()
+    expect([field.value, status()]).toEqual(["écrite dans Rails", TEXTS.device])
+    expect(calls).toMatchObject([{ revision: 2, answers: { q1: "écrite dans Rails", q2: "" } }])
+    expect(localStorage.getItem(KEY)).toBe(kept)
+
+    replies.push(saved(2, true))
+    const page = railsCopyPage({ storageKey: KEY, revision: 1, answer: "ancienne" })
+    await settle()
+    page.close()
+    expect([page.text(), page.status()]).toEqual(["écrite dans Rails", "enregistrée"])
+  })
+
+  it("serveur rétabli (200) : le brouillon de Rails part, et Rails ne le renvoie plus", async () => {
+    await typedInRails("écrite dans Rails")
+    replies.push(saved(2, true))
+    const { status } = await open()
+    await settle()
+    expect(status()).toBe(TEXTS.saved)
+    expect(readDraft(KEY)).toMatchObject({ revision: 2, unsynced: false })
+
+    calls = []
+    const page = railsCopyPage({ storageKey: KEY, revision: 2, answer: "la version du serveur" })
+    await settle()
+    page.close()
+    expect([page.text(), calls]).toEqual(["la version du serveur", []])
+  })
+
+  it("une saisie faite ici et non partie revient dans la page de Rails, qui l'envoie", async () => {
+    replies.push(down)
+    const { type } = await open()
+    await type("écrite dans Node")
+    calls = []
+    replies.push(saved(2, true))
+    const page = railsCopyPage({ storageKey: KEY, revision: 1, answer: "ancienne" })
+    await settle()
+    page.close()
+    expect([page.text(), page.status()]).toEqual(["écrite dans Node", "enregistrée"])
+    expect(calls).toMatchObject([{ revision: 2, answers: { "answers[q1]": "écrite dans Node", "answers[q2]": "" } }])
+    expect(readDraft(KEY)?.unsynced).toBe(false)
+  })
+
+  it.each<[string, Reply]>([
+    ["404, page HTML", { status: 404, html: "<!doctype html><h1>Page introuvable</h1>" }],
+    ["404, corps vide", { status: 404, body: null }],
+    ["404, JSON de Rails", { status: 404, body: { status: 404, error: "Not Found" } }],
+    ["422, JSON de Rails", { status: 422, body: { status: 422, error: "Unprocessable Content" } }],
+    ["422, jeton refusé", { status: 422, html: "<!doctype html><h1>Demande refusée</h1>" }],
+  ])("page restée ouverte au retour à Rails (%s) : la saisie reste à envoyer, et la page de Rails l'envoie", async (_title, reply) => {
+    replies.push(reply)
+    const { status, type } = await open()
+    await type("écrite dans Node")
+    expect(status()).toBe(TEXTS.device)
+    expect(readDraft(KEY)).toMatchObject({ revision: 2, unsynced: true })
+
+    calls = []
+    replies.push(saved(2, true))
+    const page = railsCopyPage({ storageKey: KEY, revision: 1, answer: "ancienne" })
+    await settle()
+    page.close()
+    expect([page.text(), page.status()]).toEqual(["écrite dans Node", "enregistrée"])
+    expect(calls).toMatchObject([{ revision: 2, answers: { "answers[q1]": "écrite dans Node", "answers[q2]": "" } }])
+    expect(readDraft(KEY)?.unsynced).toBe(false)
   })
 })

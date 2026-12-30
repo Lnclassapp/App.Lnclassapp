@@ -43,9 +43,8 @@ Ces secrets ne vont **pas** dans *Repository secrets*. Créer deux Environments 
 | `HOSTINGER_API_TOKEN` | les deux (un jeton distinct par Environment, recommandé) | Jeton de l'API Hostinger, accès à tout le VPS | Le workflow échoue avant tout envoi, en nommant le secret |
 | `GH_DEPLOY_TOKEN` | les deux | Jeton GitHub en lecture seule du dépôt (contenu), pour construire l'image | Idem |
 | `LNCLASS_RAILS_MASTER_KEY` | `production` seule, facultatif | Clé maîtresse Rails | Le `.env` du VPS la garde ; posée, elle prime |
-| `LNCLASS_R2_ACCESS_KEY_ID` | `production` seule, facultatif | Accès au stockage R2, éteint depuis le 2026-12-30 (ADR-0140) | Idem |
-| `LNCLASS_R2_SECRET_ACCESS_KEY` | `production` seule, facultatif | Accès au stockage R2, éteint depuis le 2026-12-30 (ADR-0140) | Idem |
 | `LNCLASS_CLAUDE_AGENTAI_SECRET` | `production` seule, facultatif | Secret du contact Claude AgentAI | Idem |
+| `LNCLASS_NODE_SECRET_KEY_BASE`, `LNCLASS_NODE_PRIMARY_KEY`, `LNCLASS_NODE_DETERMINISTIC_KEY`, `LNCLASS_NODE_KEY_DERIVATION_SALT` | `production` seule, facultatifs | Les clés de l'application TypeScript, égales à celles des *credentials* de Rails (`secret_key_base` et `active_record_encryption`) | Rails sert comme avant ; seuls le passage à Node ([`retour-arriere.md`](retour-arriere.md) §8) et sa [répétition](../../js/trial/rehearsal/README.md) sont refusés |
 
 **Jamais au niveau du dépôt (*Repository secrets*)** : toute branche de chantier pourrait alors lire le jeton Hostinger. Sans Environments (offre GitHub Free, dépôt privé), ne rien poser : le déploiement reste manuel (`script/hostinger/deployer.py`, depuis une session Claude Code).
 
@@ -72,7 +71,7 @@ Suspendue tant que `PROMOTION_SUSPENDUE` vaut `true`. Mise en service, dans l'or
 | `RAILS_MASTER_KEY` | Déchiffre `config/credentials.yml.enc` | **L'application ne démarre pas.** Contenu de `config/master.key`, qui est gitignoré — envoyée par `script/hostinger/deployer.py` depuis le secret `LNCLASS_RAILS_MASTER_KEY` |
 | `DATABASE_URL` | Connexion PostgreSQL | L'application ne démarre pas. Construite au démarrage du conteneur depuis `/secrets/db_password` (`deploy/hostinger/*.yaml`) |
 | `RAILS_ENV` | `production` | Valeurs par défaut de développement en production |
-| `BUCKET_NAME`, `BUCKET_ENDPOINT`, `BUCKET_ACCESS_KEY_ID`, `BUCKET_SECRET_ACCESS_KEY` | Service `railway` de `config/storage.yml` (ADR-0047 ; nom historique gardé : il est écrit dans `active_storage_blobs.service_name`), bucket R2 de Cloudflare posé par `script/hostinger/deployer.py`. Plus aucun nouveau fichier n'y va depuis le 2026-12-30 (ADR-0140) ; le service reste déclaré pour les anciens, donc les variables restent exigées | **L'application ne démarre pas** (`missing required option :name`) : `/up` ne répond pas, le déploiement échoue |
+| `BUCKET_NAME`, `BUCKET_ENDPOINT`, `BUCKET_ACCESS_KEY_ID`, `BUCKET_SECRET_ACCESS_KEY` | Service `railway` de `config/storage.yml` (ADR-0047 ; nom historique gardé : il est écrit dans `active_storage_blobs.service_name`), ancien bucket R2 de Cloudflare ; valeurs gardées dans le `.env` du VPS, que `script/hostinger/deployer.py` ne touche plus. Plus aucun nouveau fichier n'y va depuis le 2026-12-30 (ADR-0140) ; le service reste déclaré pour les anciens (bucket éteint : fichier absent, 404 et journal, jamais 500), donc les variables restent exigées | **L'application ne démarre pas** (`missing required option :name`) : `/up` ne répond pas, le déploiement échoue |
 | `APP_HOSTS` | Domaines servis, séparés par des virgules (`config.hosts`) ; posée par `script/hostinger/deployer.py` | Seul `localhost` est servi : toute page répond 403, sauf `/up` |
 
 ### Facultatives — hôtes et stockage
@@ -87,8 +86,12 @@ Suspendue tant que `PROMOTION_SUSPENDUE` vaut `true`. Mise en service, dans l'or
 | `ANDROID_STUDENT_STORE_URL`, `ANDROID_TEACHER_STORE_URL` | Fiches Play Store des deux apps (ADR-0086 §4.5) : le refus de l'autre app y envoie. Vides tant que les apps ne sont pas publiées : le refus mène au site |
 | `ANDROID_CERT_FINGERPRINTS` | Empreintes SHA-256 des certificats qui signent l'app Android, séparées par des virgules (`AA:BB:…`). Production : celle de la clé de signature d'app de la Play Console (Intégrité de l'application) ; Develop : celle de la clé des APK de test, commune aux deux apps (alias `lnclass-test`, gardée par le porteur hors dépôt), `55:E0:B1:98:E5:42:A5:88:D2:17:F1:EB:8E:26:E7:CE:E7:A2:19:42:38:D2:D4:44:74:07:9E:B4:AA:A4:37:B3`, posée le 2026-10-08. Vide : aucun lien ne s'ouvre dans l'app, le navigateur les ouvre |
 | `HQ_URL`, `HQ_FACTS_SECRET` | Application TypeScript seulement (`js/`) : l'adresse https de l'application interne de l'équipe et le secret, 32 caractères au moins, qui signe les envois. Les deux ou aucune. Absentes : aucun fait ne part |
+| `RAILS_ASSETS_PATH` | Application TypeScript seulement (`js/`) : le dossier `public/assets` laissé par Rails, en lecture seule, le temps de la bascule. Un fichier de `/assets/` absent de Node y est cherché. Absente : 404 pour ces anciens fichiers |
 | `ACTIVE_STORAGE_SERVICE` | `local` : fichiers sur le volume Docker du VPS (production, Staging, Develop) ; vide : le bucket. Posée par `deploy/hostinger/*.yaml` |
 | `ACTIVE_STORAGE_VOLUME` | `1` : le volume des fichiers est monté. Sans elle, la production refuse `local` et ne démarre pas. Posée par `deploy/hostinger/compose.yaml`, à côté du volume |
+| `SERVED_BY` | Qui sert la production : `rails` (défaut) ou `node`. Gardée dans le `.env` du VPS, changée par `deployer.py` seulement ([`retour-arriere.md`](retour-arriere.md) §8) |
+| `RAILS_REPLICAS` | `0` : Rails est arrêté pendant que Node sert ; vide : allumé (défaut). Gardée dans le `.env` du VPS, changée par `deployer.py` seulement. À ne pas confondre avec `APP_REPLICAS=0`, la maintenance, qui arrête les deux côtés |
+| `RAILS_JOBS` | `off` : Puma ne lance pas Solid Queue, l'autre application joue les tâches programmées. Toute autre valeur, ou rien : comme avant. Posée par `deployer.py` avec `SERVED_BY` |
 | `BUCKET_REGION` | Région du bucket, `auto` par défaut |
 | `BUCKET_FORCE_PATH_STYLE` | `true` si le bucket annonce des URL en *path-style* |
 

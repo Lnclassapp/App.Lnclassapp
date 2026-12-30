@@ -1,1 +1,5 @@
-{ "extends": "../../tsconfig.base.json", "compilerOptions": { "lib": ["ES2024", "DOM"] }, "include": ["run.ts", "lib", "actions", "test"] }
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "lib": ["ES2024", "DOM"] },
+  "include": ["run.ts", "cross-read.ts", "cross-read", "lib", "actions", "test"]
+}

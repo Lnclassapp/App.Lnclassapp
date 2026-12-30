@@ -35,5 +35,7 @@ Stack et phases : [feuille de route](feuille-de-route.md). Mesures : [inventaire
 
 - [x] 2026-12-28 · Lancer l'essai, avec sa règle d'arrêt ? — décidé le 2026-12-28 : oui, avec la PWA, sur le téléphone du porteur ; pas d'app de magasin pour l'instant
 - [x] 2026-12-28 · Coder phase par phase ou tout d'un coup ? — décidé le 2026-12-28 : tout le code en parallèle ; la bascule reste espace par espace
+- [x] 2026-12-30 · Basculer tout d'un coup ou espace par espace ? — décidé le 2026-12-30 : tous les espaces d'un coup, quand les preuves sont bonnes ; remplace sur ce point la décision du 2026-12-28
+- [x] 2026-12-30 · Que devient Rails après la bascule ? — décidé le 2026-12-30 : coupé complètement une fois la bascule vérifiée, mais pas supprimé ; il reste installé et peut être rallumé
 - [ ] 2026-12-28 · Quand reprendre les nouveautés ? — options : espace par espace, à la fin ; recommandé : espace par espace
 - [ ] 2026-12-28 · Des élèves ont-ils moins de 13 ans ? la loi et les magasins ont des règles à part — options : oui, non ; recommandé : vérifier en classe

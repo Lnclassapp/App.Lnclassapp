@@ -12,7 +12,7 @@ class StorageTest < ActiveSupport::TestCase
     RUBY
 
     assert_equal "railway", storage["name"]
-    assert_equal "ActiveStorage::Service::S3Service", storage["class"]
+    assert_equal "ActiveStorage::Service::RetiredS3Service", storage["class"]
     assert_equal "lnclass-probe", storage["bucket"]
     assert_equal "https://t3.storageapi.dev", storage["endpoint"]
     assert_equal "rails_storage_proxy", storage["route"]
@@ -30,7 +30,7 @@ class StorageTest < ActiveSupport::TestCase
 
     assert_equal "ActiveStorage::Service::DiskService", storage["class"]
     assert_equal Rails.root.join("storage").to_s, storage["root"]
-    assert_equal "ActiveStorage::Service::S3Service", storage["old"]
+    assert_equal "ActiveStorage::Service::RetiredS3Service", storage["old"]
     assert_equal "rails_storage_proxy", storage["route"]
     assert_includes app.fetch("volumes"), "storage:/rails/storage"
   end

@@ -316,6 +316,30 @@ it("réseau coupé : la copie et son brouillon restent, l'élève peut renvoyer 
   expect(root.querySelector("[role=alert]")).toBeNull()
 })
 
+it.each<[string, () => Response]>([
+  ["une page HTML, comme la connexion de Rails", () => new Response("<!doctype html>", { headers: { "Content-Type": "text/html" } })],
+  ["un JSON qui n'est pas le nôtre", () => Response.json({ status: "ok" })],
+])("200 sans « copie rendue » de notre serveur (%s) : le brouillon reste, l'élève est prévenu et peut renvoyer", async (_title, reply) => {
+  vi.stubGlobal("fetch", async () => reply())
+  const root = await mount(
+    <>
+      <ExerciseSessionShow {...model([choice(1)])} />
+      <Toasts flash={[]} />
+    </>,
+    page,
+  )
+  await press(one(root, "#q1-answer_0"))
+  await press(one(root, "#copy-form > div > button[type=submit]"))
+  expect(localStorage.getItem(KEY)).not.toBeNull()
+  expect(one(root, "[role=alert]").textContent).toContain(t(".offline"))
+  expect(one<HTMLInputElement>(root, "#q1-answer_0").checked).toBe(true)
+
+  stubApi({ [COPY]: { body: { redirect: "/sessions/copie1/result" } } })
+  await press(one(root, "#copy-form > div > button[type=submit]"))
+  expect(localStorage.getItem(KEY)).toBeNull()
+  expect(root.querySelector("[role=alert]")).toBeNull()
+})
+
 it("deux appuis coup sur coup sur « Vérifier ma copie » : un seul envoi", async () => {
   const calls = stubApi({ [COPY]: { body: { redirect: "/sessions/copie1/result" } } })
   const root = await live([choice(1)])

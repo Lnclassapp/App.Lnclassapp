@@ -71,7 +71,7 @@ describe("l'écran d'une séance", () => {
     await write(peer, "copie du camarade")
     travelTo(at(31))
     const model = await read(student)
-    expect(model.retained).toEqual({ copy: null })
+    expect(model.retained).toMatchObject({ copy: null })
     expect(JSON.stringify(model)).not.toContain("copie du camarade")
     const closed = await db().selectFrom("study_room_sessions").select("closed_at").where("id", "=", session.id).executeTakeFirst()
     expect(closed?.closed_at).not.toBeNull()

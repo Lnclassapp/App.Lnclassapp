@@ -53,6 +53,8 @@ function Document({ children }: { children: ReactNode }) {
     <html lang="fr" data-theme={theme} suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
+        {/* Une page de Rails restée ouverte recharge le document entier : ses scripts ne savent pas animer cet écran. */}
+        <meta name="turbo-visit-control" content="reload" />
         <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
         {/* Le navigateur peint le bon fond avant la feuille de style (UDR-0065). */}
         <meta name="color-scheme" content={theme ?? "light dark"} suppressHydrationWarning />

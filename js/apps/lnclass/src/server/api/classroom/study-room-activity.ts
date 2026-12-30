@@ -1,3 +1,4 @@
+import type { Actor } from "@lnclass/domain/identity/entities/actor"
 import type { MiddlewareHandler } from "hono"
 import type { StudyRoomHeader } from "#contracts/classroom/study-rooms.ts"
 import { secondFactorPath } from "#server/http/authentication.ts"
@@ -53,6 +54,12 @@ export const inStudyRoom =
     const access = await studyRoomAccess(c, { kind, publicId: c.req.param("room_public_id") ?? "" })
     return access ? action(c, access) : notFound(c)
   }
+
+/**
+ * La clé du brouillon d'une copie sur l'appareil, la même que dans la page de Rails. Elle porte le numéro du compte connecté, et de
+ * lui seul : l'écran ne lit que cette clé, jamais celles des autres comptes d'un téléphone partagé.
+ */
+export const draftKey = (session: { public_id: string }, actor: Actor): string => `lnclass:study-room:${session.public_id}:${actor.userId}`
 
 /** Le modèle de `Room` (study-rooms/room.tsx). */
 export const roomHeader = async (access: StudyRoomAccess): Promise<StudyRoomHeader> => ({

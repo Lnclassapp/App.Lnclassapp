@@ -224,7 +224,7 @@ describe("rapport d'un import", () => {
     [
       "liens échoués",
       { kind: "classroom_links", status: "failed", importErrors: reason("not_enqueued") },
-      ["Les liens déjà changés le seront de nouveau", "n'a pas pu être mise en file"],
+      ["Les liens déjà changés le seront de nouveau", "Le traitement n'a pas pu être mis en file : rien n'a été changé."],
     ],
   ])("les mots propres au type : %s", (_, fields, expected) => {
     const html = show({ filename: null, fileCount: 0, ...fields }, fields.kind === "classrooms" ? null : everything)

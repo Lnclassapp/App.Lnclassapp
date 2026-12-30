@@ -30,6 +30,10 @@ module Repositories
       def read(user_id:)
         attachment = photo(user_id)
         StoredPhoto.new(content_type: attachment.content_type, data: attachment.download) if attachment.attached?
+      rescue ActiveStorage::FileNotFoundError
+        # La ligne du blob existe, pas son fichier (ancien bucket éteint, ADR-0140) : comme un compte sans photo.
+        Rails.logger.warn("[Identity::ProfilePhotoStore] fichier absent user_id=#{user_id}")
+        nil
       end
 
       private

@@ -1,7 +1,7 @@
 import { Agent, request } from "node:http"
 
 export type Reply = { status: number; headers: Record<string, string | string[] | undefined>; body: Buffer }
-export type Sent = { method: string; port: number; path: string; headers?: Record<string, string>; body?: string }
+export type Sent = { method: string; port: number; path: string; headers?: Record<string, string>; body?: string | Buffer }
 
 const agent = new Agent({ keepAlive: true, maxSockets: 4 })
 

@@ -3,6 +3,7 @@ import { Membership } from "@lnclass/domain/classroom/entities/membership"
 import type { StudentArrivalChannel } from "@lnclass/domain/classroom/entities/student-arrival-channel"
 import type { MembershipRepositoryPort } from "@lnclass/domain/classroom/ports/membership-repository-port"
 import { failure, type Result, success } from "@lnclass/domain/shared/result"
+import { requestHqPass } from "#server/infrastructure/analytics/gateways/hq-pass.ts"
 
 type Pair = { classroomId: number; studentId: number }
 
@@ -54,6 +55,7 @@ export class MembershipRepository implements MembershipRepositoryPort {
         },
         { requiresNew: true },
       )
+      requestHqPass("full")
       return success()
     } catch (error) {
       if (!isUniqueViolation(error)) throw error
@@ -69,6 +71,7 @@ export class MembershipRepository implements MembershipRepositoryPort {
       .where("primary", "=", true)
       .where("left_at", "is", null)
       .executeTakeFirst()
+    if (numUpdatedRows > 0n) requestHqPass("full")
     return numUpdatedRows > 0n
   }
 
@@ -80,6 +83,7 @@ export class MembershipRepository implements MembershipRepositoryPort {
       .where("student_id", "=", studentId)
       .where("left_at", "is", null)
       .executeTakeFirst()
+    if (numUpdatedRows > 0n) requestHqPass("full")
     return numUpdatedRows > 0n
   }
 
@@ -96,11 +100,12 @@ export class MembershipRepository implements MembershipRepositoryPort {
   }
 
   async leaveAll({ studentId, at }: { studentId: number; at: Date }): Promise<void> {
-    await db()
+    const { numUpdatedRows } = await db()
       .updateTable("classroom_students")
       .set({ left_at: at })
       .where("student_id", "=", studentId)
       .where("left_at", "is", null)
-      .execute()
+      .executeTakeFirst()
+    if (numUpdatedRows > 0n) requestHqPass("full")
   }
 }

@@ -1,11 +1,13 @@
 import { db, jsonb } from "@lnclass/db"
 import { create } from "@lnclass/db/testing"
+import { cookieJar, csrfToken, ensureCsrfSecret, newSession, SESSION_COOKIE, writeSession } from "@lnclass/rails-compat"
 import { afterEach, describe, expect, vi } from "vitest"
 import type { StudyRoomCopyModel, StudyRoomSaveReply } from "#contracts/classroom/study-room-copies.ts"
 import privateRooms from "#server/api/classroom/private-study-rooms.routes.ts"
 import routes from "#server/api/classroom/study-room-copies.routes.ts"
 import invitations from "#server/api/classroom/study-room-invitations.routes.ts"
 import * as lifecycle from "#server/api/classroom/study-room-lifecycle.ts"
+import { keys } from "#server/config.ts"
 import closing from "#server/jobs/classroom/close-study-room-session.job.ts"
 import { studyRoomAnswerText } from "#web/screens/classroom/study-room-helper.ts"
 import { createCourse, createQuestion, lessonWide } from "../../../catalog/queries/support.ts"
@@ -24,7 +26,7 @@ import {
 } from "./study-rooms-support.ts"
 
 withDatabase()
-testApp([routes, invitations, privateRooms])
+const app = testApp([routes, invitations, privateRooms])
 afterEach(() => {
   vi.useRealTimers()
   vi.restoreAllMocks()
@@ -243,6 +245,7 @@ describe("la copie", () => {
     const first = await read(student, path(session))
     expect(first.json).toEqual({
       publicId: session.public_id,
+      draftKey: `lnclass:study-room:${session.public_id}:${student.user.id}`,
       title: "Révision du soir",
       room: { kind: "classe", publicId: classroom.public_id, name: classroom.name },
       remaining: 1080,
@@ -381,4 +384,97 @@ const lesson = (course: { id: number }, exercise: { public_id: string }): Given 
   sheet_key: "sujet-1",
   exercise_public_ids: [exercise.public_id],
   custom_questions: jsonb([]),
+})
+
+/** Une copie ouverte dans une page de Rails avant la bascule : study_room_copy_controller.js, à la même adresse sans /api. */
+describe("une page de Rails restée ouverte", () => {
+  /** `new URLSearchParams([...entries, ["revision", String(revision)]])` et ses deux en-têtes. */
+  const fromRails = (client: Client) => {
+    const { session, secret } = ensureCsrfSecret(newSession())
+    client.cookies.set(SESSION_COOKIE, writeSession(cookieJar(keys()), session))
+    return async (path: string, body: URLSearchParams | FormData, headers: Record<string, string> = {}) => {
+      const reply = await (await app).request(`${page(path)}/copie`, {
+        method: "PATCH",
+        body,
+        headers: {
+          Accept: "application/json",
+          "X-CSRF-Token": csrfToken(secret),
+          Cookie: [...client.cookies].map(([name, value]) => `${name}=${value}`).join("; "),
+          Origin: "http://localhost",
+          "Sec-Fetch-Site": "same-origin",
+          ...headers,
+        },
+      })
+      return [reply.status, await reply.json()]
+    }
+  }
+  const sent = (revision: unknown, text = "la chlorophylle") =>
+    new URLSearchParams([
+      ["answers[q1]", text],
+      ["revision", String(revision)],
+    ])
+
+  test("sa saisie est gardée, avec la réponse que son script lit ; notre écran la reprend", async () => {
+    const { student, starts, enrolled, path } = await setup()
+    const session = await enrolled({ custom_questions: jsonb([1, 2, 3, 4].map((n) => ({ ...WRITTEN, prompt: `Question ${n}` }))) })
+    travelTo(after(starts, MINUTE))
+    const save = fromRails(student)
+    const entries: [string, string][] = [
+      ["answers[q1]", "deux\nlignes & « accents » + 100 %"],
+      ["answers[q2][]", ""],
+      ["answers[q2][]", "Yamoussoukro"],
+      ["answers[q3][o1]", "2"],
+      ["answers[q3][o2]", "1"],
+      ["answers[q4]", ""],
+      ["revision", "3"],
+    ]
+    const reply = { status: "saved", stored: true, revision: 3, remaining: 29 * 60 }
+    expect(await save(path(session), new URLSearchParams(entries))).toEqual([200, reply])
+    const kept = await answers()
+    expect(kept[0]).toMatchObject({ q1: "deux\nlignes & « accents » + 100 %", q2: ["", "Yamoussoukro"], q3: { o1: "2", o2: "1" } })
+    expect((await read(student, path(session))).json).toMatchObject({
+      revision: 3,
+      answers: { q1: "deux\nlignes & « accents » + 100 %" },
+      // L'adresse du brouillon de cette page sur l'appareil : le numéro de la lectrice, jamais celui d'un autre.
+      draftKey: `lnclass:study-room:${session.public_id}:${student.user.id}`,
+    })
+
+    const form = new FormData()
+    for (const [name, value] of entries) form.append(name, name === "revision" ? "4" : value)
+    expect(await save(path(session), form)).toEqual([200, { ...reply, revision: 4 }])
+    // Un formulaire multipart porte ses fins de ligne en CRLF, comme en Rails.
+    const viaForm = { ...Object(kept[0]), q1: "deux\r\nlignes & « accents » + 100 %" }
+    expect((await answers())[0]).toEqual(viaForm)
+    expect(await save(path(session), sent(2, "dépassée"))).toEqual([200, { ...reply, stored: false, revision: 4 }])
+    expect((await answers())[0]).toEqual(viaForm)
+  })
+
+  test("les refus gardent leurs statuts : 422, 409, 404", async () => {
+    const { student, peer, starts, ends, enrolled, path } = await setup()
+    const session = await enrolled()
+    travelTo(after(starts, MINUTE))
+    const save = fromRails(student)
+    for (const revision of ["", "abc", "1.5"])
+      expect(await save(path(session), sent(revision)), revision).toEqual([422, { status: "invalid" }])
+    expect(await fromRails(peer)(path(session), sent(1))).toEqual([403, { status: "forbidden" }])
+    expect((await save(path({ public_id: "inconnue" }), sent(1)))[0]).toBe(404)
+    travelTo(ends)
+    expect(await save(path(session), sent(1))).toEqual([409, { status: "expired" }])
+    expect(await copies()).toEqual([])
+  })
+
+  test("sans jeton, sans session ou venue d'ailleurs : rien n'est écrit, et le script garde le brouillon", async () => {
+    const { student, starts, enrolled, path } = await setup()
+    const session = await enrolled()
+    travelTo(after(starts, MINUTE))
+    const save = fromRails(student)
+    const foreign = csrfToken(ensureCsrfSecret(newSession()).secret)
+    // Ni 404, ni 422 : le script y voit un refus définitif et abandonne le brouillon.
+    for (const token of ["", foreign]) expect((await save(path(session), sent(1), { "X-CSRF-Token": token }))[0]).toBe(401)
+    expect((await fromRails(visitor())(path(session), sent(1)))[0]).toBe(401)
+    expect((await save(path(session), sent(1), { "Sec-Fetch-Site": "cross-site", Origin: "https://ailleurs.test" }))[0]).toBe(422)
+    const many = new URLSearchParams(Array.from({ length: 5000 }, () => ["answers[q1][]", ""]))
+    expect((await save(path(session), many))[0]).toBe(400)
+    expect(await copies()).toEqual([])
+  })
 })

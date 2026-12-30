@@ -3,8 +3,7 @@ import texts from "#i18n/generated/study_room_composition.ts"
 import { scope } from "#i18n/index.ts"
 import { Button } from "#web/components/button.tsx"
 import { Icon } from "#web/components/icon.tsx"
-import { useShell } from "#web/lib/shell-context.tsx"
-import { studyRoomDraftKey, studyRoomDuration, studyRoomSessionPath } from "../study-room-helper.ts"
+import { studyRoomDuration, studyRoomSessionPath } from "../study-room-helper.ts"
 import { useInShell } from "../study-room-invitations/unavailable.tsx"
 import { StudyRoomScreen } from "../study-rooms/screen.tsx"
 import { useStudyRoomCopy } from "../use-study-room-copy.ts"
@@ -15,15 +14,14 @@ const isPresent = (value: StudyRoomAnswer): boolean => (typeof value === "string
 
 /** La composition : temps restant, progression, état d'enregistrement, puis une carte par question. */
 export function StudyRoomCopy({ copy }: { copy: StudyRoomCopyModel }) {
-  const { room, title, questions, answers, remaining, revision, publicId } = copy
-  const { offlineKey } = useShell()
+  const { room, title, questions, answers, remaining, revision, publicId, draftKey } = copy
   const shell = useInShell() && room.kind !== "invite"
   const sessionPath = studyRoomSessionPath(room, publicId)
   const path = `${sessionPath}/copie`
   const { form, status, reminder, left, done, ...sync } = useStudyRoomCopy({
     path,
     sessionPath,
-    storageKey: studyRoomDraftKey(publicId, offlineKey),
+    storageKey: draftKey,
     remaining,
     revision,
     done: Object.values(answers).filter(isPresent).length,

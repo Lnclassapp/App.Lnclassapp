@@ -170,7 +170,12 @@ export default {
         submit: "Lancer l'import",
         cancel: "Annuler",
       },
-      create: { started: "Import lancé.", tracking_title: "Import : %{kind}", close: "Fermer" },
+      create: {
+        started: "Import lancé.",
+        unavailable: "Le traitement n'a pas pu être lancé. Réessayez dans un instant.",
+        tracking_title: "Import : %{kind}",
+        close: "Fermer",
+      },
       show: {
         page_titles: {
           schools: "Import d'établissements",

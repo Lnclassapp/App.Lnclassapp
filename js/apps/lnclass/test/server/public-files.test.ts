@@ -58,3 +58,39 @@ it("rien ne sort du dossier", async () => {
     expect((await read(path))[0], path).toBe(404)
   expect(publicFiles(join(folder, "absent"))).toBeNull()
 })
+
+it("les fichiers laissés par Rails : après ceux de Node, sous /assets seulement, et rien ne sort de leur dossier", async () => {
+  const rails = join(folder, "rails")
+  await mkdir(join(rails, "blog"), { recursive: true })
+  await writeFile(join(folder, "hors-assets.txt"), "dehors")
+  for (const name of ["app-1a2b.js", "application-9f8e.js", "blog/partage-3c4d.png"]) await writeFile(join(rails, name), `rails ${name}`)
+  const root = join(folder, "client")
+  const both = await createApp({ routes: {}, assets: publicFiles(root, rails) })
+  const get = async (path: string) => {
+    const reply = await both.request(path)
+    return [reply.status, reply.headers.get("Cache-Control"), await reply.text()]
+  }
+  const year = "public, max-age=31536000"
+  expect(await get("/assets/app-1a2b.js")).toEqual([200, year, "assets/app-1a2b.js"])
+  for (const name of ["application-9f8e.js", "blog/partage-3c4d.png"])
+    expect(await get(`/assets/${name}`)).toEqual([200, year, `rails ${name}`])
+  expect((await both.request("/assets/blog/partage-3c4d.png")).headers.get("Content-Type")).toBe("image/png")
+  for (const path of [
+    "/application-9f8e.js",
+    "/blog/partage-3c4d.png",
+    "/assets/absent.js",
+    "/assets/blog",
+    "/assets/../hors-assets.txt",
+    "/assets/..%2fhors-assets.txt",
+    "/assets/%2e%2e/hors-assets.txt",
+    "/assets//../hors-assets.txt",
+    "/assets/..%5chors-assets.txt",
+    "/assets/a%00.js",
+  ])
+    expect((await get(path))[0], path).toBe(404)
+  // Sans le réglage, ou avec un dossier absent, rien ne change.
+  for (const missing of [null, join(folder, "absent")]) {
+    const alone = await createApp({ routes: {}, assets: publicFiles(root, missing) })
+    expect((await alone.request("/assets/application-9f8e.js")).status).toBe(404)
+  }
+})

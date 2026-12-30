@@ -269,6 +269,25 @@ importers:
         specifier: workspace:*
         version: link:../contract
 
+  trial/rehearsal:
+    dependencies:
+      '@lnclass/rails-compat':
+        specifier: workspace:*
+        version: link:../../packages/rails-compat
+      pg:
+        specifier: 8.23.1
+        version: 8.23.1
+    devDependencies:
+      '@node-rs/bcrypt':
+        specifier: 2.0.0
+        version: 2.0.0
+      '@types/pg':
+        specifier: 8.23.1
+        version: 8.23.1
+      rolldown:
+        specifier: 1.6.0
+        version: 1.6.0
+
 packages:
 
   '@babel/code-frame@7.29.20':

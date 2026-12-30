@@ -6,6 +6,7 @@ import { userAgent } from "#server/http/client.ts"
 import type { Router } from "#server/http/env.ts"
 import { registrationOrigin } from "#server/http/growth.ts"
 import { open } from "#server/http/guards.ts"
+import { fromRailsScripts } from "#server/http/rails-pages.ts"
 import { MINUTE_MS, perAccountOrIp, rateLimit } from "#server/http/rate-limit.ts"
 import { EventLogRepository } from "#server/infrastructure/analytics/repositories/event-log-repository.ts"
 import { PushDeliveryRepository } from "#server/infrastructure/communication/repositories/push-delivery-repository.ts"
@@ -18,6 +19,7 @@ export default (router: Router): void => {
   router.post(
     "/api/analytics/browser-events",
     open(),
+    fromRailsScripts({ token: false }),
     rateLimit({ to: 30, withinMs: MINUTE_MS, scope: "analytics/browser_events", by: perAccountOrIp }),
     async (c) => {
       const event = await readJson(c, BrowserEventBody)

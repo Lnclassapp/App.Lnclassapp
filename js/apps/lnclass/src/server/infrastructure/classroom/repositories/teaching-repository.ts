@@ -1,5 +1,6 @@
 import { db, transaction } from "@lnclass/db"
 import type { TeachingRepositoryPort } from "@lnclass/domain/classroom/ports/teaching-repository-port"
+import { requestHqPass } from "#server/infrastructure/analytics/gateways/hq-pass.ts"
 
 /** Déclarations d'enseignement (teacher_classrooms), idempotentes ; les retirer efface d'abord les jours de séance liés. */
 export class TeachingRepository implements TeachingRepositoryPort {
@@ -10,7 +11,9 @@ export class TeachingRepository implements TeachingRepositoryPort {
       .onConflict((conflict) => conflict.columns(["teacher_id", "classroom_id"]).doNothing())
       .returning("id")
       .executeTakeFirst()
-    return row ? "created" : "already"
+    if (!row) return "already"
+    requestHqPass("full")
+    return "created"
   }
 
   async withdraw({ teacherId, classroomId }: { teacherId: number; classroomId: number }): Promise<void> {
@@ -60,6 +63,7 @@ export class TeachingRepository implements TeachingRepositoryPort {
         .where("teacher_id", "=", teacherId)
         .where("classroom_id", "in", ids)
         .executeTakeFirst()
+      requestHqPass("full")
       return Number(numDeletedRows)
     })
   }

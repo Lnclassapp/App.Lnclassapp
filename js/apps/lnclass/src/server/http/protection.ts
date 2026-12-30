@@ -5,6 +5,7 @@ import { mediaType } from "./body.ts"
 import { baseUrl, hostname, publicHost } from "./client.ts"
 import type { AppContext, AppEnv } from "./env.ts"
 import { refuse } from "./error-pages.ts"
+import { isApi } from "./responses.ts"
 
 const READ_ONLY = new Set(["GET", "HEAD", "OPTIONS"])
 /** Un en-tête à nous : une autre origine ne peut pas l'envoyer sans demande préalable (CORS), que nous n'accordons jamais. */
@@ -91,6 +92,8 @@ export const forgeryProtection: MiddlewareHandler<AppEnv> = async (c, next) => {
   const isMarked = c.req.header(REQUEST_HEADER) !== undefined
   const isOurs = site !== undefined ? site === "same-origin" : origin !== undefined ? origin === baseUrl(c) : isMarked
   if (!isOurs) return refuse(c, 422, "invalid_authenticity")
+  // Sans /api, une page de Rails restée ouverte : rails-pages.ts exige en plus le jeton de Rails, ou n'écrit rien.
+  if (!isApi(c)) return next()
   // Un formulaire HTML peut envoyer du multipart sans script ; du JSON, non. Seul notre code pose l'en-tête.
   const type = mediaType(c)
   const isAccepted = type === "" || type === "application/json" || (type === "multipart/form-data" && isMarked)

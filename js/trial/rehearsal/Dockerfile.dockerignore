@@ -1,0 +1,8 @@
+# Remplace le .dockerignore de la racine pour cette image : le code du programme et ce qu'il importe, rien d'autre.
+*
+!/js
+**/node_modules
+**/dist
+**/.env*
+**/test
+**/*.test.ts

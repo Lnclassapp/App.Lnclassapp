@@ -1,20 +1,11 @@
 // Compare l'app Node au Rails de référence. Usage : README.md.
-import { readdirSync, readFileSync, rmSync } from "node:fs"
+import { readFileSync, rmSync } from "node:fs"
 import { join } from "node:path"
 import { parseArgs } from "node:util"
+import { scriptedCalls } from "./lib/actions.ts"
 import { alteredSide } from "./lib/altered.ts"
 import { sharedRails, startNode, stopRails } from "./lib/apps.ts"
-import {
-  type Action,
-  actionsOf,
-  answerDifferences,
-  answerOf,
-  type Call,
-  isFullPage,
-  nodeSide,
-  railsSide,
-  type Side,
-} from "./lib/compare.ts"
+import { answerDifferences, answerOf, type Call, isFullPage, nodeSide, railsSide, type Side } from "./lib/compare.ts"
 import { Copy } from "./lib/databases.ts"
 import { type Accepted, type Case, isBothBroken, isFailed, sortAccepted, writeReport } from "./lib/report.ts"
 import { knownRole, ROLES, type Role } from "./lib/roles.ts"
@@ -59,19 +50,7 @@ async function chosenCalls(copy: Copy): Promise<Call[]> {
   if (listed.length === 0) return addressed
   const samples = await samplesFrom(copy)
   const matrix = listed.flatMap((route) => samples(route.method, route.path).flatMap((path) => calls(route, path)))
-  return [...addressed, ...matrix, ...(await scriptedCalls(listed, roles))]
-}
-
-async function scriptedCalls(listed: readonly Route[], roles: readonly Role[]): Promise<Call[]> {
-  const files = readdirSync(join(HERE, "actions")).filter((file) => listed.some((route) => file === `${route.lot}.ts`))
-  const modules = (await Promise.all(files.map((file) => import(join(HERE, "actions", file))))) as { default: readonly Action[] }[]
-  return modules
-    .flatMap((module) => actionsOf(module.default, roles))
-    .map(({ name, method, ...call }) => {
-      const route = routeOf(method, call.path, routes)
-      if (!route) throw new Error(`action « ${name} » : aucune route ${method} ${call.path}`)
-      return { ...call, route, action: name }
-    })
+  return [...addressed, ...matrix, ...(await scriptedCalls(routes, listed, roles))]
 }
 
 async function compareCall(

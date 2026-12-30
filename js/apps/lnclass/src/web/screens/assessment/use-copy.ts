@@ -2,6 +2,7 @@ import { type FormEvent, useEffect, useLayoutEffect, useRef, useState } from "re
 import { flushSync } from "react-dom"
 import messages from "#i18n/generated/assessment/exercise_sessions.ts"
 import { scope } from "#i18n/index.ts"
+import { redirectOf } from "#web/lib/api.ts"
 import { closeDialog, openDialog } from "#web/lib/dialog.ts"
 import { readStored, store } from "#web/lib/storage.ts"
 import { dismissToast, toast } from "#web/lib/toasts.ts"
@@ -42,10 +43,20 @@ export function useCopy({ sessionPublicId, total }: { sessionPublicId: string; t
   const answeredByServer = () => {
     for (const id of unsent.current.splice(0)) dismissToast(id)
   }
+  const notSent = () => {
+    unsent.current.push(toast(t(".offline"), { type: "error" }))
+  }
   const { run, errors, pending, accepted } = useAction({
-    onSuccess: () => {
+    onSuccess: (body) => {
+      // Notre serveur mène toujours au résultat. Un autre 200 (page de connexion de Rails, portail Wi-Fi) n'a pas reçu la copie.
+      if (redirectOf(body) === null) {
+        confirmed.current = false
+        notSent()
+        return false
+      }
       store("local", key, null)
       answeredByServer()
+      return true
     },
     onFailure: ({ status }) => {
       confirmed.current = false
@@ -53,7 +64,7 @@ export function useCopy({ sessionPublicId, total }: { sessionPublicId: string; t
         answeredByServer()
         return closeDialog(CONFIRM_DIALOG)
       }
-      unsent.current.push(toast(t(".offline"), { type: "error" }))
+      notSent()
     },
   })
   useEffect(() => {

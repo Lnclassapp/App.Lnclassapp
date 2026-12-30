@@ -41,6 +41,8 @@ export type StudyRoomCopyModel = {
   revision: number
   answers: StudyRoomAnswers
   questions: StudyRoomQuestion[]
+  /** La clé du brouillon gardé sur l'appareil, la même que dans la page de Rails. */
+  draftKey: string
 }
 
 /** revision et answers sont jugés par le use case ; answers mal formé vaut absent, comme `permit(answers: {})`. */

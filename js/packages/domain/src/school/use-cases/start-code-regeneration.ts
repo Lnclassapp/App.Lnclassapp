@@ -1,8 +1,8 @@
-import { ImportError } from "../../catalog/entities/import-error.ts"
 import { ImportKind } from "../../catalog/entities/import-kind.ts"
 import type { ImportReport } from "../../catalog/entities/import-report.ts"
 import type { ImportQueuePort } from "../../catalog/ports/import-queue-port.ts"
 import type { ImportDetails, ImportReportRepositoryPort } from "../../catalog/ports/import-report-repository-port.ts"
+import { enqueueReport } from "../../catalog/use-cases/enqueue-report.ts"
 import { StartImport } from "../../catalog/use-cases/start-import.ts"
 import { SchoolYear } from "../../classroom/entities/school-year.ts"
 import type { ClassroomRepositoryPort } from "../../classroom/ports/classroom-repository-port.ts"
@@ -10,7 +10,7 @@ import type { Actor } from "../../identity/entities/actor.ts"
 import { toCalendarDate } from "../../shared/calendar-date.ts"
 import type { Clock } from "../../shared/clock.ts"
 import type { ErrorRecord } from "../../shared/errors.ts"
-import { type Failure, failure, type Result } from "../../shared/result.ts"
+import { failure, type Result } from "../../shared/result.ts"
 import type { CodeRegenerationInput } from "../dtos/code-regeneration-input.ts"
 import type { SchoolSelection } from "../dtos/school-selection.ts"
 import type { RegenerateCodesInBulkPolicy } from "../policies/regenerate-codes-in-bulk-policy.ts"
@@ -69,17 +69,8 @@ export class StartCodeRegeneration {
   async #launch(actor: Actor, kind: string, at: Date, details: ImportDetails): Promise<Result<ImportReport>> {
     const { reports, queue } = this.#deps
     const created = await reports.create({ kind, checksumSha256: null, importedById: actor.userId, at, details })
-    if (!created.ok || (await queue.enqueue({ kind, reportId: created.value.id }))) return created
-
-    return this.#unqueued(created.value, details, at)
-  }
-
-  /** Sans tâche, le rapport resterait en file, et le genre bloqué, jusqu'à la limite. */
-  async #unqueued({ id }: ImportReport, details: ImportDetails, at: Date): Promise<Failure> {
-    const counts = { totalCount: 0, importedCount: 0, skippedCount: 0, errorCount: 0 }
-    const errors = [new ImportError({ path: "$", code: "not_enqueued" })]
-    await this.#deps.reports.finish({ id, status: "failed", counts, details, errors, at })
-    return failure("unavailable")
+    if (!created.ok) return created
+    return (await enqueueReport({ reports, queue }, created.value, { at, details })) ?? created
   }
 }
 

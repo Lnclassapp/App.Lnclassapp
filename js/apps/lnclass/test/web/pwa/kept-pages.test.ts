@@ -83,10 +83,19 @@ describe("installation", () => {
     expect(await caches.keys()).toEqual(["lnclass-offline-v4", PAGES])
   })
 
-  it("à la place du programme de Rails : ses pages, dont le JavaScript n'existe plus, partent aussi ; la clé reste", async () => {
-    for (const name of ["lnclass-assets-v1", "lnclass-state-v1", PAGES]) await caches.open(name)
+  it("à la place du programme de Rails : ses pages et leurs fichiers restent, et s'ouvrent sans réseau", async () => {
+    const saved = { headers: { "Content-Type": "text/html", "X-Lnclass-Saved-At": new Date().toISOString() } }
+    const kept = { "/students": "Accueil de Rails", "/courses/svt": "Leçon de Rails" }
+    for (const [path, text] of Object.entries(kept))
+      await (await caches.open(PAGES)).put(`${ORIGIN}${path}`, new Response(`<html><head></head>${text}</html>`, saved))
+    await (await caches.open("lnclass-assets-v1")).put(`${ORIGIN}/assets/application-3f9a1c2b.js`, new Response("script de Rails"))
+    await caches.open("lnclass-offline-v3")
     await worker.dispatch("activate")
-    expect(await caches.keys()).toEqual(["lnclass-offline-v4", "lnclass-state-v1"])
+    await login()
+    expect((await caches.keys()).sort()).toEqual(["lnclass-assets-v1", "lnclass-offline-v4", PAGES, "lnclass-state-v1"].sort())
+    cut()
+    for (const [path, text] of Object.entries(kept)) expect(await read(path)).toContain(text)
+    expect(await read("/assets/application-3f9a1c2b.js", { accept: "*/*" })).toBe("script de Rails")
   })
 })
 
@@ -264,6 +273,27 @@ describe("données d'un écran visité dans l'application", () => {
     ])
     expect(await read("/students?lnclass_next=%2Fcourses%2Fsvt%3Ftab%3D1")).toContain("Accueil")
     expect(await read("/courses/autre")).toContain("Pas de connexion")
+  })
+
+  it("une page gardée par Rails n'y mène pas : celle de Node, même plus ancienne, ou « Pas de connexion »", async () => {
+    const fromRails = async (path: string) =>
+      (await caches.open(PAGES)).put(
+        ORIGIN + path,
+        new Response(page("Rails"), { headers: { "Content-Type": "text/html", "X-Lnclass-Saved-At": new Date().toISOString() } }),
+      )
+    await login()
+    data({ title: "SVT" })
+    await worker.fetch("/api/courses/svt", DATA)
+    await fromRails("/classes")
+    cut()
+    expect(await read("/courses/svt")).toContain("Pas de connexion")
+    serve(page("Accueil"))
+    await read("/students")
+    await fromRails("/devoirs")
+    cut()
+    const redirect = await worker.fetch("/courses/svt", NAVIGATE)
+    expect(redirect?.headers.get("Location")).toBe(`${ORIGIN}/students?lnclass_next=%2Fcourses%2Fsvt`)
+    expect(await read("/devoirs")).toContain("Rails")
   })
 
   it("elles ont leurs propres 60 places", async () => {

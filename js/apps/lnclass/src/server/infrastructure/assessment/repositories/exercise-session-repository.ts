@@ -10,6 +10,7 @@ import { RestartPause } from "@lnclass/domain/assessment/entities/restart-pause"
 import type { CopyAttempt, ExerciseSessionRepositoryPort } from "@lnclass/domain/assessment/ports/exercise-session-repository-port"
 import { newPublicId } from "@lnclass/domain/shared/public-id"
 import type { Insertable, Selectable } from "kysely"
+import { requestHqPass } from "#server/infrastructure/analytics/gateways/hq-pass.ts"
 
 /** publicId : facultatif, tiré ici sinon. */
 type UnsavedSession = NewExerciseSession & { readonly publicId?: string }
@@ -135,7 +136,7 @@ export class ExerciseSessionRepository implements ExerciseSessionRepositoryPort 
     const { completedAt } = session
     if (!completedAt) throw new Error("une copie hors ligne est rendue : completedAt est obligatoire")
     try {
-      return await transaction(
+      const copy = await transaction(
         async () => {
           const saved = await insertSession({
             public_id: session.publicId ?? newPublicId(),
@@ -160,6 +161,8 @@ export class ExerciseSessionRepository implements ExerciseSessionRepositoryPort 
         },
         { requiresNew: true },
       )
+      requestHqPass("events")
+      return copy
     } catch (error) {
       if (isUniqueViolation(error) && (await this.findByClientCopyId({ studentId: session.studentId, clientCopyId }))) return "duplicate"
       throw error
@@ -266,12 +269,13 @@ export class ExerciseSessionRepository implements ExerciseSessionRepositoryPort 
   }
 
   async complete({ id, scorePercent, at }: { id: number; scorePercent: number; at: Date }): Promise<true> {
-    await db()
+    const { numUpdatedRows } = await db()
       .updateTable("exercise_sessions")
       .set({ status: "completed", score_percent: scorePercent, completed_at: at, updated_at: at })
       .where("id", "=", id)
       .where("status", "=", "started")
-      .execute()
+      .executeTakeFirst()
+    if (numUpdatedRows > 0n) requestHqPass("events")
     return true
   }
 }

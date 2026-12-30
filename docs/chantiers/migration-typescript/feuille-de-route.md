@@ -59,7 +59,7 @@ Tout écrire puis basculer en un jour est écarté : rien n'arriverait en produc
 ### Règles de cohabitation
 
 1. **La base** : Rails est seul à changer le schéma jusqu'à la phase 7, par ajouts seulement. Les migrations sortent du démarrage de Rails et deviennent une étape de déploiement à part.
-2. **Relecture croisée** : pour chaque table écrite par Node, un test prouve que Rails la relit. Sans lui, pas de bascule.
+2. **Relecture croisée** : pour chaque table écrite par Node, un test prouve que Rails la relit. Sans lui, pas de bascule. Outil : [`cross-read.ts`](../../../js/tools/compare/README.md#relecture), à relancer avant chaque bascule.
 3. **Formulaires** : le menu commun (déconnexion, changement d'établissement, temps passé) et toute page déjà ouverte restent acceptés par les deux serveurs pendant 30 jours. Node doit donc lire et écrire le jeton CSRF de Rails.
 4. **Tâches** : chaque tâche, planifiée **ou déclenchée par une action**, a un seul propriétaire. Une table en base sert de boîte d'envoi pour qu'un serveur réveille l'autre.
 5. **Aiguillage** : le cookie de rôle est recalculé par le serveur à chaque réponse et ne donne jamais un droit.
@@ -76,6 +76,8 @@ Tout écrire puis basculer en un jour est écarté : rien n'arriverait en produc
 - Deux chantiers en parallèle au plus, jamais deux bascules la même semaine.
 
 ## 4. Les phases
+
+> **Décision du porteur, 2026-12-30** : tous les espaces basculent **d'un coup**, une fois les preuves bonnes. Elle remplace la bascule espace par espace, ici et dans le reste de cette page. Restent exigés : relecture croisée par Rails, répétition sur une copie de la base, retour à Rails essayé et chronométré. **Rails est coupé** dès que TypeScript sert la production et que les contrôles sont bons, sans attendre 30 jours ; il est coupé, **pas supprimé** : code, image et réglages restent en place, et revenir à Rails commence par le rallumer. Sa suppression (phase 7) reste une décision à part. Le porteur précise le même jour qu'aucun utilisateur n'est actif sur l'application pour le moment : l'heure de la bascule est donc libre ; à revérifier juste avant.
 
 > **Décision du porteur, 2026-12-28** : le code de toutes les phases s'écrit **maintenant, en parallèle**, dans [`js/`](../../../js/CONVENTIONS.md). Ce qui ne change pas : la bascule en production se fait espace par espace, preuve à l'appui, avec son accord à chaque fois. Tant qu'un espace n'a pas basculé, Rails le sert et reste la référence.
 
@@ -107,6 +109,7 @@ Un chantier `/optimize` séparé : tâches de fond dans le processus web, KaTeX 
 - Un parcours en React, installé comme une app : connexion, leçon avec formules, exercice avec figure à glisser, réseau coupé, copie envoyée au retour.
 - Une page « Mesures » dans l'app : le porteur fait l'essai sans ordinateur ([guide](../../../js/trial/README.md)).
 - Un essai à blanc avec les vrais secrets, sur le serveur et sur une copie de la base détruite le jour même. Seuls des nombres en sortent ([marche à suivre](../../../js/trial/dry-run/README.md)).
+- Avant la vraie bascule, une répétition Rails → Node → Rails → Node sur une copie jetable de la vraie base, lancée depuis GitHub ([marche à suivre](../../../js/trial/rehearsal/README.md)).
 - Le module de compatibilité Rails, jeton CSRF compris.
 - Trois relevés : élèves actifs par semaine, usage des salles de révision, versions d'Android.
 - Le poids JS réel avec menu, textes, hors connexion et notifications (mesure : `js/apps/lnclass/scripts/bundle-size.ts`). Le nouveau plafond se fixe **après** cette mesure.
@@ -130,7 +133,7 @@ Un chantier `/optimize` séparé : tâches de fond dans le processus web, KaTeX 
 ### Phase 1 — Socle
 
 - Les garde-fous d'abord, chacun prouvé par un commit fautif refusé : pureté du domaine, types, budget JS, tâche en double, effacement des comptes.
-- Sortir la configuration de Caddy du fichier de déploiement : il pèse 7 950 caractères sur 8 192 permis.
+- Fait : la configuration de Caddy est sortie du fichier de déploiement (`deploy/hostinger/Caddyfile`).
 - Image Node construite sur GitHub, mémoire plafonnée, mesures refaites sur Node 26.
 - **La surveillance avant l'écran** : les mesures de santé actuelles ne voient que Rails. Node y écrit aussi ses requêtes, tâches et erreurs.
 - Une carte générée des appels entre espaces : une bascule qui en coupe un est refusée.
@@ -151,6 +154,16 @@ Un chantier `/optimize` séparé : tâches de fond dans le processus web, KaTeX 
 | 7 | Reprise des migrations, seul point sans retour | 30 jours sans requête à Rails, puis oui écrit du porteur |
 
 **Apps des magasins, hors programme pour l'instant** : conditions, papiers et loi ivoirienne sont dans le [relevé Google](inventaire/google-play.md). L'avis juridique sur les données de mineurs reste utile dès la PWA.
+
+### Avant de déplacer le trafic : les fichiers de Rails
+
+Les pages de Rails déjà ouvertes et les aperçus de liens déjà partagés demandent encore des fichiers de `/assets/`. Dans l'ordre :
+
+1. Copier `public/assets` de la **dernière** image de Rails en production dans un volume, monté en lecture seule dans le conteneur Node.
+2. Donner ce dossier à Node par `RAILS_ASSETS_PATH` ([configuration](../../guide/configuration.md)), puis le redémarrer.
+3. Demander à Node, pas encore au public, une image `/assets/blog/partage-*.png` prise dans le volume : 200 et `image/png` attendus. Un 404 : on ne déplace pas le trafic.
+
+Un nouveau déploiement de Rails avant la bascule oblige à refaire la copie.
 
 ## 5. Calendrier
 

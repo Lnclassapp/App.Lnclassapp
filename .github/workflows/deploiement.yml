@@ -15,6 +15,18 @@ on:
         description: "SHA complet (40 caractères) à redéployer, présent sur la branche choisie"
         required: true
         type: string
+      sert:
+        description: "Qui sert la production (branche main seulement) — docs/guide/retour-arriere.md §8"
+        required: false
+        type: choice
+        options: [ inchangé, rails, node ]
+        default: inchangé
+      rails:
+        description: "Rails quand Node sert (branche main seulement) : arrêté une fois la bascule vérifiée — même page"
+        required: false
+        type: choice
+        options: [ inchangé, allumé, arrêté ]
+        default: inchangé
 
 permissions: {}
 
@@ -86,9 +98,14 @@ jobs:
           HOSTINGER_API_TOKEN: ${{ secrets.HOSTINGER_API_TOKEN }}
           GH_DEPLOY_TOKEN: ${{ secrets.GH_DEPLOY_TOKEN }}
           LNCLASS_RAILS_MASTER_KEY: ${{ secrets.LNCLASS_RAILS_MASTER_KEY }}
-          LNCLASS_R2_ACCESS_KEY_ID: ${{ secrets.LNCLASS_R2_ACCESS_KEY_ID }}
-          LNCLASS_R2_SECRET_ACCESS_KEY: ${{ secrets.LNCLASS_R2_SECRET_ACCESS_KEY }}
           LNCLASS_CLAUDE_AGENTAI_SECRET: ${{ secrets.LNCLASS_CLAUDE_AGENTAI_SECRET }}
+          LNCLASS_NODE_SECRET_KEY_BASE: ${{ secrets.LNCLASS_NODE_SECRET_KEY_BASE }}
+          LNCLASS_NODE_PRIMARY_KEY: ${{ secrets.LNCLASS_NODE_PRIMARY_KEY }}
+          LNCLASS_NODE_DETERMINISTIC_KEY: ${{ secrets.LNCLASS_NODE_DETERMINISTIC_KEY }}
+          LNCLASS_NODE_KEY_DERIVATION_SALT: ${{ secrets.LNCLASS_NODE_KEY_DERIVATION_SALT }}
+          # Empty: the production keeps the side it has.
+          SERVED_BY: ${{ inputs.sert != 'inchangé' && inputs.sert || '' }}
+          RAILS_REPLICAS: ${{ inputs.rails == 'arrêté' && '0' || inputs.rails == 'allumé' && '1' || '' }}
           REVISION: ${{ steps.cible.outputs.revision }}
           ENVIRONNEMENT: ${{ steps.cible.outputs.environnement }}
         run: |
@@ -119,9 +136,14 @@ jobs:
           HOSTINGER_API_TOKEN: ${{ secrets.HOSTINGER_API_TOKEN }}
           GH_DEPLOY_TOKEN: ${{ secrets.GH_DEPLOY_TOKEN }}
           LNCLASS_RAILS_MASTER_KEY: ${{ secrets.LNCLASS_RAILS_MASTER_KEY }}
-          LNCLASS_R2_ACCESS_KEY_ID: ${{ secrets.LNCLASS_R2_ACCESS_KEY_ID }}
-          LNCLASS_R2_SECRET_ACCESS_KEY: ${{ secrets.LNCLASS_R2_SECRET_ACCESS_KEY }}
           LNCLASS_CLAUDE_AGENTAI_SECRET: ${{ secrets.LNCLASS_CLAUDE_AGENTAI_SECRET }}
+          LNCLASS_NODE_SECRET_KEY_BASE: ${{ secrets.LNCLASS_NODE_SECRET_KEY_BASE }}
+          LNCLASS_NODE_PRIMARY_KEY: ${{ secrets.LNCLASS_NODE_PRIMARY_KEY }}
+          LNCLASS_NODE_DETERMINISTIC_KEY: ${{ secrets.LNCLASS_NODE_DETERMINISTIC_KEY }}
+          LNCLASS_NODE_KEY_DERIVATION_SALT: ${{ secrets.LNCLASS_NODE_KEY_DERIVATION_SALT }}
+          # Empty: the production keeps the side it has.
+          SERVED_BY: ${{ inputs.sert != 'inchangé' && inputs.sert || '' }}
+          RAILS_REPLICAS: ${{ inputs.rails == 'arrêté' && '0' || inputs.rails == 'allumé' && '1' || '' }}
           REVISION: ${{ steps.cible.outputs.revision }}
           ENVIRONNEMENT: ${{ steps.cible.outputs.environnement }}
         run: |
@@ -135,3 +157,44 @@ jobs:
         env:
           SITE: ${{ steps.cible.outputs.site }}
         run: curl -fsS -o /dev/null --retry 10 --retry-delay 15 --retry-all-errors --max-time 20 "https://$SITE/up"
+
+  # The TypeScript application, published beside the deployment, which waits for it only when Node serves (deployer.py).
+  # No secret here: the job's own token writes the package, and nothing else.
+  image-node:
+    name: image node
+    if: github.repository == 'Lnclassapp/App.Lnclassapp' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/lnclassapp/lnclass-node
+      REVISION: ${{ inputs.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Construction et publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          if ! printf '%s' "$REVISION" | grep -Eq '^[0-9a-f]{40}$' || ! git merge-base --is-ancestor "$REVISION" HEAD; then
+            echo "::error::La révision doit être un SHA complet, présent sur main."
+            exit 1
+          fi
+          git checkout --quiet --detach "$REVISION"
+          if [ ! -f js/apps/lnclass/Dockerfile ]; then
+            echo "::notice::Révision antérieure à l'image Node : rien à publier."
+            exit 0
+          fi
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin
+          if docker manifest inspect "$IMAGE:$REVISION" > /dev/null 2>&1; then
+            echo "Image déjà publiée."
+            exit 0
+          fi
+          docker build --file js/apps/lnclass/Dockerfile --tag "$IMAGE:$REVISION" .
+          docker push --quiet "$IMAGE:$REVISION"

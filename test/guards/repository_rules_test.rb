@@ -96,8 +96,9 @@ class RepositoryRulesTest < Minitest::Test
     puma = File.read(File.join(ROOT, "config/puma.rb"))
     declarations = puma.lines.map(&:strip).grep(/solid_queue/).reject { |line| line.start_with?("#") }
 
-    assert_equal [ "plugin :solid_queue unless PrEnvironment.active?" ], declarations,
-                 "ADR-0052 amendé par ADR-0108 : `plugin :solid_queue unless PrEnvironment.active?`, sans autre condition, dans config/puma.rb"
+    assert_equal [ 'plugin :solid_queue unless PrEnvironment.active? || ENV["RAILS_JOBS"] == "off"' ], declarations,
+                 "ADR-0052 amendé par ADR-0108 : Solid Queue tourne dans Puma, sauf environnement de PR ou RAILS_JOBS=off " \
+                 "(tâches confiées à l'application TypeScript), sans autre condition, dans config/puma.rb"
   end
 
   # Railway's builder shares its address: Docker Hub answers its anonymous pulls with « 429 Too Many Requests » and the

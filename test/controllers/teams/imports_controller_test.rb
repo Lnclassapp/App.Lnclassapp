@@ -564,7 +564,7 @@ class Teams::ImportsControllerTest < ActionDispatch::IntegrationTest
     get teams_import_path(failed.public_id)
 
     assert_select "[role=alert]", text: /Les liens déjà changés le seront de nouveau/
-    assert_select "#import_errors li", text: /n'a pas pu être mise en file/
+    assert_select "#import_errors li", text: /Le traitement n'a pas pu être mis en file : rien n'a été changé\./
   end
 
   test "the selection of a regeneration survives a deleted DRENA or school, and every year for the links" do

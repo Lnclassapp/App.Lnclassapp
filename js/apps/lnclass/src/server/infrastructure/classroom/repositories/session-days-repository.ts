@@ -1,6 +1,7 @@
 import { db, isForeignKeyViolation, transaction } from "@lnclass/db"
 import { SessionDays } from "@lnclass/domain/classroom/entities/session-days"
 import type { SessionDaysRepositoryPort } from "@lnclass/domain/classroom/ports/session-days-repository-port"
+import { requestHqPass } from "#server/infrastructure/analytics/gateways/hq-pass.ts"
 
 type Teaching = { teacherId: number; classroomId: number }
 
@@ -50,6 +51,7 @@ export class SessionDaysRepository implements SessionDaysRepositoryPort {
               .onConflict((conflict) => conflict.doNothing())
               .execute()
           }
+          requestHqPass("full")
           return true
         },
         { requiresNew: true },

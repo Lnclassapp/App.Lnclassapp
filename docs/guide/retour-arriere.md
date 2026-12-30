@@ -62,6 +62,8 @@ Si la suppression est déjà jouée et que l'ancien code est indispensable :
    docker start lnclass-app-1
    ```
 
+   Quand Node sert (§8), arrêter et relancer aussi `lnclass-node-1`. Si Rails est arrêté, laisser `lnclass-app-1` de côté, puis relancer *Déploiement* avec le même SHA : les migrations manquantes sont rejouées.
+
    La quatrième commande remet les sons et images ; elle n'efface pas les fichiers plus récents. Procédure répétée le 2026-12-30 sur un Docker de test (base et fichiers revenus identiques), pas encore sur le serveur.
 
 `down` dans une migration ne sert pas de retour arrière en production : aucune commande du déploiement ne le joue, et il ne rend pas les données supprimées (`RemoveMaterialIdFromTeacherProfiles#down` rajoute la colonne, mais la remplit par déduction).
@@ -83,3 +85,26 @@ Un push sur `Develop` ou `main` déploie, sauf s'il ne touche que de la document
 - [ ] Les migrations de la livraison sont additives, ou chaque suppression porte sur une colonne que l'image en ligne ne lit plus (`bin/rails test test/guards/migration_rules_test.rb`).
 - [ ] Le SHA en ligne est noté (dernier run vert du workflow *Déploiement* sur `main`) : c'est la cible du retour arrière en cas de problème.
 - [ ] Après la fusion : le run *Déploiement* de `main` est vert, `/up` compris (§6).
+
+## 8. Passer la production à l'application TypeScript, et revenir
+
+Éteint par défaut : tant que personne ne le demande, Rails sert et aucun conteneur Node n'existe.
+
+1. **Avant la première fois** : poser les quatre secrets `LNCLASS_NODE_*` ([`configuration.md`](configuration.md) §1) et rendre public le paquet `lnclass-node` sur GitHub (*Packages*), que la tâche `image-node` publie à chaque commit de `main`. Puis jouer la [répétition](../../js/trial/rehearsal/README.md) sur une copie de la vraie base.
+2. **Aller** : *Actions › Déploiement › Run workflow*, branche `main`, `sert` = `node`. Garder le SHA déjà en ligne : rien d'autre ne change.
+3. **Arrêter Rails**, une fois la bascule vérifiée : une autre exécution, même SHA, `sert` = `inchangé`, `rails` = `arrêté`. Rien n'est effacé : image, réglages et volumes restent. Les déploiements suivants le gardent arrêté ; `rails` = `allumé` le rallume sans lui rendre l'adresse.
+4. **Revenir** : la même chose qu'à l'aller avec `sert` = `rails`, que Rails tourne ou non. À la main : `SERVED_BY=rails python3 -I script/hostinger/deployer.py deploy/hostinger/compose.yaml <sha>`.
+
+Le journal donne la durée en secondes. Le choix reste dans le `.env` du serveur : les déploiements suivants le gardent (`sert` = `inchangé`).
+
+- **Visiteurs pendant un redémarrage** : Caddy garde la demande jusqu'à 15 secondes au lieu de rendre une erreur, formulaires compris. Seul son propre redémarrage, au changement d'adresse, coupe le site quelques secondes.
+- **Aller refusé**, Rails garde l'adresse : un secret ou l'image manque, ou un conteneur n'est pas sain. Le journal ne dit « Rails sert toujours » qu'après l'avoir vérifié ; sinon il dit « personne ne sert », ou que Hostinger ne répond pas. Le `/up` de Node répond une erreur quand la base ne répond pas. Les clés de Node d'avant sont remises dans le `.env` du serveur ; si ce renvoi échoue, le journal le dit. Changer ces clés ne redémarre pas Rails.
+- **Tâches programmées** : un seul côté les joue. Elles s'arrêtent d'un côté avant de partir de l'autre ; celles qui attendaient dans la file du côté arrêté y restent jusqu'à son retour.
+- **Arrêt de Rails refusé**, rien n'est envoyé : Rails sert, la bascule n'est pas finie, une maintenance est en cours, ou Node n'est pas sain.
+- **Au retour, Rails allumé** : l'adresse lui revient d'abord ; il redémarre ensuite une fois pour reprendre ses tâches, comme à un déploiement.
+- **Au retour, Rails arrêté ou en panne** : il démarre d'abord ; quand il est sain, il reprend les tâches programmées, puis l'adresse. S'il ne devient pas sain, l'exécution s'arrête en rouge et Node sert toujours. Si Node a disparu en cours de route, Rails reçoit l'adresse.
+- **Avant chaque démarrage de Node**, le conteneur `avant-node` (image de Rails) compare les clés des deux côtés, copie `public/assets` dans le volume `rails_assets` et, si Rails est arrêté, joue les migrations. Un échec arrête l'exécution en rouge ; le détail est dans `script/hostinger/journaux.py lnclass`. Node est coupé pendant ce temps, jusqu'à une minute environ, quand sa version ou ses tâches changent.
+- **Déploiement en échec quand Node sert** : l'exécution finit en rouge et dit qui sert. Le script remet d'abord le Node précédent, avec sa version, ses clés et son `compose.yaml`. S'il ne repart pas, il démarre Rails (la version précédente, puis la nouvelle si la précédente n'est pas saine), lui donne l'adresse quand il est sain, puis les tâches programmées ; pour repasser à Node, refaire l'aller. Le site est coupé pendant ce temps. « Personne ne sert » : ni l'un ni l'autre n'est sain, ou un seul l'est sans avoir l'adresse ; lire les journaux tout de suite. « Sans tâches programmées » : aucun des deux ne les joue ; « à vérifier » : un envoi dit en échec a pu les retirer ou les rendre. Dans les deux cas, relancer avec `sert` égal au côté qui sert. En maintenance, rien n'est remis.
+- **Restaurer sur un serveur neuf** : créer d'abord le rôle `lnclass_js` ([`role.sql`](../../js/apps/lnclass/deploy/role.sql)), car la sauvegarde porte ses droits et `pg_restore --single-transaction` s'arrêterait.
+
+Ni la bascule ni l'arrêt de Rails n'ont encore été essayés sur le serveur : les faire une première fois à une heure creuse.
