@@ -128,3 +128,8 @@ Les écarts vus par le comparateur sont aussi dans `tools/compare/accepted.json`
   - 497 vraies leçons remplacent les leçons de remplissage : 6 leçons fictives sont archivées, 2 prennent le contenu de la vraie leçon du même nom ; leurs devoirs et leurs séances mènent à une vraie leçon.
   - 12 élèves inventés, 8 devoirs et 52 copies sont ajoutés à deux classes de 3ème ; l'effectif maximal de la 3ème 8 est relevé pour eux.
   - Les motifs « nouvel exercice » et « résultat » y sont allumés tant que l'équipe n'a rien réglé. Ailleurs, un motif reste éteint par défaut, comme dans Rails.
+- **Pages de Rails restées ouvertes à la bascule** (`src/server/http/rails-pages.ts`, à retirer après les 30 jours de tolérance).
+  - `POST /offline_copies`, `/push_subscriptions`, `/analytics/browser-events` et `/analytics/presence` répondent aussi sans `/api` : même origine et jeton CSRF de Rails. Les mesures du navigateur n'ont pas de jeton, comme en Rails : son programme d'arrière-plan n'en a pas.
+  - « Se déconnecter » marche. Tout autre formulaire n'écrit rien : l'écran d'où il part se recharge, avec un message. Un script qui attend une réponse reçoit un 415.
+  - `RAILS_ASSETS_PATH` : le dossier `public/assets` de Rails, lu après les fichiers de Node, sous `/assets/` seulement. Sans ce réglage, ces fichiers donnent un 404.
+  - Le programme d'arrière-plan garde les pages de Rails du téléphone et leurs fichiers (cache `lnclass-assets-v1`). Les copies en attente sont dans la même base IndexedDB, qu'il ne touche pas.

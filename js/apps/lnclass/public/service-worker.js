@@ -3,7 +3,7 @@
 // Le numéro augmente à chaque changement de offline.html, de offline.css ou de offline.js.
 const CACHE = "lnclass-offline-v4"
 const ASSETS = "lnclass-assets-v2"
-/** Celui de Rails : là où il existe, les pages gardées sont celles de Rails, et leur JavaScript n'est plus servi. */
+/** Celui de Rails, relu sans être rempli : les fichiers des pages que Rails a laissées dans le téléphone. */
 const RAILS_ASSETS = "lnclass-assets-v1"
 const STATE = "lnclass-state-v1"
 const PAGES_PREFIX = "lnclass-pages-"
@@ -47,14 +47,15 @@ self.addEventListener("install", (event) => {
   )
 })
 
-// Les versions anciennes partent. Les pages (un cache par clé) se purgent depuis la page ou sur « forget » ; ici, seulement celles de Rails.
+// Les versions anciennes partent. Les pages (un cache par clé) se purgent depuis la page ou sur « forget » ; celles de Rails restent, avec leurs
+// fichiers : sans réseau, l'élève n'a qu'elles tant qu'il n'a pas rouvert ses écrans ici.
 self.addEventListener("activate", (event) => {
-  const kept = [CACHE, ASSETS, STATE]
+  const kept = [CACHE, ASSETS, RAILS_ASSETS, STATE]
   event.waitUntil(
     caches
       .keys()
       .then((names) => {
-        const isOld = (name) => !kept.includes(name) && (names.includes(RAILS_ASSETS) || !name.startsWith(PAGES_PREFIX))
+        const isOld = (name) => !kept.includes(name) && !name.startsWith(PAGES_PREFIX)
         return Promise.all(names.filter(isOld).map((name) => caches.delete(name)))
       })
       .then(() => self.clients.claim()),
@@ -325,10 +326,12 @@ async function throughKeptPage(request) {
 
 const offlineFile = async (path) => (await (await caches.open(CACHE)).match(path)) || Response.error()
 
+const railsAsset = async (url) => (await caches.has(RAILS_ASSETS)) && (await (await caches.open(RAILS_ASSETS)).match(url))
+
 async function assetFirst(event) {
   const { request } = event
   const cache = await caches.open(ASSETS)
-  const hit = await cache.match(request.url)
+  const hit = (await cache.match(request.url)) || (await railsAsset(request.url))
   if (hit) return hit
   const response = await fetch(request)
   if (response.status === 200 && !response.redirected)

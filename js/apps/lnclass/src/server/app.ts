@@ -18,6 +18,7 @@ import { ERROR_PAGES, errorPage, overloaded, refuse } from "./http/error-pages.t
 import { describeError, log } from "./http/log.ts"
 import { keepOfflineData, type Pages, servePage } from "./http/pages.ts"
 import { forgeryProtection, hostAuthorization, pullRequestGate, REVALIDATE, securityHeaders } from "./http/protection.ts"
+import { answerRailsForms } from "./http/rails-pages.ts"
 import { railsAction } from "./http/rails-routes.ts"
 import { collectRoutes, loadRouteFiles, mountRoutes } from "./http/routes.ts"
 import { Collector } from "./infrastructure/health/collector.ts"
@@ -55,6 +56,7 @@ export async function createApp({ routes, pages = null, assets = null }: AppOpti
   for (const code of ERROR_PAGES.keys()) app.get(`/${code}.html`, (c) => errorPage(c, 200, code))
   mountRoutes(app, collectRoutes(routes ?? (await loadRouteFiles())))
   app.all("/api/*", (c) => c.json({ error: "not_found" }, 404)) // jamais une page
+  answerRailsForms(app)
   if (pages) app.get("*", servePage(app, pages))
   return app
 }

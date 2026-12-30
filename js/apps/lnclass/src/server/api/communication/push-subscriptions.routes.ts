@@ -4,6 +4,7 @@ import { PushSubscriptionBody } from "#contracts/communication/push-subscription
 import { readJson } from "#server/http/body.ts"
 import type { Router } from "#server/http/env.ts"
 import { roles } from "#server/http/guards.ts"
+import { fromRailsScripts } from "#server/http/rails-pages.ts"
 import { MINUTE_MS, perAccount, rateLimit } from "#server/http/rate-limit.ts"
 import { sendResult } from "#server/http/responses.ts"
 import { PushSubscriptionRepository } from "#server/infrastructure/communication/repositories/push-subscription-repository.ts"
@@ -15,6 +16,7 @@ export default (router: Router): void => {
   router.post(
     "/api/push_subscriptions",
     roles("student"),
+    fromRailsScripts(),
     // Un navigateur s'abonne une fois : 10 enregistrements par minute et par élève suffisent.
     rateLimit({ to: 10, withinMs: MINUTE_MS, scope: "communication/push_subscriptions", by: perAccount }),
     async (c) => {

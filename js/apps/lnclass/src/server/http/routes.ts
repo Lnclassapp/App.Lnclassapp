@@ -6,6 +6,7 @@ import { DEFAULT_BODY_BYTES, isBodyLimit, limitBody } from "./body.ts"
 import type { AppEnv, Router, RoutesFile } from "./env.ts"
 import { DEFAULT_GUARD, enforce, type Guard, guardOf } from "./guards.ts"
 import { isAtRailsPath, isSecret } from "./protection.ts"
+import { isForRailsScripts } from "./rails-pages.ts"
 
 export type Route = {
   readonly method: string
@@ -16,6 +17,8 @@ export type Route = {
   readonly secret: boolean
   /** alsoAtRailsPath() : la même réponse, à l'adresse sans /api. */
   readonly atRailsPath: boolean
+  /** fromRailsScripts() : la même écriture, à l'adresse sans /api. */
+  readonly forRailsScripts: boolean
   readonly handlers: readonly MiddlewareHandler<AppEnv>[]
 }
 
@@ -59,6 +62,7 @@ export function routesFrom(file: string, define: RoutesFile): Route[] {
     guard: guardFor(group.handlers),
     secret: group.handlers.some(isSecret),
     atRailsPath: group.handlers.some(isAtRailsPath),
+    forRailsScripts: group.handlers.some(isForRailsScripts),
   }))
 }
 
@@ -86,12 +90,12 @@ export function collectRoutes(files: Readonly<Record<string, RoutesFile>>): Rout
 
 /** La garde passe avant tout le reste de la route, où qu'elle soit écrite ; puis la limite du corps, 1 Mo si la route ne dit rien. */
 export function mountRoutes(app: Router, routes: readonly Route[]): void {
-  for (const { method, path, guard, handlers, atRailsPath } of routes) {
+  for (const { method, path, guard, handlers, atRailsPath, forRailsScripts } of routes) {
     const name: MiddlewareHandler<AppEnv> = async (c, next) => {
       c.set("route", `${method} ${path}`)
       await next()
     }
-    const paths = atRailsPath && method === "GET" ? [path, path.slice("/api".length)] : [path]
+    const paths = (atRailsPath && method === "GET") || forRailsScripts ? [path, path.slice("/api".length)] : [path]
     const limit = handlers.some(isBodyLimit) ? [] : [limitBody(DEFAULT_BODY_BYTES)]
     app.on(method, paths, name, enforce(guard ?? DEFAULT_GUARD), ...limit, ...handlers)
   }

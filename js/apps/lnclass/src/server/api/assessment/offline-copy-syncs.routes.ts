@@ -10,6 +10,7 @@ import { keys } from "#server/config.ts"
 import { limitBody, readJson } from "#server/http/body.ts"
 import type { Router } from "#server/http/env.ts"
 import { roles } from "#server/http/guards.ts"
+import { fromRailsScripts } from "#server/http/rails-pages.ts"
 import { MINUTE_MS, perAccount, rateLimit } from "#server/http/rate-limit.ts"
 import { EventLogRepository } from "#server/infrastructure/analytics/repositories/event-log-repository.ts"
 import { type OfflinePack, OfflinePackQuery } from "#server/infrastructure/assessment/queries/offline-pack-query.ts"
@@ -47,6 +48,7 @@ export default (router: Router): void => {
     "/api/offline_copies",
     limitBody(MAX_BYTES),
     roles("student"),
+    fromRailsScripts(),
     rateLimit({ to: 30, withinMs: MINUTE_MS, scope: "assessment/offline_copy_syncs", by: perAccount }),
     async (c) => {
       const { copies } = await readJson(c, offlineCopiesBody)

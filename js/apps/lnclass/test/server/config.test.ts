@@ -42,6 +42,11 @@ describe("production", () => {
     expect([undefined, "", "0", "f", "false", "FALSE", "off"].map(enabled)).toEqual(Array(7).fill(false))
   })
 
+  it("RAILS_ASSETS_PATH : absent par défaut", () => {
+    expect(production().railsAssets).toBeNull()
+    expect(production({ RAILS_ASSETS_PATH: "/rails/public/assets" }).railsAssets).toBe("/rails/public/assets")
+  })
+
   it("HQ_URL et HQ_FACTS_SECRET vont ensemble, en https ; absents, aucun fait ne part", () => {
     const secret = "s".repeat(32)
     expect(production().hq).toBeNull()

@@ -28,6 +28,8 @@ export type Config = {
   /** Seuls hôtes que les moteurs de recherche indexent (ADR-0074). */
   indexedHosts: readonly string[]
   storage: { service: "test" | "local" | "railway"; root: string; bucket: BucketConfig | null }
+  /** Le dossier public/assets de Rails, relu après ceux de Node pendant la bascule ; null : aucun. */
+  railsAssets: string | null
   jobs: { enabled: boolean; concurrency: number }
   push: { publicKey: string | null; privateKey: string | null; subject: string | null; deliveryEnabled: boolean }
   languageModels: { apiKey: string | null; modelText: string; modelAudio: string }
@@ -113,6 +115,7 @@ export function readConfig(env: Env): Config {
       deterministicKey: secret("ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY"),
       keyDerivationSalt: secret("ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT"),
     },
+    railsAssets: text(env, "RAILS_ASSETS_PATH"),
     hosts: local ? list(env, "APP_HOSTS") : list(env, "APP_HOSTS").length > 0 ? list(env, "APP_HOSTS") : ["localhost"],
     canonicalHost,
     indexedHosts: ["lnclass.com", "www.lnclass.com"],
