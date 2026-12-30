@@ -6,6 +6,8 @@ export type EnqueueOptions = {
   at?: Date
   /** Une seule tâche par clé et par créneau, qui part `delay` secondes après la fin du créneau ; `at` ne sert alors pas. */
   group?: { key: string; seconds: number; delay: number }
+  /** Parmi les tâches prêtes de la même file, la plus haute part d'abord ; 0 par défaut. */
+  priority?: number
 }
 type Group = NonNullable<EnqueueOptions["group"]>
 /** Les créneaux de pg-boss : comptés depuis 1970. */

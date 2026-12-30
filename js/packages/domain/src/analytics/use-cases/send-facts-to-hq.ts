@@ -18,7 +18,7 @@ const MAX_CHARACTERS = 300_000
 /** Un envoi qui ne promet rien : HQ répond où il en est. */
 const PROMISES_NOTHING = new Date(0)
 
-/** only « events » : aucune classe n'a changé, l'état n'est pas relu s'il est déjà chez HQ. */
+/** only « events » : aucune classe n'a changé, l'état n'est pas relu si HQ l'a déjà en entier. */
 export type SendFactsToHqInput = { readonly only?: "events" | undefined }
 export type SendFactsToHqResult = {
   readonly events: number
@@ -40,11 +40,16 @@ const MAX_DROPPED = 20
 /**
  * Envoie à HQ ce qu'il n'a pas encore. HQ tient seul le curseur : rien n'est écrit dans la base de Lnclass, et renvoyer ne change rien.
  * Ce qui a changé dans les classes part d'abord, comparé au dernier envoi gardé en mémoire (après un redémarrage, tout l'état repart
- * une fois), puis les événements.
+ * une fois), puis les événements. À garder d'un passage à l'autre, une instance par processus.
  */
 export class SendFactsToHq {
   readonly #deps: Dependencies
   #sent = new Map<string, { content: string; fact: HqFact }>()
+  /**
+   * L'état est dû : au démarrage, puis de la demande d'un passage complet jusqu'à son envoi réussi. Sans cela, après une panne de HQ,
+   * un passage « événements » promettrait une période dont HQ n'a pas reçu les classes.
+   */
+  #isStateOwed = true
   #reached = PROMISES_NOTHING
   #dropped = 0
 
@@ -54,17 +59,23 @@ export class SendFactsToHq {
 
   async call({ only }: SendFactsToHqInput = {}): Promise<SendFactsToHqResult> {
     const { gateway, clock } = this.#deps
+    // Avant de joindre HQ : s'il est en panne, le passage suivant doit encore l'état, quel qu'il soit.
+    if (only !== "events") this.#isStateOwed = true
     const started = clock.now().getTime()
     const upTo = new Date(started - SETTLED)
     const reached = await gateway.send({ complete_until: PROMISES_NOTHING, facts: [] })
     // HQ a reculé : sa base a été restaurée ou vidée, il a aussi perdu l'état.
-    if (reached < this.#reached) this.#sent.clear()
+    if (reached < this.#reached) {
+      this.#sent.clear()
+      this.#isStateOwed = true
+    }
     this.#reached = reached
     this.#dropped = 0
     if (reached >= upTo) return this.#result(0, 0, true)
 
     // L'état d'abord, sans rien promettre de plus : HQ juge ensuite une journée finie pendant une panne avec les bons jours de cours.
-    const changes = only === "events" && this.#isStateKnown() ? 0 : await this.#sendState(reached, upTo)
+    const changes = this.#isStateOwed ? await this.#sendState(reached, upTo) : 0
+    this.#isStateOwed = false
     let events = 0
     let after = new Date(Math.max(reached.getTime(), upTo.getTime() - FIRST_SEND))
     while (after < upTo) {
@@ -76,11 +87,6 @@ export class SendFactsToHq {
       after = end
     }
     return this.#result(events, changes, true)
-  }
-
-  /** Faux après un redémarrage, un recul de HQ (l'oubli est complet) ou une réponse perdue. */
-  #isStateKnown(): boolean {
-    return this.#sent.size > 0 && ![...this.#sent.values()].some(({ content }) => content === UNKNOWN)
   }
 
   #result(events: number, changes: number, caughtUp: boolean): SendFactsToHqResult {

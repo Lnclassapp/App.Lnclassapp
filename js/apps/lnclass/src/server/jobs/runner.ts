@@ -25,7 +25,11 @@ export type Job<Payload extends object = object> = {
   readonly name: string
   /** Cinq champs, en UTC ; l'horaire de config/recurring.yml. Sans payload. */
   readonly cron?: string
-  /** limits_concurrency to: 1 : jamais deux à la fois, les autres attendent. */
+  /**
+   * limits_concurrency to: 1 : jamais deux à la fois, les autres attendent. Avec des groupes (EnqueueOptions.group), c'est vrai dans un
+   * même processus ; entre deux processus (un déploiement), seulement par clé : deux clés, ou une clé et l'horaire, qui n'en a pas,
+   * peuvent tourner ensemble.
+   */
   readonly exclusive?: boolean
   /** Au-delà, la tâche est tenue pour morte et sa place se libère. Une heure par défaut ; 600 au plus si elle est exclusive. */
   readonly expireInSeconds?: number
@@ -136,13 +140,18 @@ export async function startJobs(jobs?: readonly Job[]): Promise<Jobs> {
   for (const job of known) await register({ boss, running, pool, concurrency: settings.concurrency }, job)
   await dropOldSchedules(boss, known)
   setQueue({
-    async enqueue(name, payload = {}, { at, group } = {}) {
+    async enqueue(name, payload = {}, { at, group, priority = 0 } = {}) {
       if (group) {
         // null : la tâche du créneau attend déjà, elle verra cette écriture aussi.
-        await boss.send(name, payload, { singletonKey: group.key, singletonSeconds: group.seconds, startAfter: startOf(group) })
+        await boss.send(name, payload, {
+          priority,
+          singletonKey: group.key,
+          singletonSeconds: group.seconds,
+          startAfter: startOf(group),
+        })
         return true
       }
-      return (await boss.send(name, payload, at ? { startAfter: at } : {})) !== null
+      return (await boss.send(name, payload, { priority, ...(at && { startAfter: at }) })) !== null
     },
   })
   log.info("jobs_started", { count: known.length })

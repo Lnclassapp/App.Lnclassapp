@@ -235,5 +235,27 @@ describe("l'état des classes", () => {
       minuteLater()
       expect(await sender.call(only)).toMatchObject({ changes: 1 })
     })
+
+    it("l'envoie avant de promettre la suite, si HQ était en panne au passage complet", async () => {
+      state.set("c1", saved(40))
+      const sender = build()
+      await sender.call()
+      minuteLater()
+      state.set("c1", saved(41))
+      failAt = 0
+      await expect(sender.call()).rejects.toThrow("coupé")
+      await expect(sender.call(only)).rejects.toThrow("coupé")
+      failAt = null
+      minuteLater()
+      events = [done("2026-10-07T12:00:30Z")]
+      expect(await sender.call(only)).toMatchObject({ events: 1, changes: 1 })
+      expect(batches()).toMatchObject([
+        { complete_until: new Date("2026-10-07T11:59:00Z"), facts: [{ kind: "classroom_saved", students: 41 }] },
+        { complete_until: new Date("2026-10-07T12:01:00Z"), facts: [{ kind: "exercise_completed" }] },
+      ])
+      minuteLater()
+      expect(await sender.call(only)).toMatchObject({ changes: 0 })
+      expect(stateReads).toBe(2)
+    })
   })
 })

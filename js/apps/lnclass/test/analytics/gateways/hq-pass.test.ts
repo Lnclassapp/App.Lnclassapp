@@ -21,12 +21,12 @@ afterEach(() => {
   enqueue.mockReset().mockResolvedValue(true)
 })
 
-it("demande un envoi groupé, une clé par sorte de passage", () => {
+it("demande un envoi groupé, une clé par sorte de passage, le complet d'abord", () => {
   requestHqPass("events")
   requestHqPass("full")
   expect(enqueue.mock.calls).toEqual([
-    [TASK, { only: "events" }, { group: { key: "events", seconds: 30, delay: 65 } }],
-    [TASK, {}, { group: { key: "full", seconds: 30, delay: 65 } }],
+    [TASK, { only: "events" }, { group: { key: "events", seconds: 30, delay: 65 }, priority: 0 }],
+    [TASK, {}, { group: { key: "full", seconds: 30, delay: 65 }, priority: 1 }],
   ])
 })
 

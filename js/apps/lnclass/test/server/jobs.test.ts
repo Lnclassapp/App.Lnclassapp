@@ -198,6 +198,24 @@ describe("pg-boss", () => {
     }
   })
 
+  it("parmi les tâches prêtes, la plus haute priorité part d'abord", async () => {
+    const seen: unknown[] = []
+    const job = defineJob<{ key: string }>({ name: "probe/ranked", exclusive: true, perform: async ({ key }) => seen.push(key) })
+    await jobsWith(0)
+    const waiting = await startJobs([job])
+    const past = { seconds: 86_400, delay: -2 * 86_400 }
+    await enqueue("probe/ranked", { key: "events" }, { group: { key: "events", ...past } })
+    await enqueue("probe/ranked", { key: "full" }, { group: { key: "full", ...past }, priority: 1 })
+    await waiting.stop()
+    await jobsWith(1)
+    const boss = await startJobs([job])
+    try {
+      await vi.waitFor(() => expect(seen).toEqual(["full", "events"]), { timeout: 20_000 })
+    } finally {
+      await boss.stop()
+    }
+  }, 40_000)
+
   it("JOB_CONCURRENCY=0 : la tâche est mise en file, jamais jouée", async () => {
     await jobsWith(0)
     const perform = vi.fn(async () => {})

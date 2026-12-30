@@ -7,7 +7,10 @@ import { HqGateway } from "#server/infrastructure/analytics/gateways/hq-gateway.
 import { HqFactsQuery } from "#server/infrastructure/analytics/queries/hq-facts-query.ts"
 import { defineJob } from "#server/jobs/runner.ts"
 
-/** Gardé d'un passage à l'autre : il se souvient de l'état déjà envoyé. */
+/**
+ * Gardé d'un passage à l'autre : il se souvient de l'état déjà envoyé, et de celui qu'il doit encore. Un processus neuf commence par
+ * tout l'état. Limite acceptée : deux processus ne partagent pas cette mémoire ; ce que l'un doit attend son passage suivant à lui.
+ */
 let sender: SendFactsToHq | null = null
 
 const senderTo = (hq: { url: string; secret: string }): SendFactsToHq => {
