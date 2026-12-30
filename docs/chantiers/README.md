@@ -22,6 +22,24 @@ Les chantiers ouverts avant le 2026-12-23 gardent leurs memo, PRD, plan et journ
 
 Une décision qui survit au chantier (ADR, UDR) va dans [`../decisions/`](../decisions/).
 
+## Priorités
+
+Demandées par le porteur le 2026-12-30 : ce qui change le plus la vie des élèves et des enseignants passe d'abord. L'ordre se relit à chaque livraison.
+
+| Rang | Idée | Pour l'élève | Pour l'enseignant | Où on en est |
+|---|---|---|---|---|
+| 1 | [Rappels et notifications](rappels-enseignants-eleves/fiche.md) | Il n'oublie plus un devoir et revient chaque jour | Il est prévenu à 10 h, 14 h et 19 h s'il n'a pas donné l'exercice | Fiche écrite ; l'envoi aux élèves existe déjà |
+| 2 | [Réviser avec Kora](revision-avec-kora/fiche.md) | Il révise une leçon en dix questions et sait quoi revoir demain | Il valide les questions de sa matière | Fiche écrite ; la validation des questions par des enseignants doit reprendre |
+| 3 | [Démo guidée](demo-guidee/fiche.md) | Il essaie trois questions dès l'inscription | Il voit une classe d'exemple corrigée en dix secondes | Fiche écrite |
+| 4 | Contenus de cours complets | Il trouve ses leçons et ses exercices dans chaque matière | Il a de quoi donner chaque jour | En cours, leçon par leçon |
+| 5 | [Hors connexion](hors-connexion/memo.md) | Il lit et s'exerce sans forfait | Peu d'effet direct | Construit ; à vérifier sur un vrai téléphone dans la nouvelle application |
+| 6 | [Suivi de la classe](rapports-de-classe/memo.md) | Il reçoit l'aide qui lui manque | Il voit qui décroche et sur quoi | Construit : la fiche d'un élève, l'aide ciblée et la vie de la classe ; la suite reste à choisir |
+| 7 | [Salle de révision](salle-de-revision/memo.md) | Il révise avec ses camarades sur un même sujet | Il publie un sujet et programme une séance | Construite, réservée aux classes pilotes ; à ouvrir plus largement |
+| 8 | [Applications Android](app-android/memo.md) | Il installe Lnclass comme une application | Son application vient après | À essayer sur un vrai téléphone |
+| 9 | [Canal WhatsApp](canal-whatsapp/memo.md) | Peu d'effet direct | Il est joint là où il répond | Réponses du porteur attendues |
+
+**Ensuite**, les outils de l'équipe : [`cockpit-activite`](cockpit-activite/), [`tableau-de-bord-equipe`](tableau-de-bord-equipe/fiche.md), [`agent-claude`](agent-claude/). **En dernier**, [`abonnement-mobile-money`](abonnement-mobile-money/memo.md) : l'accès est gratuit pendant la version d'essai.
+
 ## Programme ouvert
 
 | Programme | En une phrase | Point d'entrée |
@@ -221,6 +239,7 @@ Tableau **généré** depuis l'en-tête de la `fiche.md` de chaque dossier (`mem
 | [`puma-avis-securite`](puma-avis-securite/memo.md) | livré | bugfix | 2026-11-15 | Avis de sécurité Puma |
 | [`queries-constantes-orm-disparues`](queries-constantes-orm-disparues/memo.md) | livré | bugfix | 2026-09-18 · repris le 2026-09-24 | Requêtes de lecture appelant des modèles ORM disparus (ADR-0007 non propagé) |
 | [`question-matching-instable`](question-matching-instable/memo.md) | preuve | bugfix | 2026-10-27 | Les tests « aucun id révélé » des questions à relier et à ordonner échouent sans fuite |
+| [`rappels-enseignants-eleves`](rappels-enseignants-eleves/fiche.md) | cadrage | feature | 2026-12-30 | Rappeler l'exercice aux enseignants, et le travail aux élèves |
 | [`rapports-de-classe`](rapports-de-classe/memo.md) | livré en PR | feature | 2026-10-16 | Rapports de classe : la fiche d'un élève et ce qui reste du suivi enseignant |
 | [`rapports-exercices`](rapports-exercices/memo.md) | livré | feature | 2026-10-04 | Comprendre où en est la classe sur un exercice |
 | [`recette-v1-defauts`](recette-v1-defauts/memo.md) | livré | bugfix | 2026-09-28 | Défauts de la recette V1 |
@@ -305,8 +324,8 @@ Travail mis de côté par le porteur. Les vagues V2 à V6 y sont placées le 202
 | [`selection-par-carte-de-couverture`](selection-par-carte-de-couverture/memo.md) | **Cadrage**, ouvert le 2026-10-03 (décision du porteur, `ci-quota`) : ne jouer que les tests système que les fichiers touchés concernent, à partir de la carte de couverture ; mesure avant prise, grill à tenir avec le porteur |
 | [`app-android`](app-android/memo.md) | **App élèves exécutée** le 2026-10-08 ([#205](https://github.com/Lnclassapp/App.Lnclassapp/pull/205), [#206](https://github.com/Lnclassapp/App.Lnclassapp/pull/206)), test sur un vrai téléphone en attente ; **« Lnclass Teacher » exécutée** le même jour ([PRD](app-android/prd-teacher.md), [plan](app-android/plan-teacher.md), ADR-0086, UDR-0082) : l'app élèves « Lnclass » d'abord (Hotwire Native, Android 9 minimum, barres natives), puis « Lnclass Teacher ». Compte Google Play personnel tant que la société n'est pas créée. [ADR-0070](../decisions/adr/0070-deux-apps-android-hotwire-native-le-site-reste-la-reference.md) accepté et amendé, [ADR-0084](../decisions/adr/0084-coque-android-eleves-hotwire-native.md) et [UDR-0080](../decisions/udr/0080-en-tete-eleve-panneau-du-compte-et-barres-de-l-app-android.md) proposés ; 6 lots livrés, APK de recette compilé |
 | `erreurs-dans-le-shell` | Une page d'erreur (403 « Accès interdit », 404) se rend dans le shell du rôle quand un compte est connecté, et dans le layout `application` pour un visiteur. Aujourd'hui, un élève connecté qui tombe sur « Accès interdit » perd sa navigation. Demande d'amender l'ADR-0026 (la règle « toujours dans le layout application » n'est écrite que dans `RendersResult` et les vues `errors/`) ; 65 appels à `render_forbidden` ou `render_not_found`. Sorti du lot 10 d'[`ux-pages-eleve`](ux-pages-eleve/README.md), mis au backlog par le porteur le 2026-10-06 |
-| `notifications-push` | Notifications poussées dans les deux apps : quatre événements, résumés quotidiens pour l'enseignant, heures calmes, textes sans donnée personnelle. Pas de dossier encore : ses règles sont les questions 5 à 11 du [grill d'`app-android`](app-android/memo.md#ce-que-le-grill-a-révélé). S'ouvre après `app-android` |
-| `eleve-hors-ligne` | Sans réseau, l'élève fait ses exercices assignés (corrigés par le serveur au retour du réseau), lit les fiches liées et voit « Ma classe » telle qu'à la dernière connexion. Pas de dossier encore : ses règles sont les questions 1 à 6, 12 et 13 du [grill d'`installation-pwa`](installation-pwa/memo.md#ce-que-le-grill-a-révélé). S'ouvre après `installation-pwa` |
+| `notifications-push` | Remplacé par [`rappels-enseignants-eleves`](rappels-enseignants-eleves/fiche.md), rang 1 des [priorités](#priorités) |
+| `eleve-hors-ligne` | Remplacé par [`hors-connexion`](hors-connexion/memo.md), rang 5 des [priorités](#priorités) |
 | `inscription-eleve-durcissement` | Suites de [`inscription-eleve-sans-code`](inscription-eleve-sans-code/prd.md), jugées non prioritaires par le porteur le 2026-10-08 : plafond d'inscriptions publiques par classe et par heure contre le remplissage d'une classe ; débit compté par /64 en IPv6 et sans bloquer une salle de classe derrière une seule adresse ; « Retirer et changer le lien » dans la modale de retrait ; repli sans JavaScript qui n'envoie pas le code secret en `GET` ; trace d'audit du retrait et du changement de lien ; enseignant non confirmé qui gère une classe déclarée (ADR-0085 §5) |
 | [`note-sur-20-partout`](note-sur-20-partout/memo.md) | PR prête vers `Develop` (2026-10-19), 2 lots ; décision du porteur « Oui, partout » ; [ADR-0106](../decisions/adr/0106-les-seuils-pedagogiques-se-lisent-sur-la-note-affichee.md) et [UDR-0131](../decisions/udr/0131-paliers-et-maitrise-lus-sur-20-dans-les-infobulles-et-la-faq.md) « Accepté » | Badges, maîtrise, « à revoir » et réussite de la classe se lisent sur la note affichée sur 20, par `Grading.reaches?`, comme les lacunes ; le Diamant reste le sans-faute |
 | `ci-en-50-secondes` | Toute CI tient en 50 s : `bin/ci-quiet` local à chaque niveau (doc, pr, train) et chaque tâche GitHub, suite complète comprise. Mis au backlog par le porteur le 2026-10-26, jugeant les durées inacceptables : sur `feature/mvp-teacher-student`, les seuls tests unitaires ont pris 4 min 07 s, avant les tests système. Remplace la borne de 5 minutes par tâche de l'ADR-0107, à amender ; reprend `selection-par-carte-de-couverture` |
