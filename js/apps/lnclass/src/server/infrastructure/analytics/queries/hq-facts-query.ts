@@ -10,13 +10,17 @@ const HOUR = 3_600_000
 const DAY = 24 * HOUR
 /** Au-delà, HQ a déjà appris l'archivage ou la suppression, ou n'a jamais connu l'objet. */
 const REMEMBERED = 60 * DAY
+/** Les classes, puis les enseignants, lus à la fois. */
+const SLICE = 1_000
 
 type SchoolRow = { school_id: string; school: string; drena_id: string; drena: string }
 const SCHOOL = ["schools.public_id as school_id", "schools.name as school", "drenas.public_id as drena_id", "drenas.name as drena"] as const
 type PlaceRow = SchoolRow & { classroom_id: string; classroom: string }
 const PLACE = ["classrooms.public_id as classroom_id", "classrooms.name as classroom", ...SCHOOL] as const
 const TEACHER = ["users.public_id as teacher_id", "users.first_name", "users.last_name", "users.contact"] as const
+type ClassroomRow = PlaceRow & { id: number; status: string; school_status: string; students: number }
 type TeacherRow = { teacher_id: string; first_name: string; last_name: string; contact: string | null }
+type RegisteredRow = TeacherRow & { id: number; created_at: Date }
 
 /** Les limites du contrat, en unités UTF-16 ; la base, elle, compte des caractères. */
 const MAX = { drena: 80, school: 150, classroom: 40, teacher: 140, material: 40, label: 60 } as const
@@ -46,12 +50,25 @@ const teacherOf = (row: TeacherRow): HqTeacher => ({
   contact: row.contact,
 })
 
+const fact = (content: HqFactContent, at: Date): HqFact => ({ id: randomUUID(), at, ...content })
+
+/** Une tranche à la fois, dans l'ordre des identifiants ; la suivante ne se lit qu'à la demande. */
+async function* inSlices<Row extends { id: number }>(read: (after: number) => Promise<Row[]>): AsyncGenerator<Row[]> {
+  let rows = await read(0)
+  for (let end = rows.at(-1); end; end = rows.at(-1)) {
+    yield rows
+    rows = await read(end.id)
+  }
+}
+
 /** Lit ce que HQ reçoit : le nom et le numéro des enseignants ; des élèves, seulement des nombres et des faits sans auteur. */
 export class HqFactsQuery implements HqFactsReadPort {
   readonly #idKey: Uint8Array
+  readonly #slice: number
 
-  constructor({ idKey }: { idKey: Uint8Array }) {
+  constructor({ idKey, slice = SLICE }: { idKey: Uint8Array; slice?: number }) {
     this.#idKey = idKey
+    this.#slice = slice
   }
 
   async events(window: { after: Date; upTo: Date }): Promise<HqFact[]> {
@@ -135,39 +152,29 @@ export class HqFactsQuery implements HqFactsReadPort {
     )
   }
 
-  async state({ at }: { at: Date }): Promise<Map<string, HqFact>> {
+  async *state({ at }: { at: Date }): AsyncGenerator<Map<string, HqFact>> {
     const remembered = new Date(at.getTime() - REMEMBERED)
-    const [classrooms, teachers, attachments, teachings, days, erased, holidays] = await Promise.all([
-      this.#classrooms(remembered),
-      this.#teachers(),
-      this.#attachments(),
-      this.#teachings(),
+    for await (const classrooms of inSlices((after) => this.#classrooms(remembered, after)))
+      yield await this.#classroomState(classrooms, at)
+    for await (const teachers of inSlices((after) => this.#teachers(after))) yield await this.#teacherState(teachers, at)
+    yield await this.#sharedState(remembered, at)
+  }
+
+  async #classroomState(classrooms: readonly ClassroomRow[], at: Date): Promise<Map<string, HqFact>> {
+    const ids = classrooms.map(({ id }) => id)
+    const [teachings, days] = await Promise.all([
+      this.#teachings(ids),
       db()
         .selectFrom("classroom_session_days")
         .select(["teacher_id", "classroom_id", "weekday", "created_at"])
+        .where("classroom_id", "in", ids)
         .where("weekday", "in", SessionDays.WEEKDAYS)
         .orderBy("weekday")
         .execute(),
-      db()
-        .selectFrom("users")
-        .select("public_id")
-        .where("role", "=", "teacher")
-        // Sans limite de temps : si l'envoi reste coupé longtemps, HQ doit quand même oublier le nom et le numéro.
-        .where("anonymized_at", "is not", null)
-        .orderBy("id")
-        .execute(),
-      db()
-        .selectFrom("school_holidays")
-        .select(["starts_on", "ends_on", "label"])
-        .where("ends_on", ">=", toCalendarDate(remembered))
-        .orderBy("starts_on")
-        .orderBy("id")
-        .execute(),
     ])
     const state = new Map<string, HqFact>()
-    const put = (key: string, content: HqFactContent, since = at) => state.set(key, { id: randomUUID(), at: since, ...content })
+    const put = (key: string, content: HqFactContent, since = at) => state.set(key, fact(content, since))
     const byClassroom = Map.groupBy(teachings, (row) => row.classroom_id)
-    const schools = Map.groupBy(attachments, (row) => row.teacher_id)
     const weekdays = Map.groupBy(days, (row) => `${row.teacher_id}:${row.classroom_id}`)
 
     for (const row of classrooms) {
@@ -193,20 +200,52 @@ export class HqFactsQuery implements HqFactsReadPort {
         )
       }
     }
-    for (const row of teachers)
-      put(`teacher:${row.teacher_id}`, {
-        kind: "teacher_saved",
-        teacher: teacherOf(row),
-        // HQ refuse une date à venir : l'horloge de la base peut avancer un peu sur la nôtre.
-        joined_at: row.created_at < at ? row.created_at : at,
-        schools: (schools.get(row.user_id) ?? []).slice(0, MAX_SCHOOLS).map(schoolOf),
-      })
-    for (const { public_id } of erased) put(`erased:${public_id}`, { kind: "teacher_erased", teacher: { id: public_id } })
-    put("holidays", { kind: "holidays_set", holidays: holidays.map((row) => ({ ...row, label: clean(row.label, MAX.label) })) })
     return state
   }
 
-  #classrooms(remembered: Date) {
+  async #teacherState(teachers: readonly RegisteredRow[], at: Date): Promise<Map<string, HqFact>> {
+    const attachments = await this.#attachments(teachers.map(({ id }) => id))
+    const schools = Map.groupBy(attachments, (row) => row.user_id)
+    return new Map(
+      teachers.map((row) => {
+        const content: HqFactContent = {
+          kind: "teacher_saved",
+          teacher: teacherOf(row),
+          // HQ refuse une date à venir : l'horloge de la base peut avancer un peu sur la nôtre.
+          joined_at: row.created_at < at ? row.created_at : at,
+          schools: (schools.get(row.id) ?? []).slice(0, MAX_SCHOOLS).map(schoolOf),
+        }
+        return [`teacher:${row.teacher_id}`, fact(content, at)]
+      }),
+    )
+  }
+
+  /** Ce qui ne tient à aucune classe ni à aucun enseignant inscrit. */
+  async #sharedState(remembered: Date, at: Date): Promise<Map<string, HqFact>> {
+    const [erased, holidays] = await Promise.all([
+      db()
+        .selectFrom("users")
+        .select("public_id")
+        .where("role", "=", "teacher")
+        // Sans limite de temps : si l'envoi reste coupé longtemps, HQ doit quand même oublier le nom et le numéro.
+        .where("anonymized_at", "is not", null)
+        .orderBy("id")
+        .execute(),
+      db()
+        .selectFrom("school_holidays")
+        .select(["starts_on", "ends_on", "label"])
+        .where("ends_on", ">=", toCalendarDate(remembered))
+        .orderBy("starts_on")
+        .orderBy("id")
+        .execute(),
+    ])
+    const state = new Map<string, HqFact>()
+    for (const { public_id } of erased) state.set(`erased:${public_id}`, fact({ kind: "teacher_erased", teacher: { id: public_id } }, at))
+    const named = holidays.map((row) => ({ ...row, label: clean(row.label, MAX.label) }))
+    return state.set("holidays", fact({ kind: "holidays_set", holidays: named }, at))
+  }
+
+  #classrooms(remembered: Date, after: number) {
     return db()
       .selectFrom("classrooms")
       .innerJoin("schools", "schools.id", "classrooms.school_id")
@@ -223,37 +262,43 @@ export class HqFactsQuery implements HqFactsReadPort {
           .as("students"),
       )
       .where((eb) => eb.or([eb("classrooms.status", "=", "active"), eb("classrooms.archived_at", ">", remembered)]))
+      .where("classrooms.id", ">", after)
       .orderBy("classrooms.id")
+      .limit(this.#slice)
       .execute()
   }
 
-  #teachers() {
+  #teachers(after: number): Promise<RegisteredRow[]> {
     return db()
       .selectFrom("users")
-      .select([...TEACHER, "users.id as user_id", "users.created_at"])
+      .select([...TEACHER, "users.id", "users.created_at"])
       .where("users.role", "=", "teacher")
       .where("users.anonymized_at", "is", null)
+      .where("users.id", ">", after)
       .orderBy("users.id")
+      .limit(this.#slice)
       .execute()
   }
 
-  #attachments() {
+  #attachments(teacherIds: readonly number[]) {
     return db()
       .selectFrom("teacher_schools")
       .innerJoin("schools", "schools.id", "teacher_schools.school_id")
       .innerJoin("drenas", "drenas.id", "schools.drena_id")
-      .select([...SCHOOL, "teacher_schools.teacher_id"])
+      .select([...SCHOOL, "teacher_schools.teacher_id as user_id"])
+      .where("teacher_schools.teacher_id", "in", teacherIds)
       .orderBy("teacher_schools.primary", "desc")
       .orderBy("teacher_schools.created_at")
       .orderBy("teacher_schools.id")
       .execute()
   }
 
-  #teachings() {
+  #teachings(classroomIds: readonly number[]) {
     return db()
       .selectFrom("teacher_classrooms")
       .innerJoin("users", "users.id", "teacher_classrooms.teacher_id")
       .select([...TEACHER, "teacher_classrooms.classroom_id", "users.id as user_id"])
+      .where("teacher_classrooms.classroom_id", "in", classroomIds)
       .where("users.role", "=", "teacher")
       .where("users.anonymized_at", "is", null)
       .orderBy("teacher_classrooms.id")
