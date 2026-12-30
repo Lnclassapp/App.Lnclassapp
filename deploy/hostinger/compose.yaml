@@ -98,10 +98,11 @@ services:
       - caddy_data:/data
       - caddy_config:/config
 
-  # Every night at 03:15 (Paris): the base and the files, on the backups volume of this server, kept 7 days
-  # (owner's decision, 2026-12-30). Losing the server itself is covered by Hostinger's weekly backup only.
+  # At 03:15 (Paris), the base and the files, on this server, kept 7 days (owner's decision, 2026-12-30).
+  # Losing the server itself is covered by Hostinger's weekly backup only.
   backup:
     image: postgres:18
+    init: true
     restart: unless-stopped
     depends_on:
       db:
@@ -116,7 +117,7 @@ services:
       - storage:/storage:ro
       - backups:/backups
     entrypoint: ["sh", "/usr/local/bin/lnclass-backup"]
-    # Unhealthy when no backup succeeded in 26 hours: visible in the Docker manager.
+    # Unhealthy when no backup succeeded in 26 hours.
     healthcheck:
       test: ["CMD-SHELL", "[ -f /tmp/last_ok ] && [ $$(( $$(date +%s) - $$(cat /tmp/last_ok) )) -lt 93600 ]"]
       interval: 10m
@@ -162,7 +163,7 @@ configs:
       tmp=/backups/.partiel
       # Our names only, oldest first.
       names() { ls /backups | grep -E '^lnclass-[0-9]{8}-[0-9]{6}$$'; }
-      # A stored file never changes: one already in the last backup is hard linked (no more room).
+      # Files never change: one already in the last backup is hard linked.
       copy_files() {
         last=/backups/$$(names | tail -n 1)/files
         mkdir "$$tmp/files" && (cd /storage && find . -type f) > "$$tmp/list" || return 1
@@ -170,7 +171,7 @@ configs:
           mkdir -p "$$tmp/files/$$(dirname "$$f")" || return 1
           if [ "$$(stat -c %s "$$last/$$f" 2>/dev/null)" = "$$(stat -c %s "/storage/$$f" 2>/dev/null)" ] &&
              ln "$$last/$$f" "$$tmp/files/$$f" 2>/dev/null; then continue; fi
-          # Deleted by the application since the list: not an error.
+          # Deleted since the list: not an error.
           cp -p "/storage/$$f" "$$tmp/files/$$f" || [ ! -e "/storage/$$f" ] || return 1
         done < "$$tmp/list"
         rm "$$tmp/list"
@@ -188,21 +189,21 @@ configs:
       backup() {
         dir=/backups/lnclass-$$(date +%Y%m%d-%H%M%S)
         if rm -rf "$$tmp" && { room || { prune; room; }; } && mkdir "$$tmp" && pg_dump -h db -U lnclass -d lnclass_production --format=custom --file "$$tmp/base.dump" &&
-           copy_files && mv "$$tmp" "$$dir"; then
+           pg_restore -f /dev/null "$$tmp/base.dump" && copy_files && mv "$$tmp" "$$dir"; then
           date +%s > /tmp/last_ok
           echo "backup ok $$dir ($$(find "$$dir/files" -type f | wc -l) files)"
           prune
         else
           rm -rf "$$tmp"
           echo "BACKUP FAILED $$(date)" >&2
+          return 1
         fi
       }
-      backup
       while true; do
+        until backup; do sleep 600; done
         now=$$(date +%s); next=$$(date -d 'tomorrow 03:15' +%s)
         [ "$$(date +%H%M)" -lt 0315 ] && next=$$(date -d 'today 03:15' +%s)
         sleep $$((next - now))
-        backup
       done
 
 networks:

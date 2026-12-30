@@ -17,7 +17,7 @@ Le stockage R2 de Cloudflare n'est pas activé sur le compte du porteur : la sau
 2. Étant donné un stockage local sans volume déclaré, quand la production démarre, alors elle refuse de démarrer.
 3. Étant donné une nuit normale, quand la sauvegarde passe, alors elle contient la base et tous les fichiers, et un fichier inchangé ne prend pas de place en plus.
 4. Étant donné des sauvegardes de plus de 7 jours, quand une nouvelle réussit, alors elles seules sont effacées ; si le disque est presque plein, elles partent d'abord, jamais la plus récente.
-5. Étant donné une base illisible ou un disque plein à 85 %, quand la sauvegarde passe, alors elle échoue visiblement et garde la plus récente.
+5. Étant donné une base illisible ou un disque plein à 85 %, quand la sauvegarde passe, alors elle échoue visiblement, garde la plus récente et réessaie toutes les 10 minutes. Un dump qui ne se relit pas en entier est un échec.
 
 ## Hors périmètre
 

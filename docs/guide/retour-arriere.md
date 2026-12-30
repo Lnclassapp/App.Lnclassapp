@@ -62,7 +62,7 @@ Si la suppression est déjà jouée et que l'ancien code est indispensable :
    docker start lnclass-app-1
    ```
 
-   La quatrième commande remet les sons et images ; elle n'efface pas les fichiers plus récents. Procédure pas encore répétée sur le serveur.
+   La quatrième commande remet les sons et images ; elle n'efface pas les fichiers plus récents. Procédure répétée le 2026-12-30 sur un Docker de test (base et fichiers revenus identiques), pas encore sur le serveur.
 
 `down` dans une migration ne sert pas de retour arrière en production : aucune commande du déploiement ne le joue, et il ne rend pas les données supprimées (`RemoveMaterialIdFromTeacherProfiles#down` rajoute la colonne, mais la remplit par déduction).
 

@@ -73,9 +73,9 @@ class HostingerSauvegardeTest < ActiveSupport::TestCase
     assert_not_includes Dir.children("#{@dir}/backups"), expired.first
   end
 
-  test "a failed dump, a failed copy or a nearly full disk keeps the old backups, leaves nothing half written and stays unhealthy" do
+  test "a failed dump, an unreadable one, a failed copy or a nearly full disk keeps the old backups, leaves nothing half written and stays unhealthy" do
     write("backups/lnclass-20200101-031500/base.dump", "x")
-    { "pg_dump" => "exit 1", "cp" => "exit 1", "df" => "echo Use%; echo ' 85%'" }.each do |name, body|
+    { "pg_dump" => "exit 1", "pg_restore" => "exit 1", "cp" => "exit 1", "df" => "echo Use%; echo ' 85%'" }.each do |name, body|
       healthy_commands # one failure at a time
       bin(name, body)
       _, err = run_backup
@@ -84,6 +84,16 @@ class HostingerSauvegardeTest < ActiveSupport::TestCase
       assert_equal [ "lnclass-20200101-031500" ], Dir.children("#{@dir}/backups")
       assert_not File.exist?("#{@dir}/tmp/last_ok")
     end
+  end
+
+  test "a failed backup is tried again ten minutes later, a successful one waits for the night" do
+    bin("pg_dump", "exit 1")
+    bin("sleep", %(echo "sleep $1"; #{healthy_dump_command}; [ "$1" = 600 ] || exit 9))
+
+    out, err = run_backup
+
+    assert_equal 1, err.scan("BACKUP FAILED").size
+    assert_match(/\Asleep 600\nbackup ok .+\nsleep \d+\n\z/, out)
   end
 
   test "the backup reads the files without writing them, depends on no bucket, and the compose fits Hostinger's limit" do
@@ -105,8 +115,14 @@ class HostingerSauvegardeTest < ActiveSupport::TestCase
 
   private
 
+  # The base comes back while the script waits.
+  def healthy_dump_command = "cp '#{@dir}/path/pg_dump.ok' '#{@dir}/path/pg_dump'"
+
   def healthy_commands
-    bin("pg_dump", %([ "$PGPASSWORD" = secret ] || exit 1; while [ "$1" != --file ]; do shift; done; echo base > "$2"))
+    %w[pg_dump pg_dump.ok].each do |name|
+      bin(name, %([ "$PGPASSWORD" = secret ] || exit 1; while [ "$1" != --file ]; do shift; done; echo base > "$2"))
+    end
+    bin("pg_restore", %([ "$1 $2" = "-f /dev/null" ] && grep -q base "$3"))
     bin("df", "echo Use%; echo ' 40%'")
     bin("cp", %(PATH=${PATH#*:} exec cp "$@"))
   end
