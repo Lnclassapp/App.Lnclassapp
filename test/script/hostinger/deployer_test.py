@@ -1,5 +1,5 @@
 # Tests of script/hostinger/deployer.py (pure helpers, and the production on a simulated VPS). Run: python3 -I test/script/hostinger/deployer_test.py
-import contextlib, importlib.util, io, os, pathlib, re, unittest
+import contextlib, importlib.util, io, os, pathlib, re, signal, subprocess, tempfile, unittest
 from unittest import mock
 
 path = pathlib.Path(__file__).resolve().parents[3] / "script" / "hostinger" / "deployer.py"
@@ -41,6 +41,8 @@ BLANK = re.findall(r'(\w+): ""', BLANK)
 # Le VPS simulé : ses conteneurs suivent le dernier envoi réussi. Un envoi en échec change son .env et son compose, et
 # retire Node s'il change sa version, ses clés, ses tâches ou sa section : « up » l'enlève avant de jouer avant-node.
 class Vps:
+    has_node = True
+
     def __init__(self, env, sick=(), fails=lambda _state: False):
         self.env = {"APP_REVISION": "ancienne", "APP_REPLICAS": "1", **RAILS, **env}
         self.sick, self.fails, self.sent, self.applied, self.containers = sick, fails, [], [], {}
@@ -59,7 +61,7 @@ class Vps:
         self.jobs["rails"] = rails and state["RAILS_JOBS"] == "on"
         # Un service dont le profil est absent est laissé tel quel.
         if state["COMPOSE_PROFILES"] == "node":
-            node = ("lnclass-node-1", "ghcr.io/x/lnclass-node:" + state.get("NODE_REVISION", "absente"))
+            node = ("lnclass-node-1", "lnclass-node:" + state.get("NODE_REVISION", "absente"))
             self.containers["node"] = node if state["NODE_REPLICAS"] == "1" else None
             self.jobs["node"] = bool(self.containers["node"]) and state["NODE_JOBS"] != "0"
             self.node = self.node_of(state)
@@ -94,7 +96,7 @@ class Vps:
              mock.patch.object(deployer, "checked_revision", lambda sha, _branch: sha), \
              mock.patch.object(deployer, "check_and_send", self.receive), \
              mock.patch.object(deployer.sys, "argv", ["deployer.py"] + ["--dry-run"] * dry), \
-             mock.patch.object(deployer, "image_published", lambda _revision: True), \
+             mock.patch.object(deployer, "in_revision", lambda *_: self.has_node), \
              mock.patch.object(deployer, "wait_until", lambda ready, _timeout: ready()), \
              mock.patch.object(deployer, "hostinger", self.hostinger), contextlib.redirect_stdout(io.StringIO()) as output:
             try:
@@ -119,6 +121,12 @@ class ServeProductionTest(unittest.TestCase):
 
     def assertState(self, vps, expected, **more):
         self.assertEqual({**vps.env, **expected, **more}, vps.env)
+
+    def test_a_revision_older_than_the_node_image_is_refused_before_anything_is_sent(self):
+        vps = Vps(KEYS)
+        vps.has_node = False
+        self.assertIn("antérieure à l'image lnclass-node", str(vps.deploy("node")))
+        self.assertEqual([], vps.sent)
 
     def test_by_default_rails_serves_in_one_deployment_and_nothing_about_node_is_sent(self):
         vps = Vps({})
@@ -585,6 +593,134 @@ class LengthTest(unittest.TestCase):
             self.assertRegex(output.getvalue(), r"compose \d+ caractères, .env 15")
             with self.assertRaisesRegex(SystemExit, "8192 au plus"):
                 deployer.check_and_send("lnclass", COMPOSE, {**env, "LONG": "x" * 8192}, [])
+
+
+class ConstructionTest(unittest.TestCase):
+    SHA = "a" * 40
+
+    def build(self, *images, has_node=True):
+        done = subprocess.CompletedProcess([], 0)
+        with mock.patch.object(deployer.subprocess, "run", return_value=done), \
+             mock.patch.object(deployer, "in_revision", lambda _sha, _path: has_node), \
+             mock.patch.object(deployer.sys, "argv", ["deployer.py"]), \
+             mock.patch.dict(os.environ, {"GH_DEPLOY_TOKEN": "jeton-fictif"}), \
+             mock.patch.object(deployer, "run_once") as run, contextlib.redirect_stdout(io.StringIO()) as output:
+            try:
+                deployer.construction("construction.yaml", self.SHA, images)
+            except SystemExit as refusal:
+                print(refusal)
+        self.assertNotIn("jeton-fictif", output.getvalue())
+        return run.call_args.args[2] if run.called else None, output.getvalue()
+
+    def test_every_image_asked_for_is_built(self):
+        env, _ = self.build("lnclass-app", "lnclass-node")
+        self.assertEqual({"APP_REVISION": self.SHA, "GH_DEPLOY_TOKEN": "jeton-fictif", "IMAGES": "lnclass-app lnclass-node"}, env)
+
+    def test_an_older_revision_still_builds_rails(self):
+        env, out = self.build("lnclass-app", "lnclass-node", has_node=False)
+        self.assertEqual("lnclass-app", env["IMAGES"])
+        self.assertIn("révision antérieure à lnclass-node", out)
+
+    def test_nothing_left_to_build_is_a_failure(self):
+        env, out = self.build("lnclass-node", has_node=False)
+        self.assertIsNone(env)
+        self.assertIn("aucune image à construire", out)
+
+
+class RunOnceTest(unittest.TestCase):
+    ENV = {"APP_REVISION": "a" * 40, "IMAGES": "lnclass-app lnclass-node", "GH_DEPLOY_TOKEN": "jeton-fictif"}
+
+    # `on_vps`: the .env read at each turn; `logs`: a list of lines, or the exception the API raises.
+    def follow(self, on_vps, logs):
+        calls, found = [], iter([None, *on_vps])
+
+        def api(path, *_, method="GET", **__):
+            calls.append((method, path))
+            if path.endswith("/logs"):
+                if isinstance(logs, BaseException):
+                    raise logs
+                return [{"entries": [{"line": line} for line in logs]}]
+            return {}
+
+        kept = {number: signal.getsignal(number) for number in (signal.SIGINT, signal.SIGTERM)}
+        try:
+            with mock.patch.object(deployer, "vps_env", lambda _p: next(found)), \
+                 mock.patch.object(deployer, "hostinger", api), mock.patch.object(deployer, "send"), \
+                 mock.patch.object(deployer.time, "sleep"), contextlib.redirect_stdout(io.StringIO()):
+                deployer.run_once("lnclass-construction", "c.yaml", self.ENV, "CONSTRUCTION OK", "CONSTRUCTION ECHEC", 3600)
+            ended = None
+        except BaseException as error:
+            ended = error
+        finally:
+            for number, handler in kept.items():
+                signal.signal(number, handler)
+        return ended, ("DELETE", "/docker/lnclass-construction/down") in calls
+
+    def test_a_finished_build_is_deleted(self):
+        ended, deleted = self.follow([self.ENV, self.ENV], [f"CONSTRUCTION OK {self.ENV['IMAGES']} {'a' * 40}"])
+        self.assertEqual((None, True), (ended, deleted))
+
+    def test_the_build_of_another_list_of_images_is_not_ours(self):
+        other = {**self.ENV, "IMAGES": "lnclass-app"}
+        ended, deleted = self.follow([other, other], [f"CONSTRUCTION OK lnclass-app {'a' * 40}"])
+        self.assertRegex(str(ended), "remplacé")
+        self.assertFalse(deleted)
+
+    def test_an_error_or_a_cancelled_run_leaves_no_token_on_the_server(self):
+        for error in (OSError("coupure"), KeyboardInterrupt()):
+            with self.subTest(type(error).__name__):
+                self.assertEqual((error, True), self.follow([self.ENV, self.ENV], error))
+
+    def test_a_failed_build_is_deleted_and_ends_red(self):
+        ended, deleted = self.follow([self.ENV, self.ENV], ["CONSTRUCTION ECHEC"])
+        self.assertRegex(str(ended), "CONSTRUCTION ECHEC")
+        self.assertTrue(deleted)
+
+
+# The command of construction.yaml, played with a docker, a curl and an apk that only note what they are asked.
+class ConstructionCommandTest(unittest.TestCase):
+    SHA = "b" * 40
+
+    def play(self, images, present="", refused=""):
+        text = pathlib.Path(COMPOSE).with_name("construction.yaml").read_text(encoding="utf-8")
+        command = " ".join(line.strip() for line in text.split("- >-\n", 1)[1].splitlines()).replace("$$", "$")
+        with tempfile.TemporaryDirectory() as root:
+            tools = os.path.join(root, "bin")
+            os.makedirs(tools)
+            command = command.replace("/src", root + "/src").replace("/tmp/source.tgz", root + "/source.tgz")
+            docker = (f'echo "docker $*" >> {root}/calls; case "$1 $2" in "image inspect") [ "$3" = "{present}" ];; '
+                      f'*) case "$*" in *"-t {refused or "aucune"}:"*) exit 1;; esac;; esac')
+            tar = f"tar czf {root}/source.tgz -C {root} src"
+            for name, body in {"docker": docker, "apk": ":", "curl": f"cat > /dev/null; echo curl >> {root}/calls; {tar}"}.items():
+                with open(os.path.join(tools, name), "w") as file:
+                    file.write(f"#!/bin/sh\n{body}\n")
+                os.chmod(file.name, 0o755)
+            done = subprocess.run(["sh", "-c", command], capture_output=True, text=True, env={
+                "PATH": f"{tools}:{os.environ['PATH']}", "APP_REVISION": self.SHA, "IMAGES": images, "GH_DEPLOY_TOKEN": "jeton-fictif"})
+            with open(os.path.join(root, "calls")) as calls:
+                made = calls.read().splitlines()
+        self.assertNotIn("jeton-fictif", done.stdout + "".join(made))
+        return done, [line for line in made if "build" in line], made.count("curl")
+
+    def test_each_image_is_built_from_its_own_file_with_one_download(self):
+        done, builds, downloads = self.play("lnclass-app lnclass-node lnclass-node-repetition")
+        self.assertEqual(f"CONSTRUCTION OK lnclass-app lnclass-node lnclass-node-repetition {self.SHA}", done.stdout.splitlines()[-1])
+        self.assertEqual(1, downloads)
+        self.assertEqual([
+            f"docker build --progress=plain -t lnclass-app:{self.SHA} -f Dockerfile .",
+            f"docker build --progress=plain -t lnclass-node:{self.SHA} -f js/apps/lnclass/Dockerfile .",
+            f"docker build --progress=plain -t lnclass-node-repetition:{self.SHA} -f js/trial/rehearsal/Dockerfile "
+            f"--build-arg NODE_IMAGE=lnclass-node:{self.SHA} ."], builds)
+
+    def test_an_image_already_there_is_not_built_again(self):
+        done, builds, downloads = self.play("lnclass-app", present=f"lnclass-app:{self.SHA}")
+        self.assertEqual((0, [], 0), (done.returncode, builds, downloads))
+
+    def test_a_refused_build_never_says_ok(self):
+        done, _, _ = self.play("lnclass-app lnclass-node", refused="lnclass-node")
+        self.assertNotEqual(0, done.returncode)
+        self.assertNotIn("CONSTRUCTION OK", done.stdout)
+        self.assertEqual("CONSTRUCTION ECHEC", done.stdout.splitlines()[-1])
 
 
 class WithoutCommentsTest(unittest.TestCase):

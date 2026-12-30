@@ -104,6 +104,24 @@ class HostingerNodeTest < ActiveSupport::TestCase
     assert COMPOSE["volumes"].key?("rails_assets")
   end
 
+  # Le lecteur YAML de Hostinger (Symfony) refuse ce que Docker accepte : le déploiement du 2026-12-30 a échoué en 422.
+  test "Hostinger reads every file: each merge holds on its line, without anchor, and each of its keys has a value" do
+    Rails.root.glob("deploy/hostinger/*.yaml").each do |file|
+      file.read.lines.grep(/^\s*(- )?<<:/).each do |line|
+        value = line[/<<:\s*(.*?)\s*(#.*)?$/, 1]
+
+        assert_match(/\A(\*[\w-]+(,.*)?|\{.*\}|\[.*\])\z/, value, "#{file.basename} : #{line.strip}")
+      end
+      # Every inline mapping, over several lines too. The braces of a shell command do not follow « : » or « - ».
+      text = file.read.gsub(/^\s*#.*|\s#\s.*/, "").gsub(/\$?\$\{[^}]*\}|"[^"\n]*"|\[[^\]\n]*\]/, "x")
+      while (mapping = text[/(?<=[:-]\s)\{[^{}]*\}/])
+        keys = mapping[1..-2].split(",").map(&:strip).reject(&:empty?)
+        assert_empty keys.grep_v(/:(\s|\z)/), "#{file.basename} : clé sans valeur"
+        text = text.sub(mapping, "x")
+      end
+    end
+  end
+
   test "the switch to Node and back, in script/hostinger/deployer.py" do
     out, status = Open3.capture2e("python3", "-I", DEPLOYER_TEST)
 

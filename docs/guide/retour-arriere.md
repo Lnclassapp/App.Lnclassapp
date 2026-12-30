@@ -90,7 +90,7 @@ Un push sur `Develop` ou `main` déploie, sauf s'il ne touche que de la document
 
 Éteint par défaut : tant que personne ne le demande, Rails sert et aucun conteneur Node n'existe.
 
-1. **Avant la première fois** : poser les quatre secrets `LNCLASS_NODE_*` ([`configuration.md`](configuration.md) §1) et rendre public le paquet `lnclass-node` sur GitHub (*Packages*), que la tâche `image-node` publie à chaque commit de `main`. Puis jouer la [répétition](../../js/trial/rehearsal/README.md) sur une copie de la vraie base.
+1. **Avant la première fois** : poser les quatre secrets `LNCLASS_NODE_*` ([`configuration.md`](configuration.md) §1). L'image `lnclass-node` est construite sur le VPS à chaque déploiement, comme celle de Rails : rien à publier. Puis jouer la [répétition](../../js/trial/rehearsal/README.md) sur une copie de la vraie base.
 2. **Aller** : *Actions › Déploiement › Run workflow*, branche `main`, `sert` = `node`. Garder le SHA déjà en ligne : rien d'autre ne change.
 3. **Arrêter Rails**, une fois la bascule vérifiée : une autre exécution, même SHA, `sert` = `inchangé`, `rails` = `arrêté`. Rien n'est effacé : image, réglages et volumes restent. Les déploiements suivants le gardent arrêté ; `rails` = `allumé` le rallume sans lui rendre l'adresse.
 4. **Revenir** : la même chose qu'à l'aller avec `sert` = `rails`, que Rails tourne ou non. À la main : `SERVED_BY=rails python3 -I script/hostinger/deployer.py deploy/hostinger/compose.yaml <sha>`.

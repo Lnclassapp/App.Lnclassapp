@@ -141,19 +141,16 @@ class DeploiementWorkflowTest < Minitest::Test
     assert job["timeout-minutes"].to_i.between?(1, 100), "timeout-minutes <= 100"
   end
 
-  # The image of the TypeScript application: main only, no secret, and the production never waits for it to serve Rails.
-  def test_the_node_image_job_holds_no_secret_and_only_writes_the_package
-    image = workflow.fetch("jobs").fetch("image-node")
-
-    assert_equal %w[deploiement image-node], workflow.fetch("jobs").keys
-    assert_equal "github.repository == 'Lnclassapp/App.Lnclassapp' && github.ref == 'refs/heads/main'", image["if"]
-    assert_equal({ "contents" => "read", "packages" => "write" }, image["permissions"])
-    refute_match SECRET, image.to_s
-    refute image.key?("environment"), "les secrets de production restent hors de ce travail"
-    refute job.key?("needs")
-    image.fetch("steps").each do |step|
-      assert_match SHA_PIN, step["uses"] if step["uses"]
-      refute_includes step["run"].to_s, "${{"
+  # GitHub refuse la publication des images : elles sont construites sur le VPS, là où elles servent.
+  def test_the_images_are_built_on_the_vps_and_nothing_is_published
+    assert_equal %w[deploiement], workflow.fetch("jobs").keys
+    refute_match(/ghcr|packages:|docker /, File.read(DEPLOY).lines.grep_v(/^\s*#/).join)
+    building = job.fetch("steps").filter_map { |step| step["run"] }.grep(/deployer\.py.*construction/)
+    refute_empty building
+    building.each do |run|
+      asked = run.lines.grep(/construction\.yaml/).map { |line| line[/"\$REVISION" (.*?)( --dry-run)?$/, 1] }
+      assert_match(/= production \]; then\n.*construction\.yaml/, run, "la première construction est celle de la production")
+      assert_equal [ "lnclass-app lnclass-node", "lnclass-app" ], asked, "production : les deux images ; develop : Rails seul"
     end
   end
 end
