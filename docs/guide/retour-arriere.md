@@ -97,6 +97,7 @@ Un push sur `Develop` ou `main` déploie, sauf s'il ne touche que de la document
 
 Le journal donne la durée en secondes. Le choix reste dans le `.env` du serveur : les déploiements suivants le gardent (`sert` = `inchangé`).
 
+- **Visiteurs pendant un redémarrage** : Caddy garde la demande jusqu'à 15 secondes au lieu de rendre une erreur, formulaires compris. Seul son propre redémarrage, au changement d'adresse, coupe le site quelques secondes.
 - **Aller refusé**, Rails continue de servir : un secret ou l'image manque, ou le conteneur Node n'est pas sain. Son `/up` répond une erreur quand la base ne répond pas. Les clés de Node d'avant sont remises dans le `.env` du serveur ; si ce renvoi échoue, le journal le dit.
 - **Tâches programmées** : un seul côté les joue. Elles s'arrêtent d'un côté avant de partir de l'autre ; celles qui attendaient dans la file du côté arrêté y restent jusqu'à son retour.
 - **Arrêt de Rails refusé**, rien n'est envoyé : Rails sert, la bascule n'est pas finie, une maintenance est en cours, ou Node n'est pas sain.

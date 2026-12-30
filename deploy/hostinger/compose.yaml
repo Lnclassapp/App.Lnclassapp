@@ -147,7 +147,8 @@ services:
 
   # TLS (Let's Encrypt, HTTP-01 through Cloudflare) and the real client IP from Cloudflare.
   caddy:
-    image: caddy:2
+    # Pinned: 2.10 loses the forms it makes wait (Caddyfile, lb_try_duration); forms tried on this version.
+    image: caddy:2.11.9
     restart: unless-stopped
     ports:
       - "80:80"

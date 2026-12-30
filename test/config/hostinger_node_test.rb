@@ -47,6 +47,16 @@ class HostingerNodeTest < ActiveSupport::TestCase
     assert_equal %w[prod-node], SERVICES.dig("node", "networks", "default", "aliases")
   end
 
+  # Without the wait, every restart of the side that serves is an error page; Caddy 2.10 loses the waiting forms.
+  test "Caddy makes requests wait while the side that serves restarts" do
+    proxy = CADDYFILE[/^\(vers\) \{.*?^\}/m]
+
+    assert_match(/^ +lb_try_duration 15s$/, proxy)
+    assert_match(/^  grace_period 3s$/, CADDYFILE)
+    assert_equal "caddy", SERVICES.dig("caddy", "image")[/\A[^:]+/]
+    assert_operator Gem::Version.new(SERVICES.dig("caddy", "image")[/:(\d+\.\d+\.\d+)\z/, 1]), :>=, Gem::Version.new("2.11.4")
+  end
+
   test "a switch restarts Rails for RAILS_JOBS only" do
     blank = SERVICES.dig("app", "environment").select { |_, value| value == "" }.keys
 
