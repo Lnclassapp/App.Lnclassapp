@@ -43,7 +43,13 @@ class RepetitionWorkflowTest < Minitest::Test
   def test_the_image_is_built_without_any_secret_nor_environment
     refute_match(/secrets\./, image.to_s)
     refute image.key?("environment")
-    assert_equal false, image.fetch("steps").first.dig("with", "persist-credentials")
+  end
+
+  def test_no_checkout_leaves_a_token_on_the_disk
+    checkouts = all_steps.select { |step| step["uses"].to_s.start_with?("actions/checkout@") }
+
+    assert_equal jobs.size, checkouts.size
+    checkouts.each { |step| assert_equal false, step.dig("with", "persist-credentials") }
   end
 
   # deployer.py only ever serves « lnclass-node ».
@@ -75,5 +81,13 @@ class RepetitionWorkflowTest < Minitest::Test
     assert_equal "#{SCRIPT} nettoyer", cleaned["run"]
     assert_equal sent.dig("env", "REPETITION_RUN"), cleaned.dig("env", "REPETITION_RUN")
     assert_includes sent.dig("env", "REPETITION_RUN"), "github.run_attempt"
+  end
+
+  # The end of a job's time stops it at once; the end of a step's time lets the next one run.
+  def test_the_cleaning_step_has_time_left_whatever_the_one_before_took
+    scripts = rehearsal.fetch("steps").select { |step| step["run"].to_s.include?(SCRIPT) }
+
+    assert_equal 3, scripts.count { |step| step["timeout-minutes"] }
+    assert_operator rehearsal["timeout-minutes"], :>=, scripts.first(2).sum { |step| step["timeout-minutes"] } + 5
   end
 end

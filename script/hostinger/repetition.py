@@ -3,9 +3,10 @@
 # Usage: python3 -I script/hostinger/repetition.py repeter <sha>     sends deploy/hostinger/repetition.yaml, follows it, deletes it
 #        python3 -I script/hostinger/repetition.py essai <sha>       every check that sends nothing
 #        python3 -I script/hostinger/repetition.py nettoyer          deletes a rehearsal left on the VPS, and nothing else
+# Deleting goes through deploy/hostinger/repetition-vide.yaml first, so that the Rails image of the production stays.
 # <sha>: the revision of Node to try, on origin/Develop or origin/main. Rails is the one the production serves.
 # REPETITION_RUN: the mark of this run in the project's .env. « nettoyer » then only deletes that run's project.
-import importlib.util, os, re, secrets, signal, subprocess, sys, time
+import http.client, importlib.util, os, re, secrets, signal, subprocess, sys, time, urllib.error
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("deployer", os.path.join(HERE, "deployer.py"))
@@ -14,15 +15,21 @@ spec.loader.exec_module(deployer)
 
 PROJECT = "lnclass-repetition"
 PRODUCTION = deployer.ENVIRONMENTS["production"]["project"]
-COMPOSE = os.path.join(HERE, "..", "..", "deploy", "hostinger", "repetition.yaml")
+ROOT = os.path.join(HERE, "..", "..")
+COMPOSE = os.path.join(ROOT, "deploy", "hostinger", "repetition.yaml")
+EMPTY = os.path.join(ROOT, "deploy", "hostinger", "repetition-vide.yaml")
 # deployer.py only knows « lnclass-node »: an image published under this name can be tried, never served.
 deployer.NODE_IMAGE = "lnclassapp/lnclass-node-repetition"
+THROWAWAY = f"ghcr.io/{deployer.NODE_IMAGE}:"
+SERVICES = 4
 # What the copy takes from the production's .env besides the keys: what changes a page, nothing that opens a service.
 FLAGS = ("SCHOOL_SPACE_ENABLED", "TEACHER_ANNOUNCEMENTS_ENABLED")
 MARK = "REPETITION_RUN"
-TIMEOUT = 1800
-# deployer.py ends with sys.exit when the API refuses; a cut connection or an unreadable answer are the two others.
-FAILURES = (SystemExit, OSError, ValueError)
+# Seconds. The steps of .github/workflows/repetition.yml are longer than their sum, and every service of the copy stops
+# by itself after LIFETIME (repetition.yaml).
+SENDING, TIMEOUT, OUTAGE, EMPTYING, DELETION, LIFETIME = 900, 1800, 300, 600, 300, 3000
+# deployer.py ends with sys.exit when the API refuses; the others are a cut connection and an unexpected answer.
+FAILURES = (SystemExit, OSError, ValueError, LookupError, AttributeError, http.client.HTTPException)
 
 # The words of js/trial/rehearsal/src/lines.ts.
 STEPS = ("reseau-ferme sauvegarde rails-demarre lignes-avant cartes seconds-facteurs sessions codes-secrets pages-rails "
@@ -37,21 +44,42 @@ LINE = re.compile(rf"(?:^|\s)(repetition (?P<step>{'|'.join(STEPS)}) (?P<verdict
 STATES = ("created", "running", "restarting", "exited", "paused", "dead", "removing")
 
 
+# Tries again until `deadline`, slower and slower, or as slowly as the API asks (Retry-After); then the last failure goes up.
+def patient(call, deadline):
+    delay = 5
+    while True:
+        try:
+            return call()
+        except FAILURES as error:
+            left = deadline - time.monotonic()
+            if left <= 0:
+                raise
+            # deployer.py turns the API's refusal into a SystemExit: the answer is behind it.
+            while error and not isinstance(error, urllib.error.HTTPError):
+                error = error.__context__
+            asked = error.headers.get("Retry-After") if error and error.headers else None
+            time.sleep(min(max(delay, int(asked) if str(asked).isdecimal() else 0), left))
+            delay = min(delay * 2, 60)
+
+
+def soon(seconds):
+    return time.monotonic() + seconds
+
+
+# origin/* is already there (fetch-depth: 0): the checkout keeps no token to fetch again.
 def known_revision(sha):
     if not re.fullmatch(r"[0-9a-f]{40}", sha):
         sys.exit("révision : le SHA complet (40 caractères) d'un commit de Develop ou de main est attendu")
     for branch in ("Develop", "main"):
-        try:
-            return deployer.checked_revision(sha, branch)
-        except SystemExit:
-            continue
+        if subprocess.run(["git", "merge-base", "--is-ancestor", sha, f"origin/{branch}"], cwd=ROOT, capture_output=True).returncode == 0:
+            return sha
     sys.exit("révision absente de origin/Develop et de origin/main : rien envoyé")
 
 
 # The copy has the production's schema: a Node that expects a later one would fail for a reason that is not the switch.
 def migrations_ahead(served, tried):
     found = subprocess.run(["git", "diff", "--name-only", "--diff-filter=A", served, tried, "--", "db/migrate"],
-                           cwd=HERE + "/../..", capture_output=True, text=True)
+                           cwd=ROOT, capture_output=True, text=True)
     if found.returncode != 0:
         sys.exit("migrations impossibles à comparer (historique git incomplet) : rien envoyé")
     return found.stdout.split()
@@ -98,33 +126,29 @@ def read_logs():
     return [m for m in found if m], found.count(None)
 
 
+# The containers first: once the program has stopped, its last lines are already in the log read after.
+def progress():
+    found = containers(PROJECT)
+    stopped = any(re.search(r"(^|[-_])runner[-_]\d+$", str(c.get("name"))) and c.get("state") in ("exited", "dead") for c in found)
+    return ([str(c.get("state")) for c in found], stopped, *read_logs())
+
+
 def follow(timeout):
-    seen, deadline, stopped, refused, hidden = {}, time.monotonic() + timeout, False, 0, 0
+    seen, deadline = {}, soon(timeout)
     while True:
         try:
-            matches, hidden = read_logs()
-            refused = 0
+            states, stopped, matches, hidden = patient(progress, soon(OUTAGE))
         except FAILURES:
-            matches, refused = [], refused + 1
-            if refused == 5:
-                return "journal illisible cinq fois de suite"
+            return f"journal illisible pendant {OUTAGE // 60} min"
         for m in matches:
             if m["step"] not in seen:
                 seen[m["step"]] = m["verdict"]
                 print(m[1], flush=True)
         if "fin" in seen or stopped or time.monotonic() >= deadline:
             break
-        if refused:
-            time.sleep(10)
-            continue
-        # Read once more after the program has stopped: its last lines may have been written in between.
-        stopped = any(re.search(r"(^|[-_])runner[-_]\d+$", str(c.get("name"))) and c.get("state") in ("exited", "dead")
-                      for c in containers(PROJECT))
-        if not stopped:
-            time.sleep(10)
+        time.sleep(10)
     print(f"autres lignes du journal, non montrées : {hidden}")
     if "fin" not in seen:
-        states = [str(c.get("state")) for c in containers(PROJECT)]
         print("conteneurs :", ", ".join(f"{s}={states.count(s)}" for s in STATES if s in states) or "aucun")
         return "programme arrêté avant son verdict" if stopped else f"aucun verdict après {timeout} s"
     absent = [step for step in STEPS if step not in seen]
@@ -134,43 +158,90 @@ def follow(timeout):
     return None
 
 
-# The project has no volume of its own (repetition.yaml): « down » cannot take one from the production. `mark`: only that
-# run's project; `sent`: this process has just created it, so an unreadable .env does not save it either.
-def remove(mark=None, sent=False):
-    for _ in range(3):
-        try:
-            env = deployer.vps_env(PROJECT)
-        except FAILURES:
-            env = {MARK: mark} if sent else {}
-        if env is None:
-            break
-        if env and (MARK not in env or (mark and env[MARK] != mark)):
-            sys.exit(f"{PROJECT} n'est pas celui de ce run : rien supprimé, à regarder dans hPanel")
-        if env:
-            take_down()
-        time.sleep(5)
-    # Gone only when the VPS says it does not know it.
-    if deployer.vps_env(PROJECT) is not None or containers(PROJECT):
-        sys.exit(f"{PROJECT} TOUJOURS sur le VPS : relancer « nettoyer », ou le supprimer dans hPanel")
-    print(f"{PROJECT} : absent du VPS, vérifié")
+# deployer.send() would give up at the first lost answer about its action: here it only hands over the number.
+ACTIONS = []
+deployer.wait_for_action = ACTIONS.append
 
 
-def take_down():
-    try:
-        result = deployer.hostinger(f"/docker/{PROJECT}/down", method="DELETE", missing_ok=True)
-        if isinstance(result, dict) and result.get("id"):
-            deployer.wait_for_action(result["id"], 300)
-    except FAILURES as error:
-        print(f"suppression à refaire ({type(error).__name__})")
+def wait(action, deadline):
+    while True:
+        state = patient(lambda: deployer.hostinger(f"/actions/{action}")["state"], deadline)
+        if state == "success":
+            return
+        if state == "error" or time.monotonic() >= deadline:
+            sys.exit("Hostinger : action en ÉCHEC" if state == "error" else f"Hostinger : action toujours « {state} »")
+        time.sleep(10)
 
 
 # The API's refusal is worth reading, unless it quotes the .env it was sent.
-def send(env):
+def send(compose, env, deadline):
     try:
-        deployer.send(PROJECT, COMPOSE, env)
+        deployer.send(PROJECT, compose, env)
     except SystemExit as error:
-        private = [env[name] for name in ("RAILS_MASTER_KEY", *deployer.NODE_SECRETS)]
+        private = [env[name] for name in ("RAILS_MASTER_KEY", *deployer.NODE_SECRETS) if name in env]
         sys.exit("envoi refusé par Hostinger" if any(value in str(error) for value in private) else str(error))
+    wait(ACTIONS.pop(), deadline)
+
+
+def emptied():
+    images = [str(c.get("image")) for c in containers(PROJECT)]
+    return len(images) == SERVICES and all(image.startswith(THROWAWAY) for image in images)
+
+
+# Deleting a project may delete every image it names, and « lnclass-app » exists only on the VPS. The same project, sent
+# again with the throwaway image alone, ends the copy and the keys; only then can it be deleted.
+def empty(env, deadline):
+    if not emptied():
+        send(EMPTY, env, deadline)
+        if not emptied():
+            sys.exit("remplacement pas encore visible")
+
+
+def take_down(deadline):
+    result = deployer.hostinger(f"/docker/{PROJECT}/down", method="DELETE", missing_ok=True)
+    if isinstance(result, dict) and result.get("id"):
+        wait(result["id"], deadline)
+    if deployer.vps_env(PROJECT) is not None or containers(PROJECT):
+        sys.exit("projet encore là")
+
+
+# `mark`: only that run's project. `revision`: this process sent it, so an unreadable .env does not save it. `watch`: the
+# sending may have been received without an answer, so the project may still appear.
+def remove(mark=None, revision=None, watch=False):
+    deadline, env = soon(OUTAGE), None
+    try:
+        while env is None:
+            env = patient(lambda: deployer.vps_env(PROJECT), deadline)
+            if env is None:
+                if not watch:
+                    return print(f"{PROJECT} : absent du VPS au moment du contrôle")
+                if time.monotonic() >= deadline:
+                    return print(f"{PROJECT} : pas vu sur le VPS pendant {OUTAGE // 60} min. S'il apparaît plus tard : « nettoyer »")
+                time.sleep(15)
+    except FAILURES as error:
+        if not revision:
+            sys.exit(f"{PROJECT} : impossible à contrôler ({error}). {ADVICE}")
+        env = {MARK: mark}
+    if MARK not in env or (mark and env[MARK] != mark):
+        sys.exit(f"{PROJECT} n'est pas celui de ce run : rien supprimé, à regarder dans hPanel")
+    # Without any key: they leave the VPS with this replacement.
+    left = {MARK: env[MARK], "NODE_REVISION": revision or env.get("NODE_REVISION", "")}
+    try:
+        deadline = soon(EMPTYING)
+        patient(lambda: empty(left, deadline), deadline)
+    except FAILURES as error:
+        sys.exit(f"{PROJECT} TOUJOURS sur le VPS, pas supprimé car son remplacement n'est pas confirmé ({error}). {ADVICE}")
+    print("copie et clés effacées : projet remplacé par un projet vide, vérifié")
+    try:
+        deadline = soon(DELETION)
+        patient(lambda: take_down(deadline), deadline)
+    except FAILURES as error:
+        sys.exit(f"{PROJECT} TOUJOURS sur le VPS, mais vide ({error}) : relancer « nettoyer », ou le supprimer dans hPanel")
+    print(f"{PROJECT} : supprimé, absent du VPS au dernier contrôle")
+
+
+ADVICE = (f"La copie s'arrête seule {LIFETIME // 60} min après son départ. Relancer « nettoyer » ; ne PAS supprimer le projet "
+          "dans hPanel : l'image de Rails de la production pourrait partir avec lui")
 
 
 def rehearse(sha, mark, dry):
@@ -188,17 +259,18 @@ def rehearse(sha, mark, dry):
         sys.exit(f"image ghcr.io/{deployer.NODE_IMAGE}:{tried} absente ou privée : rien envoyé")
     if dry:
         return print("essai : rien envoyé")
-    before, failure, started = picture(PRODUCTION), None, time.monotonic()
+    before, failure, started, arrived = picture(PRODUCTION), None, time.monotonic(), False
     try:
-        send(env)
+        send(COMPOSE, env, soon(SENDING))
+        arrived = True
         failure = follow(TIMEOUT)
     finally:
         # GitHub sends a second signal a few seconds after the first: it must not stop the deletion.
         for number in (signal.SIGINT, signal.SIGTERM):
             signal.signal(number, signal.SIG_IGN)
-        remove(mark, sent=True)
+        remove(mark, tried, watch=not arrived)
     print(f"durée totale : {time.monotonic() - started:.0f} s")
-    if picture(PRODUCTION) != before:
+    if patient(lambda: picture(PRODUCTION), soon(OUTAGE)) != before:
         sys.exit("les conteneurs de la production ont changé pendant la répétition : un déploiement ? À vérifier")
     print("conteneurs de la production : inchangés")
     if failure:
@@ -211,7 +283,8 @@ def main(arguments):
     signal.signal(signal.SIGTERM, signal.default_int_handler)
     mode, mark = arguments[0] if arguments else "", os.environ.get(MARK)
     if mode == "nettoyer" and len(arguments) == 1:
-        return remove(mark)
+        # A mark: the run was killed, perhaps in the middle of its sending.
+        return remove(mark, watch=bool(mark))
     if mode in ("repeter", "essai") and len(arguments) == 2:
         return rehearse(arguments[1], mark or secrets.token_hex(8), mode == "essai")
     sys.exit("usage : repetition.py repeter|essai <sha> | nettoyer")

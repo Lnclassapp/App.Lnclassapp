@@ -1,12 +1,16 @@
 # Répétition de la bascule sur une copie jetable de la vraie base (js/trial/rehearsal/README.md). Envoyé, suivi puis
-# détruit par script/hostinger/repetition.py, jamais à la main. Règles tenues par test/config/hostinger_repetition_test.rb :
+# détruit par script/hostinger/repetition.py, jamais à la main : supprimer ce projet tel quel peut emporter l'image de
+# Rails (repetition-vide.yaml). Règles tenues par test/config/hostinger_repetition_test.rb :
 # - le projet ne possède aucun volume et n'emprunte à la production que ses sauvegardes, en lecture seule ;
 # - son seul réseau est fermé : ni Internet, ni la production ; aucun port ;
+# - chaque service s'arrête seul au bout de 50 min, et la copie avec lui, même si plus personne ne peut le supprimer ;
 # - la copie vit en mémoire vive, jamais échangée sur le disque, et rend la place d'abord si le serveur en manque ;
 # - PostgreSQL, la restauration et Rails n'écrivent rien au journal ; celui de « runner » n'a que des étapes et des nombres.
 name: lnclass-repetition
 
 x-service: &service
+  # Plus long que la plus longue répétition (TIMEOUT dans repetition.py), moins d'une heure.
+  entrypoint: ["timeout", "-k", "10", "3000", "bash", "-c"]
   restart: "no"
   oom_score_adj: 1000
   cap_drop: [ALL]
@@ -17,15 +21,14 @@ services:
   db:
     <<: *service
     image: postgres:18
-    # Le démarrage de l'image change de propriétaire et d'utilisateur.
-    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    # Le démarrage de l'image change de propriétaire et d'utilisateur ; sans KILL, « timeout » ne pourrait plus l'arrêter.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, KILL, SETGID, SETUID]
     environment:
       POSTGRES_USER: lnclass
       POSTGRES_DB: repetition
       # Personne d'autre que ce projet n'atteint ce réseau ; le mot de passe de la vraie base n'est pas demandé.
       POSTGRES_HOST_AUTH_METHOD: trust
     # Une copie jetable : rien à protéger d'une coupure. Le journal de PostgreSQL cite des données : il est perdu.
-    entrypoint: ["sh", "-c"]
     command: ["exec docker-entrypoint.sh postgres -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c max_wal_size=128MB >/dev/null 2>&1"]
     tmpfs: ["/var/lib/postgresql:size=1200m"]
     shm_size: 128mb
@@ -37,8 +40,6 @@ services:
   restore:
     <<: *service
     image: postgres:18
-    # Les sauvegardes appartiennent à root.
-    entrypoint: ["bash", "-c"]
     environment: { PGHOST: db, PGUSER: lnclass, PGDATABASE: postgres }
     command:
       - |
@@ -86,7 +87,6 @@ services:
       ACTIVE_STORAGE_VOLUME: "1"
       SCHOOL_SPACE_ENABLED: ${SCHOOL_SPACE_ENABLED:-}
       TEACHER_ANNOUNCEMENTS_ENABLED: ${TEACHER_ANNOUNCEMENTS_ENABLED:-}
-    entrypoint: ["bash", "-c"]
     # La même entrée que la production, sans les données de départ (PREPARE_DATABASE).
     command:
       - |
@@ -103,7 +103,7 @@ services:
     <<: *service
     image: ghcr.io/lnclassapp/lnclass-node-repetition:${NODE_REVISION:?NODE_REVISION manquant}
     init: true
-    command: ["node", "/repetition/rehearsal.mjs"]
+    command: ["exec node /repetition/rehearsal.mjs"]
     healthcheck: { disable: true }
     environment:
       RAILS_URL: http://app:8080

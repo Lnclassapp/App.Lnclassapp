@@ -76,8 +76,8 @@ jobs:
       !cancelled() && github.repository == 'Lnclassapp/App.Lnclassapp' && github.ref == 'refs/heads/main' &&
       (needs.image.result == 'success' || inputs.mode == 'nettoyer')
     runs-on: ubuntu-latest
-    # 15 min of start, 30 of rehearsal, 15 of deletion. Not a CI job (ADR-0107).
-    timeout-minutes: 70
+    # Longer than its steps together, so that the last one always gets to run. Not a CI job (ADR-0107).
+    timeout-minutes: 115
     environment: production
     permissions:
       contents: read
@@ -87,6 +87,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Jeton présent
         run: |
@@ -95,8 +96,11 @@ jobs:
             exit 1
           fi
 
+      # At worst 5 min of checks, 15 of sending, 30 of rehearsal, 20 of deletion, 10 of an API that does not answer
+      # (the constants of repetition.py). Usually a few minutes.
       - name: Répétition
         if: inputs.mode != 'nettoyer'
+        timeout-minutes: 85
         env:
           MODE: ${{ inputs.mode }}
           REVISION: ${{ inputs.sha }}
@@ -111,10 +115,12 @@ jobs:
       # The step above already deletes its project. This one is for a run killed in the middle, and only for its own.
       - name: Rien ne reste sur le serveur
         if: always() && inputs.mode == 'repeter' && env.HOSTINGER_API_TOKEN != ''
+        timeout-minutes: 25
         env:
           REPETITION_RUN: ${{ github.run_id }}-${{ github.run_attempt }}
         run: python3 -I script/hostinger/repetition.py nettoyer
 
       - name: Nettoyage demandé
         if: inputs.mode == 'nettoyer'
+        timeout-minutes: 25
         run: python3 -I script/hostinger/repetition.py nettoyer

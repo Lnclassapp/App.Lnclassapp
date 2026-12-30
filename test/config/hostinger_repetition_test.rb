@@ -3,11 +3,14 @@ require "open3"
 require "yaml"
 
 # The rehearsal on a copy of the real base (deploy/hostinger/repetition.yaml): it is deleted with its volumes, so it must
-# own nothing of the production, reach nothing of it but its backups, and reach nobody outside.
+# own nothing of the production, reach nothing of it but its backups, and reach nobody outside. It is deleted with its
+# images too: repetition-vide.yaml takes its place first.
 class HostingerRepetitionTest < ActiveSupport::TestCase
   FILE = Rails.root.join("deploy/hostinger/repetition.yaml")
   COMPOSE = YAML.load_file(FILE, aliases: true)
   SERVICES = COMPOSE.fetch("services")
+  EMPTY_FILE = Rails.root.join("deploy/hostinger/repetition-vide.yaml")
+  EMPTY = YAML.load_file(EMPTY_FILE, aliases: true)
   PRODUCTION = YAML.load_file(Rails.root.join("deploy/hostinger/compose.yaml"), aliases: true)
   REHEARSAL_TEST = Rails.root.join("test/script/hostinger/repetition_test.py").to_s
   MEGABYTES = { "m" => 1, "g" => 1024 }.freeze
@@ -43,6 +46,27 @@ class HostingerRepetitionTest < ActiveSupport::TestCase
       assert_equal service["mem_limit"], service["memswap_limit"], name
       assert_equal [ "no", 1000, [ "ALL" ] ], service.values_at("restart", "oom_score_adj", "cap_drop"), name
     end
+  end
+
+  # Even if neither GitHub nor the API can delete it. The value itself: test_the_bounds_add_up in repetition_test.py.
+  test "every service ends by itself, and the copy in memory with it" do
+    SERVICES.each_value do |service|
+      assert_equal [ "timeout", "-k", "10", "3000", "bash", "-c" ], service["entrypoint"]
+      assert_equal 1, service["command"].size
+    end
+    # PostgreSQL runs as another user than « timeout », which could not stop it otherwise.
+    assert_includes SERVICES.dig("db", "cap_add"), "KILL"
+  end
+
+  test "what takes its place before the deletion names no image, volume nor key of the production" do
+    assert_equal COMPOSE.values_at("name", "networks"), EMPTY.values_at("name", "networks")
+    assert_equal SERVICES.keys, EMPTY["services"].keys
+    assert_equal %w[name networks services x-service], EMPTY.keys.sort
+    assert_equal [ SERVICES.dig("runner", "image") ], EMPTY["services"].values.pluck("image").uniq
+    assert_empty EMPTY["services"].values.pluck("image") & PRODUCTION["services"].values.pluck("image")
+    assert_empty EMPTY["services"].values.flat_map(&:keys) & %w[environment volumes ports]
+    assert_equal [ "no" ], EMPTY["services"].values.pluck("restart").uniq
+    assert_equal %w[NODE_REVISION], EMPTY_FILE.read.scan(/\$\{(\w+)/).flatten.uniq
   end
 
   test "only the runner writes to the log, which is public" do

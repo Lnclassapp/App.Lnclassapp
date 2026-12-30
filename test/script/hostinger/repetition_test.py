@@ -1,5 +1,5 @@
 # Tests of script/hostinger/repetition.py against a fake Hostinger. Run: python3 -I test/script/hostinger/repetition_test.py
-import contextlib, importlib.util, io, os, pathlib, re, unittest
+import contextlib, email.message, importlib.util, io, os, pathlib, re, subprocess, unittest, urllib.error
 from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
@@ -13,7 +13,23 @@ KEYS = {name: f"cle-fictive-{name}" for name in ("RAILS_MASTER_KEY", *deployer.N
 PRODUCTION_ENV = {"APP_REVISION": SERVED, **KEYS, "OPENROUTER_API_KEY": "fuite-ia", "VAPID_PRIVATE_KEY": "fuite-push",
                   "BUCKET_SECRET": "fuite-seau", "CLAUDE_AGENTAI_SECRET": "fuite-agent", "SCHOOL_SPACE_ENABLED": "1"}
 GOOD = [f"repetition {step} OK secondes=1.0" for step in repetition.STEPS[:-1]] + ["repetition fin OK etapes=20 echecs=0"]
+# The images the production needs: whatever a deletion names is lost.
+KEPT = {f"lnclass-app:{SERVED}", "postgres:18"}
+IMAGES = {name: [i.replace("${NODE_REVISION:?NODE_REVISION manquant}", SHA).replace("${APP_REVISION:?APP_REVISION manquant}", SERVED)
+                 for i in re.findall(r"^ +image: (\S.*)$", (ROOT / "deploy/hostinger" / name).read_text(), re.M)]
+          for name in ("repetition.yaml", "repetition-vide.yaml")}
 PRIVATE = ["Kouadioleak", "+2250707070707", "0707070707", "cle-fictive", "fuite-", "9f1c7a2e-1111-4222-8333-123456789abc"]
+
+
+def refusal(code, retry_after=None):
+    """What deployer.hostinger does with a refusal: the answer stays behind the SystemExit."""
+    headers = email.message.Message()
+    if retry_after:
+        headers["Retry-After"] = retry_after
+    try:
+        raise urllib.error.HTTPError("https://api", code, "", headers, None)
+    except urllib.error.HTTPError:
+        raise SystemExit(f"Hostinger: {code}")
 
 
 class Hostinger:
@@ -24,28 +40,36 @@ class Hostinger:
         if existing is not None:
             self.projects[PROJECT] = existing
         self.lines, self.runner, self.up = lines, runner, up
-        self.deleted, self.sent, self.refused, self.on_logs = [], [], 0, None
+        self.images = {PROJECT: IMAGES["repetition.yaml"]}
+        self.deleted, self.sent, self.lost, self.on_logs = [], [], set(), None
+        # (method, end of the path) → how many of these calls fail, and how.
+        self.failures, self.fail = {}, lambda: refusal(500)
 
     def __call__(self, path, payload=None, method="GET", missing_ok=False):
+        for (verb, end), left in self.failures.items():
+            if left and method == verb and path.endswith(end):
+                self.failures[verb, end] -= 1
+                self.fail()
         if path.startswith("/actions/"):
             return {"state": self.up if path == "/actions/1" else "success"}
         if method == "POST":
             self.sent.append(payload)
             self.projects[payload["project_name"]] = deployer.parse_env(payload["environment"])
-            return {"id": 1, "state": "started"}
+            empty = "lnclass-app" not in payload["content"]
+            self.images[payload["project_name"]] = IMAGES["repetition-vide.yaml"] * 4 if empty else IMAGES["repetition.yaml"]
+            return {"id": len(self.sent), "state": "started"}
         project, _, rest = path.removeprefix("/docker/").partition("/")
         if method == "DELETE":
             self.deleted.append(project)
-            if self.refused:
-                self.refused -= 1
-                raise SystemExit("Hostinger DELETE: 500")
+            self.lost |= set(self.images[project])
             self.projects.pop(project, None)
-            return {"id": 2}
+            return {"id": 9}
         if project not in self.projects:
             return None
         if rest == "containers":
             if project == PROJECT:
-                return [{"name": f"{PROJECT}-runner-1", "state": self.runner}, {"name": f"{PROJECT}-db-1", "state": "running"}]
+                return [{"name": f"{PROJECT}-{name}-1", "image": image, "state": self.runner if name == "runner" else "running"}
+                        for name, image in zip(("db", "restore", "app", "runner"), self.images[PROJECT])]
             return [{"name": f"{project}-app-1", "image": "x", "state": "running"}]
         if rest == "logs":
             if self.on_logs:
@@ -55,12 +79,14 @@ class Hostinger:
 
 
 class Case(unittest.TestCase):
-    def play(self, vps, *arguments, ahead=(), published=True, environ=None, timeout=1800):
+    def play(self, vps, *arguments, ahead=(), published=True, known=True, environ=None, timeout=1800):
         """Everything the run prints, its exit message included, and whether it succeeded."""
         clock, out = [0.0], io.StringIO()
+        self.clock = clock
         tick = lambda seconds: clock.__setitem__(0, clock[0] + seconds)
         environ = {k: v for k, v in os.environ.items() if not k.startswith("LNCLASS_")} | {"REPETITION_RUN": "77-1"} | (environ or {})
-        with mock.patch.object(deployer, "hostinger", vps), mock.patch.object(deployer, "checked_revision", lambda sha, _: sha), \
+        with mock.patch.object(deployer, "hostinger", vps), \
+             mock.patch.object(repetition.subprocess, "run", lambda *_, **__: subprocess.CompletedProcess([], 0 if known else 1)), \
              mock.patch.object(repetition, "migrations_ahead", lambda *_: list(ahead)), \
              mock.patch.object(deployer, "image_published", lambda _: published), \
              mock.patch.object(repetition.signal, "signal"), mock.patch.object(repetition, "TIMEOUT", timeout), \
@@ -77,7 +103,8 @@ class Case(unittest.TestCase):
     def assert_gone(self, vps):
         self.assertNotIn(PROJECT, vps.projects)
         self.assertEqual({"lnclass", "lnclass-develop"}, set(vps.projects))
-        self.assertEqual({PROJECT}, set(vps.deleted))
+        self.assertEqual([PROJECT], vps.deleted)
+        self.assertEqual(set(), vps.lost & KEPT, "les images de la production restent")
 
 
 class RehearsalTest(Case):
@@ -86,9 +113,8 @@ class RehearsalTest(Case):
         out = self.play(vps, "repeter", SHA)
         self.assertTrue(self.ok, out)
         self.assertIn("RÉPÉTITION OK", out)
-        self.assertIn("absent du VPS, vérifié", out)
-        self.assertEqual([PROJECT], [p["project_name"] for p in vps.sent])
-        self.assertEqual([PROJECT], vps.deleted)
+        self.assertIn("supprimé, absent du VPS", out)
+        self.assertEqual([PROJECT] * 2, [p["project_name"] for p in vps.sent])
         self.assert_gone(vps)
 
     def test_sends_the_keys_the_copy_needs_and_no_other(self):
@@ -143,6 +169,7 @@ class RefusalTest(Case):
         out = self.play(Hostinger(), "repeter", "abc")
         self.assertIn("SHA complet", out)
         self.assertFalse(self.ok)
+        self.refused(Hostinger(), "absente de origin/Develop", known=False)
 
     def test_the_image_it_tries_is_not_the_one_the_deployment_serves(self):
         self.assertEqual("lnclassapp/lnclass-node-repetition", deployer.NODE_IMAGE)
@@ -155,7 +182,6 @@ class DeletionTest(Case):
         out = self.play(vps, "repeter", SHA, **options)
         self.assertFalse(self.ok)
         self.assertIn(message, out)
-        self.assertEqual({PROJECT}, set(vps.deleted))
         self.assert_gone(vps)
         return out
 
@@ -169,21 +195,134 @@ class DeletionTest(Case):
         self.failed(Hostinger(up="error"), "action en ÉCHEC")
 
     def test_after_an_unreadable_log_and_a_cancelled_run(self):
-        for error, message in ((SystemExit("Hostinger GET: 500"), "illisible cinq fois"), (KeyboardInterrupt(), "")):
+        for error, message in ((SystemExit("Hostinger GET: 500"), "illisible pendant 5 min"), (KeyboardInterrupt(), "")):
             vps = Hostinger()
             vps.on_logs = mock.Mock(side_effect=error)
             self.failed(vps, message)
 
-    def test_tries_again_then_says_what_is_left(self):
+    def test_an_empty_project_without_keys_takes_the_place_of_the_copy_before_the_deletion(self):
         vps = Hostinger()
-        vps.refused = 2
+        self.play(vps, "repeter", SHA)
+        content, env = vps.sent[1]["content"], deployer.parse_env(vps.sent[1]["environment"])
+        self.assertEqual({"NODE_REVISION": SHA, "REPETITION_RUN": "77-1"}, env)
+        self.assertNotIn("lnclass-app", content)
+        self.assertEqual(set(IMAGES["repetition-vide.yaml"]), vps.lost)
+
+    def test_never_deletes_what_still_names_an_image_of_the_production(self):
+        for end, count in (("/docker", 99), ("/containers", 99)):
+            vps = Hostinger()
+            verb = "POST" if end == "/docker" else "GET"
+            vps.on_logs = lambda vps=vps, key=(verb, end), count=count: vps.failures.update({key: count})
+            out = self.play(vps, "repeter", SHA)
+            self.assertFalse(self.ok)
+            self.assertIn("pas supprimé", out)
+            self.assertIn("50 min", out)
+            self.assertIn("ne PAS supprimer le projet dans hPanel", out)
+            self.assertEqual([], vps.deleted)
+        # Applied, says the API, but one container still runs the image of Rails.
+        vps = Hostinger()
+        with mock.patch.dict(IMAGES, {"repetition-vide.yaml": IMAGES["repetition.yaml"]}):
+            self.assertIn("pas supprimé", self.play(vps, "repeter", SHA))
+        self.assertEqual([], vps.deleted)
+
+    def test_a_deletion_is_patient_and_as_slow_as_the_api_asks(self):
+        vps = Hostinger()
+        vps.failures = {("DELETE", "/down"): 6}
         self.play(vps, "repeter", SHA)
         self.assertTrue(self.ok)
         self.assert_gone(vps)
         vps = Hostinger()
-        vps.refused = 9
-        self.assertIn("TOUJOURS sur le VPS", self.play(vps, "repeter", SHA))
+        vps.failures, vps.fail = {("DELETE", "/down"): 1}, lambda: refusal(429, "200")
+        self.play(vps, "repeter", SHA)
+        self.assertGreaterEqual(self.clock[0], 200)
+        self.assert_gone(vps)
+
+    def test_an_empty_project_that_will_not_go_can_be_deleted_by_hand(self):
+        vps = Hostinger()
+        vps.failures = {("DELETE", "/down"): 99}
+        out = self.play(vps, "repeter", SHA)
         self.assertFalse(self.ok)
+        self.assertIn("TOUJOURS sur le VPS, mais vide", out)
+        self.assertGreaterEqual(self.clock[0], 300)
+        self.play(vps, "nettoyer")
+        vps.failures = {}
+        self.assertIn("supprimé, absent", self.play(vps, "nettoyer"))
+        self.assertEqual(2, len(vps.sent), "déjà vide : pas renvoyé")
+        self.assert_gone(vps)
+
+    def test_one_lost_answer_does_not_stop_the_rehearsal(self):
+        for end in ("/containers", "/logs", "/actions/1", "/actions/2", "/docker/lnclass/containers"):
+            for fail in (lambda: refusal(502), mock.Mock(side_effect=ConnectionResetError)):
+                vps = Hostinger()
+                vps.fail = fail
+                real, state = vps.__call__, {"left": 3}
+
+                def flaky(path, *rest, **options):
+                    if vps.sent and path.endswith(end) and state["left"]:
+                        state["left"] -= 1
+                        fail()
+                    return real(path, *rest, **options)
+                out = self.play(flaky, "repeter", SHA)
+                self.assertTrue(self.ok, f"{end} : {out}")
+                self.assertEqual(0, state["left"], end)
+                self.assert_gone(vps)
+
+    def late(self, after):
+        """The answer to the sending is lost; the project appears `after` seconds later, or never."""
+        vps = Hostinger()
+        real, waiting = vps.__call__, []
+
+        def lossy(path, payload=None, method="GET", missing_ok=False):
+            if method == "POST" and not waiting:
+                waiting.append((self.clock[0], payload))
+                raise SystemExit("Hostinger POST /docker: injoignable")
+            if waiting and waiting[0][1] and after is not None and self.clock[0] >= waiting[0][0] + after:
+                payload_sent = waiting[0][1]
+                waiting[0] = (0, None)
+                real("/docker", payload_sent, "POST")
+            return real(path, payload, method, missing_ok)
+        return vps, lossy
+
+    def test_a_project_that_appears_after_a_lost_answer_is_deleted(self):
+        vps, lossy = self.late(200)
+        out = self.play(lossy, "repeter", SHA)
+        self.assertFalse(self.ok)
+        self.assertIn("supprimé, absent", out)
+        self.assert_gone(vps)
+
+    def test_says_only_what_was_seen_when_it_never_appears(self):
+        vps, lossy = self.late(None)
+        out = self.play(lossy, "repeter", SHA)
+        self.assertIn("pas vu sur le VPS pendant 5 min", out)
+        self.assertNotIn("supprimé", out)
+        self.assertGreaterEqual(self.clock[0], 300)
+        self.assertEqual([], vps.deleted)
+
+    def test_the_cleaning_step_of_a_killed_run_watches_too(self):
+        self.assertIn("pas vu sur le VPS pendant 5 min", self.play(Hostinger(), "nettoyer"))
+        self.assertTrue(self.ok)
+        self.assertIn("absent du VPS au moment du contrôle", self.play(Hostinger(), "nettoyer", environ={"REPETITION_RUN": ""}))
+        self.assertEqual(0, self.clock[0])
+
+    def test_a_project_that_cannot_be_read_is_not_called_absent(self):
+        vps = Hostinger()
+        vps.failures = {("GET", f"/docker/{PROJECT}"): 99}
+        out = self.play(vps, "nettoyer")
+        self.assertFalse(self.ok)
+        self.assertIn("impossible à contrôler", out)
+
+    # Even without GitHub nor the API: each service ends by itself, after the longest rehearsal and within the hour.
+    def test_the_bounds_add_up(self):
+        lifetimes = re.findall(r'entrypoint: \["timeout", "-k", "10", "(\d+)", "bash", "-c"\]', (ROOT / "deploy/hostinger/repetition.yaml").read_text())
+        self.assertEqual([str(repetition.LIFETIME)], lifetimes)
+        self.assertGreater(repetition.LIFETIME, repetition.SENDING + repetition.TIMEOUT)
+        self.assertLess(repetition.LIFETIME, 3600)
+        workflow = (ROOT / ".github/workflows/repetition.yml").read_text().split("  repetition:\n")[1]
+        job, rehearsal, cleaning, asked = [int(minutes) * 60 for minutes in re.findall(r"timeout-minutes: (\d+)", workflow)]
+        removal = repetition.OUTAGE + repetition.EMPTYING + repetition.DELETION
+        self.assertGreaterEqual(rehearsal, repetition.SENDING + repetition.TIMEOUT + removal + 2 * repetition.OUTAGE + 300)
+        self.assertGreaterEqual(min(cleaning, asked), removal + 300)
+        self.assertGreaterEqual(job, rehearsal + cleaning + 300)
 
     def test_says_when_the_production_moved(self):
         vps = Hostinger()
@@ -197,7 +336,7 @@ class DeletionTest(Case):
         self.assertIn("ont changé", out)
 
     def test_cleaning_only_takes_a_rehearsal(self):
-        ours = Hostinger(existing={"REPETITION_RUN": "77-1"})
+        ours = Hostinger(existing={"REPETITION_RUN": "77-1", "NODE_REVISION": SHA})
         self.play(ours, "nettoyer")
         self.assertTrue(self.ok)
         self.assert_gone(ours)
@@ -205,7 +344,7 @@ class DeletionTest(Case):
             other = Hostinger(existing=env)
             self.assertIn("rien supprimé", self.play(other, "nettoyer"))
             self.assertEqual([], other.deleted)
-        left = Hostinger(existing={"REPETITION_RUN": "12-1"})
+        left = Hostinger(existing={"REPETITION_RUN": "12-1", "NODE_REVISION": SHA})
         self.play(left, "nettoyer", environ={"REPETITION_RUN": ""})
         self.assertTrue(self.ok)
         self.assert_gone(left)
