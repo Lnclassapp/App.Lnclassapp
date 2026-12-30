@@ -1,6 +1,9 @@
 # The proof of a pull request into Develop, played by GitHub (ADR-0158, 2026-12-14): the level
 # bin/ci-quiet gives the change (doc, pr or train, script/ci/scope.rb), with the same steps as on a workstation. No line
-# of proof to paste: the status « pr » is the proof. test/guards/pr_workflow_test.rb holds these rules.
+# of proof to paste: the status « pr » is the proof. test/guards/circuit_workflows_test.rb and
+# js/tools/protections/test/circuit.test.ts hold these rules.
+# The Rails tests for the Rails code, the TypeScript tests for the TypeScript code (the owner's decision of 2026-12-30):
+# script/ci/contexte reads the change and says which are played, both when both change. « js » is essai-js.yml; for Rails:
 #   - doc: the guards; pr: guards, style, security, the unit tests of the change with the coverage of the touched files
 #     (ADR-0137 §8), and in a job of its own the system tests the change reaches (bin/system-changed);
 #   - train (a broad change: Gemfile.lock, config…): the whole suite, ci.yml.
@@ -30,6 +33,8 @@ jobs:
     timeout-minutes: 5
     outputs:
       niveau: ${{ steps.niveau.outputs.niveau }}
+      rails: ${{ steps.contexte.outputs.rails }}
+      js: ${{ steps.contexte.outputs.js }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -44,12 +49,20 @@ jobs:
           niveau=$(ruby bin/ci-quiet --plan | sed -n 's/^Niveau : \([a-z]*\).*/\1/p')
           case "$niveau" in doc|pr|train) ;; *) niveau=train ;; esac
           echo "niveau=$niveau" | tee -a "$GITHUB_OUTPUT"
+      - id: contexte
+        env:
+          BASE: origin/Develop
+        run: script/ci/contexte
+      # Without Rails change the guards are not played: the index of the documentation is still checked.
+      - name: Index of the documentation
+        if: steps.contexte.outputs.docs == 'true' && steps.contexte.outputs.rails == 'false'
+        run: script/docs/build_index --check
 
   # Guards, style, security and the unit tests of the change, as bin/ci-quiet plays them on a workstation.
   controles:
     name: controles
     needs: niveau
-    if: needs.niveau.outputs.niveau == 'doc' || needs.niveau.outputs.niveau == 'pr'
+    if: needs.niveau.outputs.rails == 'true' && (needs.niveau.outputs.niveau == 'doc' || needs.niveau.outputs.niveau == 'pr')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -86,7 +99,7 @@ jobs:
   systeme:
     name: systeme
     needs: niveau
-    if: needs.niveau.outputs.niveau == 'pr'
+    if: needs.niveau.outputs.rails == 'true' && needs.niveau.outputs.niveau == 'pr'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -116,10 +129,10 @@ jobs:
           path: ${{ github.workspace }}/tmp/screenshots
           if-no-files-found: ignore
 
-  # A broad change: the whole suite.
+  # A broad change: the whole Rails suite.
   complet:
     needs: niveau
-    if: needs.niveau.outputs.niveau == 'train'
+    if: needs.niveau.outputs.rails == 'true' && needs.niveau.outputs.niveau == 'train'
     uses: ./.github/workflows/ci.yml
     with:
       complet: true
@@ -128,10 +141,19 @@ jobs:
       contents: read
       pull-requests: read
 
+  # The TypeScript suite, protections of the base and of the deployments included.
+  js:
+    name: js
+    needs: niveau
+    if: needs.niveau.outputs.js == 'true'
+    uses: ./.github/workflows/essai-js.yml
+    permissions:
+      contents: read
+
   # The one status a pull request into Develop waits for.
   pr:
     name: pr
-    needs: [ niveau, controles, systeme, complet ]
+    needs: [ niveau, controles, systeme, complet, js ]
     if: ${{ !cancelled() && needs.niveau.result != 'skipped' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -139,14 +161,22 @@ jobs:
       - env:
           NIVEAU: ${{ needs.niveau.outputs.niveau }}
           NIVEAU_RESULT: ${{ needs.niveau.result }}
+          RAILS_NEEDED: ${{ needs.niveau.outputs.rails }}
+          JS_NEEDED: ${{ needs.niveau.outputs.js }}
           CONTROLES: ${{ needs.controles.result }}
           SYSTEME: ${{ needs.systeme.result }}
           COMPLET: ${{ needs.complet.result }}
+          JS: ${{ needs.js.result }}
         run: |
-          echo "niveau=$NIVEAU controles=$CONTROLES systeme=$SYSTEME complet=$COMPLET"
+          echo "niveau=$NIVEAU rails=$RAILS_NEEDED js=$JS_NEEDED controles=$CONTROLES systeme=$SYSTEME complet=$COMPLET suite_js=$JS"
           [ "$NIVEAU_RESULT" = success ] || { echo "::error::niveau : $NIVEAU_RESULT"; exit 1; }
+          # Only a clear « false » spares a suite: skipped for any other reason, it fails the pull request.
+          if [ "$JS_NEEDED" != false ]; then
+            [ "$JS" = success ] || { echo "::error::la suite TypeScript n'est pas verte : $JS"; exit 1; }
+          fi
+          [ "$RAILS_NEEDED" != false ] || { echo "Aucun fichier Rails ne change : pas de test Rails."; exit 0; }
           case "$NIVEAU" in
             doc) [ "$CONTROLES" = success ] ;;
             pr) [ "$CONTROLES" = success ] && [ "$SYSTEME" = success ] ;;
             *) [ "$COMPLET" = success ] ;;
-          esac || { echo "::error::la preuve de la PR est rouge"; exit 1; }
+          esac || { echo "::error::la preuve Rails de la PR est rouge"; exit 1; }

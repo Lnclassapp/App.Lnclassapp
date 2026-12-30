@@ -27,4 +27,4 @@ Les tests de l'essai veulent un rôle PostgreSQL à eux : `CREATE ROLE trial LOG
 
 **Versions figées.** pnpm refuse une version publiée depuis moins de 3 jours : on prend la précédente, on ne contourne pas.
 
-**CI.** [`essai-js.yml`](../.github/workflows/essai-js.yml) joue les builds, le style, les types et les tests, dossier par dossier, puis les parcours de la PWA dans Chromium, contre un faux serveur (les pannes) et contre la vraie API. `pr.yml` ne voit que Rails.
+**CI.** [`essai-js.yml`](../.github/workflows/essai-js.yml) joue les builds, le style, les types et les tests, dossier par dossier, puis les parcours de la PWA dans Chromium, contre un faux serveur (les pannes) et contre la vraie API. `pr.yml` l'appelle quand un fichier de la liste `typescript` de [`contextes.yml`](../script/ci/contextes.yml) change, `ci.yml` toujours avant la production. [`tools/protections`](tools/protections) garde le circuit, les images, les sauvegardes et les déploiements ; `packages/db/test` garde la base.
