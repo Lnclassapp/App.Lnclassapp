@@ -22,8 +22,8 @@ Rails.application.configure do
   # Enable serving of images, stylesheets, and JavaScripts from an asset server.
   # config.asset_host = "http://assets.example.com"
 
-  # ADR-0047 : files live on the bucket of the environment (F-25 : the container disk is ephemeral). Staging and Develop
-  # on the VPS (ADR-0140) keep theirs on a Docker volume instead: ACTIVE_STORAGE_SERVICE=local.
+  # ADR-0140 : on the VPS, files live on a Docker volume (ACTIVE_STORAGE_SERVICE=local), never on the container's own
+  # disk (F-25 : ephemeral). Without the variable, the bucket of ADR-0047.
   config.active_storage.service = StorageService.for
 
   # ADR-0052, ADR-0140 : HTTPS is enforced. Cloudflare and Caddy terminate SSL in front of the app.

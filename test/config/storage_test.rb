@@ -18,6 +18,23 @@ class StorageTest < ActiveSupport::TestCase
     assert_equal "rails_storage_proxy", storage["route"]
   end
 
+  # ADR-0140, amendment of 2026-12-30. The files written on the bucket before it keep their service, so it stays configured.
+  test "the production on the VPS stores files on its volume, still served in proxy mode, and keeps the bucket declared" do
+    app = YAML.load_file(Rails.root.join("deploy/hostinger/compose.yaml"), aliases: true).dig("services", "app")
+    env = app.fetch("environment").slice("ACTIVE_STORAGE_SERVICE", "ACTIVE_STORAGE_VOLUME").merge("RAILWAY_ENVIRONMENT_NAME" => "production")
+    storage = EnvironmentProbe.run("production", <<~RUBY, env:)
+      service = ActiveStorage::Blob.service
+      { "class" => service.class.name, "root" => service.root.to_s, "old" => ActiveStorage::Blob.services.fetch("railway").class.name,
+        "route" => Rails.application.config.active_storage.resolve_model_to_route.to_s }
+    RUBY
+
+    assert_equal "ActiveStorage::Service::DiskService", storage["class"]
+    assert_equal Rails.root.join("storage").to_s, storage["root"]
+    assert_equal "ActiveStorage::Service::S3Service", storage["old"]
+    assert_equal "rails_storage_proxy", storage["route"]
+    assert_includes app.fetch("volumes"), "storage:/rails/storage"
+  end
+
   test "production refuses to boot without its bucket" do
     error = assert_raises(RuntimeError) do
       EnvironmentProbe.run("production", "ActiveStorage::Blob.service.name", env: { "BUCKET_NAME" => nil })
