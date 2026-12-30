@@ -32,6 +32,8 @@ export const purgedBlobs = (job: string): number[] =>
 /** Une copie de la base de référence et de ses fichiers, à soi. Après chaque requête, on lit les tables touchées, puis on les remet. */
 export class Copy {
   readonly name: string
+  /** Appelé avant chaque remise, tant que les lignes écrites sont là ; rend toutes les tables à remettre (cross-read.ts). */
+  beforeRestore: ((tables: readonly string[]) => Promise<readonly string[]>) | null = null
   readonly #client: pg.Client
   #references: References | null = null
 
@@ -112,6 +114,24 @@ export class Copy {
     return changed
   }
 
+  /** Les lignes ajoutées ou modifiées dans une table, par leur identifiant. */
+  async writtenIds(table: string): Promise<string[]> {
+    const rows = await this.query<{ id: string }>(
+      `SELECT line->>'id' AS id FROM (SELECT to_jsonb(a) AS line FROM public."${table}" a EXCEPT SELECT to_jsonb(b) FROM seed."${table}" b) written`,
+    )
+    return rows.map(({ id }) => id)
+  }
+
+  /** Sort de la file de Node (pg-boss) les tâches posées, dans l'ordre. */
+  async takeQueuedJobs(): Promise<{ job: string; payload: object }[]> {
+    const rows = await this.query<{ job: string; payload: object | null; created_on: string }>(
+      `DELETE FROM lnclass_js_jobs.job WHERE state = 'created' AND name NOT LIKE '\\_\\_pgboss%' RETURNING name AS job, data AS payload, created_on`,
+    )
+    return rows
+      .sort((a, b) => Number(new Date(a.created_on)) - Number(new Date(b.created_on)))
+      .map(({ job, payload }) => ({ job, payload: payload ?? {} }))
+  }
+
   /** Les tâches de fond posées, pour information : chaque application a ses noms. */
   async jobs(touched: readonly string[]): Promise<string[]> {
     if (!touched.includes("solid_queue_jobs")) return []
@@ -122,7 +142,8 @@ export class Copy {
   }
 
   /** Remet les tables touchées, les fichiers effacés et toutes les séquences : la requête suivante part du même état, avec les mêmes identifiants. */
-  async restore(tables: readonly string[]): Promise<void> {
+  async restore(touched: readonly string[]): Promise<void> {
+    const tables = (await this.beforeRestore?.(touched)) ?? touched
     if (tables.length === 0) return
     const statements = tables.map((table) => `DELETE FROM public."${table}"; INSERT INTO public."${table}" SELECT * FROM seed."${table}"`)
     // replica : ni clé étrangère ni déclencheur pendant la remise.

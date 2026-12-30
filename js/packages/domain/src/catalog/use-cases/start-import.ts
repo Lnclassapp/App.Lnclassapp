@@ -9,6 +9,7 @@ import type { ImportReport } from "../entities/import-report.ts"
 import type { ImportFileStorePort } from "../ports/import-file-store-port.ts"
 import type { ImportQueuePort } from "../ports/import-queue-port.ts"
 import type { ImportReportRepositoryPort } from "../ports/import-report-repository-port.ts"
+import { enqueueReport } from "./enqueue-report.ts"
 
 type Dependencies = {
   reports: ImportReportRepositoryPort
@@ -31,7 +32,7 @@ export class StartImport {
     this.#deps = deps
   }
 
-  /** → le rapport | invalid | forbidden | conflict { kind: ["already_running"] } */
+  /** → le rapport | invalid | forbidden | conflict { kind: ["already_running"] } | unavailable (la file a refusé : rapport failed) */
   async call({ actor, dto }: { actor: Actor | null; dto: ImportUploadInput }): Promise<Result<ImportReport>> {
     const { reports, files, queue, transaction, clock } = this.#deps
     if (!dto.errors.empty || dto.kind === null) return failure("invalid", dto.errors.toRecord())
@@ -54,8 +55,8 @@ export class StartImport {
       if (report.ok) await files.attach({ reportId: report.value.id, files: dto.files })
       return report
     })
-    if (created.ok) await queue.enqueue({ kind, reportId: created.value.id })
-    return created
+    if (!created.ok) return created
+    return (await enqueueReport({ reports, queue }, created.value, { at })) ?? created
   }
 }
 

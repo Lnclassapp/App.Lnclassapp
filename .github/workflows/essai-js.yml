@@ -19,6 +19,7 @@ on:
       - "app/javascript/offline/grader.js"
       - "config/application.rb"
       - "db/schema.rb"
+      - "Gemfile.lock"
       - "public/*.png"
       - "test/fixtures/files/**"
       - "vendor/heroicons/**"
@@ -103,6 +104,62 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec tsc -p deploy/prepare --noEmit
       - run: pnpm exec vitest run --config deploy/prepare/vitest.config.ts
+
+  # Node contre le vrai Rails : le schéma que Node croit avoir, et les cookies que chacun écrit pour l'autre. Chaque preuve
+  # n'est jouée que si le changement la touche.
+  rails:
+    name: rails
+    if: ${{ !github.event.pull_request.draft && vars.CI_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      RAILS_ENV: test
+      DATABASE_URL: postgres://trial:trial@127.0.0.1:5432/lnclass_schema
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Proofs the change needs
+        id: preuves
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: |
+          changed=$(git diff --name-only "$BASE"...HEAD)
+          touches() { grep -qE "^($1)" <<< "$changed" && echo true || echo false; }
+          common='Gemfile\.lock$|\.github/workflows/essai-js\.yml$'
+          schema=$(touches "$common|db/schema\.rb$|js/packages/db/")
+          cookies=$(touches "$common|config/application\.rb$|js/packages/rails-compat/")
+          [ "$schema$cookies" = falsefalse ] && some=false || some=true
+          printf 'schema=%s\ncookies=%s\nsome=%s\n' "$schema" "$cookies" "$some" | tee -a "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/setup
+        if: steps.preuves.outputs.some == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.preuves.outputs.some == 'true'
+        with:
+          node-version-file: js/.node-version
+      - name: pnpm
+        if: steps.preuves.outputs.some == 'true'
+        working-directory: js
+        run: |
+          npm install --global "$(node -p 'require("./package.json").packageManager')"
+          pnpm install --frozen-lockfile
+      - name: PostgreSQL of the image
+        if: steps.preuves.outputs.schema == 'true'
+        run: |
+          sudo systemctl start postgresql
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -c "CREATE ROLE trial LOGIN CREATEDB PASSWORD 'trial'"
+          pg_isready -h 127.0.0.1
+      # Rouge : rejouer ces commandes sur son poste et commiter js/packages/db/src/generated.
+      - name: Schema of Node is the one of Rails
+        if: steps.preuves.outputs.schema == 'true'
+        run: |
+          bin/rails db:create db:schema:load
+          (cd js && pnpm --filter @lnclass/db generate && pnpm exec biome check --write packages/db/src/generated)
+          git diff --exit-code -- js/packages/db/src/generated
+      - name: Cookies between Rails and Node
+        if: steps.preuves.outputs.cookies == 'true'
+        working-directory: js
+        run: pnpm --filter @lnclass/rails-compat live
 
   # L'app construite, dans un vrai Chromium.
   pwa:

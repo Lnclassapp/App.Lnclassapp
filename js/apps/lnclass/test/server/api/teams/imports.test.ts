@@ -15,11 +15,11 @@ testStorage()
 testApp(imports)
 
 let sent: [string, object | undefined][] = []
-const openQueue = () =>
+const openQueue = (accepts = true) =>
   setQueue({
     async enqueue(name, payload) {
-      sent.push([name, payload])
-      return true
+      if (accepts) sent.push([name, payload])
+      return accepts
     },
   })
 afterEach(() => {
@@ -406,5 +406,21 @@ it(
     const sent = form("course_tree", [["a.json", megabytes(3)]])
     expect((await (await signInAs("student")).post(PATH, sent)).status).toBe(403)
     expect(await reportCount()).toBe(0)
+  }),
+)
+
+it(
+  "la file refuse la tâche : le formulaire le dit, le rapport est en échec et le type n'est pas bloqué",
+  inRollback(async () => {
+    const client = await member()
+    openQueue(false)
+    const reply = await client.post(PATH, form("schools", [["ecoles.json", "{}"]]))
+    expect(reply).toMatchObject({
+      status: 503,
+      json: { errors: { base: ["Le traitement n'a pas pu être lancé. Réessayez dans un instant."] } },
+    })
+    expect(await rows("import_reports")).toMatchObject([{ status: "failed", import_errors: [{ code: "not_enqueued" }] }])
+    openQueue()
+    expect((await client.post(PATH, form("schools", [["ecoles.json", "{}"]]))).status).toBe(200)
   }),
 )

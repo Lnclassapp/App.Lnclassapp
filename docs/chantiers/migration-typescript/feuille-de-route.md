@@ -59,7 +59,7 @@ Tout écrire puis basculer en un jour est écarté : rien n'arriverait en produc
 ### Règles de cohabitation
 
 1. **La base** : Rails est seul à changer le schéma jusqu'à la phase 7, par ajouts seulement. Les migrations sortent du démarrage de Rails et deviennent une étape de déploiement à part.
-2. **Relecture croisée** : pour chaque table écrite par Node, un test prouve que Rails la relit. Sans lui, pas de bascule.
+2. **Relecture croisée** : pour chaque table écrite par Node, un test prouve que Rails la relit. Sans lui, pas de bascule. Outil : [`cross-read.ts`](../../../js/tools/compare/README.md#relecture), à relancer avant chaque bascule.
 3. **Formulaires** : le menu commun (déconnexion, changement d'établissement, temps passé) et toute page déjà ouverte restent acceptés par les deux serveurs pendant 30 jours. Node doit donc lire et écrire le jeton CSRF de Rails.
 4. **Tâches** : chaque tâche, planifiée **ou déclenchée par une action**, a un seul propriétaire. Une table en base sert de boîte d'envoi pour qu'un serveur réveille l'autre.
 5. **Aiguillage** : le cookie de rôle est recalculé par le serveur à chaque réponse et ne donne jamais un droit.

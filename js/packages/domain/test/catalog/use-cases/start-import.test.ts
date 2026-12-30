@@ -22,6 +22,7 @@ describe("StartImport", () => {
   let staleBefore: Date | null
   let attached: unknown[]
   let enqueued: unknown[]
+  let finished: unknown[]
   let transaction: FakeTransaction
 
   beforeEach(() => {
@@ -30,11 +31,12 @@ describe("StartImport", () => {
     staleBefore = null
     attached = []
     enqueued = []
+    finished = []
     transaction = new FakeTransaction()
   })
 
-  type Options = { actor?: Actor | null; kind?: string; files?: Upload[] }
-  const start = ({ actor = team("content"), kind = "schools", files = [upload("ecoles.json")] }: Options = {}) => {
+  type Options = { actor?: Actor | null; kind?: string; files?: Upload[]; queueAccepts?: boolean }
+  const start = ({ actor = team("content"), kind = "schools", files = [upload("ecoles.json")], queueAccepts = true }: Options = {}) => {
     // Un seul import en cours par type, comme l'index partiel ; failStale libère un rapport bloqué.
     const reports = stub<ImportReportRepositoryPort>({
       failStale: async ({ kind: staleKind, before, at }) => {
@@ -54,6 +56,10 @@ describe("StartImport", () => {
         stored.push(report)
         return success(report)
       },
+      finish: async ({ id, status, errors, at }) => {
+        finished.push([id, status, errors.map(({ code }) => code), at])
+        return true
+      },
     })
     const store = stub<ImportFileStorePort>({
       attach: async ({ reportId, files: sent }) => {
@@ -62,8 +68,8 @@ describe("StartImport", () => {
     })
     const queue = {
       enqueue: async (input: { kind: string; reportId: number }) => {
-        enqueued.push(input)
-        return true
+        if (queueAccepts) enqueued.push(input)
+        return queueAccepts
       },
     }
     return new StartImport({ reports, files: store, queue, transaction, clock: fixedClock(NOW) }).call({
@@ -118,5 +124,10 @@ describe("StartImport", () => {
     expect(outcome(await start())).toBe("ok")
     expect([stored[0]?.status, stored[0]?.finishedAt]).toEqual(["failed", NOW])
     expect(staleBefore).toEqual(secondsAfter(NOW, -10 * 60))
+  })
+
+  it("une tâche que la file refuse : rapport failed avec son motif, unavailable", async () => {
+    expect(await start({ queueAccepts: false })).toEqual(failure("unavailable"))
+    expect(finished).toEqual([[1, "failed", ["not_enqueued"], NOW]])
   })
 })

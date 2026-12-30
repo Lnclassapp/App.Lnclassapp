@@ -42,3 +42,16 @@ Résultat : code 1 s'il y a un écart, et deux fichiers dans `$LNCLASS_RESULTS` 
 Limites : les autres tâches de fond posées par Rails sont notées (`jobs`) mais pas comparées ; un bloc chargé après la page (`frame`) n'est comparé que par ses droits et son JSON, ou avec `--screens` dans sa page ; un formulaire refusé n'est pas photographié ; un QR code porte encore le port ; un envoi de fichier ne se décrit pas dans `actions/`.
 
 Tests : `pnpm exec vitest run` ; ceux qui demandent la base de référence ou Chromium (`test/*.browser.test.ts`), avec `LNCLASS_BROWSER=1`.
+
+## Relecture
+
+Règle 2 de la feuille de route : Rails relit ce que Node écrit.
+
+```bash
+node tools/compare/cross-read.ts            # depuis js/ ; demande la base de référence
+node tools/compare/cross-read.ts --faults   # seulement les 5 fautes posées exprès, que Rails doit voir
+```
+
+Le code de Node écrit dans une copie jetable : les saisies de `actions/`, les envois de fichiers (`cross-read/uploads.ts`) et des scénarios sans écran (`apps/lnclass/test/cross-read/`). Rails charge ensuite chaque ligne écrite par son modèle (`rails/cross_read.rb`) : colonnes, colonnes chiffrées, JSON, heures, validations, associations. Une table non relue ou une ligne illisible fait échouer. Lancé à la main, avant chaque bascule : la base de référence n'existe pas en CI.
+
+En CI, `test/written-tables.test.ts` relit le code : une table écrite par Node et absente de `cross-read/tables.ts` fait échouer.
