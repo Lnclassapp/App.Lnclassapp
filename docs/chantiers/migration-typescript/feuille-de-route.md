@@ -77,6 +77,8 @@ Tout écrire puis basculer en un jour est écarté : rien n'arriverait en produc
 
 ## 4. Les phases
 
+> **Décision du porteur, 2026-12-30** : tous les espaces basculent **d'un coup**, une fois les preuves bonnes. Elle remplace la bascule espace par espace, ici et dans le reste de cette page. Restent exigés : relecture croisée par Rails, répétition sur une copie de la base, retour à Rails essayé et chronométré. **Rails est coupé** dès que TypeScript sert la production et que les contrôles sont bons, sans attendre 30 jours ; il est coupé, **pas supprimé** : code, image et réglages restent en place, et revenir à Rails commence par le rallumer. Sa suppression (phase 7) reste une décision à part. Le porteur précise le même jour qu'aucun utilisateur n'est actif sur l'application pour le moment : l'heure de la bascule est donc libre ; à revérifier juste avant.
+
 > **Décision du porteur, 2026-12-28** : le code de toutes les phases s'écrit **maintenant, en parallèle**, dans [`js/`](../../../js/CONVENTIONS.md). Ce qui ne change pas : la bascule en production se fait espace par espace, preuve à l'appui, avec son accord à chaque fois. Tant qu'un espace n'a pas basculé, Rails le sert et reste la référence.
 
 | Phase | Résultat visible | Taille |
