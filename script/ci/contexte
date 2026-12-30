@@ -1,0 +1,50 @@
+#!/usr/bin/env ruby
+# Tells which tests a change replays: the Rails ones, the TypeScript ones, or both (decided by the owner on 2026-12-30:
+# the Rails tests for the Rails code, the TypeScript tests for the TypeScript code). The lists are in contextes.yml.
+#
+#   script/ci/contexte                 # BASE (origin/Develop by default); writes rails=, js= and docs= to GITHUB_OUTPUT
+#
+# A file the lists do not know is Rails. Any doubt (no base, no diff) answers true everywhere: every test then runs.
+require "open3"
+require "yaml"
+require_relative "scope"
+
+class Contexte
+  LISTS = File.expand_path("contextes.yml", __dir__)
+
+  def self.load(path = LISTS) = new(**YAML.safe_load_file(path).slice("hors_rails", "sauf", "typescript").transform_keys(&:to_sym))
+
+  # changed: the paths of the change, or nil when git could not tell.
+  def self.answers(changed, contexte: load)
+    return { "rails" => true, "js" => true, "docs" => true } if changed.nil? || changed.empty?
+
+    { "rails" => changed.any? { contexte.rails?(it) }, "js" => changed.any? { contexte.typescript?(it) },
+      "docs" => changed.any? { it.start_with?("docs/") } }
+  end
+
+  def initialize(hors_rails:, sauf:, typescript:)
+    @hors_rails = hors_rails
+    @sauf = sauf
+    @typescript = typescript
+  end
+
+  def rails?(path)
+    return true if listed?(@sauf, path)
+
+    !CiScope.doc?(path) && !listed?(@hors_rails, path)
+  end
+
+  def typescript?(path) = listed?(@typescript, path)
+
+  private
+
+  def listed?(list, path) = list.any? { it.end_with?("/") ? path.start_with?(it) : path == it }
+end
+
+if $PROGRAM_NAME == __FILE__
+  # A renamed file counts under its two names: --no-renames.
+  out, status = Open3.capture2("git", "diff", "--name-only", "--no-renames", "-z", "#{ENV.fetch('BASE', 'origin/Develop')}...HEAD")
+  lines = Contexte.answers(status.success? ? out.force_encoding("UTF-8").split("\0") : nil).map { |name, value| "#{name}=#{value}" }
+  puts lines
+  File.write(ENV["GITHUB_OUTPUT"], "#{lines.join("\n")}\n", mode: "a") if ENV["GITHUB_OUTPUT"]
+end

@@ -37,5 +37,6 @@ Stack et phases : [feuille de route](feuille-de-route.md). Mesures : [inventaire
 - [x] 2026-12-28 · Coder phase par phase ou tout d'un coup ? — décidé le 2026-12-28 : tout le code en parallèle ; la bascule reste espace par espace
 - [x] 2026-12-30 · Basculer tout d'un coup ou espace par espace ? — décidé le 2026-12-30 : tous les espaces d'un coup, quand les preuves sont bonnes ; remplace sur ce point la décision du 2026-12-28
 - [x] 2026-12-30 · Que devient Rails après la bascule ? — décidé le 2026-12-30 : coupé complètement une fois la bascule vérifiée, mais pas supprimé ; il reste installé et peut être rallumé
+- [x] 2026-12-30 · Quels tests avant la production ? — décidé le 2026-12-30 : les tests TypeScript, obligatoires ; les tests Rails seulement quand le code Rails change ([ADR-0160](../../decisions/adr/0160-tests-de-chaque-contexte.md))
 - [ ] 2026-12-28 · Quand reprendre les nouveautés ? — options : espace par espace, à la fin ; recommandé : espace par espace
 - [ ] 2026-12-28 · Des élèves ont-ils moins de 13 ans ? la loi et les magasins ont des règles à part — options : oui, non ; recommandé : vérifier en classe

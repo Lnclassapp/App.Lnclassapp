@@ -96,7 +96,7 @@ class TestedTree
     file.is_a?(Hash) && file["type"] == "file"
   end
 
-  # The GitHub API through gh (also read by script/ci/documents_proof). A failed call or unreadable JSON answers nil.
+  # The GitHub API through gh (also read by script/ci/rails_proof). A failed call or unreadable JSON answers nil.
   GH_API = lambda do |path|
     out, status = Open3.capture2("gh", "api", path, err: File::NULL)
     status.success? ? JSON.parse(out) : nil

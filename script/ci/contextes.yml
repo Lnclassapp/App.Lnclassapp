@@ -1,0 +1,57 @@
+# Quels tests un changement rejoue : ceux de Rails, ceux de TypeScript, ou les deux.
+# Lu par script/ci/contexte (GitHub) et par js/tools/protections, qui refuse de lire un fichier hors de la liste typescript.
+# Les autres tests TypeScript n'ont pas cette garde : un test qui lit un nouveau fichier de Rails l'ajoute ici.
+# Une ligne qui finit par « / » vaut pour tout le dossier ; sinon c'est un fichier exact.
+
+# Ce qui n'est pas du Rails. Tout le reste rejoue les tests Rails : un fichier inconnu aussi.
+# Les documents (.md hors des dossiers de code) sont reconnus à part, par la règle de script/ci/scope.rb.
+hors_rails:
+  - js/
+  - docs/
+  - .claude/
+  - deploy/
+  - .github/workflows/deploiement.yml
+  - .github/workflows/essai-js.yml
+  - .github/workflows/promotion.yml
+  - .github/workflows/repetition.yml
+  - script/hostinger/deployer.py
+  - script/hostinger/journaux.py
+  - script/hostinger/repetition.py
+  - test/script/hostinger/
+
+# Rails malgré la liste ci-dessus : la version des leçons, que les tests Rails affichent.
+sauf:
+  - docs/contenus/VERSION
+
+# Ce qui rejoue les tests TypeScript : l'application Node, ce qu'elle reprend de Rails, la base et les déploiements.
+typescript:
+  - js/
+  - deploy/
+  - db/
+  - .github/workflows/
+  - app/assets/fonts/
+  - app/assets/images/
+  - app/assets/stylesheets/
+  - app/domain/entities/assessment/answer_shuffle.rb
+  - app/domain/entities/identity/secret_digest.rb
+  - app/helpers/offline_helper.rb
+  - app/infrastructure/queries/assessment/offline_pack_query.rb
+  - app/infrastructure/repositories/assessment/offline_pack_signer.rb
+  - app/javascript/classroom/duration.js
+  - app/javascript/controllers/classroom/study_room_copy_controller.js
+  - app/javascript/lib/
+  - app/javascript/offline/grader.js
+  - app/views/communication/messages/illustrations/
+  - bin/docker-entrypoint
+  - config/application.rb
+  - config/schemas/
+  - Dockerfile
+  - Gemfile.lock
+  - leçons/
+  - public/
+  - script/ci/
+  - script/hostinger/
+  - test/fixtures/files/
+  - test/script/hostinger/
+  - vendor/heroicons/
+  - vendor/lnclass-icons/

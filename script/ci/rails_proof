@@ -1,0 +1,53 @@
+#!/usr/bin/env ruby
+# Tells whether the Rails code of the tested tree is, byte for byte, the Rails code of an already proven tree (decided by
+# the owner on 2026-12-30; it widens the chantier preuve-arbre-documents-seuls, whose rule named documents only). Such a
+# run plays no Rails test, yet the deployment of main wants the proof of its tree (ADR-0069, ADR-0107, ADR-0144).
+#
+# The tree is compared with the head of main: the first parent of the merge commit GitHub builds for a pull request, or
+# BASE_SHA for a promotion, which tests a commit of Develop. No Rails test is needed when both hold:
+#   - git diff between that head and the tested commit names no Rails file (script/ci/contexte), renames under both names;
+#   - script/ci/tested_tree proves the tree of that head: an artifact of the « CI » workflow of a pull request into
+#     Staging or main, never a cloud session's proof (revue sécurité du 2026-11-24).
+#
+#   script/ci/rails_proof          # in the checkout (fetch-depth 2); writes proven=true|false to GITHUB_OUTPUT
+#
+# Any doubt (no base, unreadable diff, API error) answers false: the workflow then plays the whole suite.
+require "open3"
+load File.expand_path("contexte", __dir__) unless defined?(Contexte)
+load File.expand_path("tested_tree", __dir__) unless defined?(TestedTree)
+
+class RailsProof
+  # git: a callable taking git arguments and returning its standard output, or nil when git failed.
+  # proof: an object answering tested?(sha), a TestedTree without local proof.
+  # base: the revision the tree is compared with, the first parent by default.
+  def initialize(git:, proof:, base: nil, contexte: Contexte.load)
+    @git = git
+    @proof = proof
+    @revision = base.to_s.empty? ? "HEAD^1" : base
+    @contexte = contexte
+  end
+
+  def base
+    sha = @git.call("rev-parse", "--verify", "--quiet", "#{@revision}^{commit}").to_s.strip
+    sha.empty? ? nil : sha
+  end
+
+  def proven?
+    head = base or return false
+    changed = @git.call("diff", "--name-only", "--no-renames", "-z", head, "HEAD") or return false
+
+    changed.split("\0").none? { @contexte.rails?(it) } && @proof.tested?(head)
+  end
+end
+
+if $PROGRAM_NAME == __FILE__
+  git = lambda do |*args|
+    out, status = Open3.capture2("git", *args, err: File::NULL)
+    status.success? ? out : nil
+  end
+  proof = RailsProof.new(git:, base: ENV["BASE_SHA"],
+                         proof: TestedTree.new(repository: ENV.fetch("GITHUB_REPOSITORY", "Lnclassapp/App.Lnclassapp"), api: TestedTree::GH_API))
+  proven = proof.proven?
+  puts "#{proof.base || 'sans base'} : #{proven ? 'code Rails inchangé depuis un arbre prouvé, ses tests ne tournent pas' : 'pas de preuve héritée, les tests Rails tournent'}"
+  File.write(ENV["GITHUB_OUTPUT"], "proven=#{proven}\n", mode: "a") if ENV["GITHUB_OUTPUT"]
+end

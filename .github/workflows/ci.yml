@@ -8,6 +8,8 @@
 # the other checks); « coverage » merges the coverage of the four unit parts and reports the threshold; « system »
 # plays the system tests in six parts (script/ci/test_timings.yml); « lecons » renders lessons when lessons or screens
 # change. The import performance (ADR-0039, perf-import.yml) runs weekly on Develop.
+# « js » plays the TypeScript suite (essai-js.yml) before every production delivery: no proof without it. The Rails jobs play
+# only when the Rails code differs from a proven tree (script/ci/rails_proof, the owner's decision of 2026-12-30).
 # « plan » decides (a few seconds) and « ci » gives the verdict. test/guards/ci_plan_test.rb holds these rules.
 name: CI
 
@@ -66,17 +68,17 @@ jobs:
       lecons_files: ${{ steps.changes.outputs.lecons_files }}
       lecons_parts: ${{ steps.changes.outputs.lecons_parts }}
       lecons_n: ${{ steps.changes.outputs.lecons_n }}
-      documents_proven: ${{ steps.changes.outputs.documents_proven }}
+      rails_proven: ${{ steps.changes.outputs.rails_proven }}
       tree: ${{ steps.tree.outputs.sha }}
 
     steps:
-      # Two commits: the merge commit tested and its first parent, the head of the base (script/ci/documents_proof).
+      # Two commits: the merge commit tested and its first parent, the head of the base (script/ci/rails_proof).
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.sha }}
           fetch-depth: 2
 
-      # script/ci/documents_proof below is Ruby.
+      # script/ci/rails_proof below is Ruby.
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: .ruby-version
@@ -88,7 +90,7 @@ jobs:
       - id: parts
         run: echo 'unit=["unit:1/4","unit:2/4","unit:3/4","unit:4/4","lint,security,seeds,assets"]' | tee -a "$GITHUB_OUTPUT"
 
-      # Documentation alone: nothing to check. Any doubt (an unreadable diff) runs everything.
+      # No Rails change over a proven tree: no Rails test. Any doubt (an unreadable diff) runs everything.
       # A renamed file counts under both names: moving code into docs/ still removes code.
       - id: changes
         env:
@@ -112,8 +114,6 @@ jobs:
           fi
           if [ -n "$files" ]; then
             echo "$files"
-            # docs/contenus/VERSION change les leçons que lisent les tests, les graines et Develop : il compte comme du code.
-            echo "$files" | grep -qvE '^docs/|\.md$' || echo "$files" | grep -qx 'docs/contenus/VERSION' || code=false
             # ADR-0134, amendement du 2026-12-15 : les leçons ne sont plus dans l'arbre, elles se téléchargent à la version de
             # docs/contenus/VERSION. Une nouvelle version se rend même si elle est un document : toutes les leçons sont candidates.
             if echo "$files" | grep -qx 'docs/contenus/VERSION'; then
@@ -141,22 +141,21 @@ jobs:
           # « tout » : le test tire lui-même les 5 leçons parmi celles téléchargées (LECONS_SEED rejoue le tirage).
           [ "$lecons_files" = tout ] || lecons_files=$(echo "$lecons_files" | tr ',' '\n' | shuf -n 5 | sort | paste -sd, -)
           echo "Leçons rendues (5 au plus, au hasard) : $lecons_files"
-          # Chantier preuve-arbre-documents-seuls : des documents seuls prouvent leur arbre quand ils ne diffèrent que par des
-          # documents d'un arbre déjà prouvé par une PR vers Staging ou main (script/ci/documents_proof). Sinon, ou au moindre
-          # doute, la suite entière tourne : sans preuve, le déploiement de Staging et de main refuse l'arbre.
-          documents_proven=false
-          if [ "$code" = false ]; then
-            script_output="$RUNNER_TEMP/documents-proof"
-            GITHUB_OUTPUT="$script_output" script/ci/documents_proof || true
-            if grep -qx 'proven=true' "$script_output" 2>/dev/null; then
-              documents_proven=true
-            else
-              code=true
-              echo "Documents seuls sur un arbre sans preuve : la suite entière tourne et prouvera l'arbre."
-            fi
+          # Décision du porteur du 2026-12-30 : les tests Rails pour le code Rails. Ils ne tournent pas quand rien de Rails ne
+          # diffère d'un arbre déjà prouvé par une PR vers Staging ou main (script/ci/rails_proof). Au moindre doute, la suite
+          # entière tourne : sans preuve, le déploiement de Staging et de main refuse l'arbre.
+          # Une promotion n'a pas de PR : son arbre se compare à la tête de main, pas à son premier parent.
+          rails_proven=false
+          base=
+          [ -n "$PR" ] || base=$(git fetch --quiet origin main && git rev-parse FETCH_HEAD) || base=illisible
+          script_output="$RUNNER_TEMP/rails-proof"
+          BASE_SHA="$base" GITHUB_OUTPUT="$script_output" script/ci/rails_proof || true
+          if grep -qx 'proven=true' "$script_output" 2>/dev/null; then
+            rails_proven=true
+            code=false
           fi
           parts=1
-          echo "documents_proven=$documents_proven" | tee -a "$GITHUB_OUTPUT"
+          echo "rails_proven=$rails_proven" | tee -a "$GITHUB_OUTPUT"
           echo "code=$code" | tee -a "$GITHUB_OUTPUT"
           echo "lessons=$lessons" | tee -a "$GITHUB_OUTPUT"
           echo "screens=$screens_changed" | tee -a "$GITHUB_OUTPUT"
@@ -373,12 +372,26 @@ jobs:
           path: ${{ github.workspace }}/tmp/screenshots
           if-no-files-found: ignore
 
-  # The verdict the branches wait for. Green when nothing had to be replayed (a proven tree, documentation alone over a
-  # proven tree, which proves its own tree too), or when every test job is green (« unit » and « system » stand for all their parts, « coverage » for the threshold): only then does the run prove its tree, ci-tree-<tree>, kept 30 days, so that a
-  # later promotion of the same files is green in about two minutes. A draft (« plan » skipped) gets no verdict.
+  # The TypeScript suite, whole, before every production delivery. A broad pull request into Develop calls this workflow too
+  # (pr.yml « complet »), and plays the suite itself: skipped there, and the verdict knows it.
+  js:
+    name: js
+    needs: plan
+    if: ${{ inputs.preuve || github.base_ref == 'main' }}
+    uses: ./.github/workflows/essai-js.yml
+    permissions:
+      contents: read
+    with:
+      sha: ${{ inputs.sha }}
+      complet: true
+
+  # The verdict the branches wait for. Green when the TypeScript suite is green (before production) and the Rails code is
+  # either that of a proven tree or green in every test job (« unit » and « system » stand for all their parts, « coverage »
+  # for the threshold): only then does the run prove its tree, ci-tree-<tree>, kept 30 days, so that a later delivery without
+  # Rails change plays no Rails test. A draft (« plan » skipped) gets no verdict.
   ci:
     name: ci
-    needs: [ plan, unit, coverage, system, lecons ]
+    needs: [ plan, unit, coverage, system, lecons, js ]
     if: ${{ !cancelled() && needs.plan.result != 'skipped' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -396,29 +409,29 @@ jobs:
           LESSONS: ${{ needs.plan.outputs.lessons }}
           SCREENS: ${{ needs.plan.outputs.screens }}
           LECONS: ${{ needs.lecons.result }}
-          DOCUMENTS_PROVEN: ${{ needs.plan.outputs.documents_proven }}
+          RAILS_PROVEN: ${{ needs.plan.outputs.rails_proven }}
+          JS_NEEDED: ${{ inputs.preuve || github.base_ref == 'main' }}
+          JS: ${{ needs.js.result }}
         run: |
-          echo "plan=$PLAN code=$CODE unit=$UNIT coverage=$COVERAGE system=$SYSTEM lessons=$LESSONS screens=$SCREENS lecons=$LECONS"
+          echo "plan=$PLAN code=$CODE unit=$UNIT coverage=$COVERAGE system=$SYSTEM lessons=$LESSONS screens=$SCREENS lecons=$LECONS js=$JS"
           [ "$PLAN" = success ] || { echo "::error::« plan » n'a pas abouti"; exit 1; }
+          # Avant la production, la suite TypeScript est obligatoire : sautée ou annulée, elle bloque comme un échec.
+          [ "$JS_NEEDED" = false ] || [ "$JS" = success ] || { echo "::error::js : $JS"; exit 1; }
           # La tâche lecons ne tourne que pour des leçons ou des écrans changés : sautée, elle ne compte pas.
           lecons_ok=true
           if [ "$LESSONS" = true ] || [ "$SCREENS" = true ]; then
             [ "$LECONS" = success ] || lecons_ok=false
           fi
           if [ "$CODE" != true ]; then
-            # Des documents seulement : sauf des leçons v3, qui se rendent (standard-de-test, Lot D).
+            # Un écran ou une leçon changés se rendent quand même (standard-de-test, Lot D).
             if [ "$lecons_ok" != true ]; then
               echo "::error::lecons : $LECONS"
               exit 1
             fi
-            # Chantier preuve-arbre-documents-seuls : le code est celui d'un arbre déjà prouvé (« plan ») ; l'arbre se prouve.
-            if [ "$DOCUMENTS_PROVEN" = true ]; then
-              : > "$RUNNER_TEMP/ci-tree"
-              echo "proof=true" >> "$GITHUB_OUTPUT"
-              echo "Documents seuls sur un arbre prouvé : la preuve de l'arbre est publiée."
-              exit 0
-            fi
-            echo "Rien à rejouer : arbre déjà prouvé."
+            [ "$RAILS_PROVEN" = true ] || { echo "::error::tests Rails non joués sans preuve de leur code"; exit 1; }
+            : > "$RUNNER_TEMP/ci-tree"
+            echo "proof=true" >> "$GITHUB_OUTPUT"
+            echo "Code Rails inchangé depuis un arbre prouvé : la preuve de l'arbre est publiée."
             exit 0
           fi
           # ADR-0158 : the global coverage is reported, no longer a gate; each pull request covers its

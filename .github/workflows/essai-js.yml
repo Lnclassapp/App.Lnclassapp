@@ -1,33 +1,20 @@
-# L'essai TypeScript (js/, chantier migration-typescript) : sa propre preuve, à part de pr.yml, qui ne voit que Rails.
+# La suite TypeScript (js/, chantier migration-typescript), protections de la base et des déploiements comprises. Décision du
+# porteur du 2026-12-30 : les tests TypeScript pour le TypeScript. pr.yml l'appelle pour une PR vers Develop qui touche une
+# liste « typescript » de script/ci/contextes.yml ; ci.yml l'appelle, entière, avant toute mise en production.
 # Aucun secret : la base est celle de la machine GitHub, le compte est fictif.
-name: Essai JS
+name: Suite TypeScript
 
 on:
-  pull_request:
-    types: [ opened, synchronize, reopened, ready_for_review ]
-    branches: [ Develop ]
-    # js/ et ce que js/ lit chez Rails : la charte, les polices, les icônes, les figures, le correcteur, le script de la copie
-    # d'une séance de révision, les cas de test et le schéma.
-    paths:
-      - "js/**"
-      - "app/assets/fonts/**"
-      - "app/assets/images/**"
-      - "app/assets/stylesheets/**"
-      - "app/javascript/classroom/duration.js"
-      - "app/javascript/controllers/classroom/study_room_copy_controller.js"
-      - "app/javascript/lib/**"
-      - "app/javascript/offline/grader.js"
-      - "config/application.rb"
-      - "db/schema.rb"
-      - "Gemfile.lock"
-      - "public/*.png"
-      - "test/fixtures/files/**"
-      - "vendor/heroicons/**"
-      - ".github/workflows/essai-js.yml"
-
-concurrency:
-  group: essai-js-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  workflow_call:
+    inputs:
+      sha:
+        description: The commit to test, the one of the event by default.
+        type: string
+        default: ""
+      complet:
+        description: Play every proof, whatever the change touches.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -36,7 +23,6 @@ jobs:
   # Un dossier par machine : à la file, les tests frôlent 5 minutes.
   js:
     name: js (${{ matrix.part }}${{ matrix.shard && format(' {0}', matrix.shard) }})
-    if: ${{ !github.event.pull_request.draft && vars.CI_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     strategy:
@@ -52,6 +38,8 @@ jobs:
         working-directory: js
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version-file: js/.node-version
@@ -83,7 +71,6 @@ jobs:
   # La base de l'essai en ligne : à part, car elle est préparée plusieurs fois, une à la fois (plus d'une minute).
   prepare:
     name: prepare
-    if: ${{ !github.event.pull_request.draft && vars.CI_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     defaults:
@@ -91,6 +78,8 @@ jobs:
         working-directory: js/apps/lnclass
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version-file: js/.node-version
@@ -109,7 +98,6 @@ jobs:
   # n'est jouée que si le changement la touche.
   rails:
     name: rails
-    if: ${{ !github.event.pull_request.draft && vars.CI_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
@@ -118,17 +106,21 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ inputs.sha }}
           fetch-depth: 0
       - name: Proofs the change needs
         id: preuves
         env:
           BASE: origin/${{ github.base_ref }}
+          COMPLET: ${{ inputs.complet }}
         run: |
-          changed=$(git diff --name-only "$BASE"...HEAD)
+          # Avant la production, ou sans base lisible : toutes les preuves.
+          [ "$COMPLET" = false ] && changed=$(git diff --name-only "$BASE"...HEAD) || changed=.github/workflows/essai-js.yml
           touches() { grep -qE "^($1)" <<< "$changed" && echo true || echo false; }
           common='Gemfile\.lock$|\.github/workflows/essai-js\.yml$'
           schema=$(touches "$common|db/schema\.rb$|js/packages/db/")
-          cookies=$(touches "$common|config/application\.rb$|js/packages/rails-compat/")
+          signed='app/(domain/entities/(identity/secret_digest|assessment/answer_shuffle)|helpers/offline_helper|infrastructure/(queries/assessment/offline_pack_query|repositories/assessment/offline_pack_signer))\.rb$'
+          cookies=$(touches "$common|config/application\.rb$|$signed|js/packages/rails-compat/")
           [ "$schema$cookies" = falsefalse ] && some=false || some=true
           printf 'schema=%s\ncookies=%s\nsome=%s\n' "$schema" "$cookies" "$some" | tee -a "$GITHUB_OUTPUT"
       - uses: ./.github/actions/setup
@@ -164,7 +156,6 @@ jobs:
   # L'app construite, dans un vrai Chromium.
   pwa:
     name: pwa
-    if: ${{ !github.event.pull_request.draft && vars.CI_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     defaults:
@@ -172,6 +163,8 @@ jobs:
         working-directory: js
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version-file: js/.node-version
