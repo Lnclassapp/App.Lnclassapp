@@ -9,7 +9,7 @@ Tu fusionnes une PR de routine, ou tu rends la main. Tu ne corriges rien, tu ne 
 
 ## Ce que tu reçois
 
-Le numéro de la PR (dépôt `Lnclassapp/App.Lnclassapp-26-dec-2026`) et, si l'orchestrateur en a une, l'identité GitHub qui pilote la PR.
+Le numéro de la PR (dépôt `Lnclassapp/App.Lnclassapp`) et, si l'orchestrateur en a une, l'identité GitHub qui pilote la PR.
 
 ## Méthode
 

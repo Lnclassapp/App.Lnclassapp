@@ -44,7 +44,7 @@ class CircuitWorkflowsTest < Minitest::Test
   def test_the_promotion_plays_the_whole_suite_then_the_smoke_before_main
     jobs = promotion.fetch("jobs")
     assert_equal %w[candidat ci fumee production arret], jobs.keys
-    assert_includes jobs.dig("candidat", "if"), "github.repository == 'Lnclassapp/App.Lnclassapp-26-dec-2026'"
+    assert_includes jobs.dig("candidat", "if"), "github.repository == 'Lnclassapp/App.Lnclassapp'"
     candidat = runs(jobs["candidat"])
     assert_includes candidat, "PROMOTION_SUSPENDUE"
     assert_includes candidat, 'if [ "$SUSPENDUE" = true ] && [ "$ESSAI" != true ]', "suspendue, seule la répétition part"

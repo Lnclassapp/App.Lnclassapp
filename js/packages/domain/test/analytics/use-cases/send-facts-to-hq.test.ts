@@ -1,0 +1,195 @@
+import { beforeEach, describe, expect, it } from "vitest"
+import type { HqBatch, HqFact } from "../../../src/analytics/entities/hq-fact.ts"
+import { HqRefused } from "../../../src/analytics/ports/hq-gateway-port.ts"
+import { SendFactsToHq } from "../../../src/analytics/use-cases/send-facts-to-hq.ts"
+
+const HOUR = 3_600_000
+let now: Date
+let reached: Date
+let sent: HqBatch[]
+let events: HqFact[]
+let state: Map<string, HqFact>
+let failAt: number | null
+let refused: (fact: HqFact) => boolean
+let dropped: string[]
+
+const classroom = { id: "c1", name: "3e 2", school: { id: "e1", name: "Lycée", drena: { id: "d1", name: "Abidjan 1" } } }
+const done = (at: string, id = at): HqFact => ({ id, at: new Date(at), kind: "exercise_completed", classroom, material: "SVT" })
+const saved = (students: number, active = true): HqFact => ({
+  id: String(Math.random()),
+  at: now,
+  kind: "classroom_saved",
+  classroom,
+  active,
+  students,
+  teachers: [],
+})
+const build = () =>
+  new SendFactsToHq({
+    clock: { now: () => now },
+    onDropped: ({ id }) => dropped.push(id),
+    facts: {
+      events: async ({ after, upTo }) => events.filter(({ at }) => at > after && at <= upTo),
+      state: async () => new Map(state),
+    },
+    gateway: {
+      send: async (batch) => {
+        if (failAt !== null && sent.length >= failAt) throw new Error("coupé")
+        if (batch.facts.some(refused)) throw new HqRefused("statut 422")
+        sent.push(batch)
+        if (batch.complete_until > reached) reached = batch.complete_until
+        return reached
+      },
+    },
+  })
+/** Sans la question de départ, qui ne promet rien. */
+const batches = () => sent.filter(({ complete_until }) => complete_until.getTime() > 0)
+const kinds = () => batches().flatMap(({ facts }) => facts.map(({ kind }) => kind))
+
+beforeEach(() => {
+  now = new Date("2026-10-07T12:00:00Z")
+  reached = new Date("2026-10-07T11:00:00Z")
+  sent = []
+  events = []
+  state = new Map()
+  failAt = null
+  refused = () => false
+  dropped = []
+})
+
+describe("l'envoi des faits", () => {
+  it("part de ce que HQ a déjà, s'arrête une minute avant maintenant et le promet", async () => {
+    events = [done("2026-10-07T11:00:00Z"), done("2026-10-07T11:30:00Z"), done("2026-10-07T11:59:30Z")]
+    expect(await build().call()).toEqual({ events: 1, changes: 0, dropped: 0, caughtUp: true })
+    expect(batches()).toEqual([{ complete_until: new Date("2026-10-07T11:59:00Z"), facts: [events[1]] }])
+  })
+
+  it("donne un signe de vie même sans rien à dire", async () => {
+    await build().call()
+    expect(batches()).toEqual([{ complete_until: new Date("2026-10-07T11:59:00Z"), facts: [] }])
+  })
+
+  it("commence 30 jours en arrière avec une base neuve", async () => {
+    reached = new Date(0)
+    events = [done("2026-09-01T10:00:00Z"), done("2026-09-10T10:00:00Z")]
+    expect(await build().call()).toMatchObject({ events: 1, caughtUp: true })
+  })
+
+  it("coupe à 500 faits, et seul le dernier paquet promet la suite", async () => {
+    events = Array.from({ length: 1001 }, (_, index) => done(new Date(reached.getTime() + 1000 * (index + 1)).toISOString()))
+    await build().call()
+    expect(batches().map(({ facts }) => facts.length)).toEqual([500, 500, 1])
+    expect(batches().map(({ complete_until }) => complete_until.toISOString())).toEqual([
+      "2026-10-07T11:00:00.000Z",
+      "2026-10-07T11:00:00.000Z",
+      "2026-10-07T11:59:00.000Z",
+    ])
+  })
+
+  it("coupe aussi avant 1 Mo", async () => {
+    const material = "é".repeat(100_000)
+    events = Array.from({ length: 5 }, (_, index) => ({
+      id: String(index),
+      at: new Date(`2026-10-07T11:3${index}:00Z`),
+      kind: "exercise_completed",
+      classroom,
+      material,
+    }))
+    await build().call()
+    for (const batch of batches()) expect(Buffer.byteLength(JSON.stringify(batch))).toBeLessThan(1_000_000)
+    expect(kinds()).toHaveLength(5)
+  })
+
+  it("rend la main après quatre minutes de rattrapage", async () => {
+    reached = new Date(now.getTime() - 48 * HOUR)
+    events = [done("2026-10-06T10:00:00Z")]
+    const sender = build()
+    const read = events
+    Object.defineProperty(read, "filter", {
+      value: (keep: (fact: HqFact) => boolean) => {
+        now = new Date(now.getTime() + 3 * 60_000)
+        return [...read].filter(keep)
+      },
+    })
+    expect(await sender.call()).toMatchObject({ caughtUp: false })
+  })
+})
+
+describe("un fait refusé", () => {
+  it("est écarté et signalé, sans bloquer les autres ni la promesse", async () => {
+    events = Array.from({ length: 9 }, (_, index) => done(`2026-10-07T11:3${index}:00Z`, String(index)))
+    refused = ({ id }) => id === "4" || id === "8"
+    expect(await build().call()).toEqual({ events: 9, changes: 0, dropped: 2, caughtUp: true })
+    expect(dropped).toEqual(["4", "8"])
+    expect(batches().flatMap(({ facts }) => facts.map(({ id }) => id))).toEqual(["0", "1", "2", "3", "5", "6", "7"])
+    expect(reached).toEqual(new Date("2026-10-07T11:59:00Z"))
+  })
+
+  it("en trop grand nombre, arrête tout sans avancer : c'est le contrat qui a changé", async () => {
+    events = Array.from({ length: 60 }, (_, index) => done(new Date(reached.getTime() + 1000 * (index + 1)).toISOString()))
+    refused = () => true
+    await expect(build().call()).rejects.toBeInstanceOf(HqRefused)
+    expect(reached).toEqual(new Date("2026-10-07T11:00:00Z"))
+  })
+})
+
+describe("l'état des classes", () => {
+  const minuteLater = () => {
+    now = new Date(now.getTime() + 60_000)
+    sent = []
+  }
+
+  it("part avant les événements, sans rien promettre, puis seulement quand il change", async () => {
+    events = [done("2026-10-07T11:30:00Z")]
+    state.set("c1", saved(40))
+    const sender = build()
+    await sender.call()
+    expect(kinds()).toEqual(["classroom_saved", "exercise_completed"])
+    expect(batches()[0]?.complete_until).toEqual(new Date("2026-10-07T11:00:00Z"))
+    minuteLater()
+    state.set("c1", saved(40))
+    expect(await sender.call()).toMatchObject({ changes: 0 })
+    minuteLater()
+    state.set("c1", saved(41))
+    expect(await sender.call()).toMatchObject({ changes: 1 })
+  })
+
+  it("ferme une classe effacée, une seule fois", async () => {
+    state.set("c1", saved(40))
+    const sender = build()
+    await sender.call()
+    minuteLater()
+    state.clear()
+    await sender.call()
+    expect(batches().flatMap(({ facts }) => facts)).toMatchObject([{ kind: "classroom_saved", active: false, teachers: [] }])
+    minuteLater()
+    expect(await sender.call()).toMatchObject({ changes: 0 })
+  })
+
+  it("repart si l'envoi a été coupé, ou si HQ a perdu sa mémoire", async () => {
+    state.set("c1", saved(40))
+    const sender = build()
+    failAt = 1
+    await expect(sender.call()).rejects.toThrow("coupé")
+    failAt = null
+    minuteLater()
+    expect(await sender.call()).toMatchObject({ changes: 1 })
+    minuteLater()
+    reached = new Date(0)
+    expect(await sender.call()).toMatchObject({ changes: 1 })
+  })
+
+  it("repart après une réponse perdue, même revenu à sa valeur d'avant", async () => {
+    state.set("c1", saved(40))
+    const sender = build()
+    await sender.call()
+    minuteLater()
+    state.set("c1", saved(41))
+    failAt = 1
+    await expect(sender.call()).rejects.toThrow("coupé")
+    failAt = null
+    minuteLater()
+    state.set("c1", saved(40))
+    expect(await sender.call()).toMatchObject({ changes: 1 })
+  })
+})

@@ -42,6 +42,17 @@ describe("production", () => {
     expect([undefined, "", "0", "f", "false", "FALSE", "off"].map(enabled)).toEqual(Array(7).fill(false))
   })
 
+  it("HQ_URL et HQ_FACTS_SECRET vont ensemble, en https ; absents, aucun fait ne part", () => {
+    const secret = "s".repeat(32)
+    expect(production().hq).toBeNull()
+    expect(production({ HQ_URL: "https://hq.test", HQ_FACTS_SECRET: secret }).hq).toEqual({ url: "https://hq.test", secret })
+    expect(() => production({ HQ_URL: "https://hq.test" })).toThrow("vont ensemble")
+    expect(() => production({ HQ_URL: "http://hq.test", HQ_FACTS_SECRET: secret })).toThrow("https")
+    expect(() => production({ HQ_URL: "https://hq.test", HQ_FACTS_SECRET: "court" })).toThrow("32 caractères")
+    const pullRequest = { PR_BASE_ENVIRONMENT: "develop", RAILWAY_ENVIRONMENT_NAME: "pr-1" }
+    expect(production({ HQ_URL: "https://hq.test", HQ_FACTS_SECRET: secret, ...pullRequest }).hq).toBeNull()
+  })
+
   it("une valeur hors liste est refusée", () => {
     expect(() => production({ LOG_LEVEL: "verbose" })).toThrow("LOG_LEVEL")
     expect(() => production({ PORT: "abc" })).toThrow("PORT")

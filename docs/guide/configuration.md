@@ -86,6 +86,7 @@ Suspendue tant que `PROMOTION_SUSPENDUE` vaut `true`. Mise en service, dans l'or
 | `ANDROID_TEACHER_PACKAGE_NAME` | Identifiant de l'app « Lnclass Teacher » déclaré dans `/.well-known/assetlinks.json` (ADR-0086 §4.7). `com.lnclass.teacher` par défaut (production) ; **Develop** : `com.lnclass.teacher.develop` |
 | `ANDROID_STUDENT_STORE_URL`, `ANDROID_TEACHER_STORE_URL` | Fiches Play Store des deux apps (ADR-0086 §4.5) : le refus de l'autre app y envoie. Vides tant que les apps ne sont pas publiées : le refus mène au site |
 | `ANDROID_CERT_FINGERPRINTS` | Empreintes SHA-256 des certificats qui signent l'app Android, séparées par des virgules (`AA:BB:…`). Production : celle de la clé de signature d'app de la Play Console (Intégrité de l'application) ; Develop : celle de la clé des APK de test, commune aux deux apps (alias `lnclass-test`, gardée par le porteur hors dépôt), `55:E0:B1:98:E5:42:A5:88:D2:17:F1:EB:8E:26:E7:CE:E7:A2:19:42:38:D2:D4:44:74:07:9E:B4:AA:A4:37:B3`, posée le 2026-10-08. Vide : aucun lien ne s'ouvre dans l'app, le navigateur les ouvre |
+| `HQ_URL`, `HQ_FACTS_SECRET` | Application TypeScript seulement (`js/`) : l'adresse https de l'application interne de l'équipe et le secret, 32 caractères au moins, qui signe les envois. Les deux ou aucune. Absentes : aucun fait ne part |
 | `BUCKET_REGION` | Région du bucket, `auto` par défaut |
 | `BUCKET_FORCE_PATH_STYLE` | `true` si le bucket annonce des URL en *path-style* |
 

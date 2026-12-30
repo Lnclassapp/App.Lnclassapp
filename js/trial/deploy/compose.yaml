@@ -45,7 +45,7 @@ services:
     cpus: 1.0
     environment:
       REVISION: ${REVISION:?REVISION manquant}
-      ARCHIVE_URL: https://codeload.github.com/Lnclassapp/App.Lnclassapp-26-dec-2026/tar.gz/${REVISION}
+      ARCHIVE_URL: https://codeload.github.com/Lnclassapp/App.Lnclassapp/tar.gz/${REVISION}
       CI: "true"
       TMPDIR: /home/node
       XDG_CACHE_HOME: /home/node/cache
