@@ -109,6 +109,7 @@ Un chantier `/optimize` séparé : tâches de fond dans le processus web, KaTeX 
 - Un parcours en React, installé comme une app : connexion, leçon avec formules, exercice avec figure à glisser, réseau coupé, copie envoyée au retour.
 - Une page « Mesures » dans l'app : le porteur fait l'essai sans ordinateur ([guide](../../../js/trial/README.md)).
 - Un essai à blanc avec les vrais secrets, sur le serveur et sur une copie de la base détruite le jour même. Seuls des nombres en sortent ([marche à suivre](../../../js/trial/dry-run/README.md)).
+- Avant la vraie bascule, une répétition Rails → Node → Rails → Node sur une copie jetable de la vraie base, lancée depuis GitHub ([marche à suivre](../../../js/trial/rehearsal/README.md)).
 - Le module de compatibilité Rails, jeton CSRF compris.
 - Trois relevés : élèves actifs par semaine, usage des salles de révision, versions d'Android.
 - Le poids JS réel avec menu, textes, hors connexion et notifications (mesure : `js/apps/lnclass/scripts/bundle-size.ts`). Le nouveau plafond se fixe **après** cette mesure.

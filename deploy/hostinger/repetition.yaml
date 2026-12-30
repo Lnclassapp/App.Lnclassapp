@@ -1,0 +1,140 @@
+# Répétition de la bascule sur une copie jetable de la vraie base (js/trial/rehearsal/README.md). Envoyé, suivi puis
+# détruit par script/hostinger/repetition.py, jamais à la main. Règles tenues par test/config/hostinger_repetition_test.rb :
+# - le projet ne possède aucun volume et n'emprunte à la production que ses sauvegardes, en lecture seule ;
+# - son seul réseau est fermé : ni Internet, ni la production ; aucun port ;
+# - la copie vit en mémoire vive, jamais échangée sur le disque, et rend la place d'abord si le serveur en manque ;
+# - PostgreSQL, la restauration et Rails n'écrivent rien au journal ; celui de « runner » n'a que des étapes et des nombres.
+name: lnclass-repetition
+
+x-service: &service
+  restart: "no"
+  oom_score_adj: 1000
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging: { driver: json-file, options: { max-size: 1m, max-file: "1" } }
+
+services:
+  db:
+    <<: *service
+    image: postgres:18
+    # Le démarrage de l'image change de propriétaire et d'utilisateur.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    environment:
+      POSTGRES_USER: lnclass
+      POSTGRES_DB: repetition
+      # Personne d'autre que ce projet n'atteint ce réseau ; le mot de passe de la vraie base n'est pas demandé.
+      POSTGRES_HOST_AUTH_METHOD: trust
+    # Une copie jetable : rien à protéger d'une coupure. Le journal de PostgreSQL cite des données : il est perdu.
+    entrypoint: ["sh", "-c"]
+    command: ["exec docker-entrypoint.sh postgres -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c max_wal_size=128MB >/dev/null 2>&1"]
+    tmpfs: ["/var/lib/postgresql:size=1200m"]
+    shm_size: 128mb
+    mem_limit: 1600m
+    memswap_limit: 1600m
+    cpus: 1.0
+
+  # Dernière sauvegarde complète du service « backup » de la production. Le verdict va dans la base « postgres » de la copie.
+  restore:
+    <<: *service
+    image: postgres:18
+    # Les sauvegardes appartiennent à root.
+    entrypoint: ["bash", "-c"]
+    environment: { PGHOST: db, PGUSER: lnclass, PGDATABASE: postgres }
+    command:
+      - |
+        exec >/dev/null 2>&1
+        start=$$(date +%s) age=0 size=0
+        q() { psql -qX -v ON_ERROR_STOP=1 -c "$$1"; }
+        end() { q "insert into restauration values ($$1, $$age, $$size, $$(( $$(date +%s) - start )))"; exit; }
+        until q "create table if not exists restauration (cause text, age_minutes int, taille_mo int, secondes int)"; do sleep 1; done
+        # Autant de mémoire libre que la somme des plafonds de ce fichier : la production garde la sienne.
+        free=$$(awk '/^MemAvailable/ { print int($$2 / 1024) }' /proc/meminfo)
+        [ "$${free:-0}" -ge 3700 ] || end "'memoire'"
+        last=$$(ls /backups | grep -E '^lnclass-[0-9]{8}-[0-9]{6}$$' | tail -n 1)
+        dump=/backups/$$last/base.dump
+        [ -n "$$last" ] && [ -s "$$dump" ] || end "'absente'"
+        age=$$(( ($$(date +%s) - $$(stat -c %Y "$$dump")) / 60 ))
+        size=$$(( $$(stat -c %s "$$dump") / 1048576 ))
+        # Une par nuit : au-delà de deux jours, le service de sauvegarde est en panne.
+        [ "$$age" -le 2880 ] || end "'ancienne'"
+        pg_restore --list "$$dump" || end "'illisible'"
+        q "do 'begin create role lnclass_js; exception when duplicate_object then null; end'" || end "'droits'"
+        pg_restore --exit-on-error --jobs 2 --dbname repetition "$$dump" || end "'restauration'"
+        end null
+    volumes: ["backups:/backups:ro"]
+    read_only: true
+    # L'image déclare un volume à cet endroit : sans cette ligne, le projet en posséderait un.
+    tmpfs: ["/tmp:size=16m", "/var/lib/postgresql:size=1m"]
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 1.0
+
+  # Le Rails que la production sert aujourd'hui, avec sa clé. Aucune tâche de fond, aucun service extérieur réglé.
+  app:
+    <<: *service
+    image: lnclass-app:${APP_REVISION:?APP_REVISION manquant}
+    pull_policy: never
+    environment:
+      RAILS_ENV: production
+      RAILS_MASTER_KEY: ${RAILS_MASTER_KEY:?RAILS_MASTER_KEY manquant}
+      DATABASE_URL: postgres://lnclass@db:5432/repetition
+      HTTP_PORT: "8080"
+      APP_HOSTS: repetition.test
+      RAILS_JOBS: "off"
+      RAILWAY_ENVIRONMENT_NAME: production
+      ACTIVE_STORAGE_SERVICE: local
+      ACTIVE_STORAGE_VOLUME: "1"
+      SCHOOL_SPACE_ENABLED: ${SCHOOL_SPACE_ENABLED:-}
+      TEACHER_ANNOUNCEMENTS_ENABLED: ${TEACHER_ANNOUNCEMENTS_ENABLED:-}
+    entrypoint: ["bash", "-c"]
+    # La même entrée que la production, sans les données de départ (PREPARE_DATABASE).
+    command:
+      - |
+        exec >/dev/null 2>&1
+        until [ "$$(psql -h db -U lnclass -d postgres -Atc 'select count(*) from restauration where cause is null')" = 1 ]; do sleep 1; done
+        exec /rails/bin/docker-entrypoint ./bin/thrust ./bin/rails server
+    mem_limit: 1g
+    memswap_limit: 1g
+    pids_limit: 256
+    cpus: 1.0
+
+  # L'application Node à essayer et le programme de la répétition, qui l'allume et l'éteint.
+  runner:
+    <<: *service
+    image: ghcr.io/lnclassapp/lnclass-node-repetition:${NODE_REVISION:?NODE_REVISION manquant}
+    init: true
+    command: ["node", "/repetition/rehearsal.mjs"]
+    healthcheck: { disable: true }
+    environment:
+      RAILS_URL: http://app:8080
+      APP_DIRECTORY: /lnclass/js/apps/lnclass
+      NODE_PORT: "8081"
+      PGHOST: db
+      PGUSER: lnclass
+      PGDATABASE: repetition
+      APP_HOSTS: repetition.test
+      CANONICAL_HOST: repetition.test
+      RAILWAY_ENVIRONMENT_NAME: production
+      ACTIVE_STORAGE_VOLUME: "1"
+      STORAGE_ROOT: /tmp/storage
+      SECRET_KEY_BASE: ${NODE_SECRET_KEY_BASE:?NODE_SECRET_KEY_BASE manquant}
+      ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY: ${NODE_PRIMARY_KEY:?NODE_PRIMARY_KEY manquant}
+      ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY: ${NODE_DETERMINISTIC_KEY:?NODE_DETERMINISTIC_KEY manquant}
+      ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT: ${NODE_KEY_DERIVATION_SALT:?NODE_KEY_DERIVATION_SALT manquant}
+      SCHOOL_SPACE_ENABLED: ${SCHOOL_SPACE_ENABLED:-}
+      TEACHER_ANNOUNCEMENTS_ENABLED: ${TEACHER_ANNOUNCEMENTS_ENABLED:-}
+    read_only: true
+    tmpfs: ["/tmp:size=64m"]
+    mem_limit: 768m
+    memswap_limit: 768m
+    pids_limit: 128
+    cpus: 1.0
+
+networks:
+  default:
+    internal: true
+
+volumes:
+  backups:
+    external: true
+    name: lnclass_backups

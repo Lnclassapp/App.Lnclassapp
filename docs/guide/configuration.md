@@ -44,7 +44,7 @@ Ces secrets ne vont **pas** dans *Repository secrets*. Créer deux Environments 
 | `GH_DEPLOY_TOKEN` | les deux | Jeton GitHub en lecture seule du dépôt (contenu), pour construire l'image | Idem |
 | `LNCLASS_RAILS_MASTER_KEY` | `production` seule, facultatif | Clé maîtresse Rails | Le `.env` du VPS la garde ; posée, elle prime |
 | `LNCLASS_CLAUDE_AGENTAI_SECRET` | `production` seule, facultatif | Secret du contact Claude AgentAI | Idem |
-| `LNCLASS_NODE_SECRET_KEY_BASE`, `LNCLASS_NODE_PRIMARY_KEY`, `LNCLASS_NODE_DETERMINISTIC_KEY`, `LNCLASS_NODE_KEY_DERIVATION_SALT` | `production` seule, facultatifs | Les clés de l'application TypeScript, égales à celles des *credentials* de Rails (`secret_key_base` et `active_record_encryption`) | Rails sert comme avant ; seul le passage à Node est refusé ([`retour-arriere.md`](retour-arriere.md) §8) |
+| `LNCLASS_NODE_SECRET_KEY_BASE`, `LNCLASS_NODE_PRIMARY_KEY`, `LNCLASS_NODE_DETERMINISTIC_KEY`, `LNCLASS_NODE_KEY_DERIVATION_SALT` | `production` seule, facultatifs | Les clés de l'application TypeScript, égales à celles des *credentials* de Rails (`secret_key_base` et `active_record_encryption`) | Rails sert comme avant ; seuls le passage à Node ([`retour-arriere.md`](retour-arriere.md) §8) et sa [répétition](../../js/trial/rehearsal/README.md) sont refusés |
 
 **Jamais au niveau du dépôt (*Repository secrets*)** : toute branche de chantier pourrait alors lire le jeton Hostinger. Sans Environments (offre GitHub Free, dépôt privé), ne rien poser : le déploiement reste manuel (`script/hostinger/deployer.py`, depuis une session Claude Code).
 

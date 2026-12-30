@@ -1,0 +1,120 @@
+# Rehearses the switch to Node on a throwaway copy of the real base, on the VPS (js/trial/rehearsal/README.md).
+# Started by hand from main only: the code that holds the token and the keys is main's; Develop only gives the image to
+# try. The log is public: script/hostinger/repetition.py shows steps, durations and counts, nothing else.
+# test/guards/repetition_workflow_test.rb holds the rules.
+name: Répétition
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "essai : contrôle tout, n'envoie rien. nettoyer : supprime une répétition restée sur le VPS"
+        required: true
+        type: choice
+        options: [ essai, repeter, nettoyer ]
+        default: essai
+      sha:
+        description: "SHA complet (40 caractères) de Node à essayer, présent sur Develop ou main (inutile pour nettoyer)"
+        required: false
+        type: string
+
+permissions: {}
+
+# One at a time, never cancelled by the next: the copy must be deleted by the run that made it.
+concurrency:
+  group: repetition
+  cancel-in-progress: false
+
+jobs:
+  # No secret here: the job's own token writes the package, and nothing else. deployer.py only serves « lnclass-node ».
+  image:
+    name: image de répétition
+    if: github.repository == 'Lnclassapp/App.Lnclassapp' && github.ref == 'refs/heads/main' && inputs.mode != 'nettoyer'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/lnclassapp/lnclass-node-repetition
+      REVISION: ${{ inputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Construction et publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          if ! printf '%s' "$REVISION" | grep -Eq '^[0-9a-f]{40}$' ||
+             { ! git merge-base --is-ancestor "$REVISION" origin/Develop && ! git merge-base --is-ancestor "$REVISION" origin/main; }; then
+            echo "::error::La révision doit être un SHA complet, présent sur Develop ou main."
+            exit 1
+          fi
+          git checkout --quiet --detach "$REVISION"
+          if [ ! -f js/trial/rehearsal/Dockerfile ]; then
+            echo "::error::Révision antérieure à la répétition : rien à essayer."
+            exit 1
+          fi
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin
+          if docker manifest inspect "$IMAGE:$REVISION" > /dev/null 2>&1; then
+            echo "Image déjà publiée."
+            exit 0
+          fi
+          docker build --file js/apps/lnclass/Dockerfile --tag "lnclass-node:repetition" .
+          docker build --file js/trial/rehearsal/Dockerfile --tag "$IMAGE:$REVISION" .
+          docker push --quiet "$IMAGE:$REVISION"
+
+  repetition:
+    name: répétition
+    needs: image
+    # « nettoyer » skips the image.
+    if: >-
+      !cancelled() && github.repository == 'Lnclassapp/App.Lnclassapp' && github.ref == 'refs/heads/main' &&
+      (needs.image.result == 'success' || inputs.mode == 'nettoyer')
+    runs-on: ubuntu-latest
+    # 15 min of start, 30 of rehearsal, 15 of deletion. Not a CI job (ADR-0107).
+    timeout-minutes: 70
+    environment: production
+    permissions:
+      contents: read
+    env:
+      HOSTINGER_API_TOKEN: ${{ secrets.HOSTINGER_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Jeton présent
+        run: |
+          if [ -z "$HOSTINGER_API_TOKEN" ]; then
+            echo "::error::HOSTINGER_API_TOKEN manque à l'Environment production : rien envoyé."
+            exit 1
+          fi
+
+      - name: Répétition
+        if: inputs.mode != 'nettoyer'
+        env:
+          MODE: ${{ inputs.mode }}
+          REVISION: ${{ inputs.sha }}
+          REPETITION_RUN: ${{ github.run_id }}-${{ github.run_attempt }}
+          LNCLASS_RAILS_MASTER_KEY: ${{ secrets.LNCLASS_RAILS_MASTER_KEY }}
+          LNCLASS_NODE_SECRET_KEY_BASE: ${{ secrets.LNCLASS_NODE_SECRET_KEY_BASE }}
+          LNCLASS_NODE_PRIMARY_KEY: ${{ secrets.LNCLASS_NODE_PRIMARY_KEY }}
+          LNCLASS_NODE_DETERMINISTIC_KEY: ${{ secrets.LNCLASS_NODE_DETERMINISTIC_KEY }}
+          LNCLASS_NODE_KEY_DERIVATION_SALT: ${{ secrets.LNCLASS_NODE_KEY_DERIVATION_SALT }}
+        run: python3 -I script/hostinger/repetition.py "$MODE" "$REVISION"
+
+      # The step above already deletes its project. This one is for a run killed in the middle, and only for its own.
+      - name: Rien ne reste sur le serveur
+        if: always() && inputs.mode == 'repeter' && env.HOSTINGER_API_TOKEN != ''
+        env:
+          REPETITION_RUN: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: python3 -I script/hostinger/repetition.py nettoyer
+
+      - name: Nettoyage demandé
+        if: inputs.mode == 'nettoyer'
+        run: python3 -I script/hostinger/repetition.py nettoyer
