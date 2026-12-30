@@ -1,0 +1,27 @@
+# Prend la place de la répétition (repetition.yaml, même projet, mêmes services) avant sa suppression, envoyé par
+# script/hostinger/repetition.py. Supprimer un projet peut emporter les images qu'il nomme, or « lnclass-app » n'existe
+# que sur le VPS : ici tout tourne sur l'image jetable, sans clé, sans donnée et sans volume. La copie, elle, disparaît
+# dès le remplacement. Règles tenues par test/config/hostinger_repetition_test.rb.
+name: lnclass-repetition
+
+x-service: &service
+  image: ghcr.io/lnclassapp/lnclass-node-repetition:${NODE_REVISION:?NODE_REVISION manquant}
+  # En vie le temps d'être vu dans la liste des conteneurs.
+  command: ["sleep", "3000"]
+  init: true
+  restart: "no"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  healthcheck: { disable: true }
+  mem_limit: 32m
+
+services:
+  db: *service
+  restore: *service
+  app: *service
+  runner: *service
+
+networks:
+  default:
+    internal: true

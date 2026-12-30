@@ -58,6 +58,9 @@ const page = (given: Partial<StudyRoomPostsModel> = {}): StudyRoomPostsModel => 
 const teacherPage = (given: Partial<StudyRoomPostsModel> = {}) => page({ canAnnounce: true, canModerate: true, ...given })
 const posts = (model: StudyRoomPostsModel) => renderFor(<StudyRoomPosts page={model} />, { path: RECRE })
 
+/** `lnclass:study-room:<séance>:<compte>`, la clé des pages de Rails. */
+const DRAFT_KEY = "lnclass:study-room:s1:77"
+
 describe("les messages", () => {
   it("sans message, une seule ligne d'état au-dessus du champ ; les avis se posent en bas", async () => {
     const root = await posts(page())
@@ -276,13 +279,15 @@ describe("une séance", () => {
 
   it("terminée : les résultats et la version retenue, ou la fin de la conservation", async () => {
     const copy = { questions: [question(), question({ key: "q2", prompt: "Cite un gaz" })], answers: { q1: "La lumière" } }
-    const root = await show({ state: "closed", participation: "joined", resultsOpen: true, retained: { copy } })
+    const root = await show({ state: "closed", participation: "joined", resultsOpen: true, retained: { copy, draftKey: DRAFT_KEY } })
     expect(one(root, "#study_room_results_link").getAttribute("href")).toBe(`${ROOM}/seances/s1/resultats`)
     expect(texts(root, "#study_room_retained li")).toEqual([
       "Question 1Explique la photosynthèseLa lumière",
       "Question 2Cite un gazPas de réponse",
     ])
-    expect((await show({ state: "closed", retained: { copy: null } })).textContent).toContain("Tu n’as rendu aucune copie.")
+    expect((await show({ state: "closed", retained: { copy: null, draftKey: DRAFT_KEY } })).textContent).toContain(
+      "Tu n’as rendu aucune copie.",
+    )
     const over = await show({ state: "closed", participation: "joined", retentionOver: true })
     expect(one(over, "#study_room_retention_over").textContent).toContain("ne sont plus conservés")
     expect(over.querySelector("#study_room_retained, #study_room_results_link")).toBeNull()
@@ -298,17 +303,22 @@ describe("une séance", () => {
   })
 
   it("le brouillon jamais parti est signalé, puis effacé", async () => {
-    const KEY = "lnclass:study-room:s1:abc"
-    const closed = <StudyRoomSession session={session({ state: "closed", retained: { copy: null } })} />
+    const closed = <StudyRoomSession session={session({ state: "closed", retained: { copy: null, draftKey: DRAFT_KEY } })} />
     const leftovers = async (draft: string | null) => {
-      if (draft !== null) localStorage.setItem(KEY, draft)
-      const root = await mountFor(closed, { shell: { offlineKey: "abc" } })
+      if (draft !== null) localStorage.setItem(DRAFT_KEY, draft)
+      const root = await mountFor(closed)
       const [notice] = root.querySelectorAll<HTMLElement>("#study_room_retained [role=status]")
-      return [notice?.hidden, localStorage.getItem(KEY)]
+      return [notice?.hidden, localStorage.getItem(DRAFT_KEY)]
     }
     expect(await leftovers(JSON.stringify({ revision: 1, entries: [], unsynced: true }))).toEqual([false, null])
     expect(await leftovers(JSON.stringify({ revision: 1, entries: [], unsynced: false }))).toEqual([true, null])
     expect(await leftovers(null)).toEqual([true, null])
+
+    // Celui d'un autre compte du téléphone n'est ni lu, ni effacé.
+    const draft = JSON.stringify({ revision: 1, entries: [], unsynced: true })
+    localStorage.setItem("lnclass:study-room:s1:78", draft)
+    expect(await leftovers(null)).toEqual([true, null])
+    expect(localStorage.getItem("lnclass:study-room:s1:78")).toBe(draft)
   })
 
   it("le décompte suit les secondes du serveur et s'arrête à zéro", async () => {

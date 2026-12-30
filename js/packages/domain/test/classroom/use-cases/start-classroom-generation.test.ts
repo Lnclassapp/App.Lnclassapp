@@ -12,9 +12,11 @@ const NOW = new Date("2026-09-28T12:00:00Z")
 const TEAM = actor({ userId: 7, role: "team", teamRole: "content" })
 
 let running: boolean
+let queueAccepts: boolean
 let calls: unknown[][]
 beforeEach(() => {
   running = false
+  queueAccepts = true
   calls = []
 })
 const start = (by: Actor | null = TEAM) =>
@@ -29,11 +31,15 @@ const start = (by: Actor | null = TEAM) =>
         calls.push(["create", input])
         return success(new FakeReports(input.kind).report)
       },
+      async finish({ id, status, errors }) {
+        calls.push(["finish", id, status, errors.map(({ code }) => code)])
+        return true
+      },
     }),
     queue: stub<ImportQueuePort>({
       async enqueue({ kind, reportId }) {
         calls.push(["enqueue", kind, reportId])
-        return true
+        return queueAccepts
       },
     }),
     policy: new ManageSchoolPolicy(),
@@ -60,4 +66,10 @@ it("une génération déjà en cours donne conflict, sans seconde tâche", async
   running = true
   expect(await start()).toEqual(refused("conflict", { kind: ["already_running"] }))
   expect(steps()).toEqual(["stale"])
+})
+
+it("une tâche que la file refuse : rapport failed avec son motif, unavailable", async () => {
+  queueAccepts = false
+  expect(await start()).toEqual(refused("unavailable"))
+  expect(calls.at(-1)).toEqual(["finish", 1, "failed", ["not_enqueued"]])
 })

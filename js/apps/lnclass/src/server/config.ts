@@ -28,6 +28,8 @@ export type Config = {
   /** Seuls hôtes que les moteurs de recherche indexent (ADR-0074). */
   indexedHosts: readonly string[]
   storage: { service: "test" | "local" | "railway"; root: string; bucket: BucketConfig | null }
+  /** Le dossier public/assets de Rails, relu après ceux de Node pendant la bascule ; null : aucun. */
+  railsAssets: string | null
   jobs: { enabled: boolean; concurrency: number }
   push: { publicKey: string | null; privateKey: string | null; subject: string | null; deliveryEnabled: boolean }
   languageModels: { apiKey: string | null; modelText: string; modelAudio: string }
@@ -113,6 +115,7 @@ export function readConfig(env: Env): Config {
       deterministicKey: secret("ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY"),
       keyDerivationSalt: secret("ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT"),
     },
+    railsAssets: text(env, "RAILS_ASSETS_PATH"),
     hosts: local ? list(env, "APP_HOSTS") : list(env, "APP_HOSTS").length > 0 ? list(env, "APP_HOSTS") : ["localhost"],
     canonicalHost,
     indexedHosts: ["lnclass.com", "www.lnclass.com"],
@@ -194,9 +197,10 @@ function storageOf(env: Env, environment: Environment, secret: (name: string) =>
     return { service: "local", root: text(env, "STORAGE_ROOT") ?? join(repository, "storage"), bucket: null }
   const name = text(env, "ACTIVE_STORAGE_SERVICE") ?? "railway"
   if (name !== "railway" && name !== "local") throw new Error(`ACTIVE_STORAGE_SERVICE=${name} : railway ou local attendu`)
-  // Le conteneur de production ne garde aucun fichier : « local » y perdrait tout au déploiement suivant (F-25).
-  if (name === "local" && text(env, "RAILWAY_ENVIRONMENT_NAME")?.toLowerCase() === "production")
-    throw new Error("ACTIVE_STORAGE_SERVICE=local refusé en production : son conteneur ne garde aucun fichier (F-25)")
+  // Le conteneur de production ne garde aucun fichier (F-25), sauf volume déclaré : la règle de config/storage_service.rb.
+  const production = text(env, "RAILWAY_ENVIRONMENT_NAME")?.toLowerCase() === "production"
+  if (name === "local" && production && env.ACTIVE_STORAGE_VOLUME !== "1")
+    throw new Error("ACTIVE_STORAGE_SERVICE=local refusé en production sans ACTIVE_STORAGE_VOLUME=1 (F-25)")
   if (name === "local") return { service: "local", root: secret("STORAGE_ROOT"), bucket: null }
   return {
     service: "railway",

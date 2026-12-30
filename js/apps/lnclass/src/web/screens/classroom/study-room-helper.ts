@@ -13,9 +13,6 @@ export const JOIN_STUDY_ROOM_PATH = `${STUDY_ROOMS_PATH}/rejoindre`
 export const studyRoomPath = (kind: StudyRoomKind, publicId: string): string => `${STUDY_ROOMS_PATH}/${kind}/${publicId}`
 export const studyRoomSessionPath = (room: { kind: StudyRoomKind; publicId: string }, publicId: string): string =>
   `${studyRoomPath(room.kind, room.publicId)}/seances/${publicId}`
-/** Le brouillon d'une copie sur l'appareil, propre à chaque compte (`offlineKey` de la coque) ; l'écran d'une séance terminée le relit. */
-export const studyRoomDraftKey = (sessionPublicId: string, offlineKey: string | null): string =>
-  `lnclass:study-room:${sessionPublicId}:${offlineKey ?? ""}`
 
 /** L'heure aujourd'hui, « hier », sinon la date. À écrire avec `suppressHydrationWarning` : une page gardée peut dater de la veille. */
 export function studyRoomTime(at: string, now = new Date()): string {

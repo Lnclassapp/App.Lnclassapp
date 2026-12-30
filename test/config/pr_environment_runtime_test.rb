@@ -55,6 +55,14 @@ class PrEnvironmentRuntimeTest < ActiveSupport::TestCase
     assert_includes puma_plugins(PR_ENV.merge("RAILWAY_ENVIRONMENT_NAME" => "Develop")), "solid_queue"
   end
 
+  test "RAILS_JOBS=off, and nothing else, leaves the tasks to the TypeScript application" do
+    assert_not_includes puma_plugins(OTHER_ENV.merge("RAILS_JOBS" => "off")), "solid_queue"
+    assert_includes puma_plugins(OTHER_ENV.merge("RAILS_JOBS" => "off")), "tmp_restart"
+    [ nil, "", "on", "OFF", "false", "0" ].each do |value|
+      assert_includes puma_plugins(OTHER_ENV.merge("RAILS_JOBS" => value)), "solid_queue", value.inspect
+    end
+  end
+
   test "Puma keeps its other plugins in a PR environment" do
     assert_includes puma_plugins(PR_ENV), "tmp_restart"
   end

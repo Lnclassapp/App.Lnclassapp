@@ -27,7 +27,9 @@ export async function handlePage(request: Request, { nonce, apiFetch }: PageCont
   const response = await visits.run(visit, () => handler.fetch(request))
   const headers = new Headers(response.headers)
   const isRedirect = response.status >= 300 && response.status < 400
-  if (visit.flash.length > 0 && !isRedirect) headers.append("Set-Cookie", CLEAR_FLASH)
+  // Turbo, d'une page de Rails restée ouverte, lit la page puis la recharge : le message attend cette seconde lecture.
+  const isReread = (request.headers.get("accept") ?? "").includes("text/vnd.turbo-stream.html")
+  if (visit.flash.length > 0 && !isRedirect && !isReread) headers.append("Set-Cookie", CLEAR_FLASH)
   for (const cookie of visit.setCookies) headers.append("Set-Cookie", cookie)
   const status = isRedirect || visit.status === 200 ? response.status : visit.status
   return new Response(response.body, { status, headers })

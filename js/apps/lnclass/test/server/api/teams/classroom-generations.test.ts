@@ -10,13 +10,15 @@ withDatabase()
 testApp(classroomGenerations)
 
 const PATH = "/api/teams/schools/classroom-generations"
+let accepts = true
 let sent: [string, object | undefined][] = []
 beforeEach(() => {
   sent = []
+  accepts = true
   setQueue({
     async enqueue(name, payload) {
-      sent.push([name, payload])
-      return true
+      if (accepts) sent.push([name, payload])
+      return accepts
     },
   })
 })
@@ -68,5 +70,17 @@ it(
     })
     expect(sent).toEqual([])
     expect(await rows("import_reports")).toHaveLength(2)
+  }),
+)
+
+it(
+  "la file refuse la tâche : le rapport est en échec, l'équipe est invitée à réessayer",
+  inRollback(async () => {
+    accepts = false
+    expect((await (await signInAs("team")).post(PATH)).json).toEqual({
+      redirect: "/teams/imports",
+      flash: { kind: "alert", message: "Le traitement n'a pas pu être lancé. Réessayez dans un instant." },
+    })
+    expect(await rows("import_reports")).toMatchObject([{ status: "failed", import_errors: [{ code: "not_enqueued" }] }])
   }),
 )

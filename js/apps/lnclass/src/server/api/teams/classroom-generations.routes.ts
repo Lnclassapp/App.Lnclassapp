@@ -25,6 +25,8 @@ export default (router: Router): void => {
         title: `${TEXTS}.already_running_title`,
         message: `${TEXTS}.already_running`,
       })
+    if (!result.ok && result.code === "unavailable")
+      return redirectTo(c, "/teams/imports", { alert: t("teams.imports.create.unavailable") })
     return sendResult(c, result, ({ publicId }) => redirectTo(c, reportPath(publicId), { notice: t(`${TEXTS}.started`) }))
   })
 }

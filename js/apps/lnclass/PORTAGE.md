@@ -119,7 +119,8 @@ Les écarts vus par le comparateur sont aussi dans `tools/compare/accepted.json`
   - `contenus:charger` : `src/server/commands/load-lessons.ts`, avec le même verrou que Rails. Le relancer ne change rien.
   - `script/contenus/synchroniser.rb --telecharger` : `deploy/prepare/download-lessons.ts`, pour le site de test seulement, avec la même empreinte. `GH_DEPLOY_TOKEN` est facultatif.
 - **Pas de migration automatique du site de test.** La préparation refuse une base créée avec un autre `schema.sql`, sans rien écrire. La marche à suivre est dans `deploy/README.md`.
-- **Une tâche de plus que Rails : `analytics/send_facts_to_hq`.** Chaque minute, elle envoie à l'application interne de l'équipe les exercices donnés et terminés, les classes, les jours de séance et les congés.
+- **Une tâche de plus que Rails : `analytics/send_facts_to_hq`.** Elle envoie à l'application interne de l'équipe les exercices donnés et terminés, les classes, les jours de séance et les congés.
+  - L'envoi part un peu plus d'une minute après l'action, les actions proches ensemble. Un passage de contrôle, toutes les 10 minutes, rattrape ce qui manque.
   - Le nom et le numéro des enseignants passent ; d'un élève, rien : un nombre par classe, et des copies finies sans auteur.
   - Éteinte tant que `HQ_URL` et `HQ_FACTS_SECRET` sont absents. Elle n'écrit rien dans la base.
 - **Une tâche de fond en échec n'est jamais rejouée toute seule, comme dans Rails.** Seule une tâche coupée par l'arrêt du serveur repart, une fois, au démarrage suivant.
@@ -128,3 +129,11 @@ Les écarts vus par le comparateur sont aussi dans `tools/compare/accepted.json`
   - 497 vraies leçons remplacent les leçons de remplissage : 6 leçons fictives sont archivées, 2 prennent le contenu de la vraie leçon du même nom ; leurs devoirs et leurs séances mènent à une vraie leçon.
   - 12 élèves inventés, 8 devoirs et 52 copies sont ajoutés à deux classes de 3ème ; l'effectif maximal de la 3ème 8 est relevé pour eux.
   - Les motifs « nouvel exercice » et « résultat » y sont allumés tant que l'équipe n'a rien réglé. Ailleurs, un motif reste éteint par défaut, comme dans Rails.
+- **Pages de Rails restées ouvertes à la bascule** (`src/server/http/rails-pages.ts`, à retirer après les 30 jours de tolérance).
+  - `POST /offline_copies`, `/push_subscriptions`, `/analytics/browser-events` et `/analytics/presence` répondent aussi sans `/api` : même origine et jeton CSRF de Rails. Les mesures du navigateur n'ont pas de jeton, comme en Rails : son programme d'arrière-plan n'en a pas.
+  - La copie d'une séance de salle de révision s'enregistre aussi : `PATCH /salle-de-revision/…/seances/…/copie`, en champs de formulaire comme son script les envoie. Un jeton refusé y donne 401 et non 422, que ce script prend pour un refus définitif : le brouillon reste sur l'appareil.
+  - Le brouillon gardé sur l'appareil a la même clé (`lnclass:study-room:<séance>:<numéro du compte>`) et le même format des deux côtés : une saisie non partie se retrouve à la bascule comme au retour à Rails, et est signalée si la séance est finie. Le serveur donne à l'écran la clé du seul compte connecté (`draftKey`) : le brouillon d'un autre compte du téléphone n'est ni lu, ni effacé.
+  - Un brouillon non parti sous l'ancienne clé de Node (la clé d'appareil du compte) n'est pas repris : seul le site de test en a eu, le temps d'une séance.
+  - « Se déconnecter » marche. Tout autre formulaire n'écrit rien : l'écran d'où il part se recharge, avec un message. Un script qui attend une réponse reçoit un 415.
+  - `RAILS_ASSETS_PATH` : le dossier `public/assets` de Rails, lu après les fichiers de Node, sous `/assets/` seulement. Sans ce réglage, ces fichiers donnent un 404.
+  - Le programme d'arrière-plan garde les pages de Rails du téléphone et leurs fichiers (cache `lnclass-assets-v1`). Les copies en attente sont dans la même base IndexedDB, qu'il ne touche pas.

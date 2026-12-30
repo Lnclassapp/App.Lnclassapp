@@ -8,7 +8,7 @@ import { fillFiles, storageOf } from "./files.ts"
 import { send } from "./request.ts"
 import { databaseUrl, HERE, REFERENCE, SETTINGS } from "./settings.ts"
 
-const APP = join(HERE, "../../apps/lnclass")
+export const APP = join(HERE, "../../apps/lnclass")
 const SERVER = join(REFERENCE, "server.json")
 const LOCK = join(REFERENCE, "server.lock")
 const IDLE = "lnclass_cmp_idle"
@@ -95,6 +95,26 @@ function lock(): boolean {
   }
 }
 
+// Les services du dehors : jamais ceux du terminal qui lance l'outil, puisque cross-read joue pour de vrai les tâches qui les appellent.
+const OUTSIDE = /^(HQ|OPENROUTER|VAPID|PUSH|BUCKET|ANDROID|RAILWAY|PR)_/
+
+/** Les réglages de l'app Node sur cette copie. */
+export const nodeEnvironment = (database: string): NodeJS.ProcessEnv => ({
+  ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !OUTSIDE.test(name))),
+  ...SETTINGS,
+  NODE_ENV: "production",
+  TZ: "UTC",
+  DATABASE_URL: databaseUrl(database),
+  STORAGE_ROOT: storageOf(database),
+  // Comme le Rails de référence, sans ouvrier : le serveur met une tâche en file et ne la joue pas ; cross-read/player.ts la joue à part.
+  JOBS_ENABLED: "true",
+  JOB_CONCURRENCY: "0",
+  // LNCLASS_INSTANTS : cross-read.ts seul le pose.
+  NODE_OPTIONS: ["lib/frozen-clock.ts", ...(process.env.LNCLASS_INSTANTS ? ["cross-read/record-instants.ts"] : [])]
+    .map((file) => `--import=${join(HERE, file)}`)
+    .join(" "),
+})
+
 /** L'app Node de cette exécution, sur sa copie de la base et des fichiers. LNCLASS_NODE_COMMAND remplace la commande de lancement. */
 export async function startNode(database: string): Promise<{ port: number; stop: () => Promise<void> }> {
   const port = await freePort()
@@ -106,19 +126,7 @@ export async function startNode(database: string): Promise<{ port: number; stop:
     cwd: APP,
     detached: true,
     stdio: ["ignore", output, output],
-    env: {
-      ...process.env,
-      ...SETTINGS,
-      NODE_ENV: "production",
-      TZ: "UTC",
-      PORT: String(port),
-      DATABASE_URL: databaseUrl(database),
-      STORAGE_ROOT: storageOf(database),
-      // Comme le Rails de référence, sans ouvrier : une tâche est mise en file, jamais jouée.
-      JOBS_ENABLED: "true",
-      JOB_CONCURRENCY: "0",
-      NODE_OPTIONS: `--import=${join(HERE, "lib/frozen-clock.ts")}`,
-    },
+    env: { ...nodeEnvironment(database), PORT: String(port) },
   })
   const stop = async (): Promise<void> => {
     if (child.exitCode !== null || child.signalCode !== null || !child.pid) return

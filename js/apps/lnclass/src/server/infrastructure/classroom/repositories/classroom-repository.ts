@@ -12,6 +12,7 @@ import { RegenerationCandidate } from "@lnclass/domain/school/entities/regenerat
 import { newPublicId } from "@lnclass/domain/shared/public-id"
 import { failure, type Result, success } from "@lnclass/domain/shared/result"
 import type { Selectable } from "kysely"
+import { requestHqPass } from "#server/infrastructure/analytics/gateways/hq-pass.ts"
 import { linkRegeneration } from "./link-regeneration.ts"
 
 type ClassroomRow = Selectable<ClassroomsTable>
@@ -211,6 +212,7 @@ export class ClassroomRepository implements ClassroomRepositoryPort {
           .returningAll()
           .executeTakeFirstOrThrow(),
       )
+      requestHqPass("full")
       return success(await toEntity(row))
     } catch (error) {
       // Une collision du jeton du lien, ou du code au-delà des essais, n'est pas un nom pris : elle monte, bruyante.
@@ -234,6 +236,7 @@ export class ClassroomRepository implements ClassroomRepositoryPort {
           AS r("publicId" text, "schoolId" bigint, "schoolYear" text, name text, "levelId" bigint, "seriesId" bigint)
       `.execute(db()),
     )
+    requestHqPass("full")
     return Number(numAffectedRows)
   }
 
@@ -273,6 +276,7 @@ export class ClassroomRepository implements ClassroomRepositoryPort {
     // Une annonce, une inscription par le lien ou la salle d'étude la retient aussi : même refus que pour ses élèves.
     return refusingBrokenReference(failure("conflict", { base: ["has_students"] }), async () => {
       await db().deleteFrom("classrooms").where("id", "=", id).execute()
+      requestHqPass("full")
       return success()
     })
   }
@@ -327,10 +331,13 @@ export class ClassroomRepository implements ClassroomRepositoryPort {
       .where("level_id", "=", input.levelId)
       .where("status", "=", "active")
       .executeTakeFirst()
+    if (numUpdatedRows > 0n) requestHqPass("full")
     return Number(numUpdatedRows)
   }
 
   async #write(id: number, values: Partial<Omit<ClassroomRow, "id">>): Promise<Classroom> {
-    return toEntity(await db().updateTable("classrooms").set(values).where("id", "=", id).returningAll().executeTakeFirstOrThrow())
+    const row = await db().updateTable("classrooms").set(values).where("id", "=", id).returningAll().executeTakeFirstOrThrow()
+    requestHqPass("full")
+    return toEntity(row)
   }
 }

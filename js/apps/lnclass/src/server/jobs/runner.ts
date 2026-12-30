@@ -1,5 +1,5 @@
 import { join } from "node:path"
-import { openPool } from "@lnclass/db"
+import { db, openPool, sql } from "@lnclass/db"
 import { PgBoss } from "pg-boss"
 import { config } from "#server/config.ts"
 import { describeError, log } from "#server/http/log.ts"
@@ -7,6 +7,9 @@ import { scan } from "#server/http/routes.ts"
 import { Collector } from "#server/infrastructure/health/collector.ts"
 import { errorReporter } from "#server/infrastructure/health/error-reporter.ts"
 import { JOBS_SCHEMA, railsClass } from "./job-class.ts"
+import { type EnqueueOptions, type JobQueue, setQueue, slotOf, startOf } from "./queue.ts"
+
+export { enqueue, type JobQueue, setQueue } from "./queue.ts"
 
 const HOUR_SECONDS = 3600
 /** Le temps laissé aux tâches en cours à l'arrêt : sous STOP_TIMEOUT_MS (main.ts). */
@@ -22,7 +25,11 @@ export type Job<Payload extends object = object> = {
   readonly name: string
   /** Cinq champs, en UTC ; l'horaire de config/recurring.yml. Sans payload. */
   readonly cron?: string
-  /** limits_concurrency to: 1 : jamais deux à la fois, les autres attendent. */
+  /**
+   * limits_concurrency to: 1 : jamais deux à la fois, les autres attendent. Avec des groupes (EnqueueOptions.group), c'est vrai dans un
+   * même processus ; entre deux processus (un déploiement), seulement par clé : deux clés, ou une clé et l'horaire, qui n'en a pas,
+   * peuvent tourner ensemble.
+   */
   readonly exclusive?: boolean
   /** Au-delà, la tâche est tenue pour morte et sa place se libère. Une heure par défaut ; 600 au plus si elle est exclusive. */
   readonly expireInSeconds?: number
@@ -31,31 +38,6 @@ export type Job<Payload extends object = object> = {
 /** Une fonction déclarée, pas une constante : loadJobs importe ici chaque tâche, qui a besoin d'elle avant la fin de ce module. */
 export function defineJob<Payload extends object = Record<string, never>>(job: Job<Payload>): Job<Payload> {
   return job
-}
-
-type EnqueueOptions = {
-  /** set(wait_until: …). */
-  at?: Date
-}
-export interface JobQueue {
-  /** perform_later. false : la file a refusé la tâche, rien ne la fera tourner. Une panne de la base lève. */
-  enqueue(name: string, payload?: object, options?: EnqueueOptions): Promise<boolean>
-}
-
-/** JOBS_ENABLED absent : Rails garde les tâches, rien n'est mis en file. */
-const closedQueue: JobQueue = {
-  async enqueue(name) {
-    log.warn("job_refused", { job: name, hint: "JOBS_ENABLED" })
-    return false
-  },
-}
-let queue: JobQueue = closedQueue
-
-/** Pour les ports de file (ImportQueue, PushPass…). Ne s'inscrit pas dans la transaction ouverte : l'appeler après sa validation. */
-export const enqueue: JobQueue["enqueue"] = (name, payload, options) => queue.enqueue(name, payload, options)
-/** Pour un test : une InlineQueue, ou un faux ; null referme la file. */
-export const setQueue = (next: JobQueue | null): void => {
-  queue = next ?? closedQueue
 }
 
 export async function loadJobs(): Promise<Job[]> {
@@ -100,20 +82,25 @@ export async function perform(job: Job, payload: object, id?: string): Promise<v
   }
 }
 
-/** Joue chaque tâche tout de suite, dans l'appel : les tests, et eux seuls. Une tâche datée (at) attend dans `scheduled`. */
+/** Joue chaque tâche tout de suite, dans l'appel : les tests, et eux seuls. Une tâche datée ou groupée attend dans `scheduled`. */
 export class InlineQueue implements JobQueue {
   readonly scheduled: { name: string; payload: object; at: Date }[] = []
   readonly #jobs: Map<string, Job>
+  readonly #slots = new Set<string>()
   constructor(jobs: readonly Job[]) {
     this.#jobs = new Map(jobs.map((job) => [job.name, job]))
   }
 
-  async enqueue(name: string, payload: object = {}, { at }: EnqueueOptions = {}): Promise<boolean> {
+  async enqueue(name: string, payload: object = {}, { at, group }: EnqueueOptions = {}): Promise<boolean> {
     const job = this.#jobs.get(name)
     if (!job) throw new Error(`tâche inconnue : ${name}`)
     // Le payload fait l'aller-retour en JSON, comme dans la vraie file : une Date y devient un texte.
     const sent = JSON.parse(JSON.stringify(payload)) as object
-    if (at) this.scheduled.push({ name, payload: sent, at })
+    if (group) {
+      const slot = JSON.stringify([name, group.key, slotOf(group)])
+      if (!this.#slots.has(slot)) this.scheduled.push({ name, payload: sent, at: startOf(group) })
+      this.#slots.add(slot)
+    } else if (at) this.scheduled.push({ name, payload: sent, at })
     else await perform(job, sent)
     return true
   }
@@ -128,11 +115,24 @@ export type Jobs = {
   stop(graceMs?: number): Promise<void>
 }
 
+async function schemaExists(): Promise<boolean> {
+  const { rows } = await sql<{ found: boolean }>`SELECT to_regnamespace(${JOBS_SCHEMA}) IS NOT NULL AS found`.execute(db())
+  return rows[0]?.found === true
+}
+
 /** pg-boss, dans son propre schéma : aucune table de Rails n'est touchée. */
 export async function startJobs(jobs?: readonly Job[]): Promise<Jobs> {
   const { database, jobs: settings } = config()
   const known = jobs ? checked(jobs.map((job) => [job.name, job])) : await loadJobs()
-  const boss = new PgBoss({ connectionString: database.url, schema: JOBS_SCHEMA, max: BOSS_CONNECTIONS })
+  const boss = new PgBoss({
+    connectionString: database.url,
+    schema: JOBS_SCHEMA,
+    max: BOSS_CONNECTIONS,
+    // En production, deploy/role.sql a créé le schéma, et le rôle du serveur n'a pas le droit d'en créer.
+    createSchema: !(await schemaExists()),
+    // Un serveur qui ne joue rien ne sonne aucun horaire : ses tâches attendraient, puis doubleraient celles de Rails.
+    schedule: settings.concurrency > 0,
+  })
   boss.on("error", (error) => log.error("jobs", describeError(error)))
   await boss.start()
   const pool = openPool(database.url, { ...POOL, onLost: (error) => log.error("database_connection_lost", describeError(error)) })
@@ -140,8 +140,18 @@ export async function startJobs(jobs?: readonly Job[]): Promise<Jobs> {
   for (const job of known) await register({ boss, running, pool, concurrency: settings.concurrency }, job)
   await dropOldSchedules(boss, known)
   setQueue({
-    async enqueue(name, payload = {}, { at } = {}) {
-      return (await boss.send(name, payload, at ? { startAfter: at } : {})) !== null
+    async enqueue(name, payload = {}, { at, group, priority = 0 } = {}) {
+      if (group) {
+        // null : la tâche du créneau attend déjà, elle verra cette écriture aussi.
+        await boss.send(name, payload, {
+          priority,
+          singletonKey: group.key,
+          singletonSeconds: group.seconds,
+          startAfter: startOf(group),
+        })
+        return true
+      }
+      return (await boss.send(name, payload, { priority, ...(at && { startAfter: at }) })) !== null
     },
   })
   log.info("jobs_started", { count: known.length })

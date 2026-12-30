@@ -10,6 +10,7 @@ import {
 import { newPublicId } from "@lnclass/domain/shared/public-id"
 import { failure, type Result, success } from "@lnclass/domain/shared/result"
 import type { Selectable } from "kysely"
+import { requestHqPass } from "#server/infrastructure/analytics/gateways/hq-pass.ts"
 
 type AssignmentRow = Selectable<ClassroomAssignmentsTable>
 
@@ -90,7 +91,9 @@ export class AssignmentRepository implements AssignmentRepositoryPort {
         },
         { requiresNew: true },
       )
-      return row ? success(toEntity(row, assignable)) : failure("not_found")
+      if (!row) return failure("not_found")
+      requestHqPass("events")
+      return success(toEntity(row, assignable))
     } catch (error) {
       // Seul l'index « une assignation active » dit « déjà assigné » ; une collision de public_id monte, bruyante (B-022).
       if (isUniqueViolation(error) && error.constraint === ONE_ACTIVE_INDEX) return failure("conflict", { base: ["already_assigned"] })

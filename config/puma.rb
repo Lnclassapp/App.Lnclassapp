@@ -41,10 +41,11 @@ http_content_length_limit 55 * 1024 * 1024
 plugin :tmp_restart
 
 # ADR-0052, amended by ADR-0108: the Solid Queue worker always runs inside Puma, in development as in production,
-# except in a PR environment (jobs run in the web process there, so the service can sleep). Keep this exact line:
+# except in a PR environment (jobs run in the web process there, so the service can sleep), and while the
+# TypeScript application runs the tasks (RAILS_JOBS=off, set by script/hostinger/deployer.py only). Keep this exact line:
 # test/guards/repository_rules_test.rb refuses any other condition.
 require_relative "pr_environment"
-plugin :solid_queue unless PrEnvironment.active?
+plugin :solid_queue unless PrEnvironment.active? || ENV["RAILS_JOBS"] == "off"
 
 # Specify the PID file. Defaults to tmp/pids/server.pid in development.
 # In other environments, only set the PID file if requested.

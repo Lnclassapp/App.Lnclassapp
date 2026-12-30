@@ -4,6 +4,8 @@
 
 C'est un projet Docker à part, `lnclass-js`, sur le même serveur que la production : sa base, ses secrets, ses personnes fictives. Le Caddy de la production envoie déjà `staging.lnclass.com` au nom `staging-app:8080`, que plus personne ne porte depuis la fin de Staging ([ADR-0158](../../../../docs/decisions/adr/0158-circuit-pr-production.md)). L'application prend ce nom : **aucun fichier de la production ni de Develop ne change.**
 
+Pour la **production**, c'est autre chose : le service `node` de `deploy/hostinger/compose.yaml`, éteint par défaut ([`retour-arriere.md`](../../../../docs/guide/retour-arriere.md) §8). `role.sql` et `role.ts` lui servent.
+
 ## À décider par le porteur
 
 1. **Oui à la mise en ligne**, sur le serveur de la production.

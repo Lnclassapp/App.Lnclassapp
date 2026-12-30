@@ -72,7 +72,7 @@ export default {
       error_codes: {
         forbidden:
           "Le droit de lancer cette régénération a été retiré à son auteur (ou son compte a été anonymisé) : rien n'a été changé après ce retrait.",
-        not_enqueued: "La régénération n'a pas pu être mise en file : rien n'a été changé.",
+        not_enqueued: "Le traitement n'a pas pu être mis en file : rien n'a été changé.",
       },
       show: {
         selection: {

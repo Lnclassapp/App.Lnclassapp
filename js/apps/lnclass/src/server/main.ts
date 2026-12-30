@@ -43,6 +43,8 @@ function warnAboutSettings(): void {
     log.warn("pr_environment", {
       hint: settings.prGate.password.trim() ? "fermé par mot de passe" : "PR_ACCESS_PASSWORD manque : tout est refusé",
     })
+  if (settings.railsAssets && !existsSync(settings.railsAssets))
+    log.warn("rails_assets_missing", { hint: "RAILS_ASSETS_PATH ne mène à aucun dossier : les anciens fichiers de Rails donnent un 404" })
 }
 
 configureDatabase(settings.database.url, {
@@ -53,7 +55,7 @@ Collector.configure({ interval: FLUSH_SECONDS, enabled: () => settings.environme
 errorReporter.subscribe(new ErrorCounter({ collector: Collector.instance }))
 warnAboutSettings()
 
-const app = await createApp({ pages: await loadPages(), assets: publicFiles(CLIENT) })
+const app = await createApp({ pages: await loadPages(), assets: publicFiles(CLIENT, settings.railsAssets) })
 const jobs = settings.jobs.enabled ? await startJobs() : null
 const server = serve({ fetch: app.fetch, port: settings.port, serverOptions: SERVER_TIMEOUTS }, ({ port }) =>
   log.info("started", { port, jobs: jobs !== null }),

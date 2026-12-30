@@ -1,4 +1,5 @@
 import { type RefObject, useEffect, useRef, useState } from "react"
+import { studyRoomAnswersOf } from "#contracts/classroom/study-room-answers.ts"
 import type { StudyRoomSaveReply } from "#contracts/classroom/study-room-copies.ts"
 import texts from "#i18n/generated/study_room_composition.ts"
 import { scope } from "#i18n/index.ts"
@@ -34,20 +35,20 @@ const isTick = (field: Field): field is HTMLInputElement =>
 const isAnswered = (question: Element): boolean =>
   fieldsOf(question).some((field) => (isTick(field) ? field.checked : field.value.trim() !== ""))
 
-/** Les réponses par question ; un trou laissé vide garde sa place dans la liste. */
-function answersOf(entries: Entries): Record<string, string | string[] | Record<string, string>> {
-  const answers: Record<string, string | string[] | Record<string, string>> = {}
-  for (const [name, value] of entries) {
-    const [, key = "", part] = /^answers\[([^\]]*)\](?:\[([^\]]*)\])?$/.exec(name) ?? []
-    const before = answers[key]
-    if (part === undefined) answers[key] = value
-    else if (part === "") answers[key] = [...(Array.isArray(before) ? before : []), value]
-    else answers[key] = { ...(typeof before === "object" && !Array.isArray(before) ? before : {}), [part]: value }
-  }
-  return answers
+/**
+ * Le refus vient bien de notre API. Après un retour à Rails, l'adresse de la copie n'existe plus : son 404 (page HTML, ou
+ * `{ status: 404, error: "Not Found" }`) ne dit rien de la copie, qui reste à envoyer.
+ */
+const isOurRefusal = (body: unknown): boolean => {
+  if (typeof body !== "object" || body === null) return false
+  const { status, error } = body as { status?: unknown; error?: unknown }
+  return status === "not_found" || status === "invalid" || error === "not_found"
 }
 
-/** La copie d'une séance : enregistrée après chaque saisie, gardée sur l'appareil sans réseau, renvoyée au retour (ADR-0153). */
+/**
+ * La copie d'une séance : enregistrée après chaque saisie, gardée sur l'appareil sans réseau, renvoyée au retour (ADR-0153).
+ * Le brouillon a la clé et le format de study_room_copy_controller.js : la saisie se retrouve à la bascule comme au retour à Rails.
+ */
 class CopySync {
   readonly #options: Options
   #revision: number
@@ -125,7 +126,7 @@ class CopySync {
    * reçu, on reprend la sienne et on renvoie la suivante : « enregistrée » ne se lit que si le serveur a vraiment pris le contenu.
    */
   async #send(entries: Entries, revision: number, attempt = 0): Promise<void> {
-    const body = JSON.stringify({ revision, answers: answersOf(entries) })
+    const body = JSON.stringify({ revision, answers: studyRoomAnswersOf(entries) })
     let reply: Awaited<ReturnType<typeof callApi>>
     try {
       reply = await callApi(this.#options.path, { method: "patch", body })
@@ -136,7 +137,7 @@ class CopySync {
     const { status, ok } = reply
     if (status === 409) return this.#leave(t(".closing"))
     if (status === 403) return this.#leave(t(".status_removed"))
-    if (status === 404 || status === 422) {
+    if ((status === 404 || status === 422) && isOurRefusal(reply.body)) {
       // Refus définitif : on le dit, et le brouillon n'est plus à renvoyer.
       this.#writeDraft(entries, false)
       return this.#say(t(".status_rejected"))

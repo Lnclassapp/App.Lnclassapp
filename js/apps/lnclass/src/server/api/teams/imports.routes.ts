@@ -21,7 +21,7 @@ import { t } from "#i18n/server.ts"
 import { limitBody, MAX_BODY_BYTES, mediaType, readJson, readMultipart, readQuery } from "#server/http/body.ts"
 import type { AppContext, Router } from "#server/http/env.ts"
 import { team } from "#server/http/guards.ts"
-import { flashOf, notFound, sendResult } from "#server/http/responses.ts"
+import { FORM_STATUSES, flashOf, notFound, sendErrors, sendResult } from "#server/http/responses.ts"
 import {
   type ImportReportErrorRow,
   ImportReportQuery,
@@ -134,9 +134,13 @@ export default (router: Router): void => {
       transaction: databaseTransaction,
       clock: systemClock,
     })
+    const result = await start.call({ actor: c.var.actor, dto })
+    // Le rapport est en échec, rien n'a été importé : le formulaire le dit et reste ouvert.
+    if (!result.ok && result.code === "unavailable")
+      return sendErrors(c, { base: [t("teams.imports.create.unavailable")] }, FORM_STATUSES.unavailable)
     return sendResult(
       c,
-      await start.call({ actor: c.var.actor, dto }),
+      result,
       async ({ publicId }): Promise<ImportStartedReply> => {
         const row = await new ImportReportQuery().call({ publicId })
         if (row === null) throw new Error("rapport d'import introuvable juste après sa création")

@@ -36,6 +36,26 @@ describe("file de tâches", () => {
     await expect(enqueue("a/inconnue")).rejects.toThrow("a/inconnue")
   })
 
+  it("sans processus, une tâche groupée attend une seule fois par clé et par créneau", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-02T08:00:10Z") })
+    try {
+      const queue = new InlineQueue([defineJob({ name: "a/b", perform: async () => {} })])
+      setQueue(queue)
+      const group = (key: string) => ({ group: { key, seconds: 30, delay: 65 } })
+      expect([await enqueue("a/b", { n: 1 }, group("x")), await enqueue("a/b", { n: 2 }, group("x"))]).toEqual([true, true])
+      await enqueue("a/b", { n: 3 }, group("y"))
+      vi.setSystemTime(new Date("2026-11-02T08:00:30Z"))
+      await enqueue("a/b", { n: 4 }, group("x"))
+      expect(queue.scheduled).toEqual([
+        { name: "a/b", payload: { n: 1 }, at: new Date("2026-11-02T08:01:35Z") },
+        { name: "a/b", payload: { n: 3 }, at: new Date("2026-11-02T08:01:35Z") },
+        { name: "a/b", payload: { n: 4 }, at: new Date("2026-11-02T08:02:05Z") },
+      ])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it("un échec est mesuré sous son nom de Rails, signalé, puis relancé à l'appelant", async () => {
     captureLogs(() => {})
     const measured = vi.spyOn(Collector.instance, "recordJob")
@@ -161,6 +181,41 @@ describe("pg-boss", () => {
     }
   }, 40_000)
 
+  it("groupe les tâches d'une même clé, et les fait partir après la fin du créneau", async () => {
+    await jobsWith(0)
+    const boss = await startJobs([defineJob({ name: "probe/grouped", exclusive: true, perform: async () => {} })])
+    try {
+      // Un créneau d'un jour : le test ne tombe pas à cheval sur deux.
+      const DAY = 86_400
+      const send = (key: string) => enqueue("probe/grouped", {}, { group: { key, seconds: DAY, delay: 65 } })
+      expect(await Promise.all([send("events"), send("events"), send("full"), send("events")])).toEqual([true, true, true, true])
+      const { rows } = await sql<{ singleton_key: string; start_after: Date }>`
+        SELECT singleton_key, start_after FROM lnclass_js_jobs.job WHERE name = 'probe/grouped' ORDER BY singleton_key`.execute(db())
+      expect(rows.map((row) => row.singleton_key)).toEqual(["events", "full"])
+      for (const row of rows) expect(row.start_after.getTime() % (DAY * 1000)).toBe(65_000)
+    } finally {
+      await boss.stop()
+    }
+  })
+
+  it("parmi les tâches prêtes, la plus haute priorité part d'abord", async () => {
+    const seen: unknown[] = []
+    const job = defineJob<{ key: string }>({ name: "probe/ranked", exclusive: true, perform: async ({ key }) => seen.push(key) })
+    await jobsWith(0)
+    const waiting = await startJobs([job])
+    const past = { seconds: 86_400, delay: -2 * 86_400 }
+    await enqueue("probe/ranked", { key: "events" }, { group: { key: "events", ...past } })
+    await enqueue("probe/ranked", { key: "full" }, { group: { key: "full", ...past }, priority: 1 })
+    await waiting.stop()
+    await jobsWith(1)
+    const boss = await startJobs([job])
+    try {
+      await vi.waitFor(() => expect(seen).toEqual(["full", "events"]), { timeout: 20_000 })
+    } finally {
+      await boss.stop()
+    }
+  }, 40_000)
+
   it("JOB_CONCURRENCY=0 : la tâche est mise en file, jamais jouée", async () => {
     await jobsWith(0)
     const perform = vi.fn(async () => {})
@@ -233,6 +288,35 @@ describe("pg-boss", () => {
       await second.stop()
     }
     expect(await stateOf("probe/long")).toEqual(["completed"])
+  }, 40_000)
+
+  it("à zéro tâche à la fois : garde ce qu'on lui confie, sans rien jouer ni sonner un horaire", async () => {
+    await jobsWith(0)
+    const seen: unknown[] = []
+    const jobs = [defineJob({ name: "probe/each-minute", cron: "* * * * *", perform: async () => seen.push("joué") })]
+    const clock = async () =>
+      (await sql<{ rung: boolean }>`SELECT cron_on IS NOT NULL AS rung FROM lnclass_js_jobs.version`.execute(db())).rows[0]?.rung
+    // Les essais précédents ont fait tourner l'horloge sur ce schéma : on efface sa trace, puis on redémarre.
+    await (await startJobs(jobs)).stop()
+    await sql`UPDATE lnclass_js_jobs.version SET cron_on = NULL`.execute(db())
+    const idle = await startJobs(jobs)
+    try {
+      expect(await enqueue("probe/each-minute")).toBe(true)
+      await new Promise((resolve) => setTimeout(resolve, 1500))
+      expect([seen, await clock()]).toEqual([[], false])
+    } finally {
+      await idle.stop()
+    }
+
+    // La même file, reprise avec une tâche à la fois : l'horloge repart, la tâche gardée passe.
+    await jobsWith(1)
+    const working = await startJobs(jobs)
+    try {
+      await until(() => seen.length > 0)
+      await vi.waitFor(async () => expect(await clock()).toBe(true), { timeout: 15_000, interval: 100 })
+    } finally {
+      await working.stop()
+    }
   }, 40_000)
 
   it("une requête de tâche a 5 minutes, sur ses propres connexions ; celles du web gardent 15 s", async () => {

@@ -2,6 +2,7 @@ import { db } from "@lnclass/db"
 import { create, inRollback } from "@lnclass/db/testing"
 import { AnswerShuffle } from "@lnclass/domain/assessment/entities/answer-shuffle"
 import { SyncOfflineCopy } from "@lnclass/domain/assessment/use-cases/sync-offline-copy"
+import { cookieJar, csrfToken, ensureCsrfSecret, newSession, SESSION_COOKIE, writeSession } from "@lnclass/rails-compat"
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import type { SyncResults } from "#contracts/assessment/offline-copy-syncs.ts"
 import type { OfflinePackModel } from "#contracts/assessment/offline-packs.ts"
@@ -65,6 +66,21 @@ async function ready() {
     (await send(...copies)).json.results.map((result) => (result.status === "rejected" ? result.reason : result.status))
   return { exercise, classroom, student, client, first, answer, at, token, copy, send, outcomes }
 }
+
+it(
+  "une page de Rails restée ouverte envoie sa copie sans /api, avec son jeton ; sans lui, rien n'est écrit",
+  inRollback(async () => {
+    const { client, copy } = await ready()
+    const { session, secret } = ensureCsrfSecret(newSession())
+    client.cookies.set(SESSION_COOKIE, writeSession(cookieJar(keys()), session))
+    const body = { copies: [copy()] }
+    expect((await client.post("/offline_copies", body)).status).toBe(422)
+    expect(await kept()).toHaveLength(0)
+    const reply = await client.post<SyncResults>("/offline_copies", body, { headers: { "X-CSRF-Token": csrfToken(secret) } })
+    expect(reply.json.results.map(({ status }) => status)).toEqual(["synced"])
+    expect(await kept()).toHaveLength(1)
+  }),
+)
 
 describe("une copie envoyée", () => {
   it(

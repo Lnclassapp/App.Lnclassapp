@@ -7,6 +7,7 @@ import { NaturalKey } from "@lnclass/domain/shared/natural-key"
 import { newPublicId } from "@lnclass/domain/shared/public-id"
 import { failure, type Result, success } from "@lnclass/domain/shared/result"
 import type { Selectable } from "kysely"
+import { requestHqPass } from "#server/infrastructure/analytics/gateways/hq-pass.ts"
 import { regenerationSelection } from "./school-scope.ts"
 
 const NATIONAL_CODE_INDEX = "index_schools_on_national_code"
@@ -49,7 +50,9 @@ export class SchoolRepository implements SchoolRepositoryPort {
     const attributes = attributesOf(school)
     const changed = (Object.keys(attributes) as (keyof typeof attributes)[]).some((key) => attributes[key] !== current[key])
     if (!changed) return success(toEntity(current))
-    return persist(() => updateSchool(current.id, { ...attributes, updated_at: new Date() }))
+    const updated = await persist(() => updateSchool(current.id, { ...attributes, updated_at: new Date() }))
+    if (updated.ok) requestHqPass("full")
+    return updated
   }
 
   /**
@@ -62,7 +65,8 @@ export class SchoolRepository implements SchoolRepositoryPort {
       await db().deleteFrom("classrooms").where("school_id", "=", id).execute()
       // Les matières d'un enseignant parti de lui-même (ADR-0103) ne sont pas un historique : elles partent avec lui.
       await db().deleteFrom("teacher_school_materials").where("school_id", "=", id).execute()
-      await db().deleteFrom("schools").where("id", "=", id).execute()
+      const { numDeletedRows } = await db().deleteFrom("schools").where("id", "=", id).executeTakeFirst()
+      if (numDeletedRows > 0n) requestHqPass("full")
       return success()
     })
   }

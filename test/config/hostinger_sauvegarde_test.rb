@@ -102,7 +102,8 @@ class HostingerSauvegardeTest < ActiveSupport::TestCase
     assert_equal [ "secrets:/secrets:ro", "storage:/storage:ro", "backups:/backups" ], backup.fetch("volumes")
     assert_equal({ "TZ" => "Europe/Paris" }, backup.fetch("environment"))
     assert_empty %w[storage backups] - COMPOSE.fetch("volumes").keys
-    assert_operator PATH.read.length, :<=, 8192
+    # Sent without its comment lines (script/hostinger/deployer.py, without_comments).
+    assert_operator PATH.read.gsub(/^[ \t]*#(?!!).*\n/, "").length, :<=, 8192
   end
 
   test "the files volume is given to the application's user before it starts" do

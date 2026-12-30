@@ -36,7 +36,7 @@ import { StudyRoomActivityRepository } from "#server/infrastructure/classroom/re
 import { CLOSE_STUDY_ROOM_SESSION } from "#server/jobs/classroom/close-study-room-session.job.ts"
 import { enqueue } from "#server/jobs/runner.ts"
 import { refuseOutOfLevel, refuseOutOfMaterial, teacherScope } from "../catalog/reads-own-level.ts"
-import { inStudyRoom, roomHeader, STUDY_ROOM } from "./study-room-activity.ts"
+import { draftKey, inStudyRoom, roomHeader, STUDY_ROOM } from "./study-room-activity.ts"
 import { settleSession } from "./study-room-lifecycle.ts"
 import { inCurrentRoom } from "./study-room-lock.ts"
 import { frozenQuestions, receivedCopy } from "./study-room-subject.ts"
@@ -144,15 +144,13 @@ const rowModel = (session: StudyRoomSessionRow, state: StudyRoomSessionRowState 
 })
 
 /** La copie retenue d'un participant et le sujet pour la lire : jamais la correction, jamais la copie d'un autre. */
-async function retainedCopy(sessionId: number, studentId: number): Promise<StudyRoomSessionModel["retained"]> {
+async function retainedCopy(sessionId: number, studentId: number): Promise<NonNullable<StudyRoomSessionModel["retained"]>["copy"]> {
   const [questions, copy] = [await frozenQuestions(sessionId), await receivedCopy({ sessionId, studentId })]
-  if (!questions || !copy) return { copy: null }
+  if (!questions || !copy) return null
   const { answers } = copy
   return {
-    copy: {
-      questions: questions.map(({ key, prompt, options, choices, blankOptions }) => ({ key, prompt, options, choices, blankOptions })),
-      answers,
-    },
+    questions: questions.map(({ key, prompt, options, choices, blankOptions }) => ({ key, prompt, options, choices, blankOptions })),
+    answers,
   }
 }
 
@@ -286,7 +284,8 @@ export default (router: Router): void => {
         compose: enrolled && actor && state === "running" ? await composeButton(session, actor.userId, now) : null,
         resultsOpen: isKept && (participation === undefined || enrolled) && (await frozenQuestions(session.id)) !== null,
         retentionOver,
-        retained: enrolled && actor && isKept ? await retainedCopy(session.id, actor.userId) : null,
+        retained:
+          enrolled && actor && isKept ? { copy: await retainedCopy(session.id, actor.userId), draftKey: draftKey(session, actor) } : null,
         participants: access.announce
           ? (await query.participants(session.id)).map((student) => ({
               publicId: student.public_id,
