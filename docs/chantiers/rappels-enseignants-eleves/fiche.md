@@ -9,37 +9,36 @@
 
 ## Problème
 
-L'enseignant ne reçoit aucune notification : s'il oublie de donner l'exercice le jour de son cours, rien ne le lui rappelle. L'élève a déjà sept notifications, mais personne n'a vérifié qu'elles arrivent sur les téléphones depuis le passage à la nouvelle application. Il ne reçoit rien non plus pour revoir le lendemain ce qu'il n'a pas su.
+Si l'enseignant oublie de donner l'exercice le jour de son cours, rien ne le lui rappelle. L'élève a déjà sept notifications, mais personne n'a vérifié qu'elles arrivent encore depuis la nouvelle application. Rien ne l'invite non plus à revoir le lendemain ce qu'il n'a pas su.
 
 ## Critères d'acceptation
 
 **Enseignant**
 
-1. Étant donné un enseignant qui a cours aujourd'hui avec une classe et ne lui a pas donné d'exercice, quand il est 10 h, 14 h ou 19 h à Abidjan, alors il reçoit un rappel qui ouvre l'écran pour le donner.
-2. Étant donné un exercice déjà donné aujourd'hui à cette classe, quand l'heure du rappel arrive, alors rien ne part pour elle.
+1. Étant donné une classe qui a cours aujourd'hui et n'a pas reçu d'exercice, quand il est 10 h, 14 h ou 19 h à Abidjan, alors l'enseignant reçoit un rappel qui ouvre l'écran pour le donner.
+2. Étant donné un exercice déjà donné aujourd'hui, quand l'heure arrive, alors rien ne part pour cette classe.
 3. Étant donné plusieurs classes sans exercice, quand l'heure arrive, alors un seul rappel part, avec leur nombre.
-4. Étant donné un jour sans cours ou un congé de l'école, quand l'heure arrive, alors rien ne part.
-5. Étant donné un enseignant qui a coupé les rappels dans son profil, quand l'heure arrive, alors rien ne part.
+4. Étant donné un jour sans cours, un congé ou des rappels coupés dans le profil, quand l'heure arrive, alors rien ne part.
 
 **Élève**
 
-6. Étant donné un élève abonné, quand un exercice est assigné, qu'une annonce paraît ou qu'un résultat tombe, alors la notification arrive sur son téléphone.
-7. Étant donné un devoir à rendre, une interrogation demain, un exercice non terminé ou plusieurs jours d'absence, quand le rappel passe, alors il arrive entre 6 h et 21 h.
-8. Étant donné une idée ratée hier pendant une révision, quand le lendemain vient, alors l'élève est invité à la revoir.
+5. Étant donné un élève abonné, quand un exercice, une annonce ou un résultat paraît, alors son téléphone le prévient.
+6. Étant donné un devoir à rendre, une interrogation demain, un exercice non terminé ou une longue absence, alors le rappel arrive entre 6 h et 21 h.
+7. Étant donné une idée ratée hier en révision, alors l'élève est invité à la revoir.
 
 **Tous**
 
-9. Étant donné un téléphone verrouillé, quand une notification s'affiche, alors elle ne montre ni nom ni note.
+8. Étant donné un téléphone verrouillé, alors la notification ne montre ni nom ni note.
 
 ## Hors périmètre
 
-- Les parents et la direction ; WhatsApp et SMS.
+- Parents et direction ; WhatsApp et SMS.
 - L'heure du cours : Lnclass ne connaît que le jour.
-- L'application Android installée depuis un magasin : elle demande un envoi à part.
+- L'application Android d'un magasin.
 
 ## Risque
 
-Trop de rappels font couper les notifications. L'enseignant en reçoit trois par jour au plus ; l'élève garde son plafond de dix.
+Trop de rappels font couper les notifications : trois par jour au plus pour l'enseignant, dix pour l'élève.
 
 ## Écrans
 
