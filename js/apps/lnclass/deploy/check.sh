@@ -8,15 +8,18 @@ stop() { echo "compose.yaml : $1" >&2; exit 1; }
 
 size=$(wc -m < compose.yaml)
 [ "$size" -le 8192 ] || stop "$size caractères, Hostinger en accepte 8192"
-final=$(docker compose -f compose.yaml --env-file /dev/null config --format json) || stop "illisible par docker compose"
 
-printf '%s' "$final" | SIZE="$size" node -e '
+# Les deux sites : sans variable, staging ; avec les quatre de README.md, develop.
+verify() { # projet, nom chez Caddy, adresse
+  final=$(docker compose -f compose.yaml --env-file /dev/null config --format json) || stop "illisible par docker compose"
+  printf '%s' "$final" | SIZE="$size" PROJECT="$1" ALIAS="$2" HOST="$3" node -e '
 const { name, services, networks, volumes } = JSON.parse(require("node:fs").readFileSync(0, "utf8"))
+const { PROJECT, ALIAS, HOST } = process.env
 const problems = []
 const must = (ok, text) => ok || problems.push(text)
 const on = (service, network) => network in (service.networks ?? {})
 
-must(name === "lnclass-js", "projet « lnclass-js » attendu : " + name)
+must(name === PROJECT, "projet « " + PROJECT + " » attendu : " + name)
 for (const [id, service] of Object.entries(services)) {
   const rule = (ok, text) => must(ok, id + " : " + text)
   rule(service.read_only === true, "read_only manque")
@@ -34,12 +37,19 @@ for (const [id, service] of Object.entries(services)) {
 }
 must(Object.keys(services.db.networks).join() === "interne" && networks.interne.internal, "la base ne doit pas voir internet")
 must(Object.keys(services.preparation.networks).join() === "interne", "preparation ne doit pas voir internet : elle affiche les accès")
-must(services.application.networks.web?.aliases?.join() === "staging-app", "le nom « staging-app » manque : Caddy ne trouverait rien")
+must(services.application.networks.web?.aliases?.join() === ALIAS, "le nom « " + ALIAS + " » manque : Caddy ne trouverait rien")
+const { APP_HOSTS, CANONICAL_HOST, VAPID_SUBJECT } = services.application.environment
+must([APP_HOSTS, CANONICAL_HOST, VAPID_SUBJECT].join() === [HOST, HOST, "https://" + HOST].join(), "adresse « " + HOST + " » attendue partout")
 for (const [id, network] of Object.entries(networks))
   must(id === "web" ? network.external && network.name === "lnclass_web" : !network.external, "réseau « " + id + " » mal rattaché")
-for (const [id, volume] of Object.entries(volumes)) must(!volume.external && volume.name === "lnclass-js_" + id, "volume hors du projet : " + id)
+for (const [id, volume] of Object.entries(volumes)) must(!volume.external && volume.name === PROJECT + "_" + id, "volume hors du projet : " + id)
 
 for (const problem of problems) console.error("compose.yaml : " + problem)
 if (problems.length > 0) process.exit(1)
-console.log("compose.yaml : " + process.env.SIZE + " caractères sur 8192, " + Object.keys(services).length + " services enfermés")
+console.log("compose.yaml, " + HOST + " : " + process.env.SIZE + " caractères sur 8192, " + Object.keys(services).length + " services enfermés")
 '
+}
+
+verify lnclass-js staging-app staging.lnclass.com
+export PROJET=lnclass-js-develop NOM=Develop SITE=develop.lnclass.com WEB_ALIAS=develop-app
+verify lnclass-js-develop develop-app develop.lnclass.com

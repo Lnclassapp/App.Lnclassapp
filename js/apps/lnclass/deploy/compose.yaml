@@ -1,7 +1,7 @@
-# L'application TypeScript complète sur https://staging.lnclass.com : projet Docker « lnclass-js ». Mode d'emploi : README.md.
-# Un seul lien avec la production : le réseau « lnclass_web », où son Caddy cherche déjà « staging-app:8080 ».
+# L'application TypeScript, sur staging ou develop. Mode d'emploi : README.md.
+# Un seul lien avec la production : le réseau « lnclass_web », où son Caddy cherche WEB_ALIAS.
 # Modèle : l'essai (js/trial/deploy). Rien à publier, tout se construit ici au commit demandé. 8192 caractères au plus.
-name: lnclass-js
+name: ${PROJET:-lnclass-js}
 
 # La production passe devant : 1024 parts de processeur pour elle, 64 ici.
 x-prudent: &prudent
@@ -27,14 +27,14 @@ x-code: &code
   environment:
     NODE_ENV: production
     PORT: "8080"
-    RAILWAY_ENVIRONMENT_NAME: Staging # affiché par l'application du double facteur : « Lnclass (Staging) »
-    APP_HOSTS: staging.lnclass.com
-    CANONICAL_HOST: staging.lnclass.com
+    RAILWAY_ENVIRONMENT_NAME: ${NOM:-Staging} # affiché par le double facteur
+    APP_HOSTS: ${SITE:-staging.lnclass.com}
+    CANONICAL_HOST: ${SITE:-staging.lnclass.com}
     ACTIVE_STORAGE_SERVICE: local
     STORAGE_ROOT: /home/node/storage
     JOBS_ENABLED: "true"
     PUSH_DELIVERY_ENABLED: "true"
-    VAPID_SUBJECT: https://staging.lnclass.com
+    VAPID_SUBJECT: https://${SITE:-staging.lnclass.com}
     SCHOOL_SPACE_ENABLED: "true"
     TEACHER_ANNOUNCEMENTS_ENABLED: "true"
 

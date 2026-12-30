@@ -51,6 +51,7 @@ Tableau **généré** depuis l'en-tête de la `fiche.md` de chaque dossier (`mem
 | [`actions-en-menu`](actions-en-menu/memo.md) | livré | feature | 2026-09-28 | Actions d'un objet dans un menu ⋮ |
 | [`activation-eleve`](activation-eleve/memo.md) | livré | feature | 2026-11-16 | Activation de l'élève : de l'inscription au premier exercice réussi |
 | [`afficher-pin`](afficher-pin/memo.md) | livré | feature | 2026-09-28 | Afficher le code PIN |
+| [`agent-claude`](agent-claude/fiche.md) | cadrage | feature | 2026-12-29 | Un agent Claude qui ajoute les leçons |
 | [`aide-whatsapp-message-pret`](aide-whatsapp-message-pret/memo.md) | livré | feature | 2026-10-16 | Message prêt dans le lien WhatsApp de la carte d'aide |
 | [`alt-couverture-perdu`](alt-couverture-perdu/memo.md) | livré | bugfix | 2026-10-07 | Une image glissée dans un article prend le focus à l'auteur qui écrit ailleurs |
 | [`annonces`](annonces/memo.md) | livré en PR | feature | 2026-10-03 | Annonces ciblées, programmables et écartables |
@@ -120,6 +121,7 @@ Tableau **généré** depuis l'en-tête de la `fiche.md` de chaque dossier (`mem
 | [`cycles-en-radio`](cycles-en-radio/memo.md) | livré | feature | 2026-09-28 | Cycles en boutons radio |
 | [`dashboard-aarrr`](dashboard-aarrr/memo.md) | planifié | feature | 2026-12-02 | Tableau de bord AARRR : un écran de pilotage unique, nourri par un journal d'événements |
 | [`demarrage-develop`](demarrage-develop/memo.md) | en cours | optimisation | 2026-11-21 | Démarrage de Develop et Staging en moins de 2 minutes |
+| [`demo-guidee`](demo-guidee/fiche.md) | cadrage | feature | 2026-12-29 | Montrer Lnclass à chacun, puis l'accompagner |
 | [`deploiement-continu-hostinger`](deploiement-continu-hostinger/memo.md) | planifié | feature | 2026-11-21 | Déploiement continu GitHub → VPS Hostinger |
 | [`deploiement-seeds-variantes`](deploiement-seeds-variantes/memo.md) | livré | bugfix | 2026-09-29 | Seeds joués deux fois au déploiement, `image_processing` réclamé au démarrage |
 | [`dettes-reorganisation`](dettes-reorganisation/memo.md) | livré | bugfix | 2026-10-04 | Dettes du chantier « réorganisation équipe / enseignant » |
@@ -143,6 +145,7 @@ Tableau **généré** depuis l'en-tête de la `fiche.md` de chaque dossier (`mem
 | [`essential-images-instable`](essential-images-instable/memo.md) | preuve | bugfix | 2026-10-27 | Le test des images d'une fiche juge l'image avant qu'elle soit chargée |
 | [`exercice-eleve`](exercice-eleve/memo.md) | livré | feature | 2026-10-15 | Parcours d'exercice de l'élève aux couleurs Wave et Djamo |
 | [`exercices-en-cartes`](exercices-en-cartes/memo.md) | livré | feature | 2026-10-30 | Les exercices en cartes |
+| [`fenetres`](fenetres/fiche.md) | en attente | feature | 2026-12-29 | Travailler dans une fenêtre, sans quitter la page |
 | [`feuille-pleine-largeur`](feuille-pleine-largeur/memo.md) | livré | feature | 2026-11-04 | La feuille remplit l'écran du téléphone |
 | [`fiche-listes-formules`](fiche-listes-formules/memo.md) | prouvé | bugfix | 2026-11-24 | Fiche : formules dans les listes de l'entraînement |
 | [`fiche-revision-coupe-50-mots`](fiche-revision-coupe-50-mots/memo.md) | livré | feature | 2026-10-31 | La fiche de révision coupée à 50 mots |
@@ -184,7 +187,7 @@ Tableau **généré** depuis l'en-tête de la `fiche.md` de chaque dossier (`mem
 | [`medailles-par-sessions`](medailles-par-sessions/memo.md) | terminé | feature | 2026-11-09 | Médailles de classe lues par sessions |
 | [`medailles-vocabulaire`](medailles-vocabulaire/memo.md) | en cours | refactoring | 2026-11-08 | Médailles : vocabulaire et garde-fous |
 | [`menu-enseignants-masque`](menu-enseignants-masque/memo.md) | livré | bugfix | 2026-10-04 | Menu ⋮ des enseignants masqué par la ligne suivante |
-| [`migration-typescript`](migration-typescript/fiche.md) | cadrage | refactoring | 2026-12-28 | Passer Lnclass de Rails à TypeScript |
+| [`migration-typescript`](migration-typescript/fiche.md) | en cours | refactoring | 2026-12-28 | Passer Lnclass de Rails à TypeScript |
 | [`mise-a-jour-en-direct`](mise-a-jour-en-direct/memo.md) | cadrage | feature | 2026-09-30 | Mise à jour en direct |
 | [`mode-sombre`](mode-sombre/memo.md) | livré | feature | 2026-10-03 | Mode sombre de l'application |
 | [`mp-fiches-invitees`](mp-fiches-invitees/memo.md) | en revue | feature | 2026-12-03 | Fiches de révision en invité |
@@ -234,8 +237,10 @@ Tableau **généré** depuis l'en-tête de la `fiche.md` de chaque dossier (`mem
 | [`retention-ip-audit`](retention-ip-audit/memo.md) | livré | feature | 2026-10-05 | Rétention de l'adresse IP du journal d'audit |
 | [`retouches`](retouches/memo.md) | permanent | retouche | 2026-11-06 | Retouches sans chantier parent |
 | [`retours-terrain-tiassale`](retours-terrain-tiassale/memo.md) | cadré | programme | 2026-11-20 | Retours de terrain de Tiassalé (programme) |
+| [`retours-tests-js`](retours-tests-js/fiche.md) | en cours | bugfix | 2026-12-29 | Les retours du porteur pendant ses tests du site de test |
 | [`retrait-debugbar`](retrait-debugbar/memo.md) | livré | bugfix | 2026-10-03 | Retrait de debugbar |
 | [`retraits-sans-valeur`](retraits-sans-valeur/fiche.md) | livré | feature | 2026-12-24 | Retirer ce qui n'apporte pas de valeur |
+| [`revision-avec-kora`](revision-avec-kora/fiche.md) | cadrage | feature | 2026-12-29 | Réviser avec Kora |
 | [`revision-eleve`](revision-eleve/memo.md) | en pause | feature | 2026-10-15 | Révision de l'élève (fiche de révision) aux couleurs Wave et Djamo |
 | [`routage-modeles`](routage-modeles/memo.md) | livré | refactoring | 2026-10-19 | Routage des modèles par rôle |
 | [`salle-de-revision`](salle-de-revision/memo.md) | planifié | feature | 2026-12-07 | Salle de révision |
@@ -254,6 +259,7 @@ Tableau **généré** depuis l'en-tête de la `fiche.md` de chaque dossier (`mem
 | [`sujets-cahier-noir-blanc`](sujets-cahier-noir-blanc/memo.md) | livré | feature | 2026-11-05 | Les sujets d'interrogation en cahier noir et blanc |
 | [`sujets-thales-feuilles`](sujets-thales-feuilles/memo.md) | livré | feature | 2026-10-31 | Sujets de devoir Thalès, titres numérotés des feuilles, correction en bloc |
 | [`suppression-lecon`](suppression-lecon/memo.md) | livré | feature | 2026-11-14 | Supprimer une leçon qui n'a jamais servi à un élève |
+| [`tableau-de-bord-equipe`](tableau-de-bord-equipe/fiche.md) | en attente | feature | 2026-12-29 | Un tableau de bord d'équipe à jour, qui dit quoi faire |
 | [`teams-dashboard-cours-recents`](teams-dashboard-cours-recents/memo.md) | livré | bugfix | 2026-09-23 | Le tableau de bord Team plante en 500 |
 | [`test-restauration-purge-instable`](test-restauration-purge-instable/memo.md) | preuve | bugfix | 2026-11-15 | Le test « une restauration validée la première sort le compte de la purge » échoue parfois |
 | [`tester-pr-en-local`](tester-pr-en-local/memo.md) | livré | feature | 2026-10-21 | Tester une PR sur sa machine |

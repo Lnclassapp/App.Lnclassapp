@@ -68,6 +68,19 @@ Une panne ne bloque pas le site. Cherche `LECONS ECHEC` dans le journal de `cons
 
 Une page 502 ? L'application démarre en quelques secondes. Si la page reste, lis le journal de `application`. Une adresse introuvable ? L'enregistrement Cloudflare manque.
 
+## Le même site sur develop.lnclass.com
+
+Un second projet, `lnclass-js-develop`, avec le même `compose.yaml` : ses propres base, secrets et accès. À côté de `REVISION`, quatre variables :
+
+```
+PROJET=lnclass-js-develop
+NOM=Develop
+SITE=develop.lnclass.com
+WEB_ALIAS=develop-app
+```
+
+`develop-app` ne doit désigner qu'un seul site : **arrête** d'abord le projet Rails `lnclass-develop`, sans le supprimer. Ses données restent. Pour revenir en arrière, arrête `lnclass-js-develop` et redémarre `lnclass-develop`.
+
 ## Changer quelque chose
 
 - **Nouvelle version** : remplace la valeur de `REVISION` par le SHA complet du nouveau commit, relance. Recolle aussi `compose.yaml` s'il a changé dans ce commit. Le serveur construit la nouvelle version à côté de celle qui tourne. Les données, les accès et les secrets restent.

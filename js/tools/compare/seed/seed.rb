@@ -74,11 +74,11 @@ class ReferenceSeed
     sql = ActiveRecord::Base.connection
     { "schools" => %w[direction_invite_token team_invite_token], "classrooms" => %w[link_token], "teacher_schools" => %w[invite_token],
       "teacher_profiles" => %w[referral_token] }.each do |table, columns|
-      columns.each { |column| sql.execute("UPDATE #{table} SET #{column} = substr(md5('#{table}.#{column}.' || id), 1, 12)") }
+      columns.each { |column| sql.execute("UPDATE #{sql.quote_table_name(table)} SET #{sql.quote_column_name(column)} = substr(md5(#{sql.quote("#{table}.#{column}.")} || id), 1, 12)") }
     end
     sql.execute("UPDATE classrooms SET join_code = translate(substr(md5('classe.' || id), 1, 6), '01', 'yz')")
     Orm::ExerciseSession.order(:id).each_with_index { |session, index| session.update_columns(public_id: pid("Copie#{index + 1}z")) }
-    sql.tables.grep(/\Asolid_(cache|cable|queue)/).each { sql.execute("TRUNCATE #{it} CASCADE") }
+    sql.tables.grep(/\Asolid_(cache|cable|queue)/).each { sql.execute("TRUNCATE #{sql.quote_table_name(it)} CASCADE") }
     office_failed_job
     photos
     logins
