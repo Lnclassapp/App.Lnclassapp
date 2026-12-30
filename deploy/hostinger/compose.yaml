@@ -1,5 +1,5 @@
 # ADR-0140 : la production sur le VPS Hostinger. Secrets dans le .env du projet, jamais ici.
-# Hostinger refuse plus de 8 192 caractères : commentaires courts. Postgres n'est publié sur aucun port.
+# Hostinger refuse plus de 8 192 caractères : deployer.py retire les lignes de commentaire. Postgres n'est publié sur aucun port.
 name: lnclass
 
 x-app-env: &app-env
@@ -61,6 +61,8 @@ services:
       # Audio and images on the storage volume below (owner's decision, 2026-12-30); the marker says it is mounted.
       ACTIVE_STORAGE_SERVICE: local
       ACTIVE_STORAGE_VOLUME: "1"
+      # Blank: changing these must not restart Rails; RAILS_JOBS does (config/puma.rb).
+      <<: {CADDYFILE: "", SERVED_BY: "", COMPOSE_PROFILES: "", NODE_JOBS: "", NODE_REPLICAS: "", NODE_REVISION: ""}
     entrypoint:
       - sh
       - -c
@@ -73,12 +75,56 @@ services:
     # Caddy reaches the production by this name only; test apps sit on lnclass_web.
     networks:
       default:
-        aliases: [prod-app]
+        aliases: [prod-app, prod-rails]
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8080/up"]
       interval: 15s
       start_period: 180s
       retries: 4
+
+  # The TypeScript application: absent unless deployer.py sets the profile (docs/guide/retour-arriere.md §8).
+  # First its database role, which reads and writes rows only.
+  node-role:
+    profiles: [node]
+    image: &node ghcr.io/lnclassapp/lnclass-node:${NODE_REVISION:-absente}
+    restart: "no"
+    depends_on: {db: {condition: service_healthy}}
+    command: [node, deploy/role.ts]
+    volumes: ["secrets:/secrets:ro", "node_secrets:/node-secrets"]
+
+  # Command, health check and other settings: js/apps/lnclass/Dockerfile.
+  node:
+    profiles: [node]
+    image: *node
+    init: true
+    restart: unless-stopped
+    deploy: {replicas: "${NODE_REPLICAS:-0}"}
+    # Rails migrates the base first.
+    depends_on: {node-role: {condition: service_completed_successfully}, app: {condition: service_healthy}}
+    read_only: true
+    tmpfs: ["/tmp:size=64m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 128
+    mem_limit: 768m
+    stop_grace_period: 40s
+    # Only what its config.ts reads: never the whole .env, never RAILS_MASTER_KEY.
+    environment:
+      ACTIVE_STORAGE_VOLUME: "1"
+      RAILWAY_ENVIRONMENT_NAME: production
+      SECRET_KEY_BASE: ${NODE_SECRET_KEY_BASE:-}
+      ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY: ${NODE_PRIMARY_KEY:-}
+      ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY: ${NODE_DETERMINISTIC_KEY:-}
+      ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT: ${NODE_KEY_DERIVATION_SALT:-}
+      APP_HOSTS: ${APP_HOSTS:-}
+      PUSH_DELIVERY_ENABLED: ${PUSH_DELIVERY_ENABLED:-}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      JOB_CONCURRENCY: ${NODE_JOBS:-0}
+    volumes: ["node_secrets:/node-secrets:ro", "storage:/storage"]
+    networks: {default: {aliases: [prod-node]}}
 
   # TLS (Let's Encrypt, HTTP-01 through Cloudflare) and the real client IP from Cloudflare.
   caddy:
@@ -89,11 +135,12 @@ services:
       - "443:443"
     environment:
       SITE_ADDRESSES: ${SITE_ADDRESSES:-srv2172236.hstgr.cloud}
+      SERVED_BY: ${SERVED_BY:-rails}
+      # deploy/hostinger/Caddyfile, in base64, sent by deployer.py.
+      CADDYFILE: ${CADDYFILE:?CADDYFILE manquant}
+    command: [sh, -c, 'echo "$$CADDYFILE" | base64 -d > /etc/caddy/Caddyfile && exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile']
     # lnclass_web: the test environments (deploy/hostinger/test.yaml), served under their own names below.
     networks: [default, web]
-    configs:
-      - source: caddyfile
-        target: /etc/caddy/Caddyfile
     volumes:
       - caddy_data:/data
       - caddy_config:/config
@@ -125,35 +172,6 @@ services:
       retries: 1
 
 configs:
-  caddyfile:
-    content: |
-      {
-        servers {
-          trusted_proxies static 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22
-          client_ip_headers CF-Connecting-IP X-Forwarded-For
-          trusted_proxies_strict
-        }
-      }
-      # Rails reads the client from X-Forwarded-For: only the visitor's address (CF-Connecting-IP, read from a
-      # Cloudflare relay) goes there, else every visitor behind one relay would share its rate limits (ADR-0050).
-      # X-Forwarded-Host is dropped: the Host header is the name Cloudflare was asked for.
-      (vers) {
-        encode zstd gzip
-        reverse_proxy {args[0]} {
-          header_up X-Forwarded-For {client_ip}
-          header_up -X-Forwarded-Host
-        }
-      }
-      {$$SITE_ADDRESSES} {
-        import vers prod-app:8080
-      }
-      # Test environments: a 502 while their project is not running, nothing else is affected.
-      staging.lnclass.com, app-staging.lnclass.com {
-        import vers staging-app:8080
-      }
-      develop.lnclass.com, app-develop.lnclass.com {
-        import vers develop-app:8080
-      }
   backup_script:
     content: |
       #!/bin/sh
@@ -214,6 +232,7 @@ volumes:
   secrets:
   pgdata:
   storage:
+  node_secrets:
   backups:
   caddy_data:
   caddy_config:

@@ -84,6 +84,17 @@ describe("stockage", () => {
   it.each(["production", "Production", " production "])("« %s » refuse local : son conteneur ne garde aucun fichier", (name) => {
     expect(() => storage("local", name)).toThrow("refusé en production")
   })
+  it("en production, local est accepté si un volume est déclaré par « 1 », comme dans Rails", () => {
+    const local = (volume: string) =>
+      production({
+        ACTIVE_STORAGE_SERVICE: "local",
+        ACTIVE_STORAGE_VOLUME: volume,
+        RAILWAY_ENVIRONMENT_NAME: "production",
+        STORAGE_ROOT: "/data",
+      }).storage
+    expect(local("1")).toMatchObject({ service: "local", root: "/data", bucket: null })
+    for (const volume of ["", "0", "true", " 1"]) expect(() => local(volume), volume).toThrow("refusé en production")
+  })
   it.each(["test", "amazon", "Local"])("tout autre service est refusé (%s)", (value) => expect(() => storage(value)).toThrow(value))
   it("les tests gardent leurs fichiers dans un dossier temporaire", () =>
     expect(test().storage).toMatchObject({ service: "test", bucket: null }))

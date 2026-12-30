@@ -1,0 +1,26 @@
+# Remplace le .dockerignore de la racine pour cette image : tout est refusé, sauf ce que Vite et le serveur lisent.
+*
+!/js
+**/node_modules
+**/dist
+**/.env*
+**/test
+**/*.test.ts
+/js/trial
+/js/tools
+!/app/assets/fonts
+!/app/assets/images
+!/app/assets/stylesheets
+!/app/controllers
+!/app/helpers
+!/app/javascript/lib
+!/app/views
+!/config/schemas
+!/db/seeds/data/drenas.yml
+!/docs/contenus/VERSION
+!/public/*.html
+!/public/*.css
+!/public/*.ico
+!/public/*.png
+!/vendor/heroicons
+!/vendor/lnclass-icons

@@ -40,6 +40,8 @@ class DeploiementWorkflowTest < Minitest::Test
     sha = triggers.dig("workflow_dispatch", "inputs", "sha")
     assert_equal true, sha["required"]
     assert_equal "string", sha["type"]
+    serves = triggers.dig("workflow_dispatch", "inputs", "sert")
+    assert_equal [ %w[inchangé rails node], "inchangé" ], serves.values_at("options", "default"), "une fusion ne bascule jamais"
   end
 
   def test_permissions_are_empty_for_the_workflow_and_read_only_for_the_job
@@ -127,5 +129,21 @@ class DeploiementWorkflowTest < Minitest::Test
 
   def test_the_job_has_a_timeout_of_100_minutes_at_most
     assert job["timeout-minutes"].to_i.between?(1, 100), "timeout-minutes <= 100"
+  end
+
+  # The image of the TypeScript application: main only, no secret, and the production never waits for it to serve Rails.
+  def test_the_node_image_job_holds_no_secret_and_only_writes_the_package
+    image = workflow.fetch("jobs").fetch("image-node")
+
+    assert_equal %w[deploiement image-node], workflow.fetch("jobs").keys
+    assert_equal "github.repository == 'Lnclassapp/App.Lnclassapp' && github.ref == 'refs/heads/main'", image["if"]
+    assert_equal({ "contents" => "read", "packages" => "write" }, image["permissions"])
+    refute_match SECRET, image.to_s
+    refute image.key?("environment"), "les secrets de production restent hors de ce travail"
+    refute job.key?("needs")
+    image.fetch("steps").each do |step|
+      assert_match SHA_PIN, step["uses"] if step["uses"]
+      refute_includes step["run"].to_s, "${{"
+    end
   end
 end

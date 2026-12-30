@@ -44,6 +44,7 @@ Ces secrets ne vont **pas** dans *Repository secrets*. Créer deux Environments 
 | `GH_DEPLOY_TOKEN` | les deux | Jeton GitHub en lecture seule du dépôt (contenu), pour construire l'image | Idem |
 | `LNCLASS_RAILS_MASTER_KEY` | `production` seule, facultatif | Clé maîtresse Rails | Le `.env` du VPS la garde ; posée, elle prime |
 | `LNCLASS_CLAUDE_AGENTAI_SECRET` | `production` seule, facultatif | Secret du contact Claude AgentAI | Idem |
+| `LNCLASS_NODE_SECRET_KEY_BASE`, `LNCLASS_NODE_PRIMARY_KEY`, `LNCLASS_NODE_DETERMINISTIC_KEY`, `LNCLASS_NODE_KEY_DERIVATION_SALT` | `production` seule, facultatifs | Les clés de l'application TypeScript, égales à celles des *credentials* de Rails (`secret_key_base` et `active_record_encryption`) | Rails sert comme avant ; seul le passage à Node est refusé ([`retour-arriere.md`](retour-arriere.md) §8) |
 
 **Jamais au niveau du dépôt (*Repository secrets*)** : toute branche de chantier pourrait alors lire le jeton Hostinger. Sans Environments (offre GitHub Free, dépôt privé), ne rien poser : le déploiement reste manuel (`script/hostinger/deployer.py`, depuis une session Claude Code).
 
@@ -88,6 +89,8 @@ Suspendue tant que `PROMOTION_SUSPENDUE` vaut `true`. Mise en service, dans l'or
 | `RAILS_ASSETS_PATH` | Application TypeScript seulement (`js/`) : le dossier `public/assets` laissé par Rails, en lecture seule, le temps de la bascule. Un fichier de `/assets/` absent de Node y est cherché. Absente : 404 pour ces anciens fichiers |
 | `ACTIVE_STORAGE_SERVICE` | `local` : fichiers sur le volume Docker du VPS (production, Staging, Develop) ; vide : le bucket. Posée par `deploy/hostinger/*.yaml` |
 | `ACTIVE_STORAGE_VOLUME` | `1` : le volume des fichiers est monté. Sans elle, la production refuse `local` et ne démarre pas. Posée par `deploy/hostinger/compose.yaml`, à côté du volume |
+| `SERVED_BY` | Qui sert la production : `rails` (défaut) ou `node`. Gardée dans le `.env` du VPS, changée par `deployer.py` seulement ([`retour-arriere.md`](retour-arriere.md) §8) |
+| `RAILS_JOBS` | `off` : Puma ne lance pas Solid Queue, l'autre application joue les tâches programmées. Toute autre valeur, ou rien : comme avant. Posée par `deployer.py` avec `SERVED_BY` |
 | `BUCKET_REGION` | Région du bucket, `auto` par défaut |
 | `BUCKET_FORCE_PATH_STYLE` | `true` si le bucket annonce des URL en *path-style* |
 

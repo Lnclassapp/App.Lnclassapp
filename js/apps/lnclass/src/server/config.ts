@@ -197,9 +197,10 @@ function storageOf(env: Env, environment: Environment, secret: (name: string) =>
     return { service: "local", root: text(env, "STORAGE_ROOT") ?? join(repository, "storage"), bucket: null }
   const name = text(env, "ACTIVE_STORAGE_SERVICE") ?? "railway"
   if (name !== "railway" && name !== "local") throw new Error(`ACTIVE_STORAGE_SERVICE=${name} : railway ou local attendu`)
-  // Le conteneur de production ne garde aucun fichier : « local » y perdrait tout au déploiement suivant (F-25).
-  if (name === "local" && text(env, "RAILWAY_ENVIRONMENT_NAME")?.toLowerCase() === "production")
-    throw new Error("ACTIVE_STORAGE_SERVICE=local refusé en production : son conteneur ne garde aucun fichier (F-25)")
+  // Le conteneur de production ne garde aucun fichier (F-25), sauf volume déclaré : la règle de config/storage_service.rb.
+  const production = text(env, "RAILWAY_ENVIRONMENT_NAME")?.toLowerCase() === "production"
+  if (name === "local" && production && env.ACTIVE_STORAGE_VOLUME !== "1")
+    throw new Error("ACTIVE_STORAGE_SERVICE=local refusé en production sans ACTIVE_STORAGE_VOLUME=1 (F-25)")
   if (name === "local") return { service: "local", root: secret("STORAGE_ROOT"), bucket: null }
   return {
     service: "railway",

@@ -82,11 +82,13 @@ it("base injoignable : 500 sans détail, comme Rails, puis tout revient sans red
   expect(failed.status).toBe(500)
   expect(failed.text).toContain("Une erreur est survenue")
   expect(failed.text).not.toMatch(/ECONNREFUSED|127\.0\.0\.1|postgres|SELECT/i)
-  // Un contrôle de vie ne lit pas la base : le serveur n'est pas redémarré pour rien.
-  expect((await visitor().get("/up")).status).toBe(200)
+  // Le contrôle de vie le dit, sans détail : la production ne bascule pas vers un serveur sans base.
+  const down = await visitor().get("/up")
+  expect([down.status, down.text]).toEqual([503, ""])
   expect(lines.join("\n")).toContain("ECONNREFUSED")
 
   await reachable()
   expect(await read()).toMatchObject({ status: 200, json: { read: true } })
   expect((await page()).status).toBe(200)
+  expect((await visitor().get("/up")).status).toBe(200)
 })

@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { useTestDatabase } from "@lnclass/db/testing"
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest"
 import { configure, readConfig } from "#server/config.ts"
 import type { Router } from "#server/http/env.ts"
 import { open } from "#server/http/guards.ts"
@@ -34,6 +35,12 @@ const PRODUCTION = {
 const inProduction = (env: Record<string, string> = {}): void => configure(readConfig({ ...PRODUCTION, ...env }))
 const on = (host: string, headers: Record<string, string> = {}) => ({ headers: { Host: host, ...headers } })
 
+// /up lit la base.
+let database: Awaited<ReturnType<typeof useTestDatabase>>
+beforeAll(async () => {
+  database = await useTestDatabase()
+})
+afterAll(() => database.drop())
 beforeEach(async () => {
   configure(null)
   captureLogs(() => {})

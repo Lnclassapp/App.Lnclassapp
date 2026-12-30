@@ -9,9 +9,11 @@
 #      Environments, .github/workflows/deploiement.yml), plus HOSTINGER_API_TOKEN (the Hostinger API token, sent as a Bearer header when set);
 #   2. the .env the project already has on the VPS (read back through the Hostinger API): a redeploy keeps it.
 #      A project that is not on the VPS yet is refused: its .env is created by hand, never guessed.
+# SERVED_BY (rails or node, else what the .env says, else rails): who serves the production and runs its scheduled
+# tasks. The same command goes to node and back, one setting at a time (steps() below; docs/guide/retour-arriere.md §8).
 # <sha>: a full commit of origin/main (production) or origin/Develop. The one-off construction project
 # is deleted from the VPS once its container has finished.
-import json, os, re, subprocess, sys, time, urllib.request, urllib.error
+import base64, json, os, re, subprocess, sys, time, urllib.request, urllib.error
 
 VM = 2172236
 API = f"https://developers.hostinger.com/api/vps/v1/virtual-machines/{VM}"
@@ -25,6 +27,36 @@ ENVIRONMENTS = {
 # Secrets the owner keeps in the Claude Code environment (2026-11-17) and in the GitHub Environments.
 SESSION_SECRETS = {"RAILS_MASTER_KEY": "LNCLASS_RAILS_MASTER_KEY", "MASTER_KEY": "LNCLASS_RAILS_MASTER_KEY",
                    "CLAUDE_AGENTAI_SECRET": "LNCLASS_CLAUDE_AGENTAI_SECRET"}
+
+# What js/apps/lnclass/src/server/config.ts requires, under names Rails does not read: a wrong value cannot reach Rails.
+NODE_SECRETS = ("NODE_SECRET_KEY_BASE", "NODE_PRIMARY_KEY", "NODE_DETERMINISTIC_KEY", "NODE_KEY_DERIVATION_SALT")
+SESSION_SECRETS_NODE = {name: "LNCLASS_" + name for name in NODE_SECRETS}
+NODE_IMAGE = "lnclassapp/lnclass-node"
+
+SERVING = {
+    "rails": {"SERVED_BY": "rails", "RAILS_JOBS": "on", "NODE_JOBS": "0", "NODE_REPLICAS": "0", "COMPOSE_PROFILES": ""},
+    "node": {"SERVED_BY": "node", "RAILS_JOBS": "off", "NODE_JOBS": "1", "NODE_REPLICAS": "1", "COMPOSE_PROFILES": "node"},
+}
+# In this order, each sent once the one before is done: scheduled tasks stop on one side before they start on the other.
+CHANGES = {
+    "node": (("NODE_REPLICAS", "COMPOSE_PROFILES"), ("SERVED_BY",), ("RAILS_JOBS",), ("NODE_JOBS",)),
+    "rails": (("SERVED_BY",), ("NODE_JOBS", "NODE_REPLICAS"), ("RAILS_JOBS", "COMPOSE_PROFILES")),
+}
+
+
+# The states to send, from the .env on the VPS to the target. Nothing to change: the current state, once.
+def steps(env, target):
+    state = {name: env.get(name, default) for name, default in SERVING["rails"].items()}
+    # An interrupted switch: the server may not have applied what the .env says, so it is said again first; except
+    # to leave Node, where the route comes before everything.
+    resend = state not in SERVING.values() and not (target == "rails" and state["SERVED_BY"] == "node")
+    found = [state] if resend else []
+    for names in CHANGES[target]:
+        change = {name: SERVING[target][name] for name in names}
+        if any(state[name] != value for name, value in change.items()):
+            state = {**state, **change}
+            found.append(state)
+    return found or [state]
 
 
 def hostinger(path, payload=None, method="GET", missing_ok=False):
@@ -139,14 +171,91 @@ def deploy_production(compose_path, sha):
     env = existing_env("lnclass")
     overlay_session_secrets(env, SESSION_SECRETS)
     # BUCKET_* (the old bucket, ADR-0140) stay as they are in the .env on the VPS.
-    env["APP_REVISION"] = revision
+    previous, env["APP_REVISION"] = env.get("APP_REVISION") or revision, revision
     env["APP_REPLICAS"] = os.environ.get("APP_REPLICAS") or env.get("APP_REPLICAS") or "1"
     env["SITE_ADDRESSES"] = os.environ.get("SITE_ADDRESSES") or env.get("SITE_ADDRESSES") or "lnclass.com, www.lnclass.com"
     sites = [h.strip() for h in env["SITE_ADDRESSES"].split(",") if h.strip()]
     # The server's own name is only allowed while a test serves it (it is behind the Cloudflare-only firewall).
     hosts = [h for h in env.get("APP_HOSTS", "").split(",") if h and h != TEST_HOST]
     env["APP_HOSTS"] = ",".join(hosts + ([TEST_HOST] if TEST_HOST in sites else []))
-    check_and_send("lnclass", compose_path, env, sites)
+    # Only full comment lines are left out; {$…} are read by Caddy.
+    caddyfile = without_comments(open(os.path.join(os.path.dirname(compose_path), "Caddyfile")).read())
+    env["CADDYFILE"] = base64.b64encode(caddyfile.encode()).decode()
+    serve_production(compose_path, env, sites, previous)
+
+
+def serve_production(compose_path, env, sites, previous):
+    target = os.environ.get("SERVED_BY") or env.get("SERVED_BY") or "rails"
+    if target not in SERVING:
+        sys.exit(f"SERVED_BY={target} : rails ou node attendu")
+    overlay_session_secrets(env, SESSION_SECRETS_NODE)
+    states, revision = steps(env, target), env["APP_REVISION"]
+    print(f"production servie par {target}, {len(states)} envoi(s)")
+    if target == "node":
+        missing = [name for name in NODE_SECRETS if not env.get(name)]
+        if missing:
+            sys.exit(f"node refusé, rien envoyé — variables absentes : {', '.join(missing)}")
+        if "--dry-run" not in sys.argv:
+            wait_for_image(revision)
+        # Its own revision: going back to Rails must never wait for an image of Node.
+        env["NODE_REVISION"] = revision
+    started = time.monotonic()
+    for state in states:
+        leaving = env.get("SERVED_BY") == "node" and state["SERVED_BY"] == "rails"
+        if state["SERVED_BY"] == "node" and env.get("SERVED_BY") != "node":
+            wait_for_node(revision, "l'aiguillage n'a pas bougé, Rails sert toujours")
+        # Leaving Node: the route goes to the Rails already running; a new revision of it starts with the next step.
+        env.update({**state, "APP_REVISION": previous if leaving else revision})
+        # Maintenance (APP_REPLICAS=0): nothing writes to the base, Node neither.
+        sent = {**env, "NODE_REPLICAS": "0"} if env["APP_REPLICAS"] == "0" else env
+        check_and_send("lnclass", compose_path, sent, sites)
+        print(f"{state['SERVED_BY']} sert, tâches rails={state['RAILS_JOBS']} node={state['NODE_JOBS']} : "
+              f"{time.monotonic() - started:.0f} s")
+    if target == "node" and env["APP_REPLICAS"] != "0":
+        wait_for_node(revision, "il sert pourtant : relancer avec SERVED_BY=rails pour revenir à Rails")
+    print(f"production servie par {target} en {time.monotonic() - started:.0f} s")
+
+
+# Without a password, as the VPS does: a private package or an image not published yet is refused here.
+def image_published(revision):
+    try:
+        with urllib.request.urlopen(f"https://ghcr.io/token?scope=repository:{NODE_IMAGE}:pull", timeout=30) as r:
+            token = json.load(r)["token"]
+        headers = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.oci.image.index.v1+json, "
+                   "application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json"}
+        request = urllib.request.Request(f"https://ghcr.io/v2/{NODE_IMAGE}/manifests/{revision}", None, headers, method="HEAD")
+        with urllib.request.urlopen(request, timeout=30):
+            return True
+    except (urllib.error.URLError, TimeoutError):
+        return False
+
+
+# The « image-node » job publishes it beside this one.
+def wait_for_image(revision, timeout=1200):
+    if not wait_until(lambda: image_published(revision), timeout):
+        sys.exit(f"node refusé, rien envoyé — image {NODE_IMAGE}:{revision} absente ou privée (job « image-node »)")
+
+
+# Its /up reads the base (js/apps/lnclass/src/server/app.ts).
+def wait_for_node(revision, consequence, timeout=300):
+    if "--dry-run" in sys.argv:
+        return
+    if not wait_until(lambda: node_healthy(hostinger("/docker/lnclass/containers"), revision), timeout):
+        sys.exit(f"node refusé, son conteneur n'est pas sain : {consequence} (script/hostinger/journaux.py lnclass)")
+
+
+def node_healthy(containers, revision):
+    return any(re.search(r"(^|[-_])node[-_]\d+$", c.get("name") or "") and c.get("health") == "healthy" and
+               (c.get("image") or "").endswith(":" + revision) for c in containers)
+
+
+def wait_until(ready, timeout):
+    deadline = time.monotonic() + timeout
+    while not ready():
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(5)
+    return True
 
 
 def deploy_test(compose_path, name, sha):
@@ -179,13 +288,20 @@ def check_and_send(project, compose_path, env, sites):
         send(project, compose_path, env)
 
 
+# Full comment lines only (never « #! »): they stay in the repository and leave their place to the services.
+def without_comments(text):
+    return re.sub(r"^[ \t]*#(?!!).*\n", "", text, flags=re.M)
+
+
 def send(project, compose_path, env):
-    content = open(compose_path).read()
-    # Hostinger refuses a compose file over 8192 characters with a bare 422: say which file and by how much.
-    if len(content) > 8192:
-        sys.exit(f"{compose_path}: {len(content)} caractères, Hostinger en accepte 8192 au plus")
+    content = without_comments(open(compose_path).read())
+    environment = "\n".join(f"{k}={quote(v)}" for k, v in env.items()) + "\n"
+    # Hostinger refuses a compose file or a .env over 8192 characters with a bare 422: say which one and by how much.
+    for name, text in ((compose_path, content), (f".env de {project}", environment)):
+        if len(text) > 8192:
+            sys.exit(f"{name}: {len(text)} caractères, Hostinger en accepte 8192 au plus")
     result = hostinger("/docker", {"project_name": project, "content": content,
-                                   "environment": "\n".join(f"{k}={quote(v)}" for k, v in env.items()) + "\n"}, "POST")
+                                   "environment": environment}, "POST")
     print("Hostinger:", {k: result.get(k) for k in ("id", "name", "state") if k in result})
     wait_for_action(result["id"])
 

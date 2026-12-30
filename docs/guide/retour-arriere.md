@@ -83,3 +83,20 @@ Un push sur `Develop` ou `main` déploie, sauf s'il ne touche que de la document
 - [ ] Les migrations de la livraison sont additives, ou chaque suppression porte sur une colonne que l'image en ligne ne lit plus (`bin/rails test test/guards/migration_rules_test.rb`).
 - [ ] Le SHA en ligne est noté (dernier run vert du workflow *Déploiement* sur `main`) : c'est la cible du retour arrière en cas de problème.
 - [ ] Après la fusion : le run *Déploiement* de `main` est vert, `/up` compris (§6).
+
+## 8. Passer la production à l'application TypeScript, et revenir
+
+Éteint par défaut : tant que personne ne le demande, Rails sert et aucun conteneur Node n'existe.
+
+1. **Avant la première fois** : poser les quatre secrets `LNCLASS_NODE_*` ([`configuration.md`](configuration.md) §1) et rendre public le paquet `lnclass-node` sur GitHub (*Packages*), que la tâche `image-node` publie à chaque commit de `main`.
+2. **Aller** : *Actions › Déploiement › Run workflow*, branche `main`, `sert` = `node`. Garder le SHA déjà en ligne : rien d'autre ne change.
+3. **Revenir** : la même chose avec `sert` = `rails`. À la main : `SERVED_BY=rails python3 -I script/hostinger/deployer.py deploy/hostinger/compose.yaml <sha>`.
+
+Le journal donne la durée en secondes. Le choix reste dans le `.env` du serveur : les déploiements suivants le gardent (`sert` = `inchangé`).
+
+- **Aller refusé**, Rails continue de servir : un secret ou l'image manque, ou le conteneur Node n'est pas sain. Son `/up` répond une erreur quand la base ne répond pas.
+- **Tâches programmées** : un seul côté les joue. Elles s'arrêtent d'un côté avant de partir de l'autre ; celles qui attendaient dans la file du côté arrêté y restent jusqu'à son retour.
+- **Au retour**, l'adresse revient d'abord à Rails, resté allumé ; il redémarre ensuite une fois pour reprendre ses tâches, comme à un déploiement.
+- **Restaurer sur un serveur neuf** : créer d'abord le rôle `lnclass_js` ([`role.sql`](../../js/apps/lnclass/deploy/role.sql)), car la sauvegarde porte ses droits et `pg_restore --single-transaction` s'arrêterait.
+
+Pas encore essayé sur le serveur : le faire une première fois à une heure creuse.

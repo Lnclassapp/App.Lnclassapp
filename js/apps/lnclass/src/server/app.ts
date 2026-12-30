@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from "node:crypto"
-import { isPoolExhausted } from "@lnclass/db"
+import { db, isPoolExhausted, sql } from "@lnclass/db"
 import { cookieJar } from "@lnclass/rails-compat"
 import { Hono, type MiddlewareHandler } from "hono"
 import { compress } from "hono/compress"
@@ -44,7 +44,7 @@ export async function createApp({ routes, pages = null, assets = null }: AppOpti
   app.use(securityHeaders)
   app.use(hostAuthorization)
   app.use(pullRequestGate)
-  app.get("/up", (c) => c.body(null, 200))
+  app.get("/up", alive)
   if (assets) app.use(assets)
   app.use(readableAddress)
   app.use(cookies)
@@ -59,6 +59,17 @@ export async function createApp({ routes, pages = null, assets = null }: AppOpti
   answerRailsForms(app)
   if (pages) app.get("*", servePage(app, pages))
   return app
+}
+
+/** Le contrôle de vie lit la base : sans elle, ce serveur ne peut rien servir, et la bascule de production le refuse. */
+const alive: MiddlewareHandler<AppEnv> = async (c) => {
+  try {
+    await sql`SELECT 1`.execute(db())
+    return c.body(null, 200)
+  } catch (error) {
+    log.error("database_unreachable", describeError(error))
+    return c.body(null, 503)
+  }
 }
 
 /** Identifiant, nonce, journal et mesure de chaque requête. */

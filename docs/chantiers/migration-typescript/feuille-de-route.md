@@ -130,7 +130,7 @@ Un chantier `/optimize` séparé : tâches de fond dans le processus web, KaTeX 
 ### Phase 1 — Socle
 
 - Les garde-fous d'abord, chacun prouvé par un commit fautif refusé : pureté du domaine, types, budget JS, tâche en double, effacement des comptes.
-- Sortir la configuration de Caddy du fichier de déploiement : il pèse 7 950 caractères sur 8 192 permis.
+- Fait : la configuration de Caddy est sortie du fichier de déploiement (`deploy/hostinger/Caddyfile`).
 - Image Node construite sur GitHub, mémoire plafonnée, mesures refaites sur Node 26.
 - **La surveillance avant l'écran** : les mesures de santé actuelles ne voient que Rails. Node y écrit aussi ses requêtes, tâches et erreurs.
 - Une carte générée des appels entre espaces : une bascule qui en coupe un est refusée.

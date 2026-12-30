@@ -235,6 +235,35 @@ describe("pg-boss", () => {
     expect(await stateOf("probe/long")).toEqual(["completed"])
   }, 40_000)
 
+  it("à zéro tâche à la fois : garde ce qu'on lui confie, sans rien jouer ni sonner un horaire", async () => {
+    await jobsWith(0)
+    const seen: unknown[] = []
+    const jobs = [defineJob({ name: "probe/each-minute", cron: "* * * * *", perform: async () => seen.push("joué") })]
+    const clock = async () =>
+      (await sql<{ rung: boolean }>`SELECT cron_on IS NOT NULL AS rung FROM lnclass_js_jobs.version`.execute(db())).rows[0]?.rung
+    // Les essais précédents ont fait tourner l'horloge sur ce schéma : on efface sa trace, puis on redémarre.
+    await (await startJobs(jobs)).stop()
+    await sql`UPDATE lnclass_js_jobs.version SET cron_on = NULL`.execute(db())
+    const idle = await startJobs(jobs)
+    try {
+      expect(await enqueue("probe/each-minute")).toBe(true)
+      await new Promise((resolve) => setTimeout(resolve, 1500))
+      expect([seen, await clock()]).toEqual([[], false])
+    } finally {
+      await idle.stop()
+    }
+
+    // La même file, reprise avec une tâche à la fois : l'horloge repart, la tâche gardée passe.
+    await jobsWith(1)
+    const working = await startJobs(jobs)
+    try {
+      await until(() => seen.length > 0)
+      await vi.waitFor(async () => expect(await clock()).toBe(true), { timeout: 15_000, interval: 100 })
+    } finally {
+      await working.stop()
+    }
+  }, 40_000)
+
   it("une requête de tâche a 5 minutes, sur ses propres connexions ; celles du web gardent 15 s", async () => {
     await jobsWith(1)
     const limit = async () => (await sql<{ statement_timeout: string }>`SHOW statement_timeout`.execute(db())).rows[0]?.statement_timeout

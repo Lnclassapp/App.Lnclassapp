@@ -1,5 +1,5 @@
 import { join } from "node:path"
-import { openPool } from "@lnclass/db"
+import { db, openPool, sql } from "@lnclass/db"
 import { PgBoss } from "pg-boss"
 import { config } from "#server/config.ts"
 import { describeError, log } from "#server/http/log.ts"
@@ -128,11 +128,24 @@ export type Jobs = {
   stop(graceMs?: number): Promise<void>
 }
 
+async function schemaExists(): Promise<boolean> {
+  const { rows } = await sql<{ found: boolean }>`SELECT to_regnamespace(${JOBS_SCHEMA}) IS NOT NULL AS found`.execute(db())
+  return rows[0]?.found === true
+}
+
 /** pg-boss, dans son propre schéma : aucune table de Rails n'est touchée. */
 export async function startJobs(jobs?: readonly Job[]): Promise<Jobs> {
   const { database, jobs: settings } = config()
   const known = jobs ? checked(jobs.map((job) => [job.name, job])) : await loadJobs()
-  const boss = new PgBoss({ connectionString: database.url, schema: JOBS_SCHEMA, max: BOSS_CONNECTIONS })
+  const boss = new PgBoss({
+    connectionString: database.url,
+    schema: JOBS_SCHEMA,
+    max: BOSS_CONNECTIONS,
+    // En production, deploy/role.sql a créé le schéma, et le rôle du serveur n'a pas le droit d'en créer.
+    createSchema: !(await schemaExists()),
+    // Un serveur qui ne joue rien ne sonne aucun horaire : ses tâches attendraient, puis doubleraient celles de Rails.
+    schedule: settings.concurrency > 0,
+  })
   boss.on("error", (error) => log.error("jobs", describeError(error)))
   await boss.start()
   const pool = openPool(database.url, { ...POOL, onLost: (error) => log.error("database_connection_lost", describeError(error)) })
