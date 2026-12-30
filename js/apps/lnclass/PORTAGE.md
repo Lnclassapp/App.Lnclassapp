@@ -119,6 +119,9 @@ Les écarts vus par le comparateur sont aussi dans `tools/compare/accepted.json`
   - `contenus:charger` : `src/server/commands/load-lessons.ts`, avec le même verrou que Rails. Le relancer ne change rien.
   - `script/contenus/synchroniser.rb --telecharger` : `deploy/prepare/download-lessons.ts`, pour le site de test seulement, avec la même empreinte. `GH_DEPLOY_TOKEN` est facultatif.
 - **Pas de migration automatique du site de test.** La préparation refuse une base créée avec un autre `schema.sql`, sans rien écrire. La marche à suivre est dans `deploy/README.md`.
+- **Une tâche de plus que Rails : `analytics/send_facts_to_hq`.** Chaque minute, elle envoie à l'application interne de l'équipe les exercices donnés et terminés, les classes, les jours de séance et les congés.
+  - Le nom et le numéro des enseignants passent ; d'un élève, rien : un nombre par classe, et des copies finies sans auteur.
+  - Éteinte tant que `HQ_URL` et `HQ_FACTS_SECRET` sont absents. Elle n'écrit rien dans la base.
 - **Une tâche de fond en échec n'est jamais rejouée toute seule, comme dans Rails.** Seule une tâche coupée par l'arrêt du serveur repart, une fois, au démarrage suivant.
   - `job_failed` et `job_interrupted` portent l'identifiant de la tâche dans le journal ; `job_expired` signale une tâche trop longue.
 - **Données du site de test, jamais celles de la production ni de la base comparée.**

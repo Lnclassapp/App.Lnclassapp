@@ -22,5 +22,9 @@ const RECURRING = {
 
 it("les tâches récurrentes gardent le nom de classe et l'horaire de Rails : l'écran Santé les cherche par ce nom", async () => {
   const jobs = await loadJobs()
-  expect(Object.fromEntries(jobs.flatMap(({ name, cron }) => (cron ? [[railsClass(name), cron]] : [])))).toEqual(RECURRING)
+  // Propre à Node (PORTAGE.md) : absente de config/recurring.yml.
+  expect(Object.fromEntries(jobs.flatMap(({ name, cron }) => (cron ? [[railsClass(name), cron]] : [])))).toEqual({
+    ...RECURRING,
+    "Analytics::SendFactsToHqJob": "* * * * *",
+  })
 })
