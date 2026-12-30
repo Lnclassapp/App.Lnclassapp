@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Type de cycle** | refactoring (programme) |
-| **Statut** | cadrage |
+| **Statut** | en cours |
 | **Ouvert le** | 2026-12-28 |
 | **Poids** | risqué |
 
@@ -25,7 +25,7 @@ Stack et phases : [feuille de route](feuille-de-route.md). Mesures : [inventaire
 ## Hors périmètre
 
 - Règle, texte ou droit nouveau.
-- App iPhone, paiement Wave, canal WhatsApp.
+- Apps Android et iPhone des magasins (plus tard), paiement Wave, canal WhatsApp.
 
 ## Risque
 
@@ -33,6 +33,7 @@ Stack et phases : [feuille de route](feuille-de-route.md). Mesures : [inventaire
 
 ## Questions ouvertes
 
-- [ ] 2026-12-28 · Lancer l'essai sur deux téléphones à 2 Go, avec sa règle d'arrêt ? — options : oui, non ; recommandé : oui
+- [x] 2026-12-28 · Lancer l'essai, avec sa règle d'arrêt ? — décidé le 2026-12-28 : oui, avec la PWA, sur le téléphone du porteur ; pas d'app de magasin pour l'instant
+- [x] 2026-12-28 · Coder phase par phase ou tout d'un coup ? — décidé le 2026-12-28 : tout le code en parallèle ; la bascule reste espace par espace
 - [ ] 2026-12-28 · Quand reprendre les nouveautés ? — options : espace par espace, à la fin ; recommandé : espace par espace
-- [ ] 2026-12-28 · Des élèves ont-ils moins de 13 ans ? Google a des règles à part — options : oui, non ; recommandé : vérifier en classe
+- [ ] 2026-12-28 · Des élèves ont-ils moins de 13 ans ? la loi et les magasins ont des règles à part — options : oui, non ; recommandé : vérifier en classe

@@ -1,0 +1,41 @@
+// Généré par `pnpm i18n` depuis config/locales : ne pas modifier.
+export default {
+  components: {
+    button: { loading: "Chargement en cours" },
+    modal: { close: "Fermer" },
+    toast: {
+      dismiss: "Fermer la notification",
+      titles: { success: "C'est fait", info: "Information", warning: "Attention", error: "Une erreur est survenue" },
+    },
+    error_state: { title: "Impossible d'afficher ce contenu", message: "Vérifiez votre connexion, puis réessayez.", retry: "Réessayer" },
+    loading_state: { label: "Chargement…" },
+    field: { reveal: { show: "Afficher le code", hide: "Masquer le code" } },
+    back_link: { label: "Retour" },
+    info_tip: { label: "Aide : %{label}" },
+    reveal: { more: "Voir plus", announce_one: "1 ligne de plus affichée.", announce_other: "{count} lignes de plus affichées." },
+    pagination: { label: "Pagination", previous: "Précédent", next: "Suivant", status: "Page %{page} sur %{pages}" },
+    rich_text_editor: {
+      lang: {
+        bold: "Gras",
+        bullets: "Liste à puces",
+        code: "Code",
+        heading1: "Titre",
+        indent: "Augmenter le retrait",
+        italic: "Italique",
+        link: "Lien",
+        numbers: "Liste numérotée",
+        outdent: "Diminuer le retrait",
+        quote: "Citation",
+        redo: "Rétablir",
+        remove: "Retirer",
+        strike: "Barré",
+        undo: "Annuler",
+        unlink: "Retirer le lien",
+        url: "Adresse du lien",
+        urlPlaceholder: "Saisissez une adresse…",
+        captionPlaceholder: "Ajoutez une légende…",
+        attachFiles: "Insérer une image",
+      },
+    },
+  },
+}

@@ -1,0 +1,188 @@
+# L'application TypeScript, sur staging ou develop. Mode d'emploi : README.md.
+# Un seul lien avec la production : le réseau « lnclass_web », où son Caddy cherche WEB_ALIAS.
+# Modèle : l'essai (js/trial/deploy). Rien à publier, tout se construit ici au commit demandé. 8192 caractères au plus.
+name: ${PROJET:-lnclass-js}
+
+# La production passe devant : 1024 parts de processeur pour elle, 64 ici.
+x-prudent: &prudent
+  read_only: true
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  cpu_shares: 64
+  pids_limit: 128
+  logging:
+    driver: json-file
+    options: { max-size: 5m, max-file: "2" }
+
+# Commun aux services qui font tourner l'application.
+x-code: &code
+  <<: *prudent
+  image: node:26-slim
+  user: node
+  init: true
+  working_dir: /code/${REVISION}/js/apps/lnclass
+  # /home/node appartient déjà à « node » dans l'image : le volume neuf en hérite, sans passer par root.
+  volumes: ["code:/code:ro", "secrets:/secrets:ro", "fichiers:/home/node"]
+  tmpfs: ["/tmp:size=64m"]
+  environment:
+    NODE_ENV: production
+    PORT: "8080"
+    RAILWAY_ENVIRONMENT_NAME: ${NOM:-Staging} # affiché par le double facteur
+    APP_HOSTS: ${SITE:-staging.lnclass.com}
+    CANONICAL_HOST: ${SITE:-staging.lnclass.com}
+    ACTIVE_STORAGE_SERVICE: local
+    STORAGE_ROOT: /home/node/storage
+    JOBS_ENABLED: "true"
+    PUSH_DELIVERY_ENABLED: "true"
+    VAPID_SUBJECT: https://${SITE:-staging.lnclass.com}
+    SCHOOL_SPACE_ENABLED: "true"
+    TEACHER_ANNOUNCEMENTS_ENABLED: "true"
+
+services:
+  # Tire une fois chaque secret : personne ne les tape, ils ne quittent pas le serveur. Un secret déjà là ne change jamais.
+  secrets:
+    <<: *prudent
+    image: node:26-slim
+    restart: "no"
+    network_mode: none
+    mem_limit: 128m
+    working_dir: /secrets
+    command:
+      - node
+      - -e
+      - |
+        const { existsSync, rmSync, statSync, writeFileSync } = require("node:fs")
+        const { createECDH, randomBytes } = require("node:crypto")
+        const has = (name) => existsSync(name) && statSync(name).size > 0
+        const put = (name, value) => { rmSync(name, { force: true }); writeFileSync(name, value, { mode: 0o444 }) }
+        const keys = ["PRIMARY_KEY", "DETERMINISTIC_KEY", "KEY_DERIVATION_SALT"].map((key) => "ACTIVE_RECORD_ENCRYPTION_" + key)
+        for (const name of ["DB_PASSWORD", "SECRET_KEY_BASE", ...keys]) if (!has(name)) put(name, randomBytes(32).toString("hex"))
+        if (!has("VAPID_PUBLIC_KEY") || !has("VAPID_PRIVATE_KEY")) {
+          const pair = createECDH("prime256v1")
+          put("VAPID_PUBLIC_KEY", pair.generateKeys("base64url"))
+          put("VAPID_PRIVATE_KEY", Buffer.from(pair.getPrivateKey("hex").padStart(64, "0"), "hex").toString("base64url"))
+        }
+        console.log("SECRETS OK")
+    volumes: ["secrets:/secrets"]
+
+  # Construit REVISION une seule fois, à côté de la version qui tourne ; garde aussi la précédente, efface les autres.
+  construction:
+    <<: *prudent
+    image: node:26-slim
+    user: node
+    init: true
+    restart: "no"
+    networks: [sortie]
+    mem_limit: 1536m # pic mesuré : 735 Mo
+    memswap_limit: 1536m
+    cpus: 1.0
+    working_dir: /home/node
+    environment:
+      REVISION: ${REVISION:?REVISION manquant}
+      ARCHIVE_URL: https://codeload.github.com/Lnclassapp/App.Lnclassapp-26-dec-2026/tar.gz/${REVISION}
+      GH_DEPLOY_TOKEN: ${GH_DEPLOY_TOKEN:-} # facultatif : le dépôt est public
+      CI: "true"
+      TMPDIR: /home/node
+      XDG_CACHE_HOME: /home/node/cache
+      npm_config_cache: /home/node/cache/npm
+    command:
+      - sh
+      - -euc
+      - |
+        trap '[ "$$?" = 0 ] || echo "CONSTRUCTION ECHEC $$REVISION"' EXIT
+        echo "$$REVISION" | grep -Eqx '[0-9a-f]{40}' || { echo "REVISION : le SHA complet d'un commit est attendu"; exit 1; }
+        rm -rf ./tmp.*
+        if [ ! -d "$$REVISION" ]; then
+          work="$$(mktemp -d)"
+          node -e 'const { ARCHIVE_URL, GH_DEPLOY_TOKEN: t } = process.env; fetch(ARCHIVE_URL, { headers: t ? { Authorization: "Bearer " + t } : {} }).then(async (r) => { if (!r.ok) throw new Error("archive : " + r.status); require("fs").writeFileSync(process.argv[1], Buffer.from(await r.arrayBuffer())) })' "$$work/source.tgz"
+          mkdir "$$work/source"
+          tar xzf "$$work/source.tgz" -C "$$work/source" --strip-components=1
+          cd "$$work/source/js"
+          npm install --silent --no-audit --no-fund --ignore-scripts --prefix /home/node/cache/pnpm "$$(node -p 'require("./package.json").packageManager')"
+          PATH="/home/node/cache/pnpm/node_modules/.bin:$$PATH"
+          pnpm install --frozen-lockfile --ignore-scripts --store-dir /home/node/cache/store --filter "@lnclass/app..."
+          cd apps/lnclass
+          pnpm exec vite build
+          node scripts/bundle-size.ts || echo "POIDS DES PAGES : contrôle en échec, mise en ligne quand même"
+          cd /home/node
+          mv "$$work/source" "$$REVISION" # ce nom n'apparaît qu'une fois tout construit
+        fi
+        node "$$REVISION/js/apps/lnclass/deploy/prepare/download-lessons.ts" || echo "LECONS : pas téléchargées, mise en ligne quand même"
+        touch "$$REVISION"
+        ls -dt */ | grep -Ex '[0-9a-f]{40}/' | tail -n +3 | xargs -r rm -rf
+        echo "CONSTRUCTION OK $$REVISION"
+    volumes: ["code:/home/node"]
+
+  db:
+    <<: *prudent
+    image: postgres:18
+    user: postgres
+    restart: unless-stopped
+    depends_on: { secrets: { condition: service_completed_successfully } }
+    networks: { interne: { aliases: [db-js] } } # nom à elle : « application » voit aussi le réseau de la production
+    environment: { POSTGRES_USER: lnclass, POSTGRES_DB: lnclass_js, POSTGRES_PASSWORD_FILE: /secrets/DB_PASSWORD }
+    # Un serveur ouvre 18 connexions : 10 pour le web, 5 pour les tâches, 3 pour leur file.
+    command: [postgres, -c, shared_buffers=128MB, -c, max_connections=50]
+    volumes: ["pgdata:/var/lib/postgresql", "secrets:/secrets:ro"]
+    tmpfs: ["/tmp", "/var/run/postgresql:uid=999,gid=999"]
+    mem_limit: 512m
+    cpus: 1.0
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, lnclass, -d, lnclass_js]
+      interval: 10s
+      retries: 6
+
+  # Base vide : schéma, données fictives, et le SEUL journal qui montre les accès. Base prête : ne change rien.
+  # RENEW_CODES=1 : de nouveaux codes pour les mêmes comptes.
+  preparation:
+    <<: *code
+    restart: "no"
+    networks: [interne]
+    mem_limit: 512m
+    depends_on:
+      construction: { condition: service_completed_successfully }
+      db: { condition: service_healthy }
+    command:
+      - sh
+      - -euc
+      - &demarrer |
+        for file in /secrets/*; do export "$${file##*/}=$$(cat "$$file")"; done
+        export DATABASE_URL="postgres://lnclass:$$DB_PASSWORD@db-js:5432/lnclass_js"
+        exec node "$$0" $$@
+      - deploy/prepare/main.ts
+      - ${RENEW_CODES:+--renew}
+
+  # L'API, les pages et les tâches, dans un seul processus. Sort sur internet pour les notifications ; la base, non.
+  application:
+    <<: *code
+    restart: unless-stopped
+    stop_grace_period: 40s
+    networks:
+      interne: {}
+      web: { aliases: ["${WEB_ALIAS:-staging-app}"] }
+    mem_limit: 768m
+    cpus: 1.0
+    depends_on: { preparation: { condition: service_completed_successfully } }
+    command: [sh, -euc, *demarrer, src/server/main.ts]
+    healthcheck:
+      test: [CMD, node, -e, 'fetch("http://127.0.0.1:8080/up").then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))']
+      interval: 15s
+      start_period: 60s
+      retries: 4
+
+  # Les vraies leçons et les données d'essai, pendant que le site tourne. Coupé, il reprend où il en était ; il n'arrête jamais le site.
+  lecons:
+    <<: *code
+    restart: on-failure:3
+    networks: [interne]
+    mem_limit: 512m
+    cpus: 1.0
+    depends_on: { application: { condition: service_started } }
+    command: [sh, -euc, *demarrer, --max-old-space-size=256, deploy/prepare/load-lessons.ts]
+
+networks:
+  interne: { internal: true }
+  sortie:
+  web: { external: true, name: lnclass_web }
+
+volumes: { secrets: {}, pgdata: {}, code: {}, fichiers: {} }

@@ -1,0 +1,872 @@
+[
+  {
+    "path": "/service-worker",
+    "kind": "octets",
+    "reason": "Le service worker est réécrit pour l'application Node : voir PORTAGE.md."
+  },
+  {
+    "path": "/sessions/:public_id/result",
+    "kind": "liens",
+    "contains": "#question_review_",
+    "reason": "Les ancres de la correction portent le rang de la question et non son identifiant interne (CONVENTIONS, règle 3) ; le lien et son bloc portent le même rang."
+  },
+  {
+    "path": "/teachers/schools",
+    "kind": "message",
+    "contains": "+ Cet établissement ne peut pas être rejoint.",
+    "reason": "Sans établissement choisi, Rails refuse deux champs (établissement, DRENA) et n'affiche que la première erreur ; la réponse de Node porte les deux et l'écran montre la même première erreur."
+  },
+  {
+    "path": "/teacher-signup",
+    "kind": "message",
+    "contains": "+ Cet établissement n'accepte pas d'inscription. Choisissez-en un autre.",
+    "reason": "Sans établissement choisi, Rails refuse deux champs (établissement, DRENA) et n'affiche que la première erreur ; la réponse de Node porte les deux et l'écran montre la même première erreur."
+  },
+  {
+    "path": "/student-signup",
+    "kind": "message",
+    "contains": "+ Ce code ne correspond à aucune classe.",
+    "reason": "La page de Rails ne montre jamais une erreur du code de classe (join_code n'a pas de champ dans le formulaire) ; l'écran Node non plus. Le serveur l'envoie pour rouvrir l'étape 1, et le comparateur lit sa réponse."
+  },
+  {
+    "path": "/student-signup",
+    "kind": "message",
+    "contains": "+ Choisis ta classe.",
+    "reason": "Le lien d'une classe archivée garde sa classe à l'étape « Toi » : la liste des classes n'est pas dessinée, donc ni Rails ni l'écran Node ne montrent cette erreur, que seule la réponse du serveur porte."
+  },
+  {
+    "path": "/teams/revision-campaigns/:revision_campaign_public_id/whatsapp",
+    "kind": "statut",
+    "contains": "Rails 500, Node 422",
+    "reason": "Rails plante quand l'invitation d'une campagne en préparation est refusée : son contrôleur ne trouve pas le partiel « short_path_field », rangé sous un autre contrôleur. Node répond 422 avec l'erreur sur le champ, comme Rails le fait pour une campagne publiée."
+  },
+  {
+    "path": "/salle-de-revision/:kind/:room_public_id/seances/:public_id/copie",
+    "kind": "statut",
+    "contains": "Rails 500, Node 422",
+    "reason": "Sans aucun champ, Rails plante (500 : fetch(:answers, {}).to_h sur un paramètre non permis) ; Node répond comme pour une saisie vide, et par un refus quand la version ne tient pas dans la colonne (Rails : 500)."
+  },
+  {
+    "path": "/salle-de-revision/:kind/:room_public_id/seances/:public_id/copie",
+    "kind": "statut",
+    "contains": "/copie, Node ok",
+    "reason": "Rails répond en JSON à la page, qui enregistre seule, et par une redirection à un formulaire sans JavaScript, que l'outil envoie. Node n'a que la réponse JSON, avec le statut du JSON de Rails : copie enregistrée, ou version déjà dépassée."
+  },
+  {
+    "path": "/salle-de-revision/:kind/:room_public_id/seances/:public_id/copie",
+    "kind": "statut",
+    "contains": "/copie, Node 422",
+    "reason": "Rails répond en JSON à la page, qui enregistre seule, et par une redirection à un formulaire sans JavaScript, que l'outil envoie. Node n'a que la réponse JSON, avec le statut du JSON de Rails : copie invalide."
+  },
+  {
+    "path": "/salle-de-revision/:kind/:room_public_id/seances/:public_id/copie",
+    "kind": "statut",
+    "contains": ", Node 409",
+    "reason": "Rails répond en JSON à la page, qui enregistre seule, et par une redirection à un formulaire sans JavaScript, que l'outil envoie. Node n'a que la réponse JSON, avec le statut du JSON de Rails : trop tôt ou trop tard."
+  },
+  {
+    "path": "/salle-de-revision/:kind/:room_public_id/seances/:public_id/corrige",
+    "kind": "statut",
+    "contains": "Rails 500, Node",
+    "reason": "Sans aucun champ, ou avec un texte ou une liste à la place des entrées, Rails plante (500 : fetch(:entries, {}).to_h sur un paramètre non permis) ; Node répond comme pour une saisie vide."
+  },
+  {
+    "path": "/teams/follow-ups",
+    "kind": "texte",
+    "contains": "- Sans destinataire",
+    "reason": "Onglet sans relance : Rails écrit l'état vide et, à côté, le tableau vide (titre et en-têtes) que le CSS ui-follow-ups cache ; Node n'écrit que ce qui se voit."
+  },
+  {
+    "path": "/teams/follow-ups",
+    "kind": "texte",
+    "contains": "- École",
+    "reason": "Onglet sans relance : Rails écrit l'état vide et, à côté, le tableau vide (titre et en-têtes) que le CSS ui-follow-ups cache ; Node n'écrit que ce qui se voit."
+  },
+  {
+    "path": "/teams/follow-ups",
+    "kind": "texte",
+    "contains": "- Échéance",
+    "reason": "Onglet sans relance : Rails écrit l'état vide et, à côté, le tableau vide (titre et en-têtes) que le CSS ui-follow-ups cache ; Node n'écrit que ce qui se voit."
+  },
+  {
+    "path": "/teams/follow-ups",
+    "kind": "texte",
+    "contains": "- Destinataire",
+    "reason": "Onglet sans relance : Rails écrit l'état vide et, à côté, le tableau vide (titre et en-têtes) que le CSS ui-follow-ups cache ; Node n'écrit que ce qui se voit."
+  },
+  {
+    "path": "/teams/follow-ups",
+    "kind": "texte",
+    "contains": "- Motif",
+    "reason": "Onglet sans relance : Rails écrit l'état vide et, à côté, le tableau vide (titre et en-têtes) que le CSS ui-follow-ups cache ; Node n'écrit que ce qui se voit."
+  },
+  {
+    "path": "/teams/follow-ups",
+    "kind": "texte",
+    "contains": "- Actions",
+    "reason": "Onglet sans relance : Rails écrit l'état vide et, à côté, le tableau vide (titre et en-têtes) que le CSS ui-follow-ups cache ; Node n'écrit que ce qui se voit."
+  },
+  {
+    "path": "/teams/exercises/:public_id/texte",
+    "kind": "champs",
+    "contains": "| questions[",
+    "reason": "Les champs portent une clé opaque de la question et de la proposition, non leur identifiant interne (CONVENTIONS, règle 3) ; le serveur les retrouve à l'enregistrement."
+  },
+  {
+    "path": "/teams/essentials/:slug/texte",
+    "kind": "champs",
+    "contains": "_steps",
+    "reason": "Rails répète le même nom (method_steps[]) pour chaque étape ; Node numérote les champs pour qu'une étape vidée garde sa place (contrat teams/essentials.ts). Les étapes enregistrées et refusées sont les mêmes."
+  },
+  {
+    "path": "/invitations/:token",
+    "kind": "statut",
+    "contains": "Rails 500, Node 422",
+    "reason": "Un texte envoyé à la place des champs (invitation=…) fait planter Rails (500 : fetch(:invitation, {}).permit sur un texte) ; Node répond comme pour un formulaire vide."
+  },
+  {
+    "path": "/c/:code",
+    "kind": "message",
+    "contains": "- Cette classe est archivée : tu ne peux pas la rejoindre.",
+    "reason": "Après le refus, les deux écrans disent la même phrase : Rails la répète dans la page rendue, Node la tire de l'état de la classe (preview) et non de `errors`. La phrase elle-même se compare sur le GET de la même adresse."
+  },
+  {
+    "path": "/c/:code",
+    "kind": "message",
+    "contains": "- Cette classe est complète.",
+    "reason": "Après le refus, les deux écrans disent la même phrase : Rails la répète dans la page rendue, Node la tire de l'état de la classe (preview) et non de `errors`. La phrase elle-même se compare sur le GET de la même adresse."
+  },
+  {
+    "path": "/c/:code",
+    "kind": "message",
+    "contains": "+ Tu es déjà inscrit dans une classe.",
+    "reason": "Envoi forgé d'un élève déjà inscrit vers une classe pleine : les deux serveurs refusent pour cette raison, et les deux écrans montrent « Cette classe est complète. » sans bouton."
+  },
+  {
+    "path": "/student-signup",
+    "kind": "message",
+    "contains": "- Ce lien n'est plus valable. Choisis ta classe.",
+    "reason": "Les deux écrans disent cette phrase : Node la tire de `linkInvalid` et non de `errors`. Tenu par student-registrations.test.ts (API) et student-signup.test.tsx (texte)."
+  },
+  {
+    "path": "/invitations/:token",
+    "kind": "message",
+    "contains": "- Ce lien d'invitation n'est plus valable",
+    "reason": "L'API répond { expired: true } en 422 ; l'écran remplace alors le formulaire par cette même phrase et le lien « Se connecter » (invitations/show.tsx, onExpired)."
+  },
+  {
+    "path": "/teacher-signup",
+    "kind": "statut",
+    "contains": "Rails 500, Node 400",
+    "reason": "Un caractère nul dans le nom d'un établissement ajouté : la base le refuse, Rails plante, Node répond que la requête est mal formée."
+  },
+  {
+    "path": "/teams/schools/:public_id",
+    "kind": "statut",
+    "contains": "Rails 500, Node 400",
+    "reason": "Un caractère nul dans le nom d'un établissement : la base le refuse, Rails plante, Node répond que la requête est mal formée."
+  },
+  {
+    "path": "/teams/referential/holidays",
+    "kind": "statut",
+    "contains": "Node 422",
+    "action": "dates sans tirets",
+    "reason": "Une date sans séparateur : Rails la devine, Node n'accepte que les formes du champ date et `jj/mm/aaaa` (PORTAGE.md)."
+  },
+  {
+    "path": "/teams/referential/holidays",
+    "kind": "base",
+    "action": "dates sans tirets",
+    "reason": "Conséquence du refus : aucune période, aucun audit."
+  },
+  {
+    "path": "/teams/referential/holidays",
+    "kind": "statut",
+    "contains": "Node 422",
+    "action": "année à cinq chiffres",
+    "reason": "Une année de plus de 4 chiffres : Rails l'enregistre, Node la refuse (PORTAGE.md)."
+  },
+  {
+    "path": "/teams/referential/holidays",
+    "kind": "base",
+    "action": "année à cinq chiffres",
+    "reason": "Conséquence du refus : aucune période, aucun audit."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/assignments/new",
+    "kind": "texte",
+    "contains": "- Sam. Samedi",
+    "reason": "Pas de cours le samedi : le jour n'est plus proposé (PORTAGE.md)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/assignments/new",
+    "kind": "champs",
+    "contains": "- Sam. Samedi | checkbox | weekdays",
+    "reason": "Pas de cours le samedi : le jour n'est plus proposé (PORTAGE.md)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/session_days/edit",
+    "kind": "texte",
+    "contains": "- Sam. Samedi",
+    "reason": "Pas de cours le samedi : le jour n'est plus proposé (PORTAGE.md)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/session_days/edit",
+    "kind": "champs",
+    "contains": "- Sam. Samedi | checkbox | weekdays",
+    "reason": "Pas de cours le samedi : le jour n'est plus proposé (PORTAGE.md)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/session_days",
+    "kind": "message",
+    "contains": "- Choisissez des jours du lundi au samedi.",
+    "action": "un dimanche",
+    "reason": "Pas de cours le samedi : le jour 6 est refusé et le message va du lundi au vendredi (PORTAGE.md)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/session_days",
+    "kind": "message",
+    "contains": "+ Choisissez des jours du lundi au vendredi.",
+    "action": "un dimanche",
+    "reason": "Pas de cours le samedi : le jour 6 est refusé et le message va du lundi au vendredi (PORTAGE.md)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/session_days",
+    "kind": "statut",
+    "contains": "Rails ok, Node 422",
+    "action": "premiers jours",
+    "reason": "Pas de cours le samedi : le jour 6 est refusé et le message va du lundi au vendredi (PORTAGE.md)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/session_days",
+    "kind": "base",
+    "contains": "classroom_session_days : ajoutées Rails 1, Node 0",
+    "action": "premiers jours",
+    "reason": "Pas de cours le samedi : le jour 6 est refusé et le message va du lundi au vendredi (PORTAGE.md)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/session_days",
+    "kind": "message",
+    "contains": "- Choisissez des jours du lundi au samedi.",
+    "action": "jours qui ne sont pas des nombres",
+    "reason": "Pas de cours le samedi : le jour 6 est refusé et le message va du lundi au vendredi (PORTAGE.md)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/session_days",
+    "kind": "message",
+    "contains": "+ Choisissez des jours du lundi au vendredi.",
+    "action": "jours qui ne sont pas des nombres",
+    "reason": "Pas de cours le samedi : le jour 6 est refusé et le message va du lundi au vendredi (PORTAGE.md)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/assignments/:public_id",
+    "kind": "texte",
+    "contains": "- PB Paul Bamba Fait le 15 déc. Bronze",
+    "reason": "La note sur 20 vient avant la médaille de l'élève (UDR-0207)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/assignments/:public_id",
+    "kind": "texte",
+    "contains": "- RK Rose Kouassi Fait le 15 déc. Diamant",
+    "reason": "La note sur 20 vient avant la médaille de l'élève (UDR-0207)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/assignments/:public_id",
+    "kind": "texte",
+    "contains": "- AT Ali Traoré Fait le 15 déc. Or",
+    "reason": "La note sur 20 vient avant la médaille de l'élève (UDR-0207)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/assignments/:public_id",
+    "kind": "texte",
+    "contains": "+ PBPaul BambaFait le 15 déc.12/20BronzeMédaille Bronze",
+    "reason": "La note sur 20 vient avant la médaille de l'élève (UDR-0207)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/assignments/:public_id",
+    "kind": "texte",
+    "contains": "+ RKRose KouassiFait le 15 déc.20/20DiamantMédaille Diamant",
+    "reason": "La note sur 20 vient avant la médaille de l'élève (UDR-0207)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/assignments/:public_id",
+    "kind": "texte",
+    "contains": "+ ATAli TraoréFait le 15 déc.16/20OrMédaille Or",
+    "reason": "La note sur 20 vient avant la médaille de l'élève (UDR-0207)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/assignments/:public_id",
+    "kind": "liens",
+    "contains": "- PB Paul Bamba Fait le 15 déc. Bronze → /classrooms/C3e11111111111/students/ELeve311111111",
+    "reason": "La note sur 20 vient avant la médaille de l'élève (UDR-0207)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/assignments/:public_id",
+    "kind": "liens",
+    "contains": "- RK Rose Kouassi Fait le 15 déc. Diamant → /classrooms/C3e11111111111/students/ELeve111111111",
+    "reason": "La note sur 20 vient avant la médaille de l'élève (UDR-0207)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/assignments/:public_id",
+    "kind": "liens",
+    "contains": "- AT Ali Traoré Fait le 15 déc. Or → /classrooms/C3e11111111111/students/ELeve211111111",
+    "reason": "La note sur 20 vient avant la médaille de l'élève (UDR-0207)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/assignments/:public_id",
+    "kind": "liens",
+    "contains": "+ PBPaul BambaFait le 15 déc.12/20BronzeMédaille Bronze → /classrooms/C3e11111111111/students/ELeve311111111",
+    "reason": "La note sur 20 vient avant la médaille de l'élève (UDR-0207)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/assignments/:public_id",
+    "kind": "liens",
+    "contains": "+ RKRose KouassiFait le 15 déc.20/20DiamantMédaille Diamant → /classrooms/C3e11111111111/students/ELeve111111111",
+    "reason": "La note sur 20 vient avant la médaille de l'élève (UDR-0207)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/assignments/:public_id",
+    "kind": "liens",
+    "contains": "+ ATAli TraoréFait le 15 déc.16/20OrMédaille Or → /classrooms/C3e11111111111/students/ELeve211111111",
+    "reason": "La note sur 20 vient avant la médaille de l'élève (UDR-0207)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/assignments/:public_id",
+    "kind": "texte",
+    "contains": "- AT Awa Traoré Fait le 5 déc. Bronze",
+    "reason": "La note sur 20 vient avant la médaille de l'élève (UDR-0207)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/assignments/:public_id",
+    "kind": "texte",
+    "contains": "+ ATAwa TraoréFait le 5 déc.8/20BronzeMédaille Bronze",
+    "reason": "La note sur 20 vient avant la médaille de l'élève (UDR-0207)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/assignments/:public_id",
+    "kind": "liens",
+    "contains": "- AT Awa Traoré Fait le 5 déc. Bronze → /classrooms/C3e11111111111/students/Awa11111111111",
+    "reason": "La note sur 20 vient avant la médaille de l'élève (UDR-0207)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/assignments/:public_id",
+    "kind": "liens",
+    "contains": "+ ATAwa TraoréFait le 5 déc.8/20BronzeMédaille Bronze → /classrooms/C3e11111111111/students/Awa11111111111",
+    "reason": "La note sur 20 vient avant la médaille de l'élève (UDR-0207)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/students/:student_public_id",
+    "kind": "texte",
+    "line": "- Diamant Médaille Diamant",
+    "with": "+ 20/20DiamantMédaille Diamant",
+    "reason": "La note sur 20 vient avant la médaille de l'exercice (UDR-0207)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/students/:student_public_id",
+    "kind": "texte",
+    "line": "+ 20/20DiamantMédaille Diamant",
+    "with": "- Diamant Médaille Diamant",
+    "reason": "La note sur 20 vient avant la médaille de l'exercice (UDR-0207)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/students/:student_public_id",
+    "kind": "texte",
+    "line": "- Bronze Médaille Bronze",
+    "with": "+ 8/20BronzeMédaille Bronze",
+    "reason": "La note sur 20 vient avant la médaille de l'exercice (UDR-0207)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/students/:student_public_id",
+    "kind": "texte",
+    "line": "- Bronze Médaille Bronze",
+    "with": "+ 10/20BronzeMédaille Bronze",
+    "reason": "La note sur 20 vient avant la médaille de l'exercice (UDR-0207)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/students/:student_public_id",
+    "kind": "texte",
+    "line": "- Bronze Médaille Bronze",
+    "with": "+ 10/20BronzeMédaille BronzeVoir le résultat",
+    "reason": "La note sur 20 vient avant la médaille de l'exercice (UDR-0207)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/students/:student_public_id",
+    "kind": "texte",
+    "line": "- Bronze Médaille Bronze",
+    "with": "+ 0/20BronzeMédaille Bronze",
+    "reason": "La note sur 20 vient avant la médaille de l'exercice (UDR-0207)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/students/:student_public_id",
+    "kind": "texte",
+    "line": "+ 8/20BronzeMédaille Bronze",
+    "with": "- Bronze Médaille Bronze",
+    "reason": "La note sur 20 vient avant la médaille de l'exercice (UDR-0207)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/students/:student_public_id",
+    "kind": "texte",
+    "line": "- Comparer masse et poids sur Terre et sur la Lune mar. 15 déc. Bronze Médaille Bronze",
+    "with": "+ Comparer masse et poids sur Terre et sur la Lunemar. 15 déc.10/20BronzeMédaille Bronze",
+    "reason": "La note sur 20 vient avant la médaille de l'exercice (UDR-0207)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/students/:student_public_id",
+    "kind": "texte",
+    "line": "+ Comparer masse et poids sur Terre et sur la Lunemar. 15 déc.10/20BronzeMédaille Bronze",
+    "with": "- Comparer masse et poids sur Terre et sur la Lune mar. 15 déc. Bronze Médaille Bronze",
+    "reason": "La note sur 20 vient avant la médaille de l'exercice (UDR-0207)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/students/:student_public_id",
+    "kind": "liens",
+    "line": "- Diamant Médaille Diamant → /sessions/Copie2z1111111/result",
+    "with": "+ 20/20DiamantMédaille Diamant → /sessions/Copie2z1111111/result",
+    "reason": "La note sur 20 vient avant la médaille de l'exercice (UDR-0207)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/students/:student_public_id",
+    "kind": "liens",
+    "line": "+ 20/20DiamantMédaille Diamant → /sessions/Copie2z1111111/result",
+    "with": "- Diamant Médaille Diamant → /sessions/Copie2z1111111/result",
+    "reason": "La note sur 20 vient avant la médaille de l'exercice (UDR-0207)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/students/:student_public_id",
+    "kind": "liens",
+    "line": "- Bronze Médaille Bronze → /sessions/Copie5z1111111/result",
+    "with": "+ 8/20BronzeMédaille Bronze → /sessions/Copie5z1111111/result",
+    "reason": "La note sur 20 vient avant la médaille de l'exercice (UDR-0207)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/students/:student_public_id",
+    "kind": "liens",
+    "line": "+ 8/20BronzeMédaille Bronze → /sessions/Copie5z1111111/result",
+    "with": "- Bronze Médaille Bronze → /sessions/Copie5z1111111/result",
+    "reason": "La note sur 20 vient avant la médaille de l'exercice (UDR-0207)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/students/:student_public_id",
+    "kind": "liens",
+    "line": "- Comparer masse et poids sur Terre et sur la Lune mar. 15 déc. Bronze Médaille Bronze → /sessions/Copie6z1111111/result",
+    "with": "+ Comparer masse et poids sur Terre et sur la Lunemar. 15 déc.10/20BronzeMédaille Bronze → /sessions/Copie6z1111111/result",
+    "reason": "La note sur 20 vient avant la médaille de l'exercice (UDR-0207)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/students/:student_public_id",
+    "kind": "liens",
+    "line": "+ Comparer masse et poids sur Terre et sur la Lunemar. 15 déc.10/20BronzeMédaille Bronze → /sessions/Copie6z1111111/result",
+    "with": "- Comparer masse et poids sur Terre et sur la Lune mar. 15 déc. Bronze Médaille Bronze → /sessions/Copie6z1111111/result",
+    "reason": "La note sur 20 vient avant la médaille de l'exercice (UDR-0207)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/students/:student_public_id",
+    "kind": "texte",
+    "line": "+ 10/20BronzeMédaille Bronze",
+    "with": "- Bronze Médaille Bronze",
+    "reason": "La note sur 20 vient avant la médaille de l'exercice (UDR-0207)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/students/:student_public_id",
+    "kind": "texte",
+    "line": "- Voir le résultat",
+    "with": "+ 10/20BronzeMédaille BronzeVoir le résultat",
+    "reason": "La note sur 20 vient avant la médaille de l'exercice (UDR-0207)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/students/:student_public_id",
+    "kind": "texte",
+    "line": "+ 10/20BronzeMédaille BronzeVoir le résultat",
+    "with": "- Voir le résultat",
+    "reason": "La note sur 20 vient avant la médaille de l'exercice (UDR-0207)."
+  },
+  {
+    "path": "/exercises/:public_id",
+    "kind": "texte",
+    "contains": "- Ta médaille : Diamant Médaille Diamant",
+    "reason": "La meilleure note vient avant la médaille (UDR-0207)."
+  },
+  {
+    "path": "/exercises/:public_id",
+    "kind": "texte",
+    "contains": "+ Ta meilleure note : 20/20 DiamantMédaille Diamant",
+    "reason": "La meilleure note vient avant la médaille (UDR-0207)."
+  },
+  {
+    "path": "/exercises/:public_id",
+    "kind": "texte",
+    "contains": "- Question 1, <p>Question 1</p>",
+    "reason": "Les balises de l'éditeur sont mises en forme au lieu d'être affichées (PORTAGE.md)."
+  },
+  {
+    "path": "/exercises/:public_id",
+    "kind": "texte",
+    "contains": "+ Question 1, Question 1",
+    "reason": "Les balises de l'éditeur sont mises en forme au lieu d'être affichées (PORTAGE.md)."
+  },
+  {
+    "path": "/exercises/:public_id",
+    "kind": "texte",
+    "contains": "- Question 2, <p>Question 2</p>",
+    "reason": "Les balises de l'éditeur sont mises en forme au lieu d'être affichées (PORTAGE.md)."
+  },
+  {
+    "path": "/exercises/:public_id",
+    "kind": "texte",
+    "contains": "+ Question 2, Question 2",
+    "reason": "Les balises de l'éditeur sont mises en forme au lieu d'être affichées (PORTAGE.md)."
+  },
+  {
+    "path": "/sessions/:public_id/result",
+    "kind": "texte",
+    "line": "- Bronze",
+    "with": "+ Bronze",
+    "reason": "La note vient en tête, la médaille descend sous l'appréciation (UDR-0207)."
+  },
+  {
+    "path": "/sessions/:public_id/result",
+    "kind": "texte",
+    "line": "- Aide : Médailles",
+    "with": "+ Aide : Médailles",
+    "reason": "La note vient en tête, la médaille descend sous l'appréciation (UDR-0207)."
+  },
+  {
+    "path": "/sessions/:public_id/result",
+    "kind": "texte",
+    "line": "- Bronze : au moins la moitié des questions répondues. Argent : environ deux réponses justes sur trois. Or : plus de trois sur quatre. Diamant : toutes les réponses justes.",
+    "with": "+ Bronze : au moins la moitié des questions répondues. Argent : environ deux réponses justes sur trois. Or : plus de trois sur quatre. Diamant : toutes les réponses justes.",
+    "reason": "La note vient en tête, la médaille descend sous l'appréciation (UDR-0207)."
+  },
+  {
+    "path": "/sessions/:public_id/result",
+    "kind": "texte",
+    "line": "+ Note4/20",
+    "reason": "La note vient en tête, la médaille descend sous l'appréciation (UDR-0207)."
+  },
+  {
+    "path": "/sessions/:public_id/result",
+    "kind": "texte",
+    "line": "+ Bronze",
+    "with": "- Bronze",
+    "reason": "La note vient en tête, la médaille descend sous l'appréciation (UDR-0207)."
+  },
+  {
+    "path": "/sessions/:public_id/result",
+    "kind": "texte",
+    "line": "+ Aide : Médailles",
+    "with": "- Aide : Médailles",
+    "reason": "La note vient en tête, la médaille descend sous l'appréciation (UDR-0207)."
+  },
+  {
+    "path": "/sessions/:public_id/result",
+    "kind": "texte",
+    "line": "+ Bronze : au moins la moitié des questions répondues. Argent : environ deux réponses justes sur trois. Or : plus de trois sur quatre. Diamant : toutes les réponses justes.",
+    "with": "- Bronze : au moins la moitié des questions répondues. Argent : environ deux réponses justes sur trois. Or : plus de trois sur quatre. Diamant : toutes les réponses justes.",
+    "reason": "La note vient en tête, la médaille descend sous l'appréciation (UDR-0207)."
+  },
+  {
+    "path": "/sessions/:public_id/result",
+    "kind": "texte",
+    "line": "+ Note20/20",
+    "reason": "La note vient en tête, la médaille descend sous l'appréciation (UDR-0207)."
+  },
+  {
+    "path": "/sessions/:public_id/result",
+    "kind": "texte",
+    "line": "+ Très bien",
+    "with": "- Très bien",
+    "reason": "La note vient en tête, la médaille descend sous l'appréciation (UDR-0207)."
+  },
+  {
+    "path": "/sessions/:public_id/result",
+    "kind": "texte",
+    "line": "+ Quel génie ! Einstein n'a qu'à bien se tenir. 🧠",
+    "with": "- Quel génie ! Einstein n'a qu'à bien se tenir. 🧠",
+    "reason": "La note vient en tête, la médaille descend sous l'appréciation (UDR-0207)."
+  },
+  {
+    "path": "/sessions/:public_id/result",
+    "kind": "texte",
+    "line": "+ Exercice : Reconnaître la membrane",
+    "with": "- Exercice : Reconnaître la membrane",
+    "reason": "La note vient en tête, la médaille descend sous l'appréciation (UDR-0207)."
+  },
+  {
+    "path": "/sessions/:public_id/result",
+    "kind": "texte",
+    "line": "- Très bien",
+    "with": "+ Très bien",
+    "reason": "La note vient en tête, la médaille descend sous l'appréciation (UDR-0207)."
+  },
+  {
+    "path": "/sessions/:public_id/result",
+    "kind": "texte",
+    "line": "- Quel génie ! Einstein n'a qu'à bien se tenir. 🧠",
+    "with": "+ Quel génie ! Einstein n'a qu'à bien se tenir. 🧠",
+    "reason": "La note vient en tête, la médaille descend sous l'appréciation (UDR-0207)."
+  },
+  {
+    "path": "/sessions/:public_id/result",
+    "kind": "texte",
+    "line": "- Exercice : Reconnaître la membrane",
+    "with": "+ Exercice : Reconnaître la membrane",
+    "reason": "La note vient en tête, la médaille descend sous l'appréciation (UDR-0207)."
+  },
+  {
+    "path": "/sessions/:public_id/result",
+    "kind": "texte",
+    "line": "+ Session de Aminata Diallo",
+    "with": "- Session de Aminata Diallo",
+    "reason": "La note vient en tête, la médaille descend sous l'appréciation (UDR-0207)."
+  },
+  {
+    "path": "/sessions/:public_id/result",
+    "kind": "texte",
+    "line": "- Session de Aminata Diallo",
+    "with": "+ Session de Aminata Diallo",
+    "reason": "La note vient en tête, la médaille descend sous l'appréciation (UDR-0207)."
+  },
+  {
+    "path": "/teams/courses/:slug/answer-key",
+    "kind": "texte",
+    "contains": "- Question 1 <p>Question 1</p>",
+    "reason": "Les balises de l'éditeur sont mises en forme au lieu d'être affichées (PORTAGE.md)."
+  },
+  {
+    "path": "/teams/courses/:slug/answer-key",
+    "kind": "texte",
+    "contains": "+ Question 1 Question 1",
+    "reason": "Les balises de l'éditeur sont mises en forme au lieu d'être affichées (PORTAGE.md)."
+  },
+  {
+    "path": "/teams/courses/:slug/answer-key",
+    "kind": "texte",
+    "contains": "- Question 2 <p>Question 2</p>",
+    "reason": "Les balises de l'éditeur sont mises en forme au lieu d'être affichées (PORTAGE.md)."
+  },
+  {
+    "path": "/teams/courses/:slug/answer-key",
+    "kind": "texte",
+    "contains": "+ Question 2 Question 2",
+    "reason": "Les balises de l'éditeur sont mises en forme au lieu d'être affichées (PORTAGE.md)."
+  },
+  {
+    "path": "/account/pending",
+    "kind": "titres",
+    "contains": "- h1 Votre demande est en cours de validation",
+    "reason": "Une demande en attente laisse chercher et rejoindre un établissement (PORTAGE.md)."
+  },
+  {
+    "path": "/account/pending",
+    "kind": "titres",
+    "contains": "+ h1 Vous n'êtes rattaché à aucun établissement",
+    "reason": "Une demande en attente laisse chercher et rejoindre un établissement (PORTAGE.md)."
+  },
+  {
+    "path": "/account/pending",
+    "kind": "texte",
+    "contains": "+ Vous n'êtes rattaché à aucun établissement",
+    "reason": "Une demande en attente laisse chercher et rejoindre un établissement (PORTAGE.md)."
+  },
+  {
+    "path": "/account/pending",
+    "kind": "texte",
+    "contains": "+ Cherchez votre établissement pour le rejoindre.",
+    "reason": "Une demande en attente laisse chercher et rejoindre un établissement (PORTAGE.md)."
+  },
+  {
+    "path": "/account/pending",
+    "kind": "texte",
+    "contains": "+ Votre établissement *",
+    "reason": "Une demande en attente laisse chercher et rejoindre un établissement (PORTAGE.md)."
+  },
+  {
+    "path": "/account/pending",
+    "kind": "texte",
+    "contains": "+ Tapez au moins 2 lettres du nom de votre établissement ou de votre DRENA.",
+    "reason": "Une demande en attente laisse chercher et rejoindre un établissement (PORTAGE.md)."
+  },
+  {
+    "path": "/account/pending",
+    "kind": "texte",
+    "contains": "+ Rejoindre cet établissement",
+    "reason": "Une demande en attente laisse chercher et rejoindre un établissement (PORTAGE.md)."
+  },
+  {
+    "path": "/account/pending",
+    "kind": "champs",
+    "contains": "+ Votre établissement * | search | school_q",
+    "reason": "Une demande en attente laisse chercher et rejoindre un établissement (PORTAGE.md)."
+  },
+  {
+    "path": "/account/pending/school",
+    "kind": "statut",
+    "contains": "Rails 403, Node 422",
+    "action": [null, "attente, brouillon", "attente, inconnu", "attente, sans champ"],
+    "reason": "Une demande en attente n'interdit plus de rejoindre un établissement (PORTAGE.md)."
+  },
+  {
+    "path": "/account/pending/school",
+    "kind": "statut",
+    "contains": "Rails 403, Node → /teachers",
+    "action": "demande déjà envoyée",
+    "reason": "Une demande en attente n'interdit plus de rejoindre un établissement (PORTAGE.md)."
+  },
+  {
+    "path": "/account/pending/school",
+    "kind": "base",
+    "contains": "analytics_events : ajoutées Rails 0, Node 1",
+    "action": "demande déjà envoyée",
+    "reason": "Une demande en attente n'interdit plus de rejoindre un établissement (PORTAGE.md)."
+  },
+  {
+    "path": "/account/pending/school",
+    "kind": "base",
+    "contains": "audit_events : ajoutées Rails 0, Node 1",
+    "action": "demande déjà envoyée",
+    "reason": "Une demande en attente n'interdit plus de rejoindre un établissement (PORTAGE.md)."
+  },
+  {
+    "path": "/account/pending/school",
+    "kind": "base",
+    "contains": "teacher_school_materials : ajoutées Rails 0, Node 1",
+    "action": "demande déjà envoyée",
+    "reason": "Une demande en attente n'interdit plus de rejoindre un établissement (PORTAGE.md)."
+  },
+  {
+    "path": "/account/pending/school",
+    "kind": "base",
+    "contains": "teacher_schools : ajoutées Rails 0, Node 1",
+    "action": "demande déjà envoyée",
+    "reason": "Une demande en attente n'interdit plus de rejoindre un établissement (PORTAGE.md)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/students/:student_public_id",
+    "kind": "texte",
+    "line": "+ 0/20BronzeMédaille Bronze",
+    "with": "- Bronze Médaille Bronze",
+    "reason": "La note sur 20 vient avant la médaille de l'exercice (UDR-0207)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/students/:student_public_id",
+    "kind": "liens",
+    "line": "- Bronze Médaille Bronze → /sessions/Copie9z1111111/result",
+    "with": "+ 0/20BronzeMédaille Bronze → /sessions/Copie9z1111111/result",
+    "reason": "La note sur 20 vient avant la médaille de l'exercice (UDR-0207)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/students/:student_public_id",
+    "kind": "liens",
+    "line": "+ 0/20BronzeMédaille Bronze → /sessions/Copie9z1111111/result",
+    "with": "- Bronze Médaille Bronze → /sessions/Copie9z1111111/result",
+    "reason": "La note sur 20 vient avant la médaille de l'exercice (UDR-0207)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/students/:student_public_id",
+    "kind": "liens",
+    "line": "- Diamant Médaille Diamant → /sessions/Copie1oz111111/result",
+    "with": "+ 20/20DiamantMédaille Diamant → /sessions/Copie1oz111111/result",
+    "reason": "La note sur 20 vient avant la médaille de l'exercice (UDR-0207)."
+  },
+  {
+    "path": "/classrooms/:classroom_public_id/students/:student_public_id",
+    "kind": "liens",
+    "line": "+ 20/20DiamantMédaille Diamant → /sessions/Copie1oz111111/result",
+    "with": "- Diamant Médaille Diamant → /sessions/Copie1oz111111/result",
+    "reason": "La note sur 20 vient avant la médaille de l'exercice (UDR-0207)."
+  },
+  {
+    "path": "/sessions/:public_id/result",
+    "kind": "texte",
+    "line": "+ Session de Awa Traoré",
+    "with": "- Session de Awa Traoré",
+    "reason": "La note vient en tête, la médaille descend sous l'appréciation (UDR-0207)."
+  },
+  {
+    "path": "/sessions/:public_id/result",
+    "kind": "texte",
+    "line": "+ Exercice : Exercice sur Théorème de Thalès",
+    "with": "- Exercice : Exercice sur Théorème de Thalès",
+    "reason": "La note vient en tête, la médaille descend sous l'appréciation (UDR-0207)."
+  },
+  {
+    "path": "/sessions/:public_id/result",
+    "kind": "texte",
+    "line": "- Session de Awa Traoré",
+    "with": "+ Session de Awa Traoré",
+    "reason": "La note vient en tête, la médaille descend sous l'appréciation (UDR-0207)."
+  },
+  {
+    "path": "/sessions/:public_id/result",
+    "kind": "texte",
+    "line": "- Exercice : Exercice sur Théorème de Thalès",
+    "with": "+ Exercice : Exercice sur Théorème de Thalès",
+    "reason": "La note vient en tête, la médaille descend sous l'appréciation (UDR-0207)."
+  },
+  {
+    "path": "/sessions/:public_id/result",
+    "kind": "texte",
+    "line": "+ C'est du propre ! Tu maîtrises le sujet. ✨",
+    "with": "- C'est du propre ! Tu maîtrises le sujet. ✨",
+    "reason": "La note vient en tête, la médaille descend sous l'appréciation (UDR-0207)."
+  },
+  {
+    "path": "/sessions/:public_id/result",
+    "kind": "texte",
+    "line": "- C'est du propre ! Tu maîtrises le sujet. ✨",
+    "with": "+ C'est du propre ! Tu maîtrises le sujet. ✨",
+    "reason": "La note vient en tête, la médaille descend sous l'appréciation (UDR-0207)."
+  },
+  {
+    "path": "/sessions/:public_id/result",
+    "kind": "texte",
+    "line": "- Tu passes de Bronze à Diamant. Bravo !",
+    "with": "+ Tu passes de 4/20 à 20/20. Bravo !",
+    "reason": "La progression se dit en notes sur 20, plus en médailles (UDR-0207)."
+  },
+  {
+    "path": "/sessions/:public_id/result",
+    "kind": "texte",
+    "line": "+ Tu passes de 4/20 à 20/20. Bravo !",
+    "with": "- Tu passes de Bronze à Diamant. Bravo !",
+    "reason": "La progression se dit en notes sur 20, plus en médailles (UDR-0207)."
+  },
+  {
+    "path": "/teams/dashboard/health",
+    "kind": "liens",
+    "line": "- Ouvrir Mission Control → /teams/jobs",
+    "reason": "Mission Control non porté : lien retiré (PORTAGE.md)."
+  },
+  {
+    "path": "/teams/dashboard/health",
+    "kind": "texte",
+    "line": "- Ouvrir Mission Control",
+    "reason": "Mission Control non porté : lien retiré (PORTAGE.md)."
+  },
+  {
+    "path": "/teams/dashboard/health",
+    "kind": "texte",
+    "line": "- 1 tâche en échec : Crm::GenerateJob Ouvrir Mission Control",
+    "with": "+ 1 tâche en échec : Crm::GenerateJob",
+    "reason": "Mission Control non porté : lien retiré (PORTAGE.md)."
+  },
+  {
+    "path": "/teams/dashboard/health",
+    "kind": "texte",
+    "line": "+ 1 tâche en échec : Crm::GenerateJob",
+    "with": "- 1 tâche en échec : Crm::GenerateJob Ouvrir Mission Control",
+    "reason": "Mission Control non porté : lien retiré (PORTAGE.md)."
+  },
+  {
+    "path": "/account/pending",
+    "kind": "texte",
+    "contains": "- Établissement : Lycée moderne des Palmiers. Demandez à un collègue déjà inscrit sur Lnclass de confirmer votre demande depuis son accueil, ou attendez la validation de l'équipe Lnclass.",
+    "reason": "Une demande en attente laisse chercher et rejoindre un établissement (PORTAGE.md)."
+  },
+  {
+    "path": "/account/pending",
+    "kind": "texte",
+    "contains": "+ Établissement : Lycée moderne des Palmiers. Votre demande est en attente. Vous pouvez aussi rejoindre un établissement dès maintenant, ci-dessous.",
+    "reason": "Une demande en attente laisse chercher et rejoindre un établissement (PORTAGE.md)."
+  }
+]

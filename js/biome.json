@@ -1,0 +1,29 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
+  "files": {
+    "includes": [
+      "**",
+      "!**/dist",
+      "!**/dist-*",
+      "!**/android",
+      "!**/node_modules",
+      "!**/*.gen.ts",
+      "!**/results",
+      "!**/.vitest",
+      "!**/vectors.json",
+      "!**/src/web/styles/generated",
+      "!**/public/images",
+      "!**/public/offline.css"
+    ]
+  },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 140 },
+  "javascript": { "formatter": { "semicolons": "asNeeded", "quoteStyle": "double" } },
+  "linter": { "rules": { "preset": "recommended" } },
+  "overrides": [
+    { "includes": ["**/public/**/*.svg"], "linter": { "enabled": false } },
+    {
+      "includes": ["**/public/offline.*"],
+      "linter": { "rules": { "suspicious": { "noDuplicateProperties": "off" }, "a11y": { "useValidAnchor": "off" } } }
+    }
+  ]
+}

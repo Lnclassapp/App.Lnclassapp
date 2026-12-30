@@ -1,36 +1,39 @@
 # Feuille de route — Passer Lnclass de Rails à TypeScript
 
 > Programme cadré par la [fiche](fiche.md). Chiffres et pièges techniques : [inventaire](inventaire/mesures-et-compatibilite.md).
-> Statut : **proposé le 2026-12-28, en attente du oui du porteur**. Aucun code n'est écrit.
+> Statut : **phase 0 lancée le 2026-12-28** (oui du porteur, règle d'arrêt comprise). Le code de l'essai est dans [`js/`](../../../js/README.md).
 
 ## 1. La stack
 
-**Un seul jeu d'écrans en TypeScript, servi par le site et embarqué dans l'app Android.**
+**Un seul jeu d'écrans en TypeScript, servi par le site et installé sur le téléphone comme une app (PWA).**
+
+> **Décision du porteur, 2026-12-28.** L'élève installe la PWA depuis le navigateur. Les apps Android et iPhone des magasins viennent plus tard, quand Lnclass pourra remplir les conditions de Google et d'Apple ([relevé Google](inventaire/google-play.md)).
 
 | Couche | Choix | Pourquoi |
 |---|---|---|
 | Langage | TypeScript strict, Node 26 LTS | Un seul langage du téléphone au serveur |
 | Écrans | React 19 + TanStack Start | Le profil le plus courant à recruter ; le même écran marche sur le site et dans l'app (prototype) |
 | Serveur | Hono, API `/api/v1` | Léger, et indépendant des écrans : on peut changer l'un sans l'autre |
-| App Android | Capacitor 9, identifiant `com.lnclass.student` | Les écrans sont dans l'app : elle s'ouvre sans réseau |
+| App sur le téléphone | PWA : écrans gardés par le service worker | Elle s'ouvre sans réseau, sans magasin ni compte développeur |
+| Plus tard : magasins | Capacitor 9, avec les mêmes écrans | Rien à réécrire : l'app est déjà une sortie statique |
 | Style | Tailwind 4, bloc `@theme` actuel | La charte est gardée telle quelle |
 | Métier | `domain/` en TypeScript pur, use cases, ports et droits | La même architecture hexagonale ; un seul correcteur |
 | Base | Le PostgreSQL actuel, avec Kysely ; migrations SQL (dbmate) après l'arrêt de Rails | Aucune donnée ne bouge |
 | Validation | zod côté serveur, zod/mini dans le navigateur ; ajv pour les imports de leçons | zod complet ajoute 26 à 93 Ko au téléphone |
 | Tâches de fond | pg-boss, dans la même base | Pas de Redis ni de service payant |
 | Connexion | Code maison, compatible avec les sessions, PIN et cartes actuels | Personne n'est déconnecté |
-| Hors connexion | IndexedDB, copies en attente à part ; service worker sur le site seulement | Mêmes règles qu'aujourd'hui |
-| Notifications | web-push sur le site, Firebase dans l'app | Gratuit |
+| Hors connexion | IndexedDB, service worker ; envoi des copies même app fermée quand le téléphone le permet | Mêmes règles qu'aujourd'hui |
+| Notifications | web-push ; Firebase seulement avec une app de magasin | Gratuit |
 | Formules, figures | KaTeX calculé par le serveur ; `lib/figures` repris | 79 Ko de JS en moins par exercice |
 | Fichiers, IA du CRM, QR codes | R2, OpenRouter par `fetch`, bibliothèque de QR codes, chacun derrière un port | Mêmes services qu'aujourd'hui |
-| Tests et style | Vitest, Playwright (site et app), Biome | |
+| Tests et style | Vitest, Playwright, Biome | |
 | Serveur physique | Le VPS actuel, Docker et Caddy | Pas de coût fixe en plus |
 
 **Écartés**
 
 - **Next.js** : 141 Ko de JS, et plus de mémoire qu'un Rails bien réglé.
 - **SvelteKit** : le meilleur sur téléphone lent (40 Ko contre 114), mais bien plus rare à recruter. À reprendre si le poids passe avant le recrutement.
-- **Expo (React Native)** : plus natif, mais les écrans de l'élève s'écrivent deux fois. C'est le plan B si l'essai Capacitor échoue.
+- **Expo (React Native)** : plus natif, mais les écrans de l'élève s'écrivent deux fois. À revoir seulement si une app de magasin est décidée et que Capacitor ne suffit pas.
 - **Prisma et Drizzle** : leur import perd des contraintes ou des index de la base actuelle.
 
 ## 2. Ce que chaque motif y gagne
@@ -38,7 +41,7 @@
 | Motif | Réponse honnête |
 |---|---|
 | Serveur trop chargé | **Faible.** Le VPS tourne à 4 % de processeur. Un réglage de Rails ramène sa mémoire de 476-512 à 264 Mo ; les stacks JS mesurées sont à 200-280 Mo. Le processeur par page baisse de 2 à 4 fois (estimation), mais cela ne se verra pas aujourd'hui |
-| Vraie app mobile | **Fort pour l'usage** : ouverture sans réseau, notifications. La fluidité sur 2 Go n'est prouvée nulle part, d'où l'essai |
+| Vraie app mobile | **Moyen avec la PWA** : icône, plein écran, ouverture sans réseau, notifications. Pas de présence dans les magasins. Sur iPhone, l'installation est manuelle. La fluidité sur 2 Go n'est prouvée nulle part, d'où l'essai |
 | Recruter et former | **Bon avec React.** Aucun chiffre fiable pour Abidjan |
 | Un seul langage | **Le plus fort** : écrans, serveur, tâches et correcteur |
 | Écrans plus vivants | **Bon** sur les exercices et la navigation, faible sur les listes et tableaux, qui sont la majorité |
@@ -74,13 +77,15 @@ Tout écrire puis basculer en un jour est écarté : rien n'arriverait en produc
 
 ## 4. Les phases
 
+> **Décision du porteur, 2026-12-28** : le code de toutes les phases s'écrit **maintenant, en parallèle**, dans [`js/`](../../../js/CONVENTIONS.md). Ce qui ne change pas : la bascule en production se fait espace par espace, preuve à l'appui, avec son accord à chaque fois. Tant qu'un espace n'a pas basculé, Rails le sert et reste la référence.
+
 | Phase | Résultat visible | Taille |
 |---|---|---|
-| 0. Essai sur téléphone | Un élève fictif fait un exercice sans réseau sur deux téléphones à 2 Go | environ 5 écrans |
+| 0. Essai sur téléphone | Un élève fictif fait un exercice sans réseau sur le téléphone du porteur | environ 5 écrans |
 | 1. Socle | L'équipe ouvre l'écran de santé, servi par Node | 1 écran, 19 composants |
 | 2. Site public | Un visiteur et Google voient le même site | 15 écrans |
 | 3. Connexion et comptes | Tout le monde se connecte par Node, personne n'est déconnecté | 25 écrans |
-| 4. Élève et app Android | L'élève révise et rend ses copies, sur le site et dans l'app | 28 écrans |
+| 4. Élève et PWA | L'élève révise et rend ses copies, sur le site et dans l'app installée | 28 écrans |
 | 5. Enseignant, direction, salles de révision | Assigner, suivre et gérer par Node | 45 écrans |
 | 6. Équipe | Contenu, écoles, pilotage, CRM et cartes | 92 écrans |
 | 7. Arrêt de Rails | Plus de Ruby | suppression |
@@ -93,31 +98,34 @@ Un chantier `/optimize` séparé : tâches de fond dans le processus web, KaTeX 
 
 ### Phase 0 — Essai sur téléphone, avec droit d'arrêt
 
-**Préparation, hors délai :** un environnement d'essai séparé avec sa propre base, et l'achat à Abidjan de deux téléphones à 2 Go de marques différentes.
+**Changé le 2026-12-28 par le porteur** : l'essai se fait avec la PWA, sur son propre téléphone Android (3 Go ou moins). L'achat de deux téléphones à 2 Go est remis à plus tard ; Capacitor et Expo sortent de l'essai.
+
+**Préparation, hors délai :** un environnement d'essai en ligne, séparé, avec sa propre base et des élèves fictifs ([mise en ligne](../../../js/trial/deploy/README.md)).
 
 **Contenu**
 
-- Un parcours en React et Capacitor : connexion, leçon avec formules, exercice avec figure à glisser, réseau coupé, copie envoyée au retour.
-- Le même écran d'exercice en Expo, avec les mêmes mesures.
-- Un essai à blanc avec les vrais secrets, sur le serveur et sur une copie de la base détruite le jour même. Seuls des nombres en sortent.
+- Un parcours en React, installé comme une app : connexion, leçon avec formules, exercice avec figure à glisser, réseau coupé, copie envoyée au retour.
+- Une page « Mesures » dans l'app : le porteur fait l'essai sans ordinateur ([guide](../../../js/trial/README.md)).
+- Un essai à blanc avec les vrais secrets, sur le serveur et sur une copie de la base détruite le jour même. Seuls des nombres en sortent ([marche à suivre](../../../js/trial/dry-run/README.md)).
 - Le module de compatibilité Rails, jeton CSRF compris.
 - Trois relevés : élèves actifs par semaine, usage des salles de révision, versions d'Android.
-- Le poids JS réel avec menu, textes, hors connexion et notifications. Le prototype fait déjà 111 Ko ; le plafond actuel est de 61. Le nouveau plafond se fixe **après** cette mesure.
-- Google Play : la règle sur l'abonnement par carte. À défaut de réponse écrite, l'app n'affiche ni prix ni saisie de carte ; l'activation se fait sur le site.
+- Le poids JS réel avec menu, textes, hors connexion et notifications (mesure : `js/apps/lnclass/scripts/bundle-size.ts`). Le nouveau plafond se fixe **après** cette mesure.
 
 **On continue si**
 
-- l'app s'ouvre en 5 s ou moins (médiane de 10 démarrages à froid, sur chaque téléphone) ;
-- 0 copie perdue sur 300 essais automatiques par téléphone : app tuée, téléphone éteint, réseau coupé ;
+- l'app s'ouvre en 5 s ou moins (médiane de 10 ouvertures sur le téléphone du porteur) ;
+- 0 copie perdue : 300 essais automatiques dans Chromium (navigateur tué, réseau coupé, page fermée), puis les essais à la main sur le téléphone, téléphone éteint compris ;
 - 90 % des images s'affichent en moins de 33 ms au défilement et au glisser ;
 - 100 % des cartes et des secrets de double facteur de la copie sont relus ;
 - les 82 cas de correction partagés donnent les mêmes notes qu'en Ruby.
 
 **On s'arrête ou on change si** (2 semaines au plus : un plafond, pas une prévision)
 
-- Capacitor échoue et Expo réussit : on passe à Expo et on refait la phase 4 du plan ;
-- les deux échouent, ou des secrets restent illisibles : on reste sur Rails allégé ;
+- la PWA est trop lente ou perd une copie, et la cause ne se corrige pas : on reste sur Rails allégé ;
+- des secrets restent illisibles : on reste sur Rails allégé ;
 - rien n'est concluant : le porteur tranche, sans prolongation automatique.
+
+**Ce que cet essai ne prouve pas** : la vitesse sur un téléphone à 2 Go, les autres marques, l'iPhone. À vérifier avant d'ouvrir l'espace élève à tous (phase 4).
 
 ### Phase 1 — Socle
 
@@ -137,12 +145,12 @@ Un chantier `/optimize` séparé : tâches de fond dans le processus web, KaTeX 
 |---|---|---|
 | 2 | Images d'articles signées par Rails, événements d'usage de toutes les pages | Toutes les adresses du sitemap rendent le même titre et le même texte |
 | 3 | Droits, PIN et compteurs ; les listes d'écoles et de classes restent aussi dans Rails, car d'autres écrans les chargent | 0 déconnexion ; jamais plus d'essais de PIN qu'aujourd'hui, même pendant la bascule |
-| 4 | Copies en attente, téléphone partagé, Google Play, page de confidentialité | Pilote en période de cours : 20 élèves actifs, 100 copies en ligne, 30 hors ligne sur 7 jours, 0 perdue, 0 note différente. Moins de volume : « non concluant » |
+| 4 | Copies en attente, téléphone partagé, essai sur téléphones à 2 Go et sur iPhone, page de confidentialité | Pilote en période de cours : 20 élèves actifs, 100 copies en ligne, 30 hors ligne sur 7 jours, 0 perdue, 0 note différente. Moins de volume : « non concluant » |
 | 5 | Affiches imprimées ; annonces envoyées une seule fois ; salles et leurs signalements ensemble | Chaque adresse testée pour chaque rôle, plus un compte d'un autre établissement |
 | 6 | Imports de leçons, argent, assistants IA du CRM | Toutes les leçons importées par les deux serveurs donnent le même contenu ; totaux de caisse égaux au franc près |
 | 7 | Reprise des migrations, seul point sans retour | 30 jours sans requête à Rails, puis oui écrit du porteur |
 
-**Avant le test Google Play de la phase 4** : page de confidentialité à jour (Google voit le jeton de l'appareil et le texte du message), avis juridique sur les données de mineurs, déclaration sur la fiche Play. Un compte personnel récent demande 12 testeurs pendant 14 jours.
+**Apps des magasins, hors programme pour l'instant** : conditions, papiers et loi ivoirienne sont dans le [relevé Google](inventaire/google-play.md). L'avis juridique sur les données de mineurs reste utile dès la PWA.
 
 ## 5. Calendrier
 
@@ -160,7 +168,7 @@ Le calendrier scolaire vient de la presse et du portail du gouvernement ; les da
 
 - **Un espace** : l'aiguillage revient à Rails, dont le code reste déployé 30 jours.
 - **Tout de suite si** : une copie perdue, une note fausse, une donnée vue par le mauvais compte, un paiement faux, une connexion refusée à tort.
-- **L'app installée** ne revient pas à Rails : l'API reste allumée.
+- **L'app installée** (PWA) revient à Rails si le service worker se retire lui-même : à essayer avant la phase 4.
 - **Arrêt du programme** : possible après chaque phase. Après la phase 4, il reste une app élève en TypeScript et un espace équipe en Rails.
 
 ## 7. Les tests
@@ -180,7 +188,7 @@ Environ 11 600 tests Ruby existent ; aucun ne se rejoue tel quel. On porte des r
 | Lancer l'essai et accepter sa règle d'arrêt | phase 0 | Oui |
 | Âge des plus jeunes élèves | phase 0 | Vérifier : les documents se contredisent |
 | Ne pas publier les coques Android actuelles | phase 0 | Oui : elles casseraient sur une page Node |
-| Compte Google Play : personnel ou organisation | phase 0 | Organisation, si les papiers existent |
+| Apps des magasins : quand, et avec quel compte | après la phase 4 | Quand les conditions sont remplies |
 | Nouveau plafond de JS | phase 1 | Après la mesure |
 | Reprendre les nouveautés espace par espace | phase 1 | Oui, après 30 jours stables |
 | Qui dit oui à chaque bascule et reste joignable | phase 1 | À nommer |
@@ -192,4 +200,5 @@ Environ 11 600 tests Ruby existent ; aucun ne se rejoue tel quel. On porte des r
 
 | Phase | Statut | Élèves actifs par semaine | Écrans basculés |
 |---|---|---|---|
-| 0 | en attente du oui | à relever | 0 |
+| 0 | en cours : PWA d'essai écrite, à mettre en ligne | à relever | 0 |
+| 1 à 7 | en cours : code écrit en parallèle, rien n'est basculé | — | 0 |

@@ -1,0 +1,21 @@
+{
+  "name": "@lnclass/db",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing/index.ts"
+  },
+  "scripts": {
+    "types": "tsc -p .",
+    "test": "vitest run",
+    "generate": "node scripts/generate.ts"
+  },
+  "dependencies": {
+    "kysely": "0.29.10",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/pg": "8.23.1"
+  }
+}

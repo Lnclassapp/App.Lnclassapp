@@ -71,6 +71,9 @@ class CiScope
   end
 
   def self.names_of(path, read)
+    # js/ is another application, proven by essai-js.yml: a Rails test only reads it by its path. Read as constants, its
+    # app.rb and people.rb drew 449 test files, over the 5 minutes (2026-12-30).
+    return [ path ] + folders_of(path) if path.start_with?("js/")
     return [ "#{File.basename(path, '.yml')}(:" ] if path.match?(%r{\Atest/fixtures/[^/]+\.yml\z})
     if path.end_with?(".rb")
       # A seed script defines no constant: every test that names db/seeds plays. Read as constants, catalog.rb and school.rb drew 567 test
@@ -85,8 +88,12 @@ class CiScope
       return [ constant ] + source.scan(/^\s*def (?:self\.)?(\w+[?!]?)/).flatten
     end
 
+    [ File.basename(path) ] + folders_of(path)
+  end
+
+  def self.folders_of(path)
     folders = File.dirname(path).split("/")
-    [ File.basename(path) ] + (2..folders.size).map { folders.first(it).join("/") }
+    (2..folders.size).map { folders.first(it).join("/") }
   end
 
   # The files Rubocop inspects in a pr run, or :all when its configuration or its version moves.

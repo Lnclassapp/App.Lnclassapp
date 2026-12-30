@@ -1,0 +1,95 @@
+import type { Action } from "../lib/compare.ts"
+
+const ROOM = "/salle-de-revision/privees/SaLLeBac111111"
+const create = { role: "student", method: "POST", path: "/salle-de-revision/privees" } as const
+const join = { role: "student", method: "POST", path: "/salle-de-revision/rejoindre" } as const
+// Les vrais codes de seed/parts/rooms.rb : 16 signes pour un élève, 48 pour un invité.
+const STUDENT_CODE = "e1e1000000000001"
+const guestCode = (rank: number) => "ac".repeat(8) + String(rank).padStart(32, "0")
+const invite = { role: "student_tle", method: "POST", path: `${ROOM}/invitations` } as const
+const revoke = { role: "student_tle", method: "DELETE" } as const
+const member = { role: "student_tle", method: "PATCH", path: `${ROOM}/membres/ELeve711111111` } as const
+const pilot = { role: "team_admin", method: "PATCH", path: "/teams/study-room-pilot" } as const
+const classroom = { scope: "classroom", key: "C3e21111111111", enabled: "1" }
+
+export default [
+  { ...create, name: "créer une salle", form: { name: "  Révisions   du BEPC " } },
+  { ...create, name: "créer une salle sans nom", form: { name: "   " } },
+  { ...create, name: "nom trop long", form: { name: "x".repeat(121) } },
+  { ...create, name: "élève hors du pilote", role: "student_no_class", form: { name: "Révisions" } },
+  { ...create, name: "un enseignant crée une salle", role: "teacher", form: { name: "Révisions" } },
+  { ...join, name: "code mal formé", form: { code: "inconnu" } },
+  { ...join, name: "entrer par le code d'élève", form: { code: STUDENT_CODE } },
+  { ...join, name: "entrer par le code d'élève, en majuscules et espaces", form: { code: ` ${STUDENT_CODE.toUpperCase()} ` } },
+  { ...join, name: "le propriétaire entre par son code", role: "student_tle", form: { code: STUDENT_CODE } },
+  { ...join, name: "élève hors du pilote, code juste", role: "student_no_class", form: { code: STUDENT_CODE } },
+  { ...join, name: "un visiteur envoie le code d'élève", role: "visitor", form: { code: STUDENT_CODE } },
+  { ...join, name: "une enseignante envoie le code d'élève", role: "teacher", form: { code: STUDENT_CODE } },
+  { ...join, name: "code d'élève retiré", form: { code: "e1e1000000000002" } },
+  { ...join, name: "l'invité entre par son code", role: "visitor", form: { code: guestCode(2) } },
+  { ...join, name: "une enseignante entre par le code d'invité", role: "teacher", form: { code: guestCode(2) } },
+  { ...join, name: "une élève envoie le code d'invité", form: { code: guestCode(2) } },
+  { ...join, name: "code d'invité déjà utilisé", role: "visitor", form: { code: guestCode(1) } },
+  { ...join, name: "l'invité déjà entré renvoie son code", role: "guest", form: { code: guestCode(1) } },
+  { ...join, name: "code bien formé mais inconnu", form: { code: "0123456789abcdef" } },
+  { ...join, name: "code d'enseignant inconnu", role: "visitor", form: { code: "0123456789abcdef".repeat(3) } },
+  { ...invite, name: "nommer un invité vide", form: { role: "teacher", guest_name: " " } },
+  { ...invite, name: "nom d'invité trop long", form: { role: "teacher", guest_name: "x".repeat(121) } },
+  { ...invite, name: "rôle inconnu", form: { role: "parent" } },
+  { ...invite, name: "inviter dans la salle d'un autre", role: "student", form: { role: "student" } },
+  { ...revoke, name: "retirer une invitation", path: `${ROOM}/invitations/invELeve111111`, form: {} },
+  { ...revoke, name: "retirer un invité déjà entré", path: `${ROOM}/invitations/invProf1111111`, form: {} },
+  { ...revoke, name: "retirer deux fois", path: `${ROOM}/invitations/invRetiree1111`, form: {} },
+  { ...revoke, name: "invitation inconnue", path: `${ROOM}/invitations/inconnue`, form: {} },
+  { ...member, name: "nommer administrateur", form: { operation: "promote" } },
+  { ...member, name: "retirer le rôle", form: { operation: "demote" } },
+  { ...member, name: "retirer un membre", form: { operation: "remove" } },
+  { ...member, name: "opération inconnue", form: { operation: "ban" } },
+  { ...member, name: "membre déjà retiré", path: `${ROOM}/membres/ELeve811111111`, form: { operation: "remove" } },
+  { ...member, name: "le propriétaire se retire", path: `${ROOM}/membres/Aminata1111111`, form: { operation: "remove" } },
+  { ...member, name: "un non-membre retire", role: "student", form: { operation: "remove" } },
+  { ...pilot, name: "ouvrir une classe", form: classroom },
+  { ...pilot, name: "ouvrir une classe depuis son établissement", form: { ...classroom, school: "EcoPaLmiers111" } },
+  { ...pilot, name: "fermer une classe", form: { ...classroom, key: "C3e11111111111", enabled: "0" } },
+  { ...pilot, name: "ouvrir un niveau", form: { scope: "level", key: "3eme", enabled: "1" } },
+  { ...pilot, name: "fermer un niveau déjà fermé", form: { scope: "level", key: "tle", enabled: "0" } },
+  { ...pilot, name: "valeur inconnue", form: { ...classroom, enabled: "oui" } },
+  { ...pilot, name: "portée inconnue", form: { ...classroom, scope: "school" } },
+  { ...pilot, name: "classe inconnue", form: { ...classroom, key: "inconnue" } },
+  { ...pilot, name: "classe archivée", form: { ...classroom, key: "C3e9Arch111111" } },
+  { ...pilot, name: "le terrain ne règle pas le pilote", role: "team_field", form: classroom },
+
+  { ...create, name: "nom de 120 caractères accentués", form: { name: "é".repeat(120) } },
+  { ...create, name: "salle sans champ nom", form: {} },
+  { ...create, name: "nom en liste", form: { "name[]": ["Révisions"] } },
+  { ...create, name: "un visiteur crée une salle", role: "visitor", form: { name: "Révisions" } },
+  { ...create, name: "l'invité crée une salle", role: "guest", form: { name: "Révisions" } },
+  { ...join, name: "sans code", form: {} },
+  { ...join, name: "code en liste", form: { "code[]": ["0123456789abcdef"] } },
+  { ...join, name: "code en majuscules et espaces", form: { code: "  0123456789ABCDEF " } },
+  { ...join, name: "code démesuré", form: { code: "a".repeat(5000) } },
+  { ...join, name: "code d'enseignant par une élève", form: { code: "0123456789abcdef".repeat(3) } },
+  { ...join, name: "code d'élève par une enseignante", role: "teacher", form: { code: "0123456789abcdef" } },
+  { ...invite, name: "invité sans nom ni rôle", form: {} },
+  { ...invite, name: "rôle en liste", form: { "role[]": ["student"] } },
+  { ...invite, name: "l'invité invite", role: "guest", form: { role: "student" } },
+  { ...invite, name: "un visiteur invite", role: "visitor", form: { role: "student" } },
+  {
+    ...invite,
+    name: "inviter dans une salle inconnue",
+    path: "/salle-de-revision/privees/inconnue/invitations",
+    form: { role: "student" },
+  },
+  { ...revoke, name: "une étrangère retire l'invitation", role: "student", path: `${ROOM}/invitations/invELeve111111`, form: {} },
+  { ...revoke, name: "une enseignante retire l'invitation", role: "teacher", path: `${ROOM}/invitations/invELeve111111`, form: {} },
+  { ...member, name: "sans opération", form: {} },
+  { ...member, name: "membre inconnu", path: `${ROOM}/membres/inconnu`, form: { operation: "remove" } },
+  { ...member, name: "le propriétaire se nomme", path: `${ROOM}/membres/Aminata1111111`, form: { operation: "promote" } },
+  { ...member, name: "l'invité retire un membre", role: "guest", form: { operation: "remove" } },
+  { ...pilot, name: "réglage vide", form: {} },
+  { ...pilot, name: "niveau inconnu", form: { scope: "level", key: "inconnu", enabled: "1" } },
+  { ...pilot, name: "école vide", form: { ...classroom, school: "" } },
+  { ...pilot, name: "école forgée", form: { ...classroom, school: "a&b=c d/é" } },
+  { ...pilot, name: "clé en liste", form: { scope: "classroom", "key[]": ["C3e21111111111"], enabled: "1" } },
+  { ...pilot, name: "la direction ne règle pas le pilote", role: "school_head", form: classroom },
+] satisfies readonly Action[]
