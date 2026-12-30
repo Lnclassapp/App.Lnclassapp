@@ -5,6 +5,7 @@ import type { AppChannel, UserRepositoryPort } from "@lnclass/domain/identity/po
 import { base58 } from "@lnclass/domain/shared/public-id"
 import { failure, type Result, success } from "@lnclass/domain/shared/result"
 import type { Selectable } from "kysely"
+import { requestHqPass } from "#server/infrastructure/analytics/gateways/hq-pass.ts"
 import { digestPin, pinMatches } from "./pin-digest.ts"
 
 export const USER_COLUMNS = [
@@ -167,16 +168,20 @@ type Changes = Partial<
   >
 >
 
+/** Ce que HQ connaît d'un enseignant. */
+const SENT_TO_HQ = ["first_name", "last_name", "contact", "anonymized_at"] as const
+
 /** record.update! : un compte absent lève, une valeur inchangée n'écrit rien, updated_at suit un vrai changement. */
 const update = async (userId: number, changes: Changes): Promise<void> => {
   const current = await db().selectFrom("users").selectAll().where("id", "=", userId).executeTakeFirstOrThrow()
-  const changed = (Object.keys(changes) as (keyof Changes)[]).some((column) => changes[column] !== current[column])
-  if (!changed) return
+  const changed = (Object.keys(changes) as (keyof Changes)[]).filter((column) => changes[column] !== current[column])
+  if (changed.length === 0) return
   await db()
     .updateTable("users")
     .set({ ...changes, updated_at: new Date() })
     .where("id", "=", userId)
     .execute()
+  if (current.role === "teacher" && SENT_TO_HQ.some((column) => changed.includes(column))) requestHqPass("full")
 }
 
 /**

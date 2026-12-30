@@ -25,6 +25,6 @@ it("les tâches récurrentes gardent le nom de classe et l'horaire de Rails : l'
   // Propre à Node (PORTAGE.md) : absente de config/recurring.yml.
   expect(Object.fromEntries(jobs.flatMap(({ name, cron }) => (cron ? [[railsClass(name), cron]] : [])))).toEqual({
     ...RECURRING,
-    "Analytics::SendFactsToHqJob": "* * * * *",
+    "Analytics::SendFactsToHqJob": "2-52/10 * * * *",
   })
 })

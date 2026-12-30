@@ -18,6 +18,8 @@ const MAX_CHARACTERS = 300_000
 /** Un envoi qui ne promet rien : HQ répond où il en est. */
 const PROMISES_NOTHING = new Date(0)
 
+/** only « events » : aucune classe n'a changé, l'état n'est pas relu s'il est déjà chez HQ. */
+export type SendFactsToHqInput = { readonly only?: "events" | undefined }
 export type SendFactsToHqResult = {
   readonly events: number
   readonly changes: number
@@ -50,7 +52,7 @@ export class SendFactsToHq {
     this.#deps = deps
   }
 
-  async call(): Promise<SendFactsToHqResult> {
+  async call({ only }: SendFactsToHqInput = {}): Promise<SendFactsToHqResult> {
     const { gateway, clock } = this.#deps
     const started = clock.now().getTime()
     const upTo = new Date(started - SETTLED)
@@ -62,7 +64,7 @@ export class SendFactsToHq {
     if (reached >= upTo) return this.#result(0, 0, true)
 
     // L'état d'abord, sans rien promettre de plus : HQ juge ensuite une journée finie pendant une panne avec les bons jours de cours.
-    const changes = await this.#sendState(reached, upTo)
+    const changes = only === "events" && this.#isStateKnown() ? 0 : await this.#sendState(reached, upTo)
     let events = 0
     let after = new Date(Math.max(reached.getTime(), upTo.getTime() - FIRST_SEND))
     while (after < upTo) {
@@ -74,6 +76,11 @@ export class SendFactsToHq {
       after = end
     }
     return this.#result(events, changes, true)
+  }
+
+  /** Faux après un redémarrage, un recul de HQ (l'oubli est complet) ou une réponse perdue. */
+  #isStateKnown(): boolean {
+    return this.#sent.size > 0 && ![...this.#sent.values()].some(({ content }) => content === UNKNOWN)
   }
 
   #result(events: number, changes: number, caughtUp: boolean): SendFactsToHqResult {

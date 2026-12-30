@@ -36,6 +36,26 @@ describe("file de tâches", () => {
     await expect(enqueue("a/inconnue")).rejects.toThrow("a/inconnue")
   })
 
+  it("sans processus, une tâche groupée attend une seule fois par clé et par créneau", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-02T08:00:10Z") })
+    try {
+      const queue = new InlineQueue([defineJob({ name: "a/b", perform: async () => {} })])
+      setQueue(queue)
+      const group = (key: string) => ({ group: { key, seconds: 30, delay: 65 } })
+      expect([await enqueue("a/b", { n: 1 }, group("x")), await enqueue("a/b", { n: 2 }, group("x"))]).toEqual([true, true])
+      await enqueue("a/b", { n: 3 }, group("y"))
+      vi.setSystemTime(new Date("2026-11-02T08:00:30Z"))
+      await enqueue("a/b", { n: 4 }, group("x"))
+      expect(queue.scheduled).toEqual([
+        { name: "a/b", payload: { n: 1 }, at: new Date("2026-11-02T08:01:35Z") },
+        { name: "a/b", payload: { n: 3 }, at: new Date("2026-11-02T08:01:35Z") },
+        { name: "a/b", payload: { n: 4 }, at: new Date("2026-11-02T08:02:05Z") },
+      ])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it("un échec est mesuré sous son nom de Rails, signalé, puis relancé à l'appelant", async () => {
     captureLogs(() => {})
     const measured = vi.spyOn(Collector.instance, "recordJob")
@@ -160,6 +180,23 @@ describe("pg-boss", () => {
       await boss.stop()
     }
   }, 40_000)
+
+  it("groupe les tâches d'une même clé, et les fait partir après la fin du créneau", async () => {
+    await jobsWith(0)
+    const boss = await startJobs([defineJob({ name: "probe/grouped", exclusive: true, perform: async () => {} })])
+    try {
+      // Un créneau d'un jour : le test ne tombe pas à cheval sur deux.
+      const DAY = 86_400
+      const send = (key: string) => enqueue("probe/grouped", {}, { group: { key, seconds: DAY, delay: 65 } })
+      expect(await Promise.all([send("events"), send("events"), send("full"), send("events")])).toEqual([true, true, true, true])
+      const { rows } = await sql<{ singleton_key: string; start_after: Date }>`
+        SELECT singleton_key, start_after FROM lnclass_js_jobs.job WHERE name = 'probe/grouped' ORDER BY singleton_key`.execute(db())
+      expect(rows.map((row) => row.singleton_key)).toEqual(["events", "full"])
+      for (const row of rows) expect(row.start_after.getTime() % (DAY * 1000)).toBe(65_000)
+    } finally {
+      await boss.stop()
+    }
+  })
 
   it("JOB_CONCURRENCY=0 : la tâche est mise en file, jamais jouée", async () => {
     await jobsWith(0)
