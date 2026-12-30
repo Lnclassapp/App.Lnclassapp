@@ -56,11 +56,10 @@ export const inStudyRoom =
   }
 
 /**
- * La clé du brouillon qu'une page de Rails a laissé sur l'appareil. Elle porte le numéro du compte connecté, et de lui seul, comme la
- * page de Rails : l'écran ne lit que cette clé, jamais celles des autres comptes d'un téléphone partagé.
+ * La clé du brouillon d'une copie sur l'appareil, la même que dans la page de Rails. Elle porte le numéro du compte connecté, et de
+ * lui seul : l'écran ne lit que cette clé, jamais celles des autres comptes d'un téléphone partagé.
  */
-export const railsDraftKey = (session: { public_id: string }, actor: Actor): string =>
-  `lnclass:study-room:${session.public_id}:${actor.userId}`
+export const draftKey = (session: { public_id: string }, actor: Actor): string => `lnclass:study-room:${session.public_id}:${actor.userId}`
 
 /** Le modèle de `Room` (study-rooms/room.tsx). */
 export const roomHeader = async (access: StudyRoomAccess): Promise<StudyRoomHeader> => ({

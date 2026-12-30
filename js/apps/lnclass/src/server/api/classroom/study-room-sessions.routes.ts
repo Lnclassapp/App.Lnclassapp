@@ -36,7 +36,7 @@ import { StudyRoomActivityRepository } from "#server/infrastructure/classroom/re
 import { CLOSE_STUDY_ROOM_SESSION } from "#server/jobs/classroom/close-study-room-session.job.ts"
 import { enqueue } from "#server/jobs/runner.ts"
 import { refuseOutOfLevel, refuseOutOfMaterial, teacherScope } from "../catalog/reads-own-level.ts"
-import { inStudyRoom, railsDraftKey, roomHeader, STUDY_ROOM } from "./study-room-activity.ts"
+import { draftKey, inStudyRoom, roomHeader, STUDY_ROOM } from "./study-room-activity.ts"
 import { settleSession } from "./study-room-lifecycle.ts"
 import { inCurrentRoom } from "./study-room-lock.ts"
 import { frozenQuestions, receivedCopy } from "./study-room-subject.ts"
@@ -285,9 +285,7 @@ export default (router: Router): void => {
         resultsOpen: isKept && (participation === undefined || enrolled) && (await frozenQuestions(session.id)) !== null,
         retentionOver,
         retained:
-          enrolled && actor && isKept
-            ? { copy: await retainedCopy(session.id, actor.userId), railsDraftKey: railsDraftKey(session, actor) }
-            : null,
+          enrolled && actor && isKept ? { copy: await retainedCopy(session.id, actor.userId), draftKey: draftKey(session, actor) } : null,
         participants: access.announce
           ? (await query.participants(session.id)).map((student) => ({
               publicId: student.public_id,

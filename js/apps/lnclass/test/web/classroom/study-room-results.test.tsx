@@ -49,7 +49,7 @@ describe("la composition", () => {
     revision: 3,
     answers: { q1: "o2", q2: ["o1", "o3"], q3: ["42"], q5: ["o2"], q6: { o1: "2", o2: "1" }, q7: { o1: "c1" }, q9: "ma copie" },
     questions: FORMATS,
-    railsDraftKey: "lnclass:study-room:s1:77",
+    draftKey: "lnclass:study-room:s1:77",
   }
 
   it("chaque format a son champ, rempli par la copie déjà reçue", async () => {

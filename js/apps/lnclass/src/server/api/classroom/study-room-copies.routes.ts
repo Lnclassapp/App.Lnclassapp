@@ -14,7 +14,7 @@ import { notFound, redirectTo } from "#server/http/responses.ts"
 import type { StudyRoomAccess } from "#server/infrastructure/classroom/queries/study-room-access-query.ts"
 import type { StudyRoomSessionRow } from "#server/infrastructure/classroom/queries/study-room-screens-query.ts"
 import { StudyRoomCopyRepository } from "#server/infrastructure/classroom/repositories/study-room-copy-repository.ts"
-import { inStudyRoom, railsDraftKey, STUDY_ROOM } from "./study-room-activity.ts"
+import { draftKey, inStudyRoom, STUDY_ROOM } from "./study-room-activity.ts"
 import { freezeSubject, settleSession } from "./study-room-lifecycle.ts"
 import { frozenQuestions, isTakingPart, receivedCopy } from "./study-room-subject.ts"
 
@@ -70,7 +70,7 @@ export default (router: Router): void => {
         revision: copy?.revision ?? 0,
         answers: copy?.answers ?? {},
         questions,
-        railsDraftKey: railsDraftKey(session, actor),
+        draftKey: draftKey(session, actor),
       })
     }),
   )

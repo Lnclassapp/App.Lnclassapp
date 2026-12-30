@@ -10,9 +10,8 @@ import { MathText } from "#web/components/rich-html.tsx"
 import { Group, Unfolded } from "#web/components/screens.tsx"
 import { cx } from "#web/lib/cx.ts"
 import { REVEAL_LIMIT } from "#web/lib/reveal.ts"
-import { useShell } from "#web/lib/shell-context.tsx"
 import { studyRoomQuestionNumber } from "../study-room-copies/question.tsx"
-import { studyRoomAnswerText, studyRoomDraftKey, studyRoomDuration, studyRoomPath, studyRoomSessionPath } from "../study-room-helper.ts"
+import { studyRoomAnswerText, studyRoomDuration, studyRoomPath, studyRoomSessionPath } from "../study-room-helper.ts"
 import { useInShell } from "../study-room-invitations/unavailable.tsx"
 import { StudyRoomScreen } from "../study-rooms/screen.tsx"
 import { useStudyRoomCountdown } from "../use-study-room-countdown.ts"
@@ -79,7 +78,7 @@ export function StudyRoomSession({ session }: Props) {
           {t(".discuss")}
         </Button>
       </section>
-      {retained && <Retained publicId={publicId} {...retained} />}
+      {retained && <Retained {...retained} />}
       {participants.length > 0 && (
         <Group id="study_room_participants" title={t(".participants")} total={participants.length}>
           {participants.map((student, index) => (
@@ -117,9 +116,8 @@ const Countdown = ({ session }: Props) => {
 
 type RetainedCopy = NonNullable<StudyRoomSessionModel["retained"]>
 /** La version retenue ; un avis dit ce qui est resté sur l'appareil. */
-function Retained({ publicId, copy, railsDraftKey }: RetainedCopy & { publicId: string }) {
-  const { offlineKey } = useShell()
-  const hasLeftovers = useStudyRoomLeftovers(studyRoomDraftKey(publicId, offlineKey), railsDraftKey)
+function Retained({ copy, draftKey }: RetainedCopy) {
+  const hasLeftovers = useStudyRoomLeftovers(draftKey)
   return (
     <section id="study_room_retained" aria-labelledby="study_room_retained_title" className="space-y-3">
       <h2 id="study_room_retained_title" className="px-4 text-sm font-medium text-mute">

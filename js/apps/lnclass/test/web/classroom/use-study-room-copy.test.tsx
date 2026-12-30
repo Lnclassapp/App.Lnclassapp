@@ -3,9 +3,9 @@ import { act } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { StudyRoomCopyModel } from "#contracts/classroom/study-room-copies.ts"
 import { StudyRoomCopy } from "#web/screens/classroom/study-room-copies/show.tsx"
-import { studyRoomDraftKey } from "#web/screens/classroom/study-room-helper.ts"
 import { readDraft } from "#web/screens/classroom/use-study-room-copy.ts"
 import { one } from "../communication/support.tsx"
+import { railsCopyPage } from "./rails-copy-page.ts"
 import { mountFor } from "./student-support.tsx"
 import { question } from "./study-room-support.ts"
 
@@ -14,11 +14,16 @@ const TEXTS = {
   device: "Enregistré sur cet appareil. En attente de connexion.",
   rejected: "Cette réponse n’a pas pu être enregistrée. Recharge la page pour reprendre ta copie.",
 }
-const KEY = studyRoomDraftKey("s1", "abc")
-/** La même séance dans une page de Rails : le numéro du compte à la place de sa clé d'appareil. */
-const RAILS_KEY = "lnclass:study-room:s1:77"
+/** La clé que la page de Rails pose pour cette séance et ce compte (study_room_copies/show.html.erb). */
+const KEY = "lnclass:study-room:s1:77"
 const SESSION = "/salle-de-revision/classe/c1/seances/s1"
 type Reply = { status: number; body: unknown } | Error
+/** Notre écran envoie du JSON, la page de Rails les champs du formulaire. */
+const sent = (body: unknown): { revision: number; answers: unknown } => {
+  if (!(body instanceof URLSearchParams)) return JSON.parse(String(body))
+  const { revision, ...answers } = Object.fromEntries(body)
+  return { revision: Number(revision), answers }
+}
 let calls: { url: string; revision: number; answers: unknown }[]
 let replies: Reply[]
 let assigned: string[]
@@ -29,7 +34,7 @@ beforeEach(() => {
   assigned = []
   localStorage.clear()
   vi.stubGlobal("fetch", async (url: string, { body }: RequestInit = {}) => {
-    calls.push({ url, ...(JSON.parse(String(body)) as { revision: number; answers: unknown }) })
+    calls.push({ url, ...sent(body) })
     const reply = replies.shift()
     if (!reply) throw new TypeError("réponse non prévue")
     if (reply instanceof Error) throw reply
@@ -56,10 +61,10 @@ const open = async (given: Partial<StudyRoomCopyModel> = {}) => {
     revision: 1,
     answers: { q1: "ancienne" },
     questions: [question(), question({ key: "q2" })],
-    railsDraftKey: RAILS_KEY,
+    draftKey: KEY,
     ...given,
   }
-  const root = await mountFor(<StudyRoomCopy copy={copy} />, { shell: { offlineKey: "abc" } })
+  const root = await mountFor(<StudyRoomCopy copy={copy} />)
   const field = one<HTMLTextAreaElement>(root, "[name='answers[q1]']")
   const status = () => one(root, "#study_room_save_status").textContent
   const type = async (text: string) => {
@@ -150,55 +155,11 @@ describe("sur l'appareil", () => {
     expect(one(root, "#study_room_progress").textContent).toContain("1")
   })
 
-  it("le brouillon d'une page de Rails revient aussi, part au serveur et quitte son ancienne clé", async () => {
-    const entries = [["answers[q1]", "écrite dans Rails"]]
-    localStorage.setItem(RAILS_KEY, JSON.stringify({ revision: 4, entries, unsynced: true }))
-    localStorage.setItem(KEY, JSON.stringify({ revision: 3, entries: [["answers[q1]", "plus ancienne"]], unsynced: true }))
-    replies.push({ status: 503, body: {} })
-    const { field, status } = await open()
-    await act(() => vi.advanceTimersByTimeAsync(10))
-    expect([field.value, status()]).toEqual(["écrite dans Rails", TEXTS.device])
-    expect(calls).toMatchObject([{ revision: 4, answers: { q1: "écrite dans Rails" } }])
-    expect([localStorage.getItem(RAILS_KEY), readDraft(KEY)]).toEqual([null, { revision: 4, entries, unsynced: true }])
-  })
-
-  it("un brouillon de Rails déjà parti ou plus ancien que le nôtre s'efface sans rien remplacer", async () => {
-    const ours = JSON.stringify({ revision: 5, entries: [["answers[q1]", "la nôtre"]], unsynced: true })
-    for (const [revision, unsynced] of [
-      [4, true],
-      [9, false],
-    ]) {
-      localStorage.setItem(KEY, ours)
-      localStorage.setItem(RAILS_KEY, JSON.stringify({ revision, entries: [["answers[q1]", "Rails"]], unsynced }))
-      replies.push(saved(5, true))
-      expect((await open()).field.value).toBe("la nôtre")
-      expect(localStorage.getItem(RAILS_KEY)).toBeNull()
-    }
-  })
-
   it("le brouillon d'un autre compte du téléphone n'est ni lu, ni touché", async () => {
     const theirs = JSON.stringify({ revision: 9, entries: [["answers[q1]", "celle d'un autre"]], unsynced: true })
     localStorage.setItem("lnclass:study-room:s1:78", theirs)
     const { field } = await open()
     expect([field.value, calls, localStorage.getItem("lnclass:study-room:s1:78")]).toEqual(["ancienne", [], theirs])
-  })
-
-  it("stockage plein : le brouillon de Rails garde sa place", async () => {
-    const draft = JSON.stringify({ revision: 4, entries: [["answers[q1]", "écrite dans Rails"]], unsynced: true })
-    localStorage.setItem(RAILS_KEY, draft)
-    vi.spyOn(console, "warn").mockImplementation(() => {})
-    const real = localStorage
-    vi.stubGlobal("localStorage", {
-      getItem: (key: string) => real.getItem(key),
-      removeItem: (key: string) => real.removeItem(key),
-      setItem: (key: string, value: string) => {
-        if (key === KEY) throw new DOMException("plein", "QuotaExceededError")
-        real.setItem(key, value)
-      },
-    })
-    await open()
-    vi.stubGlobal("localStorage", real)
-    expect(localStorage.getItem(RAILS_KEY)).toBe(draft)
   })
 
   it("un brouillon déjà reçu ou plus ancien ne remplace rien", async () => {
@@ -242,5 +203,65 @@ describe("sur l'appareil", () => {
     await act(() => vi.advanceTimersByTimeAsync(3000))
     await turn("visible")
     expect(reminder.hidden).toBe(true)
+  })
+})
+
+describe("la bascule et le retour à Rails", () => {
+  const down: Reply = { status: 503, body: {} }
+  const settle = (ms = 10) => act(() => vi.advanceTimersByTimeAsync(ms))
+  /** Une saisie dans la page de Rails, que le serveur ne prend pas. */
+  const typedInRails = async (text: string) => {
+    replies.push(down)
+    const page = railsCopyPage({ storageKey: KEY, revision: 1, answer: "ancienne" })
+    page.type(text)
+    await settle(700)
+    page.close()
+    calls = []
+  }
+
+  it("serveur en panne (503) : le brouillon de Rails revient ici et reste lisible par Rails", async () => {
+    await typedInRails("écrite dans Rails")
+    const kept = localStorage.getItem(KEY)
+    replies.push(down)
+    const { field, status } = await open()
+    await settle()
+    expect([field.value, status()]).toEqual(["écrite dans Rails", TEXTS.device])
+    expect(calls).toMatchObject([{ revision: 2, answers: { q1: "écrite dans Rails", q2: "" } }])
+    expect(localStorage.getItem(KEY)).toBe(kept)
+
+    replies.push(saved(2, true))
+    const page = railsCopyPage({ storageKey: KEY, revision: 1, answer: "ancienne" })
+    await settle()
+    page.close()
+    expect([page.text(), page.status()]).toEqual(["écrite dans Rails", "enregistrée"])
+  })
+
+  it("serveur rétabli (200) : le brouillon de Rails part, et Rails ne le renvoie plus", async () => {
+    await typedInRails("écrite dans Rails")
+    replies.push(saved(2, true))
+    const { status } = await open()
+    await settle()
+    expect(status()).toBe(TEXTS.saved)
+    expect(readDraft(KEY)).toMatchObject({ revision: 2, unsynced: false })
+
+    calls = []
+    const page = railsCopyPage({ storageKey: KEY, revision: 2, answer: "la version du serveur" })
+    await settle()
+    page.close()
+    expect([page.text(), calls]).toEqual(["la version du serveur", []])
+  })
+
+  it("une saisie faite ici et non partie revient dans la page de Rails, qui l'envoie", async () => {
+    replies.push(down)
+    const { type } = await open()
+    await type("écrite dans Node")
+    calls = []
+    replies.push(saved(2, true))
+    const page = railsCopyPage({ storageKey: KEY, revision: 1, answer: "ancienne" })
+    await settle()
+    page.close()
+    expect([page.text(), page.status()]).toEqual(["écrite dans Node", "enregistrée"])
+    expect(calls).toMatchObject([{ revision: 2, answers: { "answers[q1]": "écrite dans Node", "answers[q2]": "" } }])
+    expect(readDraft(KEY)?.unsynced).toBe(false)
   })
 })

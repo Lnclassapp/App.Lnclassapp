@@ -245,7 +245,7 @@ describe("la copie", () => {
     const first = await read(student, path(session))
     expect(first.json).toEqual({
       publicId: session.public_id,
-      railsDraftKey: `lnclass:study-room:${session.public_id}:${student.user.id}`,
+      draftKey: `lnclass:study-room:${session.public_id}:${student.user.id}`,
       title: "Révision du soir",
       room: { kind: "classe", publicId: classroom.public_id, name: classroom.name },
       remaining: 1080,
@@ -436,7 +436,7 @@ describe("une page de Rails restée ouverte", () => {
       revision: 3,
       answers: { q1: "deux\nlignes & « accents » + 100 %" },
       // L'adresse du brouillon de cette page sur l'appareil : le numéro de la lectrice, jamais celui d'un autre.
-      railsDraftKey: `lnclass:study-room:${session.public_id}:${student.user.id}`,
+      draftKey: `lnclass:study-room:${session.public_id}:${student.user.id}`,
     })
 
     const form = new FormData()

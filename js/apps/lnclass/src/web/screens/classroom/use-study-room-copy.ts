@@ -35,7 +35,10 @@ const isTick = (field: Field): field is HTMLInputElement =>
 const isAnswered = (question: Element): boolean =>
   fieldsOf(question).some((field) => (isTick(field) ? field.checked : field.value.trim() !== ""))
 
-/** La copie d'une séance : enregistrée après chaque saisie, gardée sur l'appareil sans réseau, renvoyée au retour (ADR-0153). */
+/**
+ * La copie d'une séance : enregistrée après chaque saisie, gardée sur l'appareil sans réseau, renvoyée au retour (ADR-0153).
+ * Le brouillon a la clé et le format de study_room_copy_controller.js : la saisie se retrouve à la bascule comme au retour à Rails.
+ */
 class CopySync {
   readonly #options: Options
   #revision: number
@@ -239,23 +242,7 @@ export function readDraft(storageKey: string): Draft | null {
   }
 }
 
-/**
- * Une page de Rails ouverte pendant la bascule a pu laisser son brouillon sous sa propre clé : il passe sous la nôtre s'il attend encore
- * et s'il est le plus récent. L'ancienne clé part d'abord, pour qu'un stockage plein ait la place ; si la nôtre est refusée, elle revient.
- */
-export function adoptRailsDraft(storageKey: string, railsKey: string): void {
-  const raw = readStored("local", railsKey)
-  const draft = readDraft(railsKey)
-  if (raw === null) return
-  store("local", railsKey, null)
-  if (!draft?.unsynced || draft.revision <= (readDraft(storageKey)?.revision ?? -1)) return
-  store("local", storageKey, raw)
-  if (readStored("local", storageKey) !== raw) store("local", railsKey, raw)
-}
-
 type Given = Omit<Options, "form" | "show"> & {
-  railsDraftKey: string
-
   /** Le nombre de questions déjà répondues, pour le premier affichage. */
   done: number
 }
@@ -268,7 +255,7 @@ export type StudyRoomCopy = Shown & {
 }
 
 export function useStudyRoomCopy({ done, ...given }: Given): StudyRoomCopy {
-  const { path, sessionPath, storageKey, railsDraftKey } = given
+  const { path, sessionPath, storageKey } = given
   const form = useRef<HTMLFormElement>(null)
   const sync = useRef<CopySync | null>(null)
   // Une relecture de la page ne recommence pas la copie en cours : seuls comptent l'heure et la version de l'arrivée.
@@ -278,12 +265,11 @@ export function useStudyRoomCopy({ done, ...given }: Given): StudyRoomCopy {
   useEffect(() => {
     if (!form.current) return
     const { remaining, revision } = arrival.current
-    adoptRailsDraft(storageKey, railsDraftKey)
     const show = (change: Partial<Shown>) => setShown((before) => ({ ...before, ...change }))
     const current = new CopySync({ form: form.current, path, sessionPath, storageKey, remaining, revision, show })
     sync.current = current
     return current.connect()
-  }, [path, sessionPath, storageKey, railsDraftKey])
+  }, [path, sessionPath, storageKey])
 
   return {
     ...shown,
