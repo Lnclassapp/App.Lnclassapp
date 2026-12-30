@@ -152,6 +152,16 @@ Un chantier `/optimize` séparé : tâches de fond dans le processus web, KaTeX 
 
 **Apps des magasins, hors programme pour l'instant** : conditions, papiers et loi ivoirienne sont dans le [relevé Google](inventaire/google-play.md). L'avis juridique sur les données de mineurs reste utile dès la PWA.
 
+### Avant de déplacer le trafic : les fichiers de Rails
+
+Les pages de Rails déjà ouvertes et les aperçus de liens déjà partagés demandent encore des fichiers de `/assets/`. Dans l'ordre :
+
+1. Copier `public/assets` de la **dernière** image de Rails en production dans un volume, monté en lecture seule dans le conteneur Node.
+2. Donner ce dossier à Node par `RAILS_ASSETS_PATH` ([configuration](../../guide/configuration.md)), puis le redémarrer.
+3. Demander à Node, pas encore au public, une image `/assets/blog/partage-*.png` prise dans le volume : 200 et `image/png` attendus. Un 404 : on ne déplace pas le trafic.
+
+Un nouveau déploiement de Rails avant la bascule oblige à refaire la copie.
+
 ## 5. Calendrier
 
 Le calendrier scolaire vient de la presse et du portail du gouvernement ; les dates sont à confirmer sur l'arrêté.

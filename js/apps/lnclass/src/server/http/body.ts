@@ -113,6 +113,16 @@ export async function readMultipart(c: AppContext): Promise<MultipartForm> {
   return { fields, files, values, file: (name) => files(name).at(-1) ?? null }
 }
 
+/** Les champs texte d'un formulaire, dans l'ordre et répétés s'ils le sont ; au plus 4096, comme Rack. */
+export async function readFormEntries(c: AppContext): Promise<[name: string, value: string][]> {
+  const isMultipart = mediaType(c) === "multipart/form-data"
+  const form = isMultipart ? await parsedForm(c) : new URLSearchParams(await c.req.text())
+  const entries: [string, string][] = []
+  for (const [name, value] of form.entries()) if (typeof value === "string") entries.push([name, value])
+  if (entries.length > MAX_PARTS) throw new HTTPException(400)
+  return entries
+}
+
 /** Les parties se comptent sur les octets, avant d'en faire des objets : 55 Mo en porteraient un million. */
 async function parsedForm(c: AppContext): Promise<FormData> {
   const type = c.req.header("content-type") ?? ""

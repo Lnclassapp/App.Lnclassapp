@@ -50,7 +50,7 @@ export type StudyRoomSessionModel = {
   resultsOpen: boolean
   retentionOver: boolean
   /** La copie retenue d'un participant, séance terminée ; `copy` null : aucune copie. */
-  retained: { copy: { questions: StudyRoomRetainedQuestion[]; answers: StudyRoomAnswers } | null } | null
+  retained: { copy: { questions: StudyRoomRetainedQuestion[]; answers: StudyRoomAnswers } | null; railsDraftKey: string } | null
   /** Pour un professeur de la classe seulement. */
   participants: { publicId: string; name: string }[]
 }

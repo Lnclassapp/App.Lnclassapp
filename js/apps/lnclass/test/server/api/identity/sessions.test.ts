@@ -226,7 +226,8 @@ it(
     await signIn(client, { contact })
     const { status, json, text } = await signIn(client, { pin: "1357" })
     expect([status, json]).toEqual([422, { ...EMPTY, stage: "pin", contact, errors: { pin: ["Code secret incorrect."] } }])
-    expect(text).not.toContain("1357")
+    // Le numéro, tiré au sort, peut contenir ces chiffres : lui seul est mis à part.
+    expect(text.replaceAll(contact, "")).not.toContain("1357")
     expect(await failedAttempts(contact)).toBe(1)
   }),
 )

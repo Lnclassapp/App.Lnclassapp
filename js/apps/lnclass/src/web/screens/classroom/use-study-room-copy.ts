@@ -1,4 +1,5 @@
 import { type RefObject, useEffect, useRef, useState } from "react"
+import { studyRoomAnswersOf } from "#contracts/classroom/study-room-answers.ts"
 import type { StudyRoomSaveReply } from "#contracts/classroom/study-room-copies.ts"
 import texts from "#i18n/generated/study_room_composition.ts"
 import { scope } from "#i18n/index.ts"
@@ -33,19 +34,6 @@ const isTick = (field: Field): field is HTMLInputElement =>
   field instanceof HTMLInputElement && (field.type === "checkbox" || field.type === "radio")
 const isAnswered = (question: Element): boolean =>
   fieldsOf(question).some((field) => (isTick(field) ? field.checked : field.value.trim() !== ""))
-
-/** Les réponses par question ; un trou laissé vide garde sa place dans la liste. */
-function answersOf(entries: Entries): Record<string, string | string[] | Record<string, string>> {
-  const answers: Record<string, string | string[] | Record<string, string>> = {}
-  for (const [name, value] of entries) {
-    const [, key = "", part] = /^answers\[([^\]]*)\](?:\[([^\]]*)\])?$/.exec(name) ?? []
-    const before = answers[key]
-    if (part === undefined) answers[key] = value
-    else if (part === "") answers[key] = [...(Array.isArray(before) ? before : []), value]
-    else answers[key] = { ...(typeof before === "object" && !Array.isArray(before) ? before : {}), [part]: value }
-  }
-  return answers
-}
 
 /** La copie d'une séance : enregistrée après chaque saisie, gardée sur l'appareil sans réseau, renvoyée au retour (ADR-0153). */
 class CopySync {
@@ -125,7 +113,7 @@ class CopySync {
    * reçu, on reprend la sienne et on renvoie la suivante : « enregistrée » ne se lit que si le serveur a vraiment pris le contenu.
    */
   async #send(entries: Entries, revision: number, attempt = 0): Promise<void> {
-    const body = JSON.stringify({ revision, answers: answersOf(entries) })
+    const body = JSON.stringify({ revision, answers: studyRoomAnswersOf(entries) })
     let reply: Awaited<ReturnType<typeof callApi>>
     try {
       reply = await callApi(this.#options.path, { method: "patch", body })
@@ -251,7 +239,23 @@ export function readDraft(storageKey: string): Draft | null {
   }
 }
 
+/**
+ * Une page de Rails ouverte pendant la bascule a pu laisser son brouillon sous sa propre clé : il passe sous la nôtre s'il attend encore
+ * et s'il est le plus récent. L'ancienne clé part d'abord, pour qu'un stockage plein ait la place ; si la nôtre est refusée, elle revient.
+ */
+export function adoptRailsDraft(storageKey: string, railsKey: string): void {
+  const raw = readStored("local", railsKey)
+  const draft = readDraft(railsKey)
+  if (raw === null) return
+  store("local", railsKey, null)
+  if (!draft?.unsynced || draft.revision <= (readDraft(storageKey)?.revision ?? -1)) return
+  store("local", storageKey, raw)
+  if (readStored("local", storageKey) !== raw) store("local", railsKey, raw)
+}
+
 type Given = Omit<Options, "form" | "show"> & {
+  railsDraftKey: string
+
   /** Le nombre de questions déjà répondues, pour le premier affichage. */
   done: number
 }
@@ -264,7 +268,7 @@ export type StudyRoomCopy = Shown & {
 }
 
 export function useStudyRoomCopy({ done, ...given }: Given): StudyRoomCopy {
-  const { path, sessionPath, storageKey } = given
+  const { path, sessionPath, storageKey, railsDraftKey } = given
   const form = useRef<HTMLFormElement>(null)
   const sync = useRef<CopySync | null>(null)
   // Une relecture de la page ne recommence pas la copie en cours : seuls comptent l'heure et la version de l'arrivée.
@@ -274,11 +278,12 @@ export function useStudyRoomCopy({ done, ...given }: Given): StudyRoomCopy {
   useEffect(() => {
     if (!form.current) return
     const { remaining, revision } = arrival.current
+    adoptRailsDraft(storageKey, railsDraftKey)
     const show = (change: Partial<Shown>) => setShown((before) => ({ ...before, ...change }))
     const current = new CopySync({ form: form.current, path, sessionPath, storageKey, remaining, revision, show })
     sync.current = current
     return current.connect()
-  }, [path, sessionPath, storageKey])
+  }, [path, sessionPath, storageKey, railsDraftKey])
 
   return {
     ...shown,

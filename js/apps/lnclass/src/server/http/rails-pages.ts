@@ -14,6 +14,8 @@ import { isApi } from "./responses.ts"
  * déjà exigé la même origine ; ici, le jeton CSRF de Rails, que ces pages portent.
  */
 const FORMS = new Set(["application/x-www-form-urlencoded", "multipart/form-data"])
+/** Le corps est celui d'un formulaire de Rails : la route le lit avec readFormEntries. */
+export const isRailsForm = (c: AppContext): boolean => !isApi(c) && FORMS.has(mediaType(c))
 const WRITES = ["POST", "PUT", "PATCH", "DELETE"]
 const OUTDATED = "Lnclass a été mis à jour. Rien n'a été enregistré : merci de recommencer."
 
@@ -33,12 +35,14 @@ const hasRailsToken = (c: AppContext, method: string, formToken?: unknown): bool
 /**
  * À poser sur une écriture que les scripts de Rails envoient en JSON : elle répond aussi sans /api.
  * `token: false` : comme en Rails, là où le programme d'arrière-plan écrit sans page ouverte, donc sans jeton.
+ * `form: true` : le script envoie les champs d'un formulaire. Un jeton refusé y répond 401 et non 422 : la copie d'une séance prend
+ * un 422 pour un refus définitif et abandonne son brouillon ; tout autre échec le laisse sur l'appareil.
  */
-export const fromRailsScripts = ({ token = true }: { token?: boolean } = {}): MiddlewareHandler<AppEnv> => {
+export const fromRailsScripts = ({ token = true, form = false } = {}): MiddlewareHandler<AppEnv> => {
   const handler: MiddlewareHandler<AppEnv> = async (c, next) => {
     if (isApi(c)) return next()
-    if (!isJson(c)) return refuse(c, 415, "unsupported_media_type")
-    return token && !hasRailsToken(c, c.req.method) ? refuse(c, 422, "invalid_authenticity") : next()
+    if (form ? !isRailsForm(c) : !isJson(c)) return refuse(c, 415, "unsupported_media_type")
+    return token && !hasRailsToken(c, c.req.method) ? refuse(c, form ? 401 : 422, "invalid_authenticity") : next()
   }
   scripts.add(handler)
   return handler

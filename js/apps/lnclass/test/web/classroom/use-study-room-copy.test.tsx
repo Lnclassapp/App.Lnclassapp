@@ -15,6 +15,8 @@ const TEXTS = {
   rejected: "Cette réponse n’a pas pu être enregistrée. Recharge la page pour reprendre ta copie.",
 }
 const KEY = studyRoomDraftKey("s1", "abc")
+/** La même séance dans une page de Rails : le numéro du compte à la place de sa clé d'appareil. */
+const RAILS_KEY = "lnclass:study-room:s1:77"
 const SESSION = "/salle-de-revision/classe/c1/seances/s1"
 type Reply = { status: number; body: unknown } | Error
 let calls: { url: string; revision: number; answers: unknown }[]
@@ -54,6 +56,7 @@ const open = async (given: Partial<StudyRoomCopyModel> = {}) => {
     revision: 1,
     answers: { q1: "ancienne" },
     questions: [question(), question({ key: "q2" })],
+    railsDraftKey: RAILS_KEY,
     ...given,
   }
   const root = await mountFor(<StudyRoomCopy copy={copy} />, { shell: { offlineKey: "abc" } })
@@ -145,6 +148,57 @@ describe("sur l'appareil", () => {
     expect(field.value).toBe("écrite hors ligne")
     expect(calls).toMatchObject([{ revision: 4, answers: { q1: "écrite hors ligne" } }])
     expect(one(root, "#study_room_progress").textContent).toContain("1")
+  })
+
+  it("le brouillon d'une page de Rails revient aussi, part au serveur et quitte son ancienne clé", async () => {
+    const entries = [["answers[q1]", "écrite dans Rails"]]
+    localStorage.setItem(RAILS_KEY, JSON.stringify({ revision: 4, entries, unsynced: true }))
+    localStorage.setItem(KEY, JSON.stringify({ revision: 3, entries: [["answers[q1]", "plus ancienne"]], unsynced: true }))
+    replies.push({ status: 503, body: {} })
+    const { field, status } = await open()
+    await act(() => vi.advanceTimersByTimeAsync(10))
+    expect([field.value, status()]).toEqual(["écrite dans Rails", TEXTS.device])
+    expect(calls).toMatchObject([{ revision: 4, answers: { q1: "écrite dans Rails" } }])
+    expect([localStorage.getItem(RAILS_KEY), readDraft(KEY)]).toEqual([null, { revision: 4, entries, unsynced: true }])
+  })
+
+  it("un brouillon de Rails déjà parti ou plus ancien que le nôtre s'efface sans rien remplacer", async () => {
+    const ours = JSON.stringify({ revision: 5, entries: [["answers[q1]", "la nôtre"]], unsynced: true })
+    for (const [revision, unsynced] of [
+      [4, true],
+      [9, false],
+    ]) {
+      localStorage.setItem(KEY, ours)
+      localStorage.setItem(RAILS_KEY, JSON.stringify({ revision, entries: [["answers[q1]", "Rails"]], unsynced }))
+      replies.push(saved(5, true))
+      expect((await open()).field.value).toBe("la nôtre")
+      expect(localStorage.getItem(RAILS_KEY)).toBeNull()
+    }
+  })
+
+  it("le brouillon d'un autre compte du téléphone n'est ni lu, ni touché", async () => {
+    const theirs = JSON.stringify({ revision: 9, entries: [["answers[q1]", "celle d'un autre"]], unsynced: true })
+    localStorage.setItem("lnclass:study-room:s1:78", theirs)
+    const { field } = await open()
+    expect([field.value, calls, localStorage.getItem("lnclass:study-room:s1:78")]).toEqual(["ancienne", [], theirs])
+  })
+
+  it("stockage plein : le brouillon de Rails garde sa place", async () => {
+    const draft = JSON.stringify({ revision: 4, entries: [["answers[q1]", "écrite dans Rails"]], unsynced: true })
+    localStorage.setItem(RAILS_KEY, draft)
+    vi.spyOn(console, "warn").mockImplementation(() => {})
+    const real = localStorage
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => real.getItem(key),
+      removeItem: (key: string) => real.removeItem(key),
+      setItem: (key: string, value: string) => {
+        if (key === KEY) throw new DOMException("plein", "QuotaExceededError")
+        real.setItem(key, value)
+      },
+    })
+    await open()
+    vi.stubGlobal("localStorage", real)
+    expect(localStorage.getItem(RAILS_KEY)).toBe(draft)
   })
 
   it("un brouillon déjà reçu ou plus ancien ne remplace rien", async () => {

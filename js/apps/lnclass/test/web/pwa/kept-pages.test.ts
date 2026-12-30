@@ -275,6 +275,27 @@ describe("données d'un écran visité dans l'application", () => {
     expect(await read("/courses/autre")).toContain("Pas de connexion")
   })
 
+  it("une page gardée par Rails n'y mène pas : celle de Node, même plus ancienne, ou « Pas de connexion »", async () => {
+    const fromRails = async (path: string) =>
+      (await caches.open(PAGES)).put(
+        ORIGIN + path,
+        new Response(page("Rails"), { headers: { "Content-Type": "text/html", "X-Lnclass-Saved-At": new Date().toISOString() } }),
+      )
+    await login()
+    data({ title: "SVT" })
+    await worker.fetch("/api/courses/svt", DATA)
+    await fromRails("/classes")
+    cut()
+    expect(await read("/courses/svt")).toContain("Pas de connexion")
+    serve(page("Accueil"))
+    await read("/students")
+    await fromRails("/devoirs")
+    cut()
+    const redirect = await worker.fetch("/courses/svt", NAVIGATE)
+    expect(redirect?.headers.get("Location")).toBe(`${ORIGIN}/students?lnclass_next=%2Fcourses%2Fsvt`)
+    expect(await read("/devoirs")).toContain("Rails")
+  })
+
   it("elles ont leurs propres 60 places", async () => {
     await login()
     serve(page())

@@ -15,7 +15,7 @@ const isPresent = (value: StudyRoomAnswer): boolean => (typeof value === "string
 
 /** La composition : temps restant, progression, état d'enregistrement, puis une carte par question. */
 export function StudyRoomCopy({ copy }: { copy: StudyRoomCopyModel }) {
-  const { room, title, questions, answers, remaining, revision, publicId } = copy
+  const { room, title, questions, answers, remaining, revision, publicId, railsDraftKey } = copy
   const { offlineKey } = useShell()
   const shell = useInShell() && room.kind !== "invite"
   const sessionPath = studyRoomSessionPath(room, publicId)
@@ -24,6 +24,7 @@ export function StudyRoomCopy({ copy }: { copy: StudyRoomCopyModel }) {
     path,
     sessionPath,
     storageKey: studyRoomDraftKey(publicId, offlineKey),
+    railsDraftKey,
     remaining,
     revision,
     done: Object.values(answers).filter(isPresent).length,

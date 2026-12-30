@@ -79,7 +79,7 @@ export function StudyRoomSession({ session }: Props) {
           {t(".discuss")}
         </Button>
       </section>
-      {retained && <Retained publicId={publicId} copy={retained.copy} />}
+      {retained && <Retained publicId={publicId} {...retained} />}
       {participants.length > 0 && (
         <Group id="study_room_participants" title={t(".participants")} total={participants.length}>
           {participants.map((student, index) => (
@@ -115,11 +115,11 @@ const Countdown = ({ session }: Props) => {
   )
 }
 
-type RetainedCopy = NonNullable<StudyRoomSessionModel["retained"]>["copy"]
+type RetainedCopy = NonNullable<StudyRoomSessionModel["retained"]>
 /** La version retenue ; un avis dit ce qui est resté sur l'appareil. */
-function Retained({ publicId, copy }: { publicId: string; copy: RetainedCopy }) {
+function Retained({ publicId, copy, railsDraftKey }: RetainedCopy & { publicId: string }) {
   const { offlineKey } = useShell()
-  const hasLeftovers = useStudyRoomLeftovers(studyRoomDraftKey(publicId, offlineKey))
+  const hasLeftovers = useStudyRoomLeftovers(studyRoomDraftKey(publicId, offlineKey), railsDraftKey)
   return (
     <section id="study_room_retained" aria-labelledby="study_room_retained_title" className="space-y-3">
       <h2 id="study_room_retained_title" className="px-4 text-sm font-medium text-mute">

@@ -3,16 +3,18 @@ import { SaveStudyRoomCopy } from "@lnclass/domain/classroom/use-cases/save-stud
 import type { Actor } from "@lnclass/domain/identity/entities/actor"
 import { systemClock } from "@lnclass/domain/shared/clock"
 import { type ErrorCode, failure } from "@lnclass/domain/shared/result"
+import { studyRoomAnswersOf } from "#contracts/classroom/study-room-answers.ts"
 import { StudyRoomCopyBody, type StudyRoomCopyModel, type StudyRoomSaveReply } from "#contracts/classroom/study-room-copies.ts"
-import { readJson } from "#server/http/body.ts"
+import { readFormEntries, readJson } from "#server/http/body.ts"
 import type { AppContext, Router } from "#server/http/env.ts"
 import { open } from "#server/http/guards.ts"
 import { secret } from "#server/http/protection.ts"
+import { fromRailsScripts, isRailsForm } from "#server/http/rails-pages.ts"
 import { notFound, redirectTo } from "#server/http/responses.ts"
 import type { StudyRoomAccess } from "#server/infrastructure/classroom/queries/study-room-access-query.ts"
 import type { StudyRoomSessionRow } from "#server/infrastructure/classroom/queries/study-room-screens-query.ts"
 import { StudyRoomCopyRepository } from "#server/infrastructure/classroom/repositories/study-room-copy-repository.ts"
-import { inStudyRoom, STUDY_ROOM } from "./study-room-activity.ts"
+import { inStudyRoom, railsDraftKey, STUDY_ROOM } from "./study-room-activity.ts"
 import { freezeSubject, settleSession } from "./study-room-lifecycle.ts"
 import { frozenQuestions, isTakingPart, receivedCopy } from "./study-room-subject.ts"
 
@@ -37,6 +39,14 @@ const inSession = (action: (c: AppContext, composition: Composition) => Promise<
 
 const windowOf = ({ starts_at, ends_at }: StudyRoomSessionRow) => new StudyRoomWindow({ startsAt: starts_at, endsAt: ends_at })
 
+/** study_room_copy_controller.js envoie les champs du formulaire et `revision` ; notre écran, du JSON. */
+async function sentCopy(c: AppContext): Promise<{ revision?: unknown; answers: Record<string, unknown> }> {
+  if (!isRailsForm(c)) return readJson(c, StudyRoomCopyBody)
+  const entries = await readFormEntries(c)
+  const revision = entries.findLast(([name]) => name === "revision")?.[1] ?? ""
+  return { revision: /^\d+$/.test(revision) ? Number(revision) : null, answers: studyRoomAnswersOf(entries) }
+}
+
 export default (router: Router): void => {
   router.get(
     COPY,
@@ -60,6 +70,7 @@ export default (router: Router): void => {
         revision: copy?.revision ?? 0,
         answers: copy?.answers ?? {},
         questions,
+        railsDraftKey: railsDraftKey(session, actor),
       })
     }),
   )
@@ -68,8 +79,9 @@ export default (router: Router): void => {
     COPY,
     open(),
     secret(),
+    fromRailsScripts({ form: true }),
     inSession(async (c, { access, actor, session }) => {
-      const { revision, answers } = await readJson(c, StudyRoomCopyBody)
+      const { revision, answers } = await sentCopy(c)
       const frozen = await freezeSubject(access, session)
       const result = frozen.ok
         ? await new SaveStudyRoomCopy({
