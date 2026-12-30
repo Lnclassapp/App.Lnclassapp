@@ -247,7 +247,7 @@ ADVICE = (f"La copie s'arrête seule {LIFETIME // 60} min après son départ. Re
 def rehearse(sha, mark, dry):
     tried = known_revision(sha)
     refuse_existing()
-    served = deployer.existing_env(PRODUCTION)
+    served, _ = deployer.existing_project(PRODUCTION)
     env = environment(served, tried, mark)
     print("variables:", ", ".join(sorted(env)))
     print(f"Rails {env['APP_REVISION'][:12]} (production), Node {tried[:12]} (à essayer)")
