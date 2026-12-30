@@ -26,6 +26,7 @@ class MaskTest(unittest.TestCase):
         self.assertEqual(deployer.mask("ghost_town started"), "ghost_town started")
 
 
+COMPOSE = str(path.parents[2] / "deploy" / "hostinger" / "compose.yaml")
 RAILS, NODE = deployer.SERVING["rails"], deployer.SERVING["node"]
 
 
@@ -34,13 +35,20 @@ SERVED = {**KEYS, **NODE, "NODE_REVISION": "neuve"}
 RAILS_OFF = {**SERVED, "RAILS_REPLICAS": "0"}
 
 
-# Le VPS simulé : ses conteneurs suivent le dernier envoi réussi ; un envoi refusé ne change que son .env.
+# Le VPS simulé : ses conteneurs suivent le dernier envoi réussi. Un envoi en échec change son .env et son compose, et
+# retire Node s'il change sa version, ses clés, ses tâches ou sa section : « up » l'enlève avant de jouer avant-node.
 class Vps:
     def __init__(self, env, sick=(), fails=lambda _state: False):
         self.env = {"APP_REVISION": "ancienne", "APP_REPLICAS": "1", **RAILS, **env}
         self.sick, self.fails, self.sent, self.applied, self.containers = sick, fails, [], [], {}
         self.jobs, self.both = {}, False
+        # Le compose du VPS, et celui du dépôt.
+        self.compose = self.file = "services: {}"
+        self.node = self.node_of(self.env)
         self.up(self.env)
+
+    def node_of(self, state):
+        return [self.compose, *(state.get(name) for name in ("NODE_REVISION", "NODE_JOBS", *deployer.NODE_SECRETS))]
 
     def up(self, state):
         rails = state["APP_REPLICAS"] != "0" and state.get("RAILS_REPLICAS") != "0"
@@ -51,33 +59,37 @@ class Vps:
             node = ("lnclass-node-1", "ghcr.io/x/lnclass-node:" + state.get("NODE_REVISION", "absente"))
             self.containers["node"] = node if state["NODE_REPLICAS"] == "1" else None
             self.jobs["node"] = bool(self.containers["node"]) and state["NODE_JOBS"] != "0"
-
+            self.node = self.node_of(state)
         self.both = self.both or all(self.jobs.get(side) for side in ("rails", "node"))
 
-    def receive(self, _project, _path, state, _sites):
-        self.env = dict(state)
+    def receive(self, _project, _path, state, _sites, content=None):
+        self.env, self.compose = dict(state), content or self.file
         self.sent.append(dict(state))
-        if self.fails(state):
+        if self.fails({**state, "compose": self.compose}):
+            if state["COMPOSE_PROFILES"] == "node" and state["NODE_REPLICAS"] == "1" and self.node_of(state) != self.node:
+                self.containers["node"], self.jobs["node"] = None, False
             raise SystemExit("Hostinger: action en ÉCHEC")
         self.up(state)
         self.applied.append({**state, "containers": dict(self.containers)})
 
-    def list(self, _path):
+    def hostinger(self, asked, **_options):
+        if asked == "/docker/lnclass":
+            return {"content": self.compose, "environment": "\n".join(f"{k}={deployer.quote(v)}" for k, v in self.env.items())}
         return [{"name": name, "image": image, "state": "running",
                  "health": "unhealthy" if side in self.sick or f"{side}:{image.split(':')[-1]}" in self.sick else "healthy"}
                 for side, (name, image) in ((side, c) for side, c in self.containers.items() if c)]
 
     def deploy(self, target="", rails="", revision="neuve", dry=False, **changes):
         self.sent, self.applied = [], []
-        env = {**self.env, **changes, "APP_REVISION": revision}
-        with mock.patch.dict(os.environ, {"SERVED_BY": target, "RAILS_REPLICAS": rails}), \
+        with mock.patch.dict(os.environ, {"SERVED_BY": target, "RAILS_REPLICAS": rails, **changes}), \
+             mock.patch.object(deployer, "checked_revision", lambda sha, _branch: sha), \
              mock.patch.object(deployer, "check_and_send", self.receive), \
              mock.patch.object(deployer.sys, "argv", ["deployer.py"] + ["--dry-run"] * dry), \
              mock.patch.object(deployer, "image_published", lambda _revision: True), \
              mock.patch.object(deployer, "wait_until", lambda ready, _timeout: ready()), \
-             mock.patch.object(deployer, "hostinger", self.list), contextlib.redirect_stdout(io.StringIO()) as output:
+             mock.patch.object(deployer, "hostinger", self.hostinger), contextlib.redirect_stdout(io.StringIO()) as output:
             try:
-                deployer.serve_production("compose.yaml", env, [], self.env["APP_REVISION"])
+                deployer.deploy_production(COMPOSE, revision)
             except SystemExit as refusal:
                 return str(refusal)
         return output.getvalue()
@@ -192,6 +204,96 @@ class ServeProductionTest(unittest.TestCase):
         self.assertTrue(vps.containers["node"][1].endswith(":neuve"))
         self.assertState(vps, NODE, RAILS_REPLICAS="0")
 
+    # À la fin, le côté qui a l'adresse a un conteneur sain, et un seul côté a les tâches programmées.
+    def assertServed(self, vps, side, message):
+        self.assertIn({"rails": "Rails sert", "node": "Node sert"}[side], message)
+        self.assertEqual(vps.applied[-1]["SERVED_BY"], side, message)
+        self.assertEqual(vps.env["SERVED_BY"], side)
+        self.assertTrue(deployer.healthy(vps.hostinger("/docker/lnclass/containers"), side), message)
+        self.assertEqual([name for name, busy in vps.jobs.items() if busy], [side], message)
+        self.assertFalse(vps.both)
+
+    WRONG = {"LNCLASS_NODE_PRIMARY_KEY": "fausse"}
+
+    def broken(self, before):
+        new = lambda state: state["COMPOSE_PROFILES"] == "node" and state["NODE_REPLICAS"] == "1"
+        return {
+            "node-role de la nouvelle version": (Vps(before, fails=lambda s: new(s) and s["NODE_REVISION"] == "suivante"), "suivante", {}),
+            "clé fausse": (Vps(before, fails=lambda s: new(s) and s["NODE_PRIMARY_KEY"] == "fausse"), "neuve", self.WRONG),
+            "clé fausse, nouvelle version": (Vps(before, fails=lambda s: new(s) and s["NODE_PRIMARY_KEY"] == "fausse"), "suivante", self.WRONG),
+            "compose": (Vps(before, fails=lambda s: new(s) and s["compose"] == "nouveau"), "neuve", {}),
+            "avant-node de la nouvelle version": (Vps(before, fails=lambda s: new(s) and s["APP_REVISION"] == "suivante"), "suivante", {}),
+        }
+
+    def test_a_failed_deployment_puts_the_previous_node_back(self):
+        for before in (RAILS_OFF, SERVED):
+            for name, (vps, revision, changes) in self.broken({**before, "APP_REVISION": "neuve"}).items():
+                with self.subTest(name, rails=before.get("RAILS_REPLICAS")):
+                    vps.file = "nouveau"
+                    self.assertServed(vps, "node", vps.deploy(revision=revision, **changes))
+                    self.assertState(vps, NODE, NODE_REVISION="neuve", APP_REVISION="neuve", NODE_PRIMARY_KEY="x",
+                                     RAILS_REPLICAS=before.get("RAILS_REPLICAS", ""))
+                    self.assertEqual(vps.compose, "services: {}")
+                    # Le déploiement suivant repart de là.
+                    vps.fails = lambda _state: False
+                    self.assertRegex(vps.deploy(revision="corrigee"), "servie par node")
+                    self.check(vps, SERVED)
+
+    def test_rails_takes_the_route_when_the_previous_node_does_not_come_back(self):
+        for before in (RAILS_OFF, SERVED):
+            for name, (vps, revision, changes) in self.broken({**before, "APP_REVISION": "neuve"}).items():
+                with self.subTest(name, rails=before.get("RAILS_REPLICAS")):
+                    vps.file, first = "nouveau", vps.fails
+                    # Une fois tombé, Node ne repart plus.
+                    down = []
+                    def fails(state):
+                        if first(state):
+                            down.append(state)
+                        if down:
+                            vps.containers["node"], vps.jobs["node"] = None, False
+                        return bool(down) and state["COMPOSE_PROFILES"] == "node"
+                    vps.fails = fails
+                    self.assertServed(vps, "rails", vps.deploy(revision=revision, **changes))
+                    self.assertState(vps, RAILS, RAILS_REPLICAS="", APP_REVISION="neuve")
+                    # L'adresse ne part qu'une fois Rails sain.
+                    self.assertIsNotNone(next(s for s in reversed(vps.applied) if s["SERVED_BY"] == "node")["containers"]["rails"])
+
+    def test_a_node_sick_in_both_versions_leaves_the_route_to_rails(self):
+        for revision in ("neuve", "suivante"):
+            vps = Vps(RAILS_OFF, sick=["node"])
+            self.assertServed(vps, "rails", vps.deploy(revision=revision))
+            self.assertIsNone(vps.containers["node"])
+
+    def test_the_route_stays_where_it_is_when_nobody_becomes_healthy(self):
+        vps = Vps(RAILS_OFF, sick=["node", "rails"])
+        self.assertIn("personne ne sert", vps.deploy(revision="suivante"))
+        self.assertEqual({s["SERVED_BY"] for s in vps.sent}, {"node"})
+
+    # Les tâches passent à Node au dernier envoi, qui le remplace : Rails, encore allumé, reprend l'adresse.
+    def test_a_first_switch_that_fails_after_the_route_returns_to_rails(self):
+        for setting in (("SERVED_BY", "node"), ("RAILS_JOBS", "off"), ("NODE_JOBS", "1")):
+            vps = Vps(KEYS, fails=lambda state: state["COMPOSE_PROFILES"] == "node" and state[setting[0]] == setting[1])
+            self.assertServed(vps, "rails", vps.deploy("node"))
+            self.assertState(vps, RAILS, APP_REVISION="neuve")
+
+    def test_leaving_the_maintenance_with_a_broken_node_puts_the_previous_one_back(self):
+        vps = Vps(RAILS_OFF)
+        vps.deploy(APP_REPLICAS="0")
+        vps.fails = lambda state: state["NODE_REVISION"] == "suivante"
+        self.assertServed(vps, "node", vps.deploy(revision="suivante", APP_REPLICAS="1"))
+        self.assertState(vps, NODE, NODE_REVISION="neuve", APP_REPLICAS="1")
+
+    # Le retour à Rails ne lit pas les clés de Node : une clé fausse ne coupe pas le Node qui sert.
+    def test_a_return_to_rails_does_not_touch_the_keys_of_node(self):
+        vps = Vps(RAILS_OFF, sick=["rails"])
+        self.assertIn("Node sert toujours", vps.deploy("rails", **self.WRONG))
+        self.assertEqual({s["NODE_PRIMARY_KEY"] for s in vps.sent}, {"x"})
+
+    def test_a_return_to_rails_that_loses_node_puts_it_back(self):
+        vps = Vps(RAILS_OFF, sick=["rails"], fails=lambda s: s["compose"] == "nouveau" and s["COMPOSE_PROFILES"] == "node")
+        vps.file = "nouveau"
+        self.assertServed(vps, "node", vps.deploy("rails"))
+
     def test_rails_stops_last_and_stays_stopped(self):
         vps = Vps(SERVED)
         self.assertIn("Rails arrêté", vps.deploy(rails="0"))
@@ -289,16 +391,35 @@ class ServeProductionTest(unittest.TestCase):
             self.assertEqual(dry.sent, real.sent)
 
 
+# Une coupure est un échec comme un autre, que le retour en arrière sait prendre ; pendant l'attente, on redemande.
+class UnreachableTest(unittest.TestCase):
+    def test_a_cut_is_a_failure_and_a_lost_answer_is_asked_again(self):
+        cut = deployer.urllib.error.URLError("coupure")
+        with mock.patch.object(deployer.urllib.request, "urlopen", side_effect=[cut, cut, io.BytesIO(b'{"state": "success"}')]), \
+             mock.patch.object(deployer.time, "sleep"), contextlib.redirect_stdout(io.StringIO()) as output:
+            with self.assertRaisesRegex(SystemExit, "injoignable"):
+                deployer.hostinger("/docker")
+            deployer.wait_for_action(1)
+        self.assertIn("action terminée", output.getvalue())
+
+
 class LengthTest(unittest.TestCase):
+    # Le retour envoie le compose lu sur le VPS, tel quel.
+    def test_a_content_given_is_sent_as_it_is(self):
+        with mock.patch.object(deployer, "hostinger", return_value={"id": 1}) as sent, \
+             mock.patch.object(deployer, "wait_for_action"), mock.patch.object(deployer.sys, "argv", ["deployer.py"]), \
+             contextlib.redirect_stdout(io.StringIO()):
+            deployer.check_and_send("lnclass", COMPOSE, {"MASTER_KEY": "x"}, [], "# avant\n")
+        self.assertEqual(sent.call_args.args[1]["content"], "# avant\n")
+
     def test_a_dry_run_refuses_what_hostinger_would_refuse(self):
-        compose = str(path.parents[2] / "deploy" / "hostinger" / "compose.yaml")
         env = {"MASTER_KEY": "x"}
         with mock.patch.object(deployer.sys, "argv", ["deployer.py", "--dry-run"]), \
              contextlib.redirect_stdout(io.StringIO()) as output:
-            deployer.check_and_send("lnclass", compose, env, [])
+            deployer.check_and_send("lnclass", COMPOSE, env, [])
             self.assertRegex(output.getvalue(), r"compose \d+ caractères, .env 15")
             with self.assertRaisesRegex(SystemExit, "8192 au plus"):
-                deployer.check_and_send("lnclass", compose, {**env, "LONG": "x" * 8192}, [])
+                deployer.check_and_send("lnclass", COMPOSE, {**env, "LONG": "x" * 8192}, [])
 
 
 class WithoutCommentsTest(unittest.TestCase):

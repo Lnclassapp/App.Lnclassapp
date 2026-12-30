@@ -13,9 +13,10 @@
 # tasks. The same command goes to node and back, one setting at a time (to_node and to_rails below).
 # RAILS_REPLICAS (0 stops Rails, 1 starts it, else unchanged): only while Node serves the production; going back to
 # Rails starts it first (docs/guide/retour-arriere.md §8).
+# A deployment that fails while Node has the address ends red, with somebody serving: the previous Node, else Rails (recover).
 # <sha>: a full commit of origin/main (production) or origin/Develop. The one-off construction project
 # is deleted from the VPS once its container has finished.
-import base64, json, os, re, subprocess, sys, time, urllib.request, urllib.error
+import base64, http.client, json, os, re, subprocess, sys, time, urllib.request, urllib.error
 
 VM = 2172236
 API = f"https://developers.hostinger.com/api/vps/v1/virtual-machines/{VM}"
@@ -62,6 +63,8 @@ def hostinger(path, payload=None, method="GET", missing_ok=False):
         except ValueError:
             body = {}
         sys.exit(f"Hostinger {method} {path}: {error.code} {body.get('message', '')}")
+    except (OSError, ValueError, http.client.HTTPException) as error:
+        sys.exit(f"Hostinger {method} {path}: injoignable ou illisible ({type(error).__name__})")
 
 
 # Compose's .env: single quotes are literal; double quotes interpolate ${...}, so a value holding both ' and $ is
@@ -84,15 +87,20 @@ def unquote(value):
     return value
 
 
-# The .env a project has on the VPS, or None when the project is not there.
-def vps_env(project):
+# The .env and the compose file a project has on the VPS, or None when the project is not there.
+def vps_project(project):
     found = hostinger(f"/docker/{project}", missing_ok=True)
     # An absent project answers 200 with an empty compose file and no environment.
     if found is None or (isinstance(found, dict) and not found.get("content") and found.get("environment") is None):
         return None
     if not isinstance(found, dict) or not isinstance(found.get("environment"), str):
         sys.exit(f"Hostinger : .env du projet {project} illisible, rien envoyé")
-    return parse_env(found["environment"])
+    return parse_env(found["environment"]), found.get("content")
+
+
+def vps_env(project):
+    found = vps_project(project)
+    return None if found is None else found[0]
 
 
 # Blank lines and comments (# …) are not variables, whatever they contain.
@@ -152,10 +160,11 @@ def construction(compose_path, sha):
 
 def deploy_production(compose_path, sha):
     revision = checked_revision(sha, "main")
-    env = existing_env("lnclass")
+    before, content = existing_project("lnclass")
+    env = dict(before)
     overlay_session_secrets(env, SESSION_SECRETS)
     # BUCKET_* (the old bucket, ADR-0140) stay as they are in the .env on the VPS.
-    previous, env["APP_REVISION"] = env.get("APP_REVISION") or revision, revision
+    env["APP_REVISION"] = revision
     env["APP_REPLICAS"] = os.environ.get("APP_REPLICAS") or env.get("APP_REPLICAS") or "1"
     env["SITE_ADDRESSES"] = os.environ.get("SITE_ADDRESSES") or env.get("SITE_ADDRESSES") or "lnclass.com, www.lnclass.com"
     sites = [h.strip() for h in env["SITE_ADDRESSES"].split(",") if h.strip()]
@@ -165,21 +174,35 @@ def deploy_production(compose_path, sha):
     # Only full comment lines are left out; {$…} are read by Caddy.
     caddyfile = without_comments(open(os.path.join(os.path.dirname(compose_path), "Caddyfile")).read())
     env["CADDYFILE"] = base64.b64encode(caddyfile.encode()).decode()
-    serve_production(compose_path, env, sites, previous)
+    serve_production(compose_path, env, sites, before, content)
 
 
-def serve_production(compose_path, env, sites, previous):
+# before and content: the .env and the compose file as they are on the VPS.
+def serve_production(compose_path, env, sites, before, content):
     target = os.environ.get("SERVED_BY") or env.get("SERVED_BY") or "rails"
     if target not in SERVING:
         sys.exit(f"SERVED_BY={target} : rails ou node attendu")
-    overlay_session_secrets(env, SESSION_SECRETS_NODE)
+    # Going back to Rails keeps the keys of the Node that serves until then.
+    if target == "node":
+        overlay_session_secrets(env, SESSION_SECRETS_NODE)
     production = Production(compose_path, env, sites)
     stop_rails = rails_to_stop(production, target)
     print(f"production à servir par {target}" + (", Rails arrêté" if stop_rails else ""))
-    if target == "node":
-        to_node(production, stop_rails)
-    else:
-        to_rails(production, previous)
+    try:
+        if target == "node":
+            to_node(production, stop_rails)
+        else:
+            to_rails(production, before.get("APP_REVISION") or env["APP_REVISION"])
+    except SystemExit as failure:
+        # Nothing sent, the address on Rails, or nobody meant to serve: nothing to put back.
+        if not production.sent or env["SERVED_BY"] != "node" or production.maintenance or "--dry-run" in sys.argv:
+            raise
+        # A return to Rails that stops with Node serving changes nothing of it.
+        if target == "rails" and production.healthy("node", timeout=60):
+            raise
+        recover(production, before, content, failure)
+    if target == "node" and production.rails_stopped and not stop_rails:
+        production.need("rails", production.revision, "Node sert toujours, Rails n'a pas redémarré")
     print(f"production servie par {target} en {production.elapsed()} s")
 
 
@@ -191,6 +214,10 @@ class Production:
         # What was never set is Rails, alone.
         env.update({name: env.get(name, default) for name, default in SERVING["rails"].items()})
         self.rails_stopped = env.get("RAILS_REPLICAS") == "0"
+        # content: a compose file sent instead of the repository's.
+        self.sent, self.content = False, None
+        # Known only from what this deployment sent: the .env may say more than the server applied.
+        self.node_has_tasks = True
 
     def elapsed(self):
         return f"{time.monotonic() - self.started:.0f}"
@@ -202,7 +229,12 @@ class Production:
         self.env.update(changes)
         # Maintenance (APP_REPLICAS=0): nothing writes to the base, Node neither.
         sent = {**self.env, "NODE_REPLICAS": "0"} if self.maintenance else dict(self.env)
-        check_and_send("lnclass", self.compose_path, sent, self.sites)
+        self.sent = True
+        to_node = sent["COMPOSE_PROFILES"] == "node"
+        self.node_has_tasks = self.node_has_tasks or (to_node and sent["NODE_JOBS"] != "0")
+        check_and_send("lnclass", self.compose_path, sent, self.sites, self.content)
+        if to_node and sent["NODE_JOBS"] == "0":
+            self.node_has_tasks = False
         rails = "arrêté" if sent.get("RAILS_REPLICAS") == "0" else f"tâches {sent['RAILS_JOBS']}"
         print(f"{sent['SERVED_BY']} sert, rails {rails}, node tâches {sent['NODE_JOBS']} : {self.elapsed()} s")
 
@@ -223,7 +255,15 @@ class Production:
     # Nothing to wait for in maintenance, nor in a dry run, which shows the whole way.
     def healthy(self, side, revision=None, timeout=0):
         return self.maintenance or "--dry-run" in sys.argv or \
-            wait_until(lambda: healthy(hostinger("/docker/lnclass/containers"), side, revision), timeout)
+            wait_until(lambda: self.seen_healthy(side, revision), timeout)
+
+    # A question without an answer is asked again until the timeout.
+    def seen_healthy(self, side, revision):
+        try:
+            return healthy(hostinger("/docker/lnclass/containers"), side, revision)
+        except SystemExit as failure:
+            print(failure)
+            return False
 
     def need(self, side, revision, consequence, timeout=420):
         if not self.healthy(side, revision, timeout):
@@ -261,7 +301,8 @@ def to_node(production, stop_rails):
     # Rails stays stopped only if it already was; anything else starts it, and it stops last.
     env["RAILS_REPLICAS"] = "0" if stop_rails and production.rails_stopped else ""
     rails_runs, old, served = not env["RAILS_REPLICAS"], env.get("NODE_REVISION"), env["SERVED_BY"] == "node"
-    # The base first, for a new revision or after a maintenance: if it fails, the Node that serves stays as it is.
+    # The base first, for a new revision or after a maintenance: Node keeps its version, and is not touched by a failure
+    # unless its keys or its section of compose.yaml change too.
     idle = env["NODE_REPLICAS"] == "0"
     # An interrupted switch: the server may not have applied what the .env says, so it is said again first.
     applied = any(production.has(state) for state in SERVING.values())
@@ -269,7 +310,7 @@ def to_node(production, stop_rails):
         applied = True
         production.push()
         if rails_runs:
-            production.need("rails", revision, "Node reste à l'arrêt, personne ne sert" if idle else
+            production.need("rails", revision, "Node n'a pas démarré" if idle else
                             "Node sert toujours, dans sa version précédente")
     env["NODE_REVISION"] = revision
     sent = not applied
@@ -288,15 +329,49 @@ def to_node(production, stop_rails):
     if not sent:
         production.push()
     if not production.healthy("node", revision, timeout=300):
-        if old and old != revision and served:
-            production.push(NODE_REVISION=old)
-            sys.exit("node refusé, son conteneur n'est pas sain : version précédente de Node remise (script/hostinger/journaux.py lnclass)")
-        sys.exit("node refusé, son conteneur n'est pas sain : il sert pourtant, relancer avec SERVED_BY=rails pour revenir à Rails")
+        sys.exit("node refusé, son conteneur n'est pas sain (script/hostinger/journaux.py lnclass)")
     if stop_rails and rails_runs:
         production.push(RAILS_REPLICAS="0")
-        production.need("node", revision, "Rails vient de s'arrêter, relancer avec SERVED_BY=rails pour y revenir")
-    elif production.rails_stopped and rails_runs:
-        production.need("rails", revision, "Node sert toujours, Rails n'a pas redémarré")
+        production.need("node", revision, "Rails venait de s'arrêter")
+
+
+# A failed deployment can leave no Node: « docker compose up » removes the old container, then runs avant-node and
+# node-role, then only starts the new one. Everything Node was started with comes back: revisions, keys, compose file.
+def recover(production, before, content, failure):
+    print(f"{failure} — retour à ce qui servait")
+    old, served = before.get("NODE_REVISION"), before.get("SERVED_BY") == "node"
+    # The scheduled tasks stay where this deployment left them: on one side at most.
+    kept = {name: production.env[name] for name in ("APP_REPLICAS", "RAILS_JOBS", "NODE_JOBS")}
+    if served:
+        production.env = {**SERVING["node"], "APP_REVISION": production.revision, "RAILS_REPLICAS": "", **before, **kept}
+        production.revision, production.content, production.sites = production.env["APP_REVISION"], content or None, []
+    # Leaving the maintenance beside a Rails that has not migrated the base yet: Rails first.
+    unready = before.get("NODE_REPLICAS") == "0" and before.get("RAILS_REPLICAS") != "0"
+    if served and old and not unready:
+        sent = production.try_push(NODE_REPLICAS="1", COMPOSE_PROFILES="node")
+        if production.healthy("node", old, timeout=300 if sent else 60):
+            idle = kept["RAILS_JOBS"] == "off" and kept["NODE_JOBS"] == "0"
+            sys.exit(f"{failure} — version précédente de Node remise : Node sert" +
+                     (", sans tâches programmées, relancer avec SERVED_BY=node" if idle else ""))
+    recover_with_rails(production, failure)
+
+
+# Neither Node starts: without its profile, Rails starts, takes the address once healthy, and its tasks once Node is gone.
+def recover_with_rails(production, failure):
+    logs = "(script/hostinger/journaux.py lnclass)"
+    if not production.try_push(RAILS_REPLICAS="", COMPOSE_PROFILES=""):
+        production.try_push()
+    if not production.healthy("rails", production.revision, timeout=420):
+        sys.exit(f"{failure} — personne ne sert : ni Node ni Rails n'est sain {logs}")
+    if not production.try_push(SERVED_BY="rails") and not production.try_push():
+        sys.exit(f"{failure} — personne ne sert : Rails est sain mais n'a pas reçu l'adresse, relancer avec SERVED_BY=rails {logs}")
+    try:
+        leave_node(production, production.revision)
+    except SystemExit as unfinished:
+        sys.exit(f"{failure} — Rails a reçu l'adresse, retour à finir, relancer avec SERVED_BY=rails : {unfinished}")
+    # Its tasks have just restarted it.
+    production.need("rails", production.revision, "il a l'adresse, Node est arrêté")
+    sys.exit(f"{failure} — Node ne repart pas : Rails sert, avec les tâches programmées {logs}")
 
 
 def to_rails(production, previous):
@@ -311,12 +386,17 @@ def to_rails(production, previous):
             start_rails(production)
         # The Rails already running takes the route: a new revision of it starts last, once.
         production.push_even_without_node(SERVED_BY="rails", APP_REVISION=previous)
-    # Node leaves, also after a switch that never reached the route.
+    leave_node(production, previous)
+
+
+# Node leaves, also after a switch that never reached the route; then the scheduled tasks start in Rails.
+def leave_node(production, previous):
+    env = production.env
     env["APP_REVISION"] = previous
     stopped = production.try_push(NODE_REPLICAS="0", NODE_JOBS="0", COMPOSE_PROFILES="node")
-    if not stopped and env["RAILS_JOBS"] != "on" and present(hostinger("/docker/lnclass/containers"), "node"):
+    if not stopped and env["RAILS_JOBS"] != "on" and production.node_has_tasks and present(hostinger("/docker/lnclass/containers"), "node"):
         sys.exit("Rails sert, sans tâches programmées : Node ne s'est pas arrêté, les deux les feraient. Relancer")
-    production.push(**SERVING["rails"], APP_REVISION=revision)
+    production.push(**SERVING["rails"], APP_REVISION=production.revision)
 
 
 # Rails does not run: nothing leaves Node before Rails is healthy; then the scheduled tasks, the route last.
@@ -381,21 +461,22 @@ def deploy_test(compose_path, name, sha):
         sys.exit(f"environnement inconnu : {name} (develop seulement : Staging n'existe plus)")
     spec = ENVIRONMENTS[name]
     revision = checked_revision(sha, spec["branch"])
-    env = existing_env(spec["project"])
+    env, _ = existing_project(spec["project"])
     overlay_session_secrets(env, {k: v for k, v in SESSION_SECRETS.items() if k != "CLAUDE_AGENTAI_SECRET"})
     env.update({"APP_REVISION": revision, "WEB_ALIAS": spec["alias"]})
     check_and_send(spec["project"], compose_path, env, spec["sites"])
 
 
 # A redeploy keeps the project's .env; a missing project is never created from nothing.
-def existing_env(project):
-    env = vps_env(project)
-    if env is None:
+def existing_project(project):
+    found = vps_project(project)
+    if found is None:
         sys.exit(f"projet {project} absent du VPS : son .env se crée à la main, rien envoyé")
-    return env
+    return found
 
 
-def check_and_send(project, compose_path, env, sites):
+# compose: a content sent as it is, instead of the file's.
+def check_and_send(project, compose_path, env, sites, compose=None):
     print(f"{project} — variables:", ", ".join(sorted(env)))
     if "RAILS_MASTER_KEY" not in env and "MASTER_KEY" not in env:
         sys.exit("ni RAILS_MASTER_KEY ni MASTER_KEY : l'application ne démarrerait pas")
@@ -403,10 +484,10 @@ def check_and_send(project, compose_path, env, sites):
     if uncovered:
         sys.exit(f"hôtes servis par Caddy absents d'APP_HOSTS (Rails les refuserait) : {uncovered}")
     # Also in a dry run: a file too long is refused before the build.
-    content, environment = checked_contents(project, compose_path, env)
+    content, environment = checked_contents(project, compose_path, env, compose)
     print(f"{project} — compose {len(content)} caractères, .env {len(environment)}, sur 8192")
     if "--dry-run" not in sys.argv:
-        send(project, compose_path, env)
+        send(project, compose_path, env, compose)
 
 
 # Full comment lines only (never « #! »): they stay in the repository and leave their place to the services.
@@ -414,9 +495,9 @@ def without_comments(text):
     return re.sub(r"^[ \t]*#(?!!).*\n", "", text, flags=re.M)
 
 
-def checked_contents(project, compose_path, env):
+def checked_contents(project, compose_path, env, compose=None):
     with open(compose_path) as file:
-        content = without_comments(file.read())
+        content = compose or without_comments(file.read())
     environment = "\n".join(f"{k}={quote(v)}" for k, v in env.items()) + "\n"
     # Hostinger refuses a compose file or a .env over 8192 characters with a bare 422: say which one and by how much.
     for name, text in ((compose_path, content), (f".env de {project}", environment)):
@@ -425,8 +506,8 @@ def checked_contents(project, compose_path, env):
     return content, environment
 
 
-def send(project, compose_path, env):
-    content, environment = checked_contents(project, compose_path, env)
+def send(project, compose_path, env, compose=None):
+    content, environment = checked_contents(project, compose_path, env, compose)
     result = hostinger("/docker", {"project_name": project, "content": content,
                                    "environment": environment}, "POST")
     print("Hostinger:", {k: result.get(k) for k in ("id", "name", "state") if k in result})
@@ -438,7 +519,11 @@ def wait_for_action(action_id, timeout=900):
     deadline, delay, state = time.time() + timeout, 3, None
     while time.time() < deadline:
         time.sleep(delay)
-        state = hostinger(f"/actions/{action_id}").get("state")
+        try:
+            state = hostinger(f"/actions/{action_id}").get("state")
+        except SystemExit as failure:
+            # The action goes on without us: one lost answer is not its failure.
+            print(failure)
         if state == "success":
             print("Hostinger: action terminée")
             return
