@@ -184,9 +184,10 @@ export class Copy {
     const tables = (await this.beforeRestore?.(touched)) ?? touched
     if (tables.length === 0) return
     const statements = tables.map((table) => `DELETE FROM public."${table}"; INSERT INTO public."${table}" SELECT * FROM seed."${table}"`)
-    // replica : ni clé étrangère ni déclencheur pendant la remise.
+    // replica : ni clé étrangère ni déclencheur pendant la remise. Une table écrite depuis la lecture de `touched` garde sa marque.
     await this.#client.query(
-      `BEGIN; SET LOCAL session_replication_role = replica; ${statements.join("; ")}; DELETE FROM cmp.touched; COMMIT`,
+      `BEGIN; SET LOCAL session_replication_role = replica; ${statements.join("; ")};
+       DELETE FROM cmp.touched WHERE name IN ('${tables.join("', '")}'); COMMIT`,
     )
     await this.#client.query("SELECT setval(format('public.%I', name)::regclass, greatest(value, 1), value > 0) FROM cmp.sequences")
     if (tables.includes("active_storage_blobs")) fillFiles(this.name)

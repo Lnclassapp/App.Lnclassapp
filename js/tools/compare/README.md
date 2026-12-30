@@ -59,10 +59,10 @@ Ce qui fait échouer :
 - une ligne illisible, refusée, ou une table jamais relue ;
 - une table où le code de Node insère, sans ligne insérée : modifier une ligne de la graine ne suffit pas ;
 - une colonne chiffrée ou en JSON que Node n'a jamais remplie. Exceptions, avec leur raison : `NOT_INSERTED` et `NOT_WRITTEN` (`cross-read/tables.ts`) ; une exception devenue inutile échoue aussi ;
-- une heure, de n'importe quelle colonne, qui n'est à la microseconde ni un instant que Node a envoyé pendant l'étape (`record-instants.ts` les note), ni celle de la graine, ni l'heure réelle.
+- une heure, de n'importe quelle colonne, qui n'est à la microseconde ni un instant que Node a envoyé pendant l'étape (`record-instants.ts` les note ; ceux des mesures de santé, que le serveur écrit seul à la minute, valent pour toute la course), ni celle de la graine, ni l'heure réelle.
 
 Les autres colonnes que Node n'a jamais remplies sont affichées, sans faire échouer.
 
-Limites : une heure posée par PostgreSQL (`CURRENT_TIMESTAMP`) n'est vérifiée qu'à 20 minutes près ; une heure fausse qui tombe sur un autre instant envoyé dans la même étape, même dans un `WHERE`, passe ; les heures rangées dans un JSON ne sont pas vérifiées ; Node n'écrit que des millisecondes.
+Limites : une heure posée par PostgreSQL (`CURRENT_TIMESTAMP`) n'est vérifiée qu'à 20 minutes près ; une heure fausse qui tombe sur un autre instant envoyé dans la même étape, même dans un `WHERE`, passe ; une heure que Node calcule mal avant de l'envoyer (une échéance d'une mauvaise durée) passe aussi, car on compare avec ce que Node a envoyé, pas avec ce que Rails aurait calculé ; les heures rangées dans un JSON ne sont pas vérifiées ; Node n'écrit que des millisecondes.
 
 En CI, `test/written-tables.test.ts` relit le code : une table écrite par Node et absente de `cross-read/tables.ts` fait échouer. `test/coverage.test.ts` prouve le compte des manques.

@@ -3,7 +3,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { describe, expect, onTestFinished, test } from "vitest"
 import { Coverage } from "../cross-read/coverage.ts"
-import { instantLog, instantsIn } from "../cross-read/instants.ts"
+import { instantLog, instantsIn, noted } from "../cross-read/instants.ts"
 
 const NONE = { notInserted: {}, notWritten: {} }
 
@@ -52,12 +52,12 @@ describe("instantsIn", () => {
     expect(instantsIn(["2026-12-16", "2026-12-16 10:30:00", at, null, undefined, Buffer.from("2026-12-16T10:30:00Z")])).toEqual([]))
 })
 
-test("le carnet rend chaque instant une fois, puis se vide", () => {
+test("le carnet rend chaque instant une fois, et garde ceux des mesures de santé", () => {
   const folder = mkdtempSync(join(tmpdir(), "instants-"))
   onTestFinished(() => rmSync(folder, { recursive: true }))
   const file = join(folder, "carnet")
   const log = instantLog(file)
-  writeFileSync(file, "12\n12\n15\n")
-  expect(log.take()).toEqual([12, 15])
-  expect(log.take()).toEqual([])
+  writeFileSync(file, `${[...noted("INSERT INTO users", [12, 12, 15]), ...noted('insert into "health_samples"', [10])].join("\n")}\n`)
+  expect(log.take()).toEqual([10, 12, 15])
+  expect(log.take()).toEqual([10])
 })
