@@ -60,7 +60,15 @@ class HostingerNodeTest < ActiveSupport::TestCase
   test "a switch restarts Rails for RAILS_JOBS only" do
     blank = SERVICES.dig("app", "environment").select { |_, value| value == "" }.keys
 
-    assert_equal %w[CADDYFILE COMPOSE_PROFILES NODE_JOBS NODE_REPLICAS NODE_REVISION RAILS_REPLICAS SERVED_BY], blank.sort
+    assert_equal %w[CADDYFILE COMPOSE_PROFILES NODE_DETERMINISTIC_KEY NODE_JOBS NODE_KEY_DERIVATION_SALT NODE_PRIMARY_KEY
+                    NODE_REPLICAS NODE_REVISION NODE_SECRET_KEY_BASE RAILS_REPLICAS SERVED_BY], blank.sort
+  end
+
+  # Without a value: the one of the .env, that avant_node.rb compares with the keys of Rails.
+  test "avant-node still receives the keys that Rails does not see" do
+    keys = %w[NODE_SECRET_KEY_BASE NODE_PRIMARY_KEY NODE_DETERMINISTIC_KEY NODE_KEY_DERIVATION_SALT]
+
+    assert_equal keys.index_with(nil), SERVICES.dig("avant-node", "environment").slice(*keys)
   end
 
   # A name missing here is a setting that Rails follows and Node silently ignores.

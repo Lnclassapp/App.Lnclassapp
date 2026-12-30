@@ -1,5 +1,5 @@
 # Tests of script/hostinger/deployer.py (pure helpers, and the production on a simulated VPS). Run: python3 -I test/script/hostinger/deployer_test.py
-import contextlib, importlib.util, io, os, pathlib, unittest
+import contextlib, importlib.util, io, os, pathlib, re, unittest
 from unittest import mock
 
 path = pathlib.Path(__file__).resolve().parents[3] / "script" / "hostinger" / "deployer.py"
@@ -33,6 +33,9 @@ RAILS, NODE = deployer.SERVING["rails"], deployer.SERVING["node"]
 KEYS = {name: "x" for name in deployer.NODE_SECRETS}
 SERVED = {**KEYS, **NODE, "NODE_REVISION": "neuve"}
 RAILS_OFF = {**SERVED, "RAILS_REPLICAS": "0"}
+# Ce que compose.yaml vide dans le service « app » : tout autre changement du .env recrée le conteneur de Rails.
+BLANK = re.search(r"&rails-env\n.*?<<: \{(.*?)\}", open(COMPOSE).read(), re.S)[1]
+BLANK = re.findall(r'(\w+): ""', BLANK)
 
 
 # Le VPS simulé : ses conteneurs suivent le dernier envoi réussi. Un envoi en échec change son .env et son compose, et
@@ -41,7 +44,7 @@ class Vps:
     def __init__(self, env, sick=(), fails=lambda _state: False):
         self.env = {"APP_REVISION": "ancienne", "APP_REPLICAS": "1", **RAILS, **env}
         self.sick, self.fails, self.sent, self.applied, self.containers = sick, fails, [], [], {}
-        self.jobs, self.both = {}, False
+        self.jobs, self.both, self.rails_restarts, self.down = {}, False, 0, False
         # Le compose du VPS, et celui du dépôt.
         self.compose = self.file = "services: {}"
         self.node = self.node_of(self.env)
@@ -63,6 +66,8 @@ class Vps:
         self.both = self.both or all(self.jobs.get(side) for side in ("rails", "node"))
 
     def receive(self, _project, _path, state, _sites, content=None):
+        seen = [{name: value for name, value in env.items() if name not in BLANK} for env in (self.env, state)]
+        self.rails_restarts += seen[0] != seen[1]
         self.env, self.compose = dict(state), content or self.file
         self.sent.append(dict(state))
         if self.fails({**state, "compose": self.compose}):
@@ -75,6 +80,10 @@ class Vps:
     def hostinger(self, asked, **_options):
         if asked == "/docker/lnclass":
             return {"content": self.compose, "environment": "\n".join(f"{k}={deployer.quote(v)}" for k, v in self.env.items())}
+        if self.down and self.sent:
+            if self.down == "illisible":
+                return ["illisible"]
+            raise SystemExit("Hostinger GET: injoignable")
         return [{"name": name, "image": image, "state": "running",
                  "health": "unhealthy" if side in self.sick or f"{side}:{image.split(':')[-1]}" in self.sick else "healthy"}
                 for side, (name, image) in ((side, c) for side, c in self.containers.items() if c)]
@@ -136,9 +145,9 @@ class ServeProductionTest(unittest.TestCase):
         vps = Vps({})
         self.assertIn("NODE_SECRET_KEY_BASE", vps.deploy("node"))
         self.assertEqual(vps.sent, [])
-        for sick in ("node", "rails"):
+        for sick, end in (("node", "Rails sert toujours"), ("rails", "personne ne sert")):
             vps = Vps(KEYS, sick=[sick])
-            self.assertIn("Rails sert toujours", vps.deploy("node"))
+            self.assertIn(end, vps.deploy("node"))
             self.assertEqual([(s["SERVED_BY"], s["NODE_JOBS"]) for s in vps.sent], [("rails", "0")])
 
     def test_an_unknown_side_or_setting_is_refused(self):
@@ -172,7 +181,8 @@ class ServeProductionTest(unittest.TestCase):
                 self.check(vps, before)
                 if broken:
                     # Node est peut-être encore là, avec ses tâches : Rails sert, sans les reprendre.
-                    self.assertIn("Node ne s'est pas arrêté", message)
+                    self.assertIn("tâches programmées à vérifier : Node ne s'est pas arrêté", message)
+                    self.assertNotIn("sans tâches", message)
                     vps.containers["node"] = None
                     vps.deploy("rails")
                 self.assertState(vps, RAILS, RAILS_REPLICAS="")
@@ -325,10 +335,21 @@ class ServeProductionTest(unittest.TestCase):
         self.assertState(vps, NODE, RAILS_REPLICAS="0", RAILS_JOBS="off", NODE_JOBS="0")
         self.assertFalse(vps.both)
 
-        # Le dernier envoi du retour : l'adresse est à Rails, Node est parti, les tâches n'ont pas suivi.
+        # Le dernier envoi du retour, dit en échec : l'adresse est à Rails, Node est parti, les tâches ont peut-être suivi.
         vps = Vps(SERVED, fails=lambda state: state["RAILS_JOBS"] == "on")
-        self.assertIn("sans tâches programmées, relancer avec SERVED_BY=rails", vps.deploy("rails"))
+        self.assertIn("tâches programmées à vérifier, relancer avec SERVED_BY=rails", vps.deploy("rails"))
         self.assertEqual([side for side, busy in vps.jobs.items() if busy], [])
+
+    # Un envoi dit en échec a pu retirer les tâches à Rails : le dernier envoi réussi ne suffit pas à les lui prêter.
+    def test_scheduled_tasks_of_a_failed_send_are_to_be_checked(self):
+        def half(state):
+            if state["RAILS_JOBS"] == "off":
+                vps.jobs["rails"] = False
+                return True
+        vps = Vps({**SERVED, "RAILS_JOBS": "on", "NODE_JOBS": "0"}, fails=half)
+        message = vps.deploy("node")
+        self.assertEqual([side for side, busy in vps.jobs.items() if busy], [])
+        self.assertIn("Node sert, tâches programmées à vérifier, relancer avec SERVED_BY=node", message)
 
     def test_a_first_switch_with_a_wrong_key_puts_the_previous_keys_back(self):
         wrong = lambda s: s["COMPOSE_PROFILES"] == "node" and s["NODE_REPLICAS"] == "1" and s.get("NODE_PRIMARY_KEY") == "fausse"
@@ -344,6 +365,43 @@ class ServeProductionTest(unittest.TestCase):
                 self.assertEqual((vps.containers["rails"], vps.jobs["rails"]), (rails, True))
                 self.assertRegex(vps.deploy(revision="corrigee"), "servie par rails")
                 self.assertState(vps, RAILS)
+
+    def test_a_change_of_keys_never_restarts_rails(self):
+        for before, target in ((KEYS, "node"), (KEYS, "rails"), (SERVED, "node")):
+            for wrong in (False, True):
+                vps = Vps(before)
+                vps.deploy()
+                vps.fails, vps.rails_restarts = lambda s: wrong and s["NODE_PRIMARY_KEY"] == "autre", 0
+                # Le reste de la bascule change RAILS_JOBS, qui redémarre Rails : la clé seule, ici.
+                vps.sick = ["node"] if before is KEYS else []
+                message = vps.deploy(target, LNCLASS_NODE_PRIMARY_KEY="autre")
+                self.assertEqual(vps.rails_restarts, 0, message)
+
+    # Une nouvelle version de Rails choisie avec Node, qui ne devient jamais saine : Rails a l'adresse, et ne répond pas.
+    def test_a_sick_rails_that_has_the_route_is_never_said_to_serve(self):
+        vps = Vps({**KEYS, "APP_REVISION": "neuve"}, sick=["rails:suivante"])
+        message = vps.deploy("node", revision="suivante")
+        self.assertIn("personne ne sert : Rails a l'adresse mais n'est pas sain", message)
+        self.assertNotIn("Rails sert", message)
+        # Les clés remises ne disent rien de la santé de Rails, le retour non plus.
+        vps = Vps(KEYS, sick=["rails"], fails=lambda state: state["COMPOSE_PROFILES"] == "node")
+        message = vps.deploy("node", **self.WRONG)
+        self.assertRegex(message, "clés précédentes de Node remises, personne ne sert")
+        self.assertNotIn("Rails sert", message)
+        vps = Vps({**SERVED, **RAILS, "NODE_REPLICAS": "1", "RAILS_JOBS": "off"}, sick=["rails"],
+                  fails=lambda state: state["NODE_REPLICAS"] == "0")
+        message = vps.deploy("rails")
+        self.assertIn("personne ne sert", message)
+        self.assertNotIn("Rails sert", message)
+
+    # Hostinger ne répond plus : l'échec d'origine reste dit, et rien n'est affirmé de Rails.
+    def test_an_unknown_health_of_rails_is_said_and_never_hides_the_failure(self):
+        for down, changes in ((True, {}), (True, self.WRONG), ("illisible", {}), ("illisible", self.WRONG)):
+            vps = Vps(KEYS, fails=lambda state: state["COMPOSE_PROFILES"] == "node")
+            vps.down = down
+            message = vps.deploy("node", **changes)
+            self.assertRegex(message, "^Hostinger: action en ÉCHEC.*Rails a l'adresse, sa santé est inconnue")
+            self.assertNotRegex(message, "Rails sert|personne ne sert")
 
     # L'envoi en échec avait déjà remplacé Rails : la remise des clés ne le ramène pas à la version d'avant.
     def test_putting_the_keys_back_keeps_the_rails_that_runs(self):
