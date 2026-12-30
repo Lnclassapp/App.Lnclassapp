@@ -13,33 +13,17 @@ services:
   secrets:
     image: alpine:3.22
     restart: "no"
-    command:
-      - sh
-      - -c
-      - '[ -s /secrets/db_password ] || (tr -dc A-Za-z0-9 </dev/urandom | head -c 40 > /secrets/db_password); chmod 444 /secrets/db_password; chown 1000:1000 /storage /rails-assets'
-    volumes:
-      - secrets:/secrets
-      - storage:/storage
-      - rails_assets:/rails-assets
+    command: [sh, -c, '[ -s /secrets/db_password ] || (tr -dc A-Za-z0-9 </dev/urandom | head -c 40 > /secrets/db_password); chmod 444 /secrets/db_password; chown 1000:1000 /storage /rails-assets']
+    volumes: ["secrets:/secrets", "storage:/storage", "rails_assets:/rails-assets"]
 
   db:
     image: postgres:18
     restart: unless-stopped
-    depends_on:
-      secrets:
-        condition: service_completed_successfully
-    environment:
-      POSTGRES_USER: lnclass
-      POSTGRES_DB: lnclass_production
-      POSTGRES_PASSWORD_FILE: /secrets/db_password
-    volumes:
-      - pgdata:/var/lib/postgresql
-      - secrets:/secrets:ro
+    depends_on: {secrets: {condition: service_completed_successfully}}
+    environment: {POSTGRES_USER: lnclass, POSTGRES_DB: lnclass_production, POSTGRES_PASSWORD_FILE: /secrets/db_password}
+    volumes: ["pgdata:/var/lib/postgresql", "secrets:/secrets:ro"]
     shm_size: 256mb
-    healthcheck:
-      test: ["CMD", "pg_isready", "-U", "lnclass", "-d", "lnclass_production"]
-      interval: 10s
-      retries: 6
+    healthcheck: {test: ["CMD", "pg_isready", "-U", "lnclass", "-d", "lnclass_production"], interval: 10s, retries: 6}
 
   app:
     <<: *app-env
@@ -49,8 +33,7 @@ services:
     restart: unless-stopped
     # APP_REPLICAS=0 is the maintenance: nothing writes to the base (restore), Node neither (deployer.py).
     # RAILS_REPLICAS=0 stops Rails alone, while Node serves; deployer.py refuses it otherwise.
-    deploy:
-      replicas: ${RAILS_REPLICAS:-${APP_REPLICAS:-1}}
+    deploy: {replicas: "${RAILS_REPLICAS:-${APP_REPLICAS:-1}}"}
     depends_on: {db: {condition: service_healthy}}
     environment: &rails-env
       RAILS_ENV: production
@@ -63,20 +46,12 @@ services:
       ACTIVE_STORAGE_VOLUME: "1"
       # Blank: changing these must not restart Rails; RAILS_JOBS does (config/puma.rb).
       # On one line: the parser of Hostinger refuses a merged mapping on several lines, and a key without « : ».
-      <<: {CADDYFILE: "", SERVED_BY: "", COMPOSE_PROFILES: "", NODE_JOBS: "", NODE_REPLICAS: "", NODE_REVISION: "", RAILS_REPLICAS: "", NODE_SECRET_KEY_BASE: "", NODE_PRIMARY_KEY: "", NODE_DETERMINISTIC_KEY: "", NODE_KEY_DERIVATION_SALT: ""}
-    entrypoint: &rails-entrypoint
-      - sh
-      - -c
-      - 'pw=$$(cat /secrets/db_password) && [ -n "$$pw" ] || { echo "mot de passe de la base illisible" >&2; exit 1; }; export DATABASE_URL="postgres://lnclass:$$pw@db:5432/lnclass_production"; exec /rails/bin/docker-entrypoint "$$@"'
-      - sh
+      <<: {CADDYFILE: "", SERVED_BY: "", COMPOSE_PROFILES: "", NODE_JOBS: "", NODE_REPLICAS: "", NODE_REVISION: "", RAILS_REPLICAS: "", NODE_SECRET_KEY_BASE: "", NODE_PRIMARY_KEY: "", NODE_DETERMINISTIC_KEY: "", NODE_KEY_DERIVATION_SALT: "", HQ_URL: "", HQ_VOLUME: "", HQ_EXTERNAL: ""}
+    entrypoint: &rails-entrypoint [sh, -c, 'pw=$$(cat /secrets/db_password) && [ -n "$$pw" ] || { echo "mot de passe de la base illisible" >&2; exit 1; }; export DATABASE_URL="postgres://lnclass:$$pw@db:5432/lnclass_production"; exec /rails/bin/docker-entrypoint "$$@"', sh]
     command: ["./bin/thrust", "./bin/rails", "server"]
-    volumes:
-      - secrets:/secrets:ro
-      - storage:/rails/storage
+    volumes: ["secrets:/secrets:ro", "storage:/rails/storage"]
     # Caddy reaches the production by this name only; test apps sit on lnclass_web.
-    networks:
-      default:
-        aliases: [prod-app, prod-rails]
+    networks: {default: {aliases: [prod-app, prod-rails]}}
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8080/up"]
       interval: 15s
@@ -140,9 +115,11 @@ services:
       JOB_CONCURRENCY: ${NODE_JOBS:-0}
       # The files of public/assets, for the pages still open and the links already shared.
       RAILS_ASSETS_PATH: /rails-assets
+      # The secret stays in HQ's volume, never in the .env. Read only when HQ_URL has a value.
+      HQ_FACTS_SECRET_FILE: /hq/HQ_FACTS_SECRET
       # « ~ »: the value of the .env, or no variable at all.
-      <<: {ANDROID_CERT_FINGERPRINTS: ~, ANDROID_PACKAGE_NAME: ~, ANDROID_STUDENT_STORE_URL: ~, ANDROID_TEACHER_PACKAGE_NAME: ~, ANDROID_TEACHER_STORE_URL: ~, APP_HOSTS: ~, CANONICAL_HOST: ~, DATABASE_POOL: ~, HQ_FACTS_SECRET: ~, HQ_URL: ~, LOG_LEVEL: ~, OPENROUTER_API_KEY: ~, OPENROUTER_MODEL_AUDIO: ~, OPENROUTER_MODEL_TEXT: ~, PUSH_DELIVERY_ENABLED: ~, RAILS_LOG_LEVEL: ~, SCHOOL_SPACE_ENABLED: ~, TEACHER_ANNOUNCEMENTS_ENABLED: ~, VAPID_PRIVATE_KEY: ~, VAPID_PUBLIC_KEY: ~, VAPID_SUBJECT: ~}
-    volumes: ["node_secrets:/node-secrets:ro", "storage:/storage", "rails_assets:/rails-assets:ro"]
+      <<: {ANDROID_CERT_FINGERPRINTS: ~, ANDROID_PACKAGE_NAME: ~, ANDROID_STUDENT_STORE_URL: ~, ANDROID_TEACHER_PACKAGE_NAME: ~, ANDROID_TEACHER_STORE_URL: ~, APP_HOSTS: ~, CANONICAL_HOST: ~, DATABASE_POOL: ~, HQ_URL: ~, LOG_LEVEL: ~, OPENROUTER_API_KEY: ~, OPENROUTER_MODEL_AUDIO: ~, OPENROUTER_MODEL_TEXT: ~, PUSH_DELIVERY_ENABLED: ~, RAILS_LOG_LEVEL: ~, SCHOOL_SPACE_ENABLED: ~, TEACHER_ANNOUNCEMENTS_ENABLED: ~, VAPID_PRIVATE_KEY: ~, VAPID_PUBLIC_KEY: ~, VAPID_SUBJECT: ~}
+    volumes: ["node_secrets:/node-secrets:ro", "storage:/storage", "rails_assets:/rails-assets:ro", "hq:/hq:ro"]
     networks: {default: {aliases: [prod-node]}}
 
   # TLS (Let's Encrypt, HTTP-01 through Cloudflare) and the real client IP from Cloudflare.
@@ -150,9 +127,7 @@ services:
     # Pinned: 2.10 loses the forms it makes wait (Caddyfile, lb_try_duration); forms tried on this version.
     image: caddy:2.11.9
     restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
+    ports: ["80:80", "443:443"]
     environment:
       SITE_ADDRESSES: ${SITE_ADDRESSES:-srv2172236.hstgr.cloud}
       SERVED_BY: ${SERVED_BY:-rails}
@@ -161,9 +136,7 @@ services:
     command: [sh, -c, 'echo "$$CADDYFILE" | base64 -d > /etc/caddy/Caddyfile && exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile']
     # lnclass_web: the test environments (deploy/hostinger/test.yaml), served under their own names below.
     networks: [default, web]
-    volumes:
-      - caddy_data:/data
-      - caddy_config:/config
+    volumes: ["caddy_data:/data", "caddy_config:/config"]
 
   # At 03:15 (Paris), the base and the files, on this server, kept 7 days (owner's decision, 2026-12-30).
   # Losing the server itself is covered by Hostinger's weekly backup only.
@@ -172,8 +145,7 @@ services:
     init: true
     restart: unless-stopped
     depends_on: {db: {condition: service_healthy}}
-    environment:
-      TZ: Europe/Paris
+    environment: {TZ: Europe/Paris}
     configs: [{source: backup_script, target: /usr/local/bin/lnclass-backup}]
     volumes: ["secrets:/secrets:ro", "storage:/storage:ro", "backups:/backups"]
     entrypoint: ["sh", "/usr/local/bin/lnclass-backup"]
@@ -238,8 +210,7 @@ configs:
       done
 
 networks:
-  web:
-    name: lnclass_web
+  web: {name: lnclass_web}
 
 volumes:
   secrets:
@@ -250,3 +221,5 @@ volumes:
   backups:
   caddy_data:
   caddy_config:
+  # HQ's own volume once deployer.py opens the sending (HQ_OPEN); an empty one of ours until then.
+  hq: {name: "${HQ_VOLUME:-lnclass_hq}", external: "${HQ_EXTERNAL:-false}"}

@@ -1,3 +1,6 @@
+import { mkdtempSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 import { readConfig } from "#server/config.ts"
 
@@ -56,6 +59,22 @@ describe("production", () => {
     expect(() => production({ HQ_URL: "https://hq.test", HQ_FACTS_SECRET: "court" })).toThrow("32 caractères")
     const pullRequest = { PR_BASE_ENVIRONMENT: "develop", RAILWAY_ENVIRONMENT_NAME: "pr-1" }
     expect(production({ HQ_URL: "https://hq.test", HQ_FACTS_SECRET: secret, ...pullRequest }).hq).toBeNull()
+  })
+
+  it("HQ_FACTS_SECRET_FILE : le secret se lit dans le fichier de HQ ; illisible, l'envoi reste éteint et l'application démarre", () => {
+    const path = join(mkdtempSync(join(tmpdir(), "hq-")), "HQ_FACTS_SECRET")
+    const sending = (changes: NodeJS.ProcessEnv = {}) => {
+      const { hq, hqRefusal } = production({ HQ_URL: "https://hq.test", HQ_FACTS_SECRET_FILE: path, ...changes })
+      return { hq, hqRefusal }
+    }
+    expect(sending()).toEqual({ hq: null, hqRefusal: "fichier du secret illisible" })
+    writeFileSync(path, "court\n")
+    expect(sending()).toEqual({ hq: null, hqRefusal: "secret trop court" })
+    writeFileSync(path, `${"f".repeat(32)}\n`)
+    expect(sending()).toEqual({ hq: { url: "https://hq.test", secret: "f".repeat(32) }, hqRefusal: null })
+    expect(sending({ HQ_URL: "" }), "sans adresse, rien ne part").toEqual({ hq: null, hqRefusal: null })
+    expect(sending({ PR_BASE_ENVIRONMENT: "develop", RAILWAY_ENVIRONMENT_NAME: "pr-1" })).toEqual({ hq: null, hqRefusal: null })
+    expect(() => sending({ HQ_URL: "http://hq.test" })).toThrow("https")
   })
 
   it("une valeur hors liste est refusée", () => {

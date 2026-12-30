@@ -2,6 +2,7 @@ import { HqUnreachable } from "@lnclass/domain/analytics/ports/hq-gateway-port"
 import { SendFactsToHq, type SendFactsToHqInput } from "@lnclass/domain/analytics/use-cases/send-facts-to-hq"
 import { systemClock } from "@lnclass/domain/shared/clock"
 import { config, keys } from "#server/config.ts"
+import type { Hq } from "#server/hq-config.ts"
 import { log } from "#server/http/log.ts"
 import { HqGateway } from "#server/infrastructure/analytics/gateways/hq-gateway.ts"
 import { HqFactsQuery } from "#server/infrastructure/analytics/queries/hq-facts-query.ts"
@@ -13,7 +14,7 @@ import { defineJob } from "#server/jobs/runner.ts"
  */
 let sender: SendFactsToHq | null = null
 
-const senderTo = (hq: { url: string; secret: string }): SendFactsToHq => {
+const senderTo = (hq: Hq): SendFactsToHq => {
   sender ??= new SendFactsToHq({
     facts: new HqFactsQuery({ idKey: keys().generateKey("lnclass-hq-facts") }),
     gateway: new HqGateway(hq),
@@ -25,8 +26,7 @@ const senderTo = (hq: { url: string; secret: string }): SendFactsToHq => {
 
 /**
  * Envoie les faits à l'application interne de l'équipe, un peu plus d'une minute après l'action (requestHqPass). L'horaire est un
- * contrôle, qui rattrape ce qui manque ; à la minute 2, il ferme les alertes de l'heure juste. Éteinte tant que HQ_URL et
- * HQ_FACTS_SECRET sont absents.
+ * contrôle, qui rattrape ce qui manque ; à la minute 2, il ferme les alertes de l'heure juste. Éteinte tant que HQ_URL est absent.
  */
 export default defineJob<SendFactsToHqInput>({
   name: "analytics/send_facts_to_hq",
@@ -34,8 +34,11 @@ export default defineJob<SendFactsToHqInput>({
   exclusive: true,
   expireInSeconds: 600,
   async perform({ only }) {
-    const { hq } = config()
-    if (!hq) return {}
+    const { hq, hqRefusal } = config()
+    if (!hq) {
+      if (hqRefusal) log.error("hq_off", { reason: hqRefusal })
+      return {}
+    }
     try {
       const sent = await senderTo(hq).call({ only })
       log.info("hq_facts", sent)
