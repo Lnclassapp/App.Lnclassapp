@@ -11,13 +11,13 @@ class HostingerNodeTest < ActiveSupport::TestCase
   DEPLOYER_TEST = Rails.root.join("test/script/hostinger/deployer_test.py").to_s
 
   test "without a setting, no Node service, Rails serves and nothing of it is required" do
-    node, role = SERVICES.values_at("node", "node-role")
+    node, role, before = SERVICES.values_at("node", "node-role", "avant-node")
 
-    assert_equal [ %w[node], %w[node] ], [ node["profiles"], role["profiles"] ]
+    assert_equal [ %w[node] ] * 3, [ node, role, before ].pluck("profiles")
     assert_equal "${NODE_REPLICAS:-0}", node.dig("deploy", "replicas")
     assert_equal "${NODE_JOBS:-0}", node.dig("environment", "JOB_CONCURRENCY")
     assert_equal "${SERVED_BY:-rails}", SERVICES.dig("caddy", "environment", "SERVED_BY")
-    assert_empty SERVICES.except("node", "node-role").select { |_, service| Array(service["depends_on"]).flatten.grep(/node/).any? }.keys
+    assert_empty SERVICES.except("node", "node-role", "avant-node").select { |_, service| Array(service["depends_on"]).flatten.grep(/node/).any? }.keys
     required = [ node, role ].to_s.scan(/\$\{\w+:\?/)
     assert_empty required, "une variable de Node absente ne bloque jamais Rails"
   end
@@ -27,7 +27,7 @@ class HostingerNodeTest < ActiveSupport::TestCase
 
     assert_not node.key?("env_file") || role.key?("env_file") || role.key?("environment")
     assert_no_match(/MASTER_KEY|db_password|secrets:\/secrets/, node.to_s)
-    assert_equal [ "node_secrets:/node-secrets:ro", "storage:/storage" ], node["volumes"]
+    assert_equal [ "node_secrets:/node-secrets:ro", "storage:/storage", "rails_assets:/rails-assets:ro" ], node["volumes"]
     assert_match %r{postgresql://lnclass_js:}, DOCKERFILE
     assert_no_match(/^(ARG|ENV) .*(KEY|SECRET|TOKEN|PASSWORD)/, DOCKERFILE)
   end
@@ -50,7 +50,40 @@ class HostingerNodeTest < ActiveSupport::TestCase
   test "a switch restarts Rails for RAILS_JOBS only" do
     blank = SERVICES.dig("app", "environment").select { |_, value| value == "" }.keys
 
-    assert_equal %w[CADDYFILE COMPOSE_PROFILES NODE_JOBS NODE_REPLICAS NODE_REVISION SERVED_BY], blank.sort
+    assert_equal %w[CADDYFILE COMPOSE_PROFILES NODE_JOBS NODE_REPLICAS NODE_REVISION RAILS_REPLICAS SERVED_BY], blank.sort
+  end
+
+  # A name missing here is a setting that Rails follows and Node silently ignores.
+  test "every variable that config.ts reads is passed, or has a reason not to be" do
+    # Another storage or environment, the image's own values (Dockerfile), and the switches that no production sets.
+    absent = %w[ACTIVE_STORAGE_SERVICE DATABASE_URL JOBS_ENABLED NODE_ENV PORT PR_ACCESS_PASSWORD PR_BASE_ENVIRONMENT STORAGE_ROOT]
+    config = Rails.root.join("js/apps/lnclass/src/server/config.ts").read
+    read = config.scan(/(?:"|\benv\.)([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*)\b/).flatten.uniq
+    # F, FALSE and OFF are values.
+    names = read.grep_v(/\ABUCKET_/) - absent - %w[F FALSE OFF]
+
+    assert_operator names.size, :>, 20
+    assert_empty names - SERVICES.dig("node", "environment").keys
+  end
+
+  test "Rails runs unless RAILS_REPLICAS says 0, and nothing that serves with Node waits for it" do
+    assert_equal "${RAILS_REPLICAS:-${APP_REPLICAS:-1}}", SERVICES.dig("app", "deploy", "replicas")
+    waiting = SERVICES.select { |_, service| (depends = service["depends_on"]) && (depends.is_a?(Hash) ? depends.key?("app") : depends.include?("app")) }
+
+    assert_empty waiting.keys
+  end
+
+  test "before Node, the Rails image checks the keys, copies its files and migrates when Rails is stopped" do
+    before, app = SERVICES.values_at("avant-node", "app")
+
+    assert_equal app.values_at("image", "entrypoint"), before.values_at("image", "entrypoint")
+    assert_equal %w[./bin/rails runner script/hostinger/avant_node.rb], before["command"]
+    assert_equal [ "", "${RAILS_REPLICAS:-}" ], before["environment"].values_at("PREPARE_DATABASE", "RAILS_REPLICAS")
+    assert_equal({ "avant-node" => { "condition" => "service_completed_successfully" } }, SERVICES.dig("node-role", "depends_on"))
+    assert_equal({ "node-role" => { "condition" => "service_completed_successfully" } }, SERVICES.dig("node", "depends_on"))
+    assert_includes before["volumes"], "rails_assets:/rails-assets"
+    assert_equal "/rails-assets", SERVICES.dig("node", "environment", "RAILS_ASSETS_PATH")
+    assert COMPOSE["volumes"].key?("rails_assets")
   end
 
   test "the switch to Node and back, in script/hostinger/deployer.py" do

@@ -9,17 +9,18 @@ x-app-env: &app-env
 
 services:
   # Generates the database password once, inside a volume: nobody types it, it never leaves the server.
-  # The files volume belongs to the application's user (1000), whoever mounts it first.
+  # The files volumes belong to the application's user (1000), whoever mounts them first.
   secrets:
     image: alpine:3.22
     restart: "no"
     command:
       - sh
       - -c
-      - '[ -s /secrets/db_password ] || (tr -dc A-Za-z0-9 </dev/urandom | head -c 40 > /secrets/db_password); chmod 444 /secrets/db_password; chown 1000:1000 /storage'
+      - '[ -s /secrets/db_password ] || (tr -dc A-Za-z0-9 </dev/urandom | head -c 40 > /secrets/db_password); chmod 444 /secrets/db_password; chown 1000:1000 /storage /rails-assets'
     volumes:
       - secrets:/secrets
       - storage:/storage
+      - rails_assets:/rails-assets
 
   db:
     image: postgres:18
@@ -43,16 +44,17 @@ services:
   app:
     <<: *app-env
     # Built on the server beforehand by deploy/hostinger/construction.yaml: Hostinger's Docker manager never builds.
-    image: lnclass-app:${APP_REVISION:?APP_REVISION manquant}
+    image: &rails lnclass-app:${APP_REVISION:?APP_REVISION manquant}
     pull_policy: never
     restart: unless-stopped
-    # 0 stops the application: nothing writes to the base (restore, maintenance).
+    # APP_REPLICAS=0 is the maintenance: nothing writes to the base (restore), Node neither (deployer.py).
+    # RAILS_REPLICAS=0 stops Rails alone, while Node serves; deployer.py refuses it otherwise.
     deploy:
-      replicas: ${APP_REPLICAS:-1}
+      replicas: ${RAILS_REPLICAS:-${APP_REPLICAS:-1}}
     depends_on:
       db:
         condition: service_healthy
-    environment:
+    environment: &rails-env
       RAILS_ENV: production
       # Thruster listens here and forwards to Puma.
       HTTP_PORT: "8080"
@@ -62,8 +64,8 @@ services:
       ACTIVE_STORAGE_SERVICE: local
       ACTIVE_STORAGE_VOLUME: "1"
       # Blank: changing these must not restart Rails; RAILS_JOBS does (config/puma.rb).
-      <<: {CADDYFILE: "", SERVED_BY: "", COMPOSE_PROFILES: "", NODE_JOBS: "", NODE_REPLICAS: "", NODE_REVISION: ""}
-    entrypoint:
+      <<: {CADDYFILE: "", SERVED_BY: "", COMPOSE_PROFILES: "", NODE_JOBS: "", NODE_REPLICAS: "", NODE_REVISION: "", RAILS_REPLICAS: ""}
+    entrypoint: &rails-entrypoint
       - sh
       - -c
       - 'pw=$$(cat /secrets/db_password) && [ -n "$$pw" ] || { echo "mot de passe de la base illisible" >&2; exit 1; }; export DATABASE_URL="postgres://lnclass:$$pw@db:5432/lnclass_production"; exec /rails/bin/docker-entrypoint "$$@"'
@@ -83,12 +85,26 @@ services:
       retries: 4
 
   # The TypeScript application: absent unless deployer.py sets the profile (docs/guide/retour-arriere.md §8).
-  # First its database role, which reads and writes rows only.
+  # First, from the image of Rails and whether Rails runs or not: script/hostinger/avant_node.rb. A failure fails the
+  # deployment, and Node does not start.
+  avant-node:
+    <<: *app-env
+    profiles: [node]
+    image: *rails
+    pull_policy: never
+    restart: "no"
+    depends_on: {secrets: {condition: service_completed_successfully}, db: {condition: service_healthy}}
+    environment: {<<: *rails-env, PREPARE_DATABASE: "", RAILS_REPLICAS: "${RAILS_REPLICAS:-}", NODE_REPLICAS: "${NODE_REPLICAS:-0}"}
+    entrypoint: *rails-entrypoint
+    command: [./bin/rails, runner, script/hostinger/avant_node.rb]
+    volumes: ["secrets:/secrets:ro", "storage:/rails/storage", "rails_assets:/rails-assets"]
+
+  # Then its database role, which reads and writes rows only.
   node-role:
     profiles: [node]
     image: &node ghcr.io/lnclassapp/lnclass-node:${NODE_REVISION:-absente}
     restart: "no"
-    depends_on: {db: {condition: service_healthy}}
+    depends_on: {avant-node: {condition: service_completed_successfully}}
     command: [node, deploy/role.ts]
     volumes: ["secrets:/secrets:ro", "node_secrets:/node-secrets"]
 
@@ -99,8 +115,8 @@ services:
     init: true
     restart: unless-stopped
     deploy: {replicas: "${NODE_REPLICAS:-0}"}
-    # Rails migrates the base first.
-    depends_on: {node-role: {condition: service_completed_successfully}, app: {condition: service_healthy}}
+    # Never on Rails, which may be stopped: deployer.py waits for it when it runs.
+    depends_on: {node-role: {condition: service_completed_successfully}}
     read_only: true
     tmpfs: ["/tmp:size=64m"]
     cap_drop: [ALL]
@@ -116,14 +132,17 @@ services:
       ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY: ${NODE_PRIMARY_KEY:-}
       ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY: ${NODE_DETERMINISTIC_KEY:-}
       ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT: ${NODE_KEY_DERIVATION_SALT:-}
-      APP_HOSTS: ${APP_HOSTS:-}
-      PUSH_DELIVERY_ENABLED: ${PUSH_DELIVERY_ENABLED:-}
-      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
-      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
-      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
-      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       JOB_CONCURRENCY: ${NODE_JOBS:-0}
-    volumes: ["node_secrets:/node-secrets:ro", "storage:/storage"]
+      # The files of public/assets, for the pages still open and the links already shared.
+      RAILS_ASSETS_PATH: /rails-assets
+      # Without a value: the one of the .env, or no variable at all.
+      <<: {
+        ANDROID_CERT_FINGERPRINTS, ANDROID_PACKAGE_NAME, ANDROID_STUDENT_STORE_URL, ANDROID_TEACHER_PACKAGE_NAME,
+        ANDROID_TEACHER_STORE_URL, APP_HOSTS, CANONICAL_HOST, DATABASE_POOL, HQ_FACTS_SECRET, HQ_URL, LOG_LEVEL,
+        OPENROUTER_API_KEY, OPENROUTER_MODEL_AUDIO, OPENROUTER_MODEL_TEXT, PUSH_DELIVERY_ENABLED, RAILS_LOG_LEVEL,
+        SCHOOL_SPACE_ENABLED, TEACHER_ANNOUNCEMENTS_ENABLED, VAPID_PRIVATE_KEY, VAPID_PUBLIC_KEY, VAPID_SUBJECT
+      }
+    volumes: ["node_secrets:/node-secrets:ro", "storage:/storage", "rails_assets:/rails-assets:ro"]
     networks: {default: {aliases: [prod-node]}}
 
   # TLS (Let's Encrypt, HTTP-01 through Cloudflare) and the real client IP from Cloudflare.
@@ -233,6 +252,7 @@ volumes:
   pgdata:
   storage:
   node_secrets:
+  rails_assets:
   backups:
   caddy_data:
   caddy_config:

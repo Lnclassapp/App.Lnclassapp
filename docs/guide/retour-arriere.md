@@ -62,6 +62,8 @@ Si la suppression est déjà jouée et que l'ancien code est indispensable :
    docker start lnclass-app-1
    ```
 
+   Quand Node sert (§8), arrêter et relancer aussi `lnclass-node-1`. Si Rails est arrêté, laisser `lnclass-app-1` de côté, puis relancer *Déploiement* avec le même SHA : les migrations manquantes sont rejouées.
+
    La quatrième commande remet les sons et images ; elle n'efface pas les fichiers plus récents. Procédure répétée le 2026-12-30 sur un Docker de test (base et fichiers revenus identiques), pas encore sur le serveur.
 
 `down` dans une migration ne sert pas de retour arrière en production : aucune commande du déploiement ne le joue, et il ne rend pas les données supprimées (`RemoveMaterialIdFromTeacherProfiles#down` rajoute la colonne, mais la remplit par déduction).
@@ -90,13 +92,17 @@ Un push sur `Develop` ou `main` déploie, sauf s'il ne touche que de la document
 
 1. **Avant la première fois** : poser les quatre secrets `LNCLASS_NODE_*` ([`configuration.md`](configuration.md) §1) et rendre public le paquet `lnclass-node` sur GitHub (*Packages*), que la tâche `image-node` publie à chaque commit de `main`.
 2. **Aller** : *Actions › Déploiement › Run workflow*, branche `main`, `sert` = `node`. Garder le SHA déjà en ligne : rien d'autre ne change.
-3. **Revenir** : la même chose avec `sert` = `rails`. À la main : `SERVED_BY=rails python3 -I script/hostinger/deployer.py deploy/hostinger/compose.yaml <sha>`.
+3. **Arrêter Rails**, une fois la bascule vérifiée : une autre exécution, même SHA, `sert` = `inchangé`, `rails` = `arrêté`. Rien n'est effacé : image, réglages et volumes restent. Les déploiements suivants le gardent arrêté ; `rails` = `allumé` le rallume sans lui rendre l'adresse.
+4. **Revenir** : la même chose qu'à l'aller avec `sert` = `rails`, que Rails tourne ou non. À la main : `SERVED_BY=rails python3 -I script/hostinger/deployer.py deploy/hostinger/compose.yaml <sha>`.
 
 Le journal donne la durée en secondes. Le choix reste dans le `.env` du serveur : les déploiements suivants le gardent (`sert` = `inchangé`).
 
 - **Aller refusé**, Rails continue de servir : un secret ou l'image manque, ou le conteneur Node n'est pas sain. Son `/up` répond une erreur quand la base ne répond pas.
 - **Tâches programmées** : un seul côté les joue. Elles s'arrêtent d'un côté avant de partir de l'autre ; celles qui attendaient dans la file du côté arrêté y restent jusqu'à son retour.
-- **Au retour**, l'adresse revient d'abord à Rails, resté allumé ; il redémarre ensuite une fois pour reprendre ses tâches, comme à un déploiement.
+- **Arrêt de Rails refusé**, rien n'est envoyé : Rails sert, la bascule n'est pas finie, une maintenance est en cours, ou Node n'est pas sain.
+- **Au retour, Rails allumé** : l'adresse lui revient d'abord ; il redémarre ensuite une fois pour reprendre ses tâches, comme à un déploiement.
+- **Au retour, Rails arrêté ou en panne** : il démarre d'abord ; quand il est sain, il reprend les tâches programmées, puis l'adresse. S'il ne devient pas sain, l'exécution s'arrête en rouge et Node sert toujours.
+- **Avant chaque démarrage de Node**, le conteneur `avant-node` (image de Rails) compare les clés des deux côtés, copie `public/assets` dans le volume `rails_assets` et, si Rails est arrêté, joue les migrations. Un échec arrête l'exécution en rouge ; le détail est dans `script/hostinger/journaux.py lnclass`. Node est coupé pendant ce temps, jusqu'à une minute environ, quand sa version ou ses tâches changent.
 - **Restaurer sur un serveur neuf** : créer d'abord le rôle `lnclass_js` ([`role.sql`](../../js/apps/lnclass/deploy/role.sql)), car la sauvegarde porte ses droits et `pg_restore --single-transaction` s'arrêterait.
 
-Pas encore essayé sur le serveur : le faire une première fois à une heure creuse.
+Ni la bascule ni l'arrêt de Rails n'ont encore été essayés sur le serveur : les faire une première fois à une heure creuse.

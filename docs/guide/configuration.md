@@ -90,6 +90,7 @@ Suspendue tant que `PROMOTION_SUSPENDUE` vaut `true`. Mise en service, dans l'or
 | `ACTIVE_STORAGE_SERVICE` | `local` : fichiers sur le volume Docker du VPS (production, Staging, Develop) ; vide : le bucket. Posée par `deploy/hostinger/*.yaml` |
 | `ACTIVE_STORAGE_VOLUME` | `1` : le volume des fichiers est monté. Sans elle, la production refuse `local` et ne démarre pas. Posée par `deploy/hostinger/compose.yaml`, à côté du volume |
 | `SERVED_BY` | Qui sert la production : `rails` (défaut) ou `node`. Gardée dans le `.env` du VPS, changée par `deployer.py` seulement ([`retour-arriere.md`](retour-arriere.md) §8) |
+| `RAILS_REPLICAS` | `0` : Rails est arrêté pendant que Node sert ; vide : allumé (défaut). Gardée dans le `.env` du VPS, changée par `deployer.py` seulement. À ne pas confondre avec `APP_REPLICAS=0`, la maintenance, qui arrête les deux côtés |
 | `RAILS_JOBS` | `off` : Puma ne lance pas Solid Queue, l'autre application joue les tâches programmées. Toute autre valeur, ou rien : comme avant. Posée par `deployer.py` avec `SERVED_BY` |
 | `BUCKET_REGION` | Région du bucket, `auto` par défaut |
 | `BUCKET_FORCE_PATH_STYLE` | `true` si le bucket annonce des URL en *path-style* |

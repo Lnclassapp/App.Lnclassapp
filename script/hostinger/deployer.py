@@ -10,7 +10,9 @@
 #   2. the .env the project already has on the VPS (read back through the Hostinger API): a redeploy keeps it.
 #      A project that is not on the VPS yet is refused: its .env is created by hand, never guessed.
 # SERVED_BY (rails or node, else what the .env says, else rails): who serves the production and runs its scheduled
-# tasks. The same command goes to node and back, one setting at a time (steps() below; docs/guide/retour-arriere.md §8).
+# tasks. The same command goes to node and back, one setting at a time (to_node and to_rails below).
+# RAILS_REPLICAS (0 stops Rails, 1 starts it, else unchanged): only while Node serves the production; going back to
+# Rails starts it first (docs/guide/retour-arriere.md §8).
 # <sha>: a full commit of origin/main (production) or origin/Develop. The one-off construction project
 # is deleted from the VPS once its container has finished.
 import base64, json, os, re, subprocess, sys, time, urllib.request, urllib.error
@@ -38,25 +40,7 @@ SERVING = {
     "node": {"SERVED_BY": "node", "RAILS_JOBS": "off", "NODE_JOBS": "1", "NODE_REPLICAS": "1", "COMPOSE_PROFILES": "node"},
 }
 # In this order, each sent once the one before is done: scheduled tasks stop on one side before they start on the other.
-CHANGES = {
-    "node": (("NODE_REPLICAS", "COMPOSE_PROFILES"), ("SERVED_BY",), ("RAILS_JOBS",), ("NODE_JOBS",)),
-    "rails": (("SERVED_BY",), ("NODE_JOBS", "NODE_REPLICAS"), ("RAILS_JOBS", "COMPOSE_PROFILES")),
-}
-
-
-# The states to send, from the .env on the VPS to the target. Nothing to change: the current state, once.
-def steps(env, target):
-    state = {name: env.get(name, default) for name, default in SERVING["rails"].items()}
-    # An interrupted switch: the server may not have applied what the .env says, so it is said again first; except
-    # to leave Node, where the route comes before everything.
-    resend = state not in SERVING.values() and not (target == "rails" and state["SERVED_BY"] == "node")
-    found = [state] if resend else []
-    for names in CHANGES[target]:
-        change = {name: SERVING[target][name] for name in names}
-        if any(state[name] != value for name, value in change.items()):
-            state = {**state, **change}
-            found.append(state)
-    return found or [state]
+TO_NODE = (("NODE_REPLICAS", "COMPOSE_PROFILES"), ("SERVED_BY",), ("RAILS_JOBS",), ("NODE_JOBS",))
 
 
 def hostinger(path, payload=None, method="GET", missing_ok=False):
@@ -189,31 +173,163 @@ def serve_production(compose_path, env, sites, previous):
     if target not in SERVING:
         sys.exit(f"SERVED_BY={target} : rails ou node attendu")
     overlay_session_secrets(env, SESSION_SECRETS_NODE)
-    states, revision = steps(env, target), env["APP_REVISION"]
-    print(f"production servie par {target}, {len(states)} envoi(s)")
+    production = Production(compose_path, env, sites)
+    stop_rails = rails_to_stop(production, target)
+    print(f"production à servir par {target}" + (", Rails arrêté" if stop_rails else ""))
     if target == "node":
-        missing = [name for name in NODE_SECRETS if not env.get(name)]
-        if missing:
-            sys.exit(f"node refusé, rien envoyé — variables absentes : {', '.join(missing)}")
-        if "--dry-run" not in sys.argv:
-            wait_for_image(revision)
-        # Its own revision: going back to Rails must never wait for an image of Node.
-        env["NODE_REVISION"] = revision
-    started = time.monotonic()
-    for state in states:
-        leaving = env.get("SERVED_BY") == "node" and state["SERVED_BY"] == "rails"
-        if state["SERVED_BY"] == "node" and env.get("SERVED_BY") != "node":
-            wait_for_node(revision, "l'aiguillage n'a pas bougé, Rails sert toujours")
-        # Leaving Node: the route goes to the Rails already running; a new revision of it starts with the next step.
-        env.update({**state, "APP_REVISION": previous if leaving else revision})
+        to_node(production, stop_rails)
+    else:
+        to_rails(production, previous)
+    print(f"production servie par {target} en {production.elapsed()} s")
+
+
+# The .env as last sent, and what the containers say of themselves.
+class Production:
+    def __init__(self, compose_path, env, sites):
+        self.compose_path, self.env, self.sites, self.started = compose_path, env, sites, time.monotonic()
+        self.revision, self.maintenance = env["APP_REVISION"], env["APP_REPLICAS"] == "0"
+        # What was never set is Rails, alone.
+        env.update({name: env.get(name, default) for name, default in SERVING["rails"].items()})
+        self.rails_stopped = env.get("RAILS_REPLICAS") == "0"
+
+    def elapsed(self):
+        return f"{time.monotonic() - self.started:.0f}"
+
+    def has(self, state):
+        return all(self.env[name] == value for name, value in state.items())
+
+    def push(self, **changes):
+        self.env.update(changes)
         # Maintenance (APP_REPLICAS=0): nothing writes to the base, Node neither.
-        sent = {**env, "NODE_REPLICAS": "0"} if env["APP_REPLICAS"] == "0" else env
-        check_and_send("lnclass", compose_path, sent, sites)
-        print(f"{state['SERVED_BY']} sert, tâches rails={state['RAILS_JOBS']} node={state['NODE_JOBS']} : "
-              f"{time.monotonic() - started:.0f} s")
-    if target == "node" and env["APP_REPLICAS"] != "0":
-        wait_for_node(revision, "il sert pourtant : relancer avec SERVED_BY=rails pour revenir à Rails")
-    print(f"production servie par {target} en {time.monotonic() - started:.0f} s")
+        sent = {**self.env, "NODE_REPLICAS": "0"} if self.maintenance else dict(self.env)
+        check_and_send("lnclass", self.compose_path, sent, self.sites)
+        rails = "arrêté" if sent.get("RAILS_REPLICAS") == "0" else f"tâches {sent['RAILS_JOBS']}"
+        print(f"{sent['SERVED_BY']} sert, rails {rails}, node tâches {sent['NODE_JOBS']} : {self.elapsed()} s")
+
+    # A deployment that fails without stopping the switch: the caller says what comes instead.
+    def try_push(self, **changes):
+        try:
+            self.push(**changes)
+            return True
+        except SystemExit as failure:
+            print(failure)
+            return False
+
+    # Leaving Node never depends on what only Node needs (its image, its role, its keys).
+    def push_even_without_node(self, **changes):
+        if not self.try_push(**changes):
+            self.push(**changes, COMPOSE_PROFILES="")
+
+    # Nothing to wait for in maintenance, nor in a dry run, which shows the whole way.
+    def healthy(self, side, revision=None, timeout=0):
+        return self.maintenance or "--dry-run" in sys.argv or \
+            wait_until(lambda: healthy(hostinger("/docker/lnclass/containers"), side, revision), timeout)
+
+    def need(self, side, revision, consequence, timeout=420):
+        if not self.healthy(side, revision, timeout):
+            sys.exit(f"{side} refusé, son conteneur n'est pas sain : {consequence} (script/hostinger/journaux.py lnclass)")
+
+
+# Whether Rails is to be stopped at the end, by RAILS_REPLICAS or because it already is. Nothing is sent yet.
+def rails_to_stop(production, target):
+    wanted, env = os.environ.get("RAILS_REPLICAS") or "", production.env
+    if wanted not in ("", "0", "1"):
+        sys.exit(f"RAILS_REPLICAS={wanted} : 0 (arrêté) ou 1 (allumé) attendu")
+    # NODE_REPLICAS aside: the maintenance sets it to 0.
+    served = production.has({**SERVING["node"], "NODE_REPLICAS": env["NODE_REPLICAS"]})
+    if wanted != "0":
+        return target == "node" and served and production.rails_stopped and not wanted
+    refused = "arrêt de Rails refusé, rien envoyé — "
+    if target != "node":
+        sys.exit(refused + "Rails sert la production : l'arrêter la couperait")
+    if not served:
+        sys.exit(refused + "la bascule vers Node n'est pas finie : la finir et la vérifier, puis relancer")
+    if production.maintenance:
+        sys.exit(refused + "maintenance en cours (APP_REPLICAS=0) : en sortir d'abord")
+    if not production.healthy("node", env.get("NODE_REVISION") or "absente", timeout=60):
+        sys.exit(refused + "Node n'est pas sain (script/hostinger/journaux.py lnclass)")
+    return True
+
+
+def to_node(production, stop_rails):
+    env, revision = production.env, production.revision
+    missing = [name for name in NODE_SECRETS if not env.get(name)]
+    if missing:
+        sys.exit(f"node refusé, rien envoyé — variables absentes : {', '.join(missing)}")
+    if "--dry-run" not in sys.argv:
+        wait_for_image(revision)
+    # Rails stays stopped only if it already was; anything else starts it, and it stops last.
+    env["RAILS_REPLICAS"] = "0" if stop_rails and production.rails_stopped else ""
+    rails_runs, old, served = not env["RAILS_REPLICAS"], env.get("NODE_REVISION"), env["SERVED_BY"] == "node"
+    # The base first, for a new revision or after a maintenance: if it fails, the Node that serves stays as it is.
+    idle = env["NODE_REPLICAS"] == "0"
+    # An interrupted switch: the server may not have applied what the .env says, so it is said again first.
+    applied = any(production.has(state) for state in SERVING.values())
+    if env["SERVED_BY"] == "node" and old and (old != revision or idle) and not production.maintenance:
+        applied = True
+        production.push()
+        if rails_runs:
+            production.need("rails", revision, "Node reste à l'arrêt, personne ne sert" if idle else
+                            "Node sert toujours, dans sa version précédente")
+    env["NODE_REVISION"] = revision
+    sent = not applied
+    if sent:
+        production.push()
+    for names in TO_NODE:
+        change = {name: SERVING["node"][name] for name in names}
+        if production.has(change):
+            continue
+        if "SERVED_BY" in change:
+            # Rails healthy: the base is migrated.
+            for side in ("rails", "node") if rails_runs else ("node",):
+                production.need(side, revision, "l'aiguillage n'a pas bougé, Rails sert toujours")
+        production.push(**change)
+        sent = True
+    if not sent:
+        production.push()
+    if not production.healthy("node", revision, timeout=300):
+        if old and old != revision and served:
+            production.push(NODE_REVISION=old)
+            sys.exit("node refusé, son conteneur n'est pas sain : version précédente de Node remise (script/hostinger/journaux.py lnclass)")
+        sys.exit("node refusé, son conteneur n'est pas sain : il sert pourtant, relancer avec SERVED_BY=rails pour revenir à Rails")
+    if stop_rails and rails_runs:
+        production.push(RAILS_REPLICAS="0")
+        production.need("node", revision, "Rails vient de s'arrêter, relancer avec SERVED_BY=rails pour y revenir")
+    elif production.rails_stopped and rails_runs:
+        production.need("rails", revision, "Node sert toujours, Rails n'a pas redémarré")
+
+
+def to_rails(production, previous):
+    env, revision = production.env, production.revision
+    env["RAILS_REPLICAS"] = ""
+    if production.has(SERVING["rails"]):
+        return production.push()
+    if env["SERVED_BY"] == "node":
+        # Stopped, or not healthy whatever the .env says. A broken Node keeps nobody waiting for a running Rails.
+        if production.rails_stopped or (not production.healthy("rails", timeout=60) and production.healthy("node")):
+            previous = revision
+            start_rails(production)
+        # The Rails already running takes the route: a new revision of it starts last, once.
+        production.push_even_without_node(SERVED_BY="rails", APP_REVISION=previous)
+    # Node leaves, also after a switch that never reached the route.
+    env["APP_REVISION"] = previous
+    stopped = production.try_push(NODE_REPLICAS="0", NODE_JOBS="0", COMPOSE_PROFILES="node")
+    if not stopped and env["RAILS_JOBS"] != "on" and present(hostinger("/docker/lnclass/containers"), "node"):
+        sys.exit("Rails sert, sans tâches programmées : Node ne s'est pas arrêté, les deux les feraient. Relancer")
+    production.push(**SERVING["rails"], APP_REVISION=revision)
+
+
+# Rails does not run: nothing leaves Node before Rails is healthy; then the scheduled tasks, the route last.
+def start_rails(production):
+    production.push_even_without_node(APP_REVISION=production.revision)
+    production.need("rails", production.revision, "Node sert toujours")
+    # In maintenance nobody works; a Node that no longer works has no task to hand over: the route goes first.
+    if production.maintenance or not production.healthy("node"):
+        return
+    if production.try_push(NODE_JOBS="0", COMPOSE_PROFILES="node") and production.healthy("node", timeout=120):
+        production.push(RAILS_JOBS="on")
+        production.need("rails", production.revision,
+                        "Node sert toujours, sans tâches programmées : relancer avec SERVED_BY=node pour les lui rendre")
 
 
 # Without a password, as the VPS does: a private package or an image not published yet is refused here.
@@ -236,17 +352,19 @@ def wait_for_image(revision, timeout=1200):
         sys.exit(f"node refusé, rien envoyé — image {NODE_IMAGE}:{revision} absente ou privée (job « image-node »)")
 
 
-# Its /up reads the base (js/apps/lnclass/src/server/app.ts).
-def wait_for_node(revision, consequence, timeout=300):
-    if "--dry-run" in sys.argv:
-        return
-    if not wait_until(lambda: node_healthy(hostinger("/docker/lnclass/containers"), revision), timeout):
-        sys.exit(f"node refusé, son conteneur n'est pas sain : {consequence} (script/hostinger/journaux.py lnclass)")
+# Both /up read the base (js/apps/lnclass/src/server/app.ts for Node). Rails is the service « app ».
+def containers_of(containers, side):
+    service = {"rails": "app", "node": "node"}[side]
+    return [c for c in containers if re.search(rf"(^|[-_]){service}[-_]\d+$", c.get("name") or "")]
 
 
-def node_healthy(containers, revision):
-    return any(re.search(r"(^|[-_])node[-_]\d+$", c.get("name") or "") and c.get("health") == "healthy" and
-               (c.get("image") or "").endswith(":" + revision) for c in containers)
+def healthy(containers, side, revision=None):
+    return any(c.get("health") == "healthy" and (revision is None or (c.get("image") or "").endswith(":" + revision))
+               for c in containers_of(containers, side))
+
+
+def present(containers, side):
+    return any(c.get("state") not in ("exited", "dead", "created") for c in containers_of(containers, side))
 
 
 def wait_until(ready, timeout):
@@ -284,6 +402,9 @@ def check_and_send(project, compose_path, env, sites):
     uncovered = [h for h in sites if h not in env.get("APP_HOSTS", "").split(",")]
     if uncovered:
         sys.exit(f"hôtes servis par Caddy absents d'APP_HOSTS (Rails les refuserait) : {uncovered}")
+    # Also in a dry run: a file too long is refused before the build.
+    content, environment = checked_contents(project, compose_path, env)
+    print(f"{project} — compose {len(content)} caractères, .env {len(environment)}, sur 8192")
     if "--dry-run" not in sys.argv:
         send(project, compose_path, env)
 
@@ -293,13 +414,19 @@ def without_comments(text):
     return re.sub(r"^[ \t]*#(?!!).*\n", "", text, flags=re.M)
 
 
-def send(project, compose_path, env):
-    content = without_comments(open(compose_path).read())
+def checked_contents(project, compose_path, env):
+    with open(compose_path) as file:
+        content = without_comments(file.read())
     environment = "\n".join(f"{k}={quote(v)}" for k, v in env.items()) + "\n"
     # Hostinger refuses a compose file or a .env over 8192 characters with a bare 422: say which one and by how much.
     for name, text in ((compose_path, content), (f".env de {project}", environment)):
         if len(text) > 8192:
             sys.exit(f"{name}: {len(text)} caractères, Hostinger en accepte 8192 au plus")
+    return content, environment
+
+
+def send(project, compose_path, env):
+    content, environment = checked_contents(project, compose_path, env)
     result = hostinger("/docker", {"project_name": project, "content": content,
                                    "environment": environment}, "POST")
     print("Hostinger:", {k: result.get(k) for k in ("id", "name", "state") if k in result})

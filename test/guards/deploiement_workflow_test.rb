@@ -42,6 +42,16 @@ class DeploiementWorkflowTest < Minitest::Test
     assert_equal "string", sha["type"]
     serves = triggers.dig("workflow_dispatch", "inputs", "sert")
     assert_equal [ %w[inchangé rails node], "inchangé" ], serves.values_at("options", "default"), "une fusion ne bascule jamais"
+    rails = triggers.dig("workflow_dispatch", "inputs", "rails")
+    assert_equal [ %w[inchangé allumé arrêté], "inchangé" ], rails.values_at("options", "default"), "une fusion n'arrête jamais Rails"
+  end
+
+  def test_the_dry_run_and_the_deployment_receive_the_same_choices
+    dry_run, deployment = steps.select { |step| step["run"].to_s.include?("deploy/hostinger/compose.yaml") }
+
+    assert_equal dry_run["env"], deployment["env"]
+    assert_equal "${{ inputs.sert != 'inchangé' && inputs.sert || '' }}", deployment.dig("env", "SERVED_BY")
+    assert_equal "${{ inputs.rails == 'arrêté' && '0' || inputs.rails == 'allumé' && '1' || '' }}", deployment.dig("env", "RAILS_REPLICAS")
   end
 
   def test_permissions_are_empty_for_the_workflow_and_read_only_for_the_job
