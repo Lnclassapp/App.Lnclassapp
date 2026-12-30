@@ -151,7 +151,7 @@ class CiDocumentsProofTest < ActiveSupport::TestCase
   test "the script asks GitHub through tested_tree, without local proof" do
     script = Rails.root.join("script/ci/documents_proof").read
 
-    assert_includes script, "TestedTree.new(repository: ENV.fetch(\"GITHUB_REPOSITORY\", \"Lnclassapp/App.Lnclassapp\"),"
+    assert_includes script, "TestedTree.new(repository: ENV.fetch(\"GITHUB_REPOSITORY\", \"Lnclassapp/App.Lnclassapp-26-dec-2026\"),"
     refute_includes script, "local_proof"
   end
 

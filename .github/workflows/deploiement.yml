@@ -26,7 +26,7 @@ concurrency:
 jobs:
   deploiement:
     name: deploiement ${{ github.ref_name }}
-    if: github.repository == 'Lnclassapp/App.Lnclassapp' && contains(fromJSON('["refs/heads/Develop","refs/heads/main"]'), github.ref)
+    if: github.repository == 'Lnclassapp/App.Lnclassapp-26-dec-2026' && contains(fromJSON('["refs/heads/Develop","refs/heads/main"]'), github.ref)
     runs-on: ubuntu-latest
     # deployer.py: up to 20 min waiting for another build, 60 min of build, 15 min of start. Not a CI job (ADR-0107).
     timeout-minutes: 100
