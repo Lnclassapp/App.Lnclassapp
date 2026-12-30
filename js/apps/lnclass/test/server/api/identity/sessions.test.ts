@@ -335,6 +335,20 @@ it(
   }),
 )
 
+it(
+  "vider le cache du navigateur : le cache seul, jamais les copies gardées hors ligne, et la session reste ouverte",
+  inRollback(async () => {
+    const student = await account("student")
+    const client = visitor()
+    await signIn(client, both(student))
+    for (const someone of [client, visitor()]) {
+      const { status, headers } = await someone.post("/api/session/cache")
+      expect([status, headers.get("Clear-Site-Data")]).toEqual([204, '"cache"'])
+    }
+    expect(await clientSessions(student.id)).toHaveLength(1)
+  }),
+)
+
 // Les deux coques Android, reconnues par leur User-Agent.
 const SITE = "https://lnclass.com"
 const STORES = { student: "https://play.google.com/store/apps/details?id=a", teacher: "https://play.google.com/store/apps/details?id=b" }

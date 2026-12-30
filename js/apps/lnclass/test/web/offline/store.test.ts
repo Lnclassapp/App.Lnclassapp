@@ -31,6 +31,13 @@ describe("clé d'appareil", () => {
   })
 })
 
+it("une base ouverte ici se ferme quand un autre onglet veut l'effacer", async () => {
+  const database = await store.openDb(KEY)
+  const close = vi.spyOn(database, "close")
+  database.onversionchange?.(new Event("versionchange") as IDBVersionChangeEvent)
+  expect(close).toHaveBeenCalledOnce()
+})
+
 describe("paquets", () => {
   it("se range et se relit ; absent : null", async () => {
     expect(await store.getPack(KEY, "ex1")).toBeNull()

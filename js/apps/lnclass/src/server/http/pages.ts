@@ -16,7 +16,7 @@ import { arrive, NO_ARRIVAL } from "./growth.ts"
 import { describeError, log } from "./log.ts"
 import { markSecret } from "./protection.ts"
 import { railsAction } from "./rails-routes.ts"
-import { takeCacheClearing } from "./visit-session.ts"
+import { forgetCacheClearing } from "./visit-session.ts"
 
 /** Ce que reçoit le rendu serveur d'une page (TanStack Start : `fetch(request, { context })`). */
 export type PageContext = {
@@ -118,8 +118,8 @@ export const servePage =
       !c.res.headers.get("cache-control")?.includes("no-store")
     )
       c.header("Lnclass-Offline", "keep")
-    // Après une déconnexion. Jamais « storage », qui effacerait les files hors connexion d'autres comptes.
-    if (isHtml && response.ok && c.req.method === "GET" && takeCacheClearing(c)) c.header("Clear-Site-Data", '"cache"')
+    // Dite à la page par /api/shell, la demande ne vaut que pour elle.
+    if (isHtml && response.ok && c.req.method === "GET") forgetCacheClearing(c)
     if (response.ok) await arrival.landed(action)
     return c.res
   }

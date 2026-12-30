@@ -101,7 +101,10 @@ export async function openDb(key: string): Promise<IDBDatabase> {
       if (!result.objectStoreNames.contains("packs")) result.createObjectStore("packs", { keyPath: "exercise_public_id" })
       if (!result.objectStoreNames.contains("copies")) result.createObjectStore("copies", { keyPath: "client_copy_id" })
     }
-    return await asPromise(request)
+    const database = await asPromise(request)
+    // Un autre onglet ouvert ne doit pas bloquer la purge.
+    database.onversionchange = () => database.close()
+    return database
   } catch (error) {
     throw fromError(error)
   }
@@ -224,13 +227,6 @@ export async function runBeforePurge(): Promise<void> {
 }
 
 async function failuresOf(steps: readonly Step[]): Promise<unknown[]> {
-  const errors: unknown[] = []
-  for (const step of steps) {
-    try {
-      await step()
-    } catch (error) {
-      errors.push(error)
-    }
-  }
-  return errors
+  const results = await Promise.allSettled(steps.map((step) => step()))
+  return results.flatMap((result) => (result.status === "rejected" ? [result.reason] : []))
 }

@@ -18,4 +18,8 @@ export default (router: Router): void => {
     await terminateSession(c)
     return redirectTo(c, "/", { notice: t("identity.sessions.destroy.signed_out") })
   })
+
+  // Demandé en arrière-plan par la page d'arrivée. Jamais « storage », qui effacerait les files hors connexion d'autres comptes.
+  // La session n'est pas touchée : une connexion peut être en cours.
+  router.post("/api/session/cache", open(), (c) => c.body(null, 204, { "Clear-Site-Data": '"cache"' }))
 }
