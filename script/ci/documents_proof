@@ -44,7 +44,7 @@ if $PROGRAM_NAME == __FILE__
     out, status = Open3.capture2("git", *args, err: File::NULL)
     status.success? ? out : nil
   end
-  proof = DocumentsProof.new(git:, proof: TestedTree.new(repository: ENV.fetch("GITHUB_REPOSITORY", "Lnclassapp/App.Lnclassapp-26-dec-2026"),
+  proof = DocumentsProof.new(git:, proof: TestedTree.new(repository: ENV.fetch("GITHUB_REPOSITORY", "Lnclassapp/App.Lnclassapp"),
                                                          api: TestedTree::GH_API))
   proven = proof.proven?
   puts "#{proof.base || 'sans parent'} : #{proven ? 'documents seuls sur un arbre prouvé, la preuve sera publiée' : 'pas de preuve héritée, la suite tourne'}"

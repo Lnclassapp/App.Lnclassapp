@@ -20,7 +20,7 @@ concurrency:
 jobs:
   perf:
     name: perf ${{ matrix.part }}/2
-    if: github.repository == 'Lnclassapp/App.Lnclassapp-26-dec-2026'
+    if: github.repository == 'Lnclassapp/App.Lnclassapp'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     strategy:

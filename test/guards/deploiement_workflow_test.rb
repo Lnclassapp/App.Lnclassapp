@@ -60,7 +60,7 @@ class DeploiementWorkflowTest < Minitest::Test
     assert_match(/github\.ref == 'refs\/heads\/main' && 'production'/, expression)
     refute_includes expression, "staging", "Staging n'existe plus (ADR-0158)"
     assert_match(/\|\| 'develop' \}\}\z/, expression)
-    assert_includes job["if"], "github.repository == 'Lnclassapp/App.Lnclassapp-26-dec-2026'"
+    assert_includes job["if"], "github.repository == 'Lnclassapp/App.Lnclassapp'"
     assert_includes job["if"], %(fromJSON('["refs/heads/Develop","refs/heads/main"]'), github.ref)
     refute_includes job["if"], "ref_name"
   end
@@ -72,7 +72,7 @@ class DeploiementWorkflowTest < Minitest::Test
     names += File.read(File.join(root, "deploy/hostinger/construction.yaml")).scan(%r{api\.github\.com/repos/([^/]+/[^/]+)/tarball}).flatten
 
     assert_operator names.size, :>=, 6
-    assert_equal [ "Lnclassapp/App.Lnclassapp-26-dec-2026" ], names.uniq
+    assert_equal [ "Lnclassapp/App.Lnclassapp" ], names.uniq
   end
 
   def test_every_action_is_pinned_by_a_full_commit

@@ -108,7 +108,7 @@ end
 
 if $PROGRAM_NAME == __FILE__
   sha = ARGV.first || ENV.fetch("GITHUB_SHA")
-  proof = TestedTree.new(repository: ENV.fetch("GITHUB_REPOSITORY", "Lnclassapp/App.Lnclassapp-26-dec-2026"), api: TestedTree::GH_API,
+  proof = TestedTree.new(repository: ENV.fetch("GITHUB_REPOSITORY", "Lnclassapp/App.Lnclassapp"), api: TestedTree::GH_API,
                          local_proof: ENV["LOCAL_PROOF"] == "true")
   name = proof.artifact_name(sha)
   tested = proof.tested?(sha)
