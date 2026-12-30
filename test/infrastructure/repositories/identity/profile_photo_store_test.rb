@@ -31,6 +31,15 @@ module Repositories
         assert stored?(blob)
       end
 
+      test "a photo missing from the storage reads as nil, and the log says so" do
+        @store.attach(user_id: @user.id, data: @jpeg, content_type: "image/jpeg")
+        blob.service.delete(blob.key)
+
+        logs = capture_log { assert_nil @store.read(user_id: @user.id) }
+
+        assert_includes logs, "fichier absent user_id=#{@user.id}"
+      end
+
       test "a new photo replaces the old one, whose file is erased" do
         @store.attach(user_id: @user.id, data: @jpeg, content_type: "image/jpeg")
         old = blob
@@ -54,6 +63,28 @@ module Repositories
         assert_not stored?(old)
         assert_not ActiveStorage::Blob.exists?(old.id)
         assert_not @store.remove(user_id: @user.id)
+      end
+
+      # ADR-0140: an image is deleted with its variants, so the switched-off bucket refuses twice.
+      test "remove works for a photo left on the switched-off bucket" do
+        @store.attach(user_id: @user.id, data: @jpeg, content_type: "image/jpeg")
+        old = blob
+        old.update_columns(service_name: "railway")
+        retired = ActiveStorage::Service.configure(:railway, railway: {
+          service: "RetiredS3", bucket: "old", region: "auto", access_key_id: "x", secret_access_key: "x",
+          stub_responses: { delete_object: "AccessDenied", list_objects_v2: "AccessDenied" }
+        })
+
+        registry = ActiveStorage::Blob.services
+        services = registry.instance_variable_get(:@services)
+        before = services[:railway]
+        services[:railway] = retired
+
+        assert @store.remove(user_id: @user.id)
+        assert_not @store.attached?(user_id: @user.id)
+        assert_not ActiveStorage::Blob.exists?(old.id)
+      ensure
+        before ? services[:railway] = before : services&.delete(:railway)
       end
     end
   end

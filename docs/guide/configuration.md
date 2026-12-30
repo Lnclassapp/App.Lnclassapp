@@ -43,8 +43,6 @@ Ces secrets ne vont **pas** dans *Repository secrets*. Créer deux Environments 
 | `HOSTINGER_API_TOKEN` | les deux (un jeton distinct par Environment, recommandé) | Jeton de l'API Hostinger, accès à tout le VPS | Le workflow échoue avant tout envoi, en nommant le secret |
 | `GH_DEPLOY_TOKEN` | les deux | Jeton GitHub en lecture seule du dépôt (contenu), pour construire l'image | Idem |
 | `LNCLASS_RAILS_MASTER_KEY` | `production` seule, facultatif | Clé maîtresse Rails | Le `.env` du VPS la garde ; posée, elle prime |
-| `LNCLASS_R2_ACCESS_KEY_ID` | `production` seule, facultatif | Accès au stockage R2, éteint depuis le 2026-12-30 (ADR-0140) | Idem |
-| `LNCLASS_R2_SECRET_ACCESS_KEY` | `production` seule, facultatif | Accès au stockage R2, éteint depuis le 2026-12-30 (ADR-0140) | Idem |
 | `LNCLASS_CLAUDE_AGENTAI_SECRET` | `production` seule, facultatif | Secret du contact Claude AgentAI | Idem |
 
 **Jamais au niveau du dépôt (*Repository secrets*)** : toute branche de chantier pourrait alors lire le jeton Hostinger. Sans Environments (offre GitHub Free, dépôt privé), ne rien poser : le déploiement reste manuel (`script/hostinger/deployer.py`, depuis une session Claude Code).
@@ -72,7 +70,7 @@ Suspendue tant que `PROMOTION_SUSPENDUE` vaut `true`. Mise en service, dans l'or
 | `RAILS_MASTER_KEY` | Déchiffre `config/credentials.yml.enc` | **L'application ne démarre pas.** Contenu de `config/master.key`, qui est gitignoré — envoyée par `script/hostinger/deployer.py` depuis le secret `LNCLASS_RAILS_MASTER_KEY` |
 | `DATABASE_URL` | Connexion PostgreSQL | L'application ne démarre pas. Construite au démarrage du conteneur depuis `/secrets/db_password` (`deploy/hostinger/*.yaml`) |
 | `RAILS_ENV` | `production` | Valeurs par défaut de développement en production |
-| `BUCKET_NAME`, `BUCKET_ENDPOINT`, `BUCKET_ACCESS_KEY_ID`, `BUCKET_SECRET_ACCESS_KEY` | Service `railway` de `config/storage.yml` (ADR-0047 ; nom historique gardé : il est écrit dans `active_storage_blobs.service_name`), bucket R2 de Cloudflare posé par `script/hostinger/deployer.py`. Plus aucun nouveau fichier n'y va depuis le 2026-12-30 (ADR-0140) ; le service reste déclaré pour les anciens, donc les variables restent exigées | **L'application ne démarre pas** (`missing required option :name`) : `/up` ne répond pas, le déploiement échoue |
+| `BUCKET_NAME`, `BUCKET_ENDPOINT`, `BUCKET_ACCESS_KEY_ID`, `BUCKET_SECRET_ACCESS_KEY` | Service `railway` de `config/storage.yml` (ADR-0047 ; nom historique gardé : il est écrit dans `active_storage_blobs.service_name`), ancien bucket R2 de Cloudflare ; valeurs gardées dans le `.env` du VPS, que `script/hostinger/deployer.py` ne touche plus. Plus aucun nouveau fichier n'y va depuis le 2026-12-30 (ADR-0140) ; le service reste déclaré pour les anciens (bucket éteint : fichier absent, 404 et journal, jamais 500), donc les variables restent exigées | **L'application ne démarre pas** (`missing required option :name`) : `/up` ne répond pas, le déploiement échoue |
 | `APP_HOSTS` | Domaines servis, séparés par des virgules (`config.hosts`) ; posée par `script/hostinger/deployer.py` | Seul `localhost` est servi : toute page répond 403, sauf `/up` |
 
 ### Facultatives — hôtes et stockage

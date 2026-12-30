@@ -9,8 +9,9 @@ local:
 # ADR-0047 : one Railway bucket per environment (recette, production), S3-compatible.
 # The web service's BUCKET_* variables reference the bucket's own (${{Bucket.ENDPOINT}}…),
 # never stored in the repository.
+# Since 2026-12-30 (ADR-0140) it only holds old files, and may be switched off: RetiredS3 then treats them as absent.
 railway:
-  service: S3
+  service: RetiredS3
   endpoint: <%= ENV["BUCKET_ENDPOINT"] %>
   bucket: <%= ENV["BUCKET_NAME"] %>
   access_key_id: <%= ENV["BUCKET_ACCESS_KEY_ID"] %>
