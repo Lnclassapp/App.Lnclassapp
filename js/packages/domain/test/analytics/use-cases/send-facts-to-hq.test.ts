@@ -11,6 +11,8 @@ let events: HqFact[]
 let state: Map<string, HqFact>
 let stateReads: number
 let failAt: number | null
+let onSlice: () => void
+let lags: () => boolean
 let refused: (fact: HqFact) => boolean
 let dropped: string[]
 
@@ -31,9 +33,12 @@ const build = () =>
     onDropped: ({ id }) => dropped.push(id),
     facts: {
       events: async ({ after, upTo }) => events.filter(({ at }) => at > after && at <= upTo),
-      state: async () => {
+      state: async function* () {
         stateReads++
-        return new Map(state)
+        for (const entry of state) {
+          onSlice()
+          yield new Map([entry])
+        }
       },
     },
     gateway: {
@@ -41,7 +46,7 @@ const build = () =>
         if (failAt !== null && sent.length >= failAt) throw new Error("coupé")
         if (batch.facts.some(refused)) throw new HqRefused("statut 422")
         sent.push(batch)
-        if (batch.complete_until > reached) reached = batch.complete_until
+        if (batch.complete_until > reached && !lags()) reached = batch.complete_until
         return reached
       },
     },
@@ -58,6 +63,8 @@ beforeEach(() => {
   state = new Map()
   stateReads = 0
   failAt = null
+  onSlice = () => {}
+  lags = () => false
   refused = () => false
   dropped = []
 })
@@ -196,6 +203,57 @@ describe("l'état des classes", () => {
     minuteLater()
     state.set("c1", saved(40))
     expect(await sender.call()).toMatchObject({ changes: 1 })
+  })
+
+  it("envoie chaque tranche avant de lire la suivante", async () => {
+    for (const key of ["c1", "c2", "c3"]) state.set(key, saved(40))
+    const sentBefore: number[] = []
+    onSlice = () => sentBefore.push(kinds().length)
+    await build().call()
+    expect(sentBefore).toEqual([0, 1, 2])
+  })
+
+  it("rend la main après quatre minutes, sans rien promettre ni fermer, puis reprend où il en était", async () => {
+    for (const key of ["c1", "c2", "c3"]) state.set(key, saved(40))
+    events = [done("2026-10-07T11:30:00Z")]
+    const sender = build()
+    onSlice = () => {
+      now = new Date(now.getTime() + 3 * 60_000)
+    }
+    expect(await sender.call()).toEqual({ events: 0, changes: 2, dropped: 0, caughtUp: false })
+    expect(reached).toEqual(new Date("2026-10-07T11:00:00Z"))
+    onSlice = () => {}
+    expect(await sender.call({ only: "events" })).toEqual({ events: 1, changes: 1, dropped: 0, caughtUp: true })
+    expect(kinds()).toEqual([...Array(3).fill("classroom_saved"), "exercise_completed"])
+  })
+
+  it("ne ferme aucune classe tant que l'état n'est pas entièrement relu", async () => {
+    for (const key of ["c1", "c2", "c3"]) state.set(key, saved(40))
+    const sender = build()
+    await sender.call()
+    minuteLater()
+    state.delete("c2")
+    onSlice = () => {
+      now = new Date(now.getTime() + 5 * 60_000)
+    }
+    expect(await sender.call()).toMatchObject({ changes: 0, caughtUp: false })
+    onSlice = () => {}
+    expect(await sender.call()).toMatchObject({ changes: 1, caughtUp: true })
+    expect(batches().at(-2)).toMatchObject({ facts: [{ kind: "classroom_saved", active: false }] })
+  })
+
+  it("s'arrête si HQ recule entre deux tranches, puis lui renvoie tout", async () => {
+    for (const key of ["c1", "c2", "c3"]) state.set(key, saved(40))
+    const sender = build()
+    onSlice = () => {
+      if (kinds().length === 1) reached = new Date(0)
+    }
+    // Une base restaurée répond son ancienne heure, même à un paquet qui redit la nouvelle.
+    lags = () => reached.getTime() === 0
+    await expect(sender.call()).rejects.toThrow("reculé")
+    onSlice = () => {}
+    lags = () => false
+    expect(await sender.call()).toMatchObject({ changes: 3, caughtUp: true })
   })
 
   describe("un passage « événements »", () => {
