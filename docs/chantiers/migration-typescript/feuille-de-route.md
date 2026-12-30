@@ -1,7 +1,7 @@
 # Feuille de route — Passer Lnclass de Rails à TypeScript
 
 > Programme cadré par la [fiche](fiche.md). Chiffres et pièges techniques : [inventaire](inventaire/mesures-et-compatibilite.md).
-> Statut : **phase 0 lancée le 2026-12-28** (oui du porteur, règle d'arrêt comprise). Le code de l'essai est dans [`js/`](../../../js/README.md).
+> Statut : **en production depuis le 2026-12-30** : Node sert tous les espaces, Rails est arrêté mais pas supprimé ([retour](../../guide/retour-arriere.md#8-passer-la-production-à-lapplication-typescript-et-revenir)). Phase 0 lancée le 2026-12-28 (oui du porteur, règle d'arrêt comprise). Le code de l'essai est dans [`js/`](../../../js/README.md).
 
 ## 1. La stack
 
@@ -214,4 +214,4 @@ Environ 11 600 tests Ruby existent ; aucun ne se rejoue tel quel. On porte des r
 | Phase | Statut | Élèves actifs par semaine | Écrans basculés |
 |---|---|---|---|
 | 0 | en cours : PWA d'essai écrite, à mettre en ligne | à relever | 0 |
-| 1 à 7 | en cours : code écrit en parallèle, rien n'est basculé | — | 0 |
+| 1 à 7 | tous les espaces basculés le 2026-12-30, Rails arrêté ; preuves de terrain (téléphones, notifications, e-mails, IA) à faire | — | tous |

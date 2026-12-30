@@ -88,7 +88,9 @@ Un push sur `Develop` ou `main` déploie, sauf s'il ne touche que de la document
 
 ## 8. Passer la production à l'application TypeScript, et revenir
 
-Éteint par défaut : tant que personne ne le demande, Rails sert et aucun conteneur Node n'existe.
+> **Depuis le 2026-12-30, Node sert la production et Rails y est arrêté, pas supprimé.** Pour revenir : point 4.
+
+Sur un serveur neuf, c'est éteint par défaut : tant que personne ne le demande, Rails sert et aucun conteneur Node n'existe.
 
 1. **Avant la première fois** : poser les quatre secrets `LNCLASS_NODE_*` ([`configuration.md`](configuration.md) §1). L'image `lnclass-node` est construite sur le VPS à chaque déploiement, comme celle de Rails : rien à publier. Puis jouer la [répétition](../../js/trial/rehearsal/README.md) sur une copie de la vraie base.
 2. **Aller** : *Actions › Déploiement › Run workflow*, branche `main`, `sert` = `node`. Garder le SHA déjà en ligne : rien d'autre ne change.
@@ -97,7 +99,7 @@ Un push sur `Develop` ou `main` déploie, sauf s'il ne touche que de la document
 
 Le journal donne la durée en secondes. Le choix reste dans le `.env` du serveur : les déploiements suivants le gardent (`sert` = `inchangé`).
 
-- **Visiteurs pendant un redémarrage** : Caddy garde la demande jusqu'à 15 secondes au lieu de rendre une erreur, formulaires compris. Seul son propre redémarrage, au changement d'adresse, coupe le site quelques secondes.
+- **Visiteurs pendant un redémarrage** : Caddy garde la demande jusqu'à 15 secondes au lieu de rendre une erreur, formulaires compris. Son propre redémarrage coupe le site environ 35 secondes, et Hostinger recrée tout le projet à chaque étape : compter **quatre coupures pour l'aller (3 minutes en tout)** et deux pour l'arrêt de Rails.
 - **Aller refusé**, Rails garde l'adresse : un secret ou l'image manque, ou un conteneur n'est pas sain. Le journal ne dit « Rails sert toujours » qu'après l'avoir vérifié ; sinon il dit « personne ne sert », ou que Hostinger ne répond pas. Le `/up` de Node répond une erreur quand la base ne répond pas. Les clés de Node d'avant sont remises dans le `.env` du serveur ; si ce renvoi échoue, le journal le dit. Changer ces clés ne redémarre pas Rails.
 - **Tâches programmées** : un seul côté les joue. Elles s'arrêtent d'un côté avant de partir de l'autre ; celles qui attendaient dans la file du côté arrêté y restent jusqu'à son retour.
 - **Arrêt de Rails refusé**, rien n'est envoyé : Rails sert, la bascule n'est pas finie, une maintenance est en cours, ou Node n'est pas sain.
@@ -107,4 +109,11 @@ Le journal donne la durée en secondes. Le choix reste dans le `.env` du serveur
 - **Déploiement en échec quand Node sert** : l'exécution finit en rouge et dit qui sert. Le script remet d'abord le Node précédent, avec sa version, ses clés et son `compose.yaml`. S'il ne repart pas, il démarre Rails (la version précédente, puis la nouvelle si la précédente n'est pas saine), lui donne l'adresse quand il est sain, puis les tâches programmées ; pour repasser à Node, refaire l'aller. Le site est coupé pendant ce temps. « Personne ne sert » : ni l'un ni l'autre n'est sain, ou un seul l'est sans avoir l'adresse ; lire les journaux tout de suite. « Sans tâches programmées » : aucun des deux ne les joue ; « à vérifier » : un envoi dit en échec a pu les retirer ou les rendre. Dans les deux cas, relancer avec `sert` égal au côté qui sert. En maintenance, rien n'est remis.
 - **Restaurer sur un serveur neuf** : créer d'abord le rôle `lnclass_js` ([`role.sql`](../../js/apps/lnclass/deploy/role.sql)), car la sauvegarde porte ses droits et `pg_restore --single-transaction` s'arrêterait.
 
-Ni la bascule ni l'arrêt de Rails n'ont encore été essayés sur le serveur : les faire une première fois à une heure creuse.
+Mesuré en production le 2026-12-30, avec une sonde sur `/up` :
+
+| Opération | Coupure du site |
+|---|---|
+| Aller ([run 52825556731](https://github.com/Lnclassapp/App.Lnclassapp/actions/runs/52825556731)) | de 19:41:34 à 19:44:39 UTC, en quatre fois |
+| Arrêt de Rails ([run 52827349891](https://github.com/Lnclassapp/App.Lnclassapp/actions/runs/52827349891)) | deux fois 35 secondes environ |
+
+Le retour à Rails n'a été joué que dans la [répétition](../../js/trial/rehearsal/README.md), sur une copie de la base (20 contrôles sur 20), jamais en production. Compter plusieurs minutes de coupure, et le faire à une heure creuse.
