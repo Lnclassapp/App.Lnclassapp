@@ -244,7 +244,9 @@ export class SchoolRepository implements SchoolRepositoryPort {
     const oldest = await attachments(teacherId).select(["id", "school_id"]).orderBy("created_at").orderBy("id").limit(1).executeTakeFirst()
     if (!oldest) return null
     const marked = await db().updateTable("teacher_schools").set({ primary: true }).where("id", "=", oldest.id).executeTakeFirst()
-    return marked.numUpdatedRows === 0n ? null : oldest.school_id
+    if (marked.numUpdatedRows === 0n) return null
+    requestHqPass("full")
+    return oldest.school_id
   }
 
   async detachTeacher({ teacherId, schoolId }: { teacherId: number; schoolId: number }): Promise<number> {
@@ -253,6 +255,7 @@ export class SchoolRepository implements SchoolRepositoryPort {
       .where("teacher_id", "=", teacherId)
       .where("school_id", "=", schoolId)
       .executeTakeFirst()
+    if (deleted.numDeletedRows > 0n) requestHqPass("full")
     return Number(deleted.numDeletedRows)
   }
 
@@ -261,6 +264,7 @@ export class SchoolRepository implements SchoolRepositoryPort {
       .insertInto("teacher_schools")
       .values({ teacher_id: input.teacherId, school_id: input.schoolId, primary: input.primary, created_at: input.at })
       .execute()
+    requestHqPass("full")
   }
 }
 
