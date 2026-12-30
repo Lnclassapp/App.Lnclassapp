@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto"
 import type { Clock } from "../../shared/clock.ts"
 import type { HqClassroom, HqFact } from "../entities/hq-fact.ts"
 import type { HqFactsReadPort } from "../ports/hq-facts-read-port.ts"
-import { type HqGatewayPort, HqRefused } from "../ports/hq-gateway-port.ts"
+import { type HqGatewayPort, HqRefused, HqUnreachable } from "../ports/hq-gateway-port.ts"
 
 const MINUTE = 60_000
 const DAY = 86_400_000
@@ -167,7 +167,10 @@ export class SendFactsToHq {
   /** Un fait refusé ne bloque pas les autres : on coupe en deux jusqu'à le trouver, on l'écarte et on le dit. `end` n'est promis qu'à la fin. */
   async #deliver(facts: readonly HqFact[], before: Date, end: Date): Promise<void> {
     try {
-      this.#reached = await this.#deps.gateway.send({ complete_until: end, facts })
+      const reached = await this.#deps.gateway.send({ complete_until: end, facts })
+      // Restauré pendant le passage : on s'arrête sans retenir son recul, pour que le passage suivant le voie et renvoie tout.
+      if (reached < this.#reached) throw new HqUnreachable("HQ a reculé pendant l'envoi")
+      this.#reached = reached
     } catch (error) {
       if (!(error instanceof HqRefused) || facts.length === 0) throw error
       const [only] = facts
