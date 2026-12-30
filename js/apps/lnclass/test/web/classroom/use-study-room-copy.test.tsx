@@ -17,7 +17,8 @@ const TEXTS = {
 /** La clé que la page de Rails pose pour cette séance et ce compte (study_room_copies/show.html.erb). */
 const KEY = "lnclass:study-room:s1:77"
 const SESSION = "/salle-de-revision/classe/c1/seances/s1"
-type Reply = { status: number; body: unknown } | Error
+/** `html` : une page, comme celle d'un autre serveur que le nôtre. */
+type Reply = { status: number; body: unknown } | { status: number; html: string } | Error
 /** Notre écran envoie du JSON, la page de Rails les champs du formulaire. */
 const sent = (body: unknown): { revision: number; answers: unknown } => {
   if (!(body instanceof URLSearchParams)) return JSON.parse(String(body))
@@ -38,6 +39,7 @@ beforeEach(() => {
     const reply = replies.shift()
     if (!reply) throw new TypeError("réponse non prévue")
     if (reply instanceof Error) throw reply
+    if ("html" in reply) return new Response(reply.html, { status: reply.status, headers: { "Content-Type": "text/html; charset=utf-8" } })
     return Response.json(reply.body, { status: reply.status })
   })
   vi.spyOn(window.location, "assign").mockImplementation((url) => void assigned.push(String(url)))
@@ -113,8 +115,12 @@ describe("les réponses du serveur à l'envoi d'une copie", () => {
     expect(status()).toBe(TEXTS.saved)
   })
 
-  it.each([422, 404])("refus définitif (%i) : dit, plus à renvoyer, sans boucle", async (code) => {
-    replies.push({ status: code, body: { status: "invalid" } })
+  it.each([
+    [422, { status: "invalid" }],
+    [404, { status: "not_found" }],
+    [404, { error: "not_found" }],
+  ])("refus définitif de notre serveur (%i, %o) : dit, plus à renvoyer, sans boucle", async (code, body) => {
+    replies.push({ status: code, body })
     const { status, type } = await open()
     await type("nouvelle")
     expect(status()).toBe(TEXTS.rejected)
@@ -255,6 +261,29 @@ describe("la bascule et le retour à Rails", () => {
     replies.push(down)
     const { type } = await open()
     await type("écrite dans Node")
+    calls = []
+    replies.push(saved(2, true))
+    const page = railsCopyPage({ storageKey: KEY, revision: 1, answer: "ancienne" })
+    await settle()
+    page.close()
+    expect([page.text(), page.status()]).toEqual(["écrite dans Node", "enregistrée"])
+    expect(calls).toMatchObject([{ revision: 2, answers: { "answers[q1]": "écrite dans Node", "answers[q2]": "" } }])
+    expect(readDraft(KEY)?.unsynced).toBe(false)
+  })
+
+  it.each<[string, Reply]>([
+    ["404, page HTML", { status: 404, html: "<!doctype html><h1>Page introuvable</h1>" }],
+    ["404, corps vide", { status: 404, body: null }],
+    ["404, JSON de Rails", { status: 404, body: { status: 404, error: "Not Found" } }],
+    ["422, JSON de Rails", { status: 422, body: { status: 422, error: "Unprocessable Content" } }],
+    ["422, jeton refusé", { status: 422, html: "<!doctype html><h1>Demande refusée</h1>" }],
+  ])("page restée ouverte au retour à Rails (%s) : la saisie reste à envoyer, et la page de Rails l'envoie", async (_title, reply) => {
+    replies.push(reply)
+    const { status, type } = await open()
+    await type("écrite dans Node")
+    expect(status()).toBe(TEXTS.device)
+    expect(readDraft(KEY)).toMatchObject({ revision: 2, unsynced: true })
+
     calls = []
     replies.push(saved(2, true))
     const page = railsCopyPage({ storageKey: KEY, revision: 1, answer: "ancienne" })

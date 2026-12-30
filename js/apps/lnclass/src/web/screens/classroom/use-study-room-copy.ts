@@ -36,6 +36,16 @@ const isAnswered = (question: Element): boolean =>
   fieldsOf(question).some((field) => (isTick(field) ? field.checked : field.value.trim() !== ""))
 
 /**
+ * Le refus vient bien de notre API. Après un retour à Rails, l'adresse de la copie n'existe plus : son 404 (page HTML, ou
+ * `{ status: 404, error: "Not Found" }`) ne dit rien de la copie, qui reste à envoyer.
+ */
+const isOurRefusal = (body: unknown): boolean => {
+  if (typeof body !== "object" || body === null) return false
+  const { status, error } = body as { status?: unknown; error?: unknown }
+  return status === "not_found" || status === "invalid" || error === "not_found"
+}
+
+/**
  * La copie d'une séance : enregistrée après chaque saisie, gardée sur l'appareil sans réseau, renvoyée au retour (ADR-0153).
  * Le brouillon a la clé et le format de study_room_copy_controller.js : la saisie se retrouve à la bascule comme au retour à Rails.
  */
@@ -127,7 +137,7 @@ class CopySync {
     const { status, ok } = reply
     if (status === 409) return this.#leave(t(".closing"))
     if (status === 403) return this.#leave(t(".status_removed"))
-    if (status === 404 || status === 422) {
+    if ((status === 404 || status === 422) && isOurRefusal(reply.body)) {
       // Refus définitif : on le dit, et le brouillon n'est plus à renvoyer.
       this.#writeDraft(entries, false)
       return this.#say(t(".status_rejected"))
