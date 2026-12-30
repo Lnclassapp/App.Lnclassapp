@@ -102,3 +102,9 @@ export const REREAD: readonly string[] = [
 export const NOT_REREAD: Readonly<Record<string, string>> = {
   solid_cache_entries: "clés de Node seul (préfixe lnclass-js:), que Rails ne lit jamais",
 }
+
+/** Les tables où Node insère sans que cross-read.ts sache le lui faire faire, et pourquoi. */
+export const NOT_INSERTED: Readonly<Record<string, string>> = {}
+
+/** Les colonnes chiffrées ou en JSON (« table.colonne ») que Node n'écrit pas, et pourquoi. */
+export const NOT_WRITTEN: Readonly<Record<string, string>> = {}

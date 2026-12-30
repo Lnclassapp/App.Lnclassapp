@@ -49,9 +49,20 @@ Règle 2 de la feuille de route : Rails relit ce que Node écrit.
 
 ```bash
 node tools/compare/cross-read.ts            # depuis js/ ; demande la base de référence
-node tools/compare/cross-read.ts --faults   # seulement les 5 fautes posées exprès, que Rails doit voir
+node tools/compare/cross-read.ts --faults   # seulement les 9 fautes posées exprès, que Rails doit voir
 ```
 
-Le code de Node écrit dans une copie jetable : les saisies de `actions/`, les envois de fichiers (`cross-read/uploads.ts`) et des scénarios sans écran (`apps/lnclass/test/cross-read/`). Rails charge ensuite chaque ligne écrite par son modèle (`rails/cross_read.rb`) : colonnes, colonnes chiffrées, JSON, heures, validations, associations. Une table non relue ou une ligne illisible fait échouer. Lancé à la main, avant chaque bascule : la base de référence n'existe pas en CI.
+Le code de Node écrit dans une copie jetable : les saisies de `actions/`, les envois de fichiers (`cross-read/uploads.ts`) et des scénarios sans écran, joués par les vrais dépôts (`apps/lnclass/test/cross-read/`). Rails charge ensuite chaque ligne écrite par son modèle (`rails/cross_read.rb`) : colonnes, colonnes chiffrées, JSON, heures, validations, associations. Un scénario peut rendre la valeur en clair que Rails doit retrouver (secret du double facteur). Lancé à la main, avant chaque bascule : la base de référence n'existe pas en CI.
 
-En CI, `test/written-tables.test.ts` relit le code : une table écrite par Node et absente de `cross-read/tables.ts` fait échouer.
+Ce qui fait échouer :
+
+- une ligne illisible, refusée, ou une table jamais relue ;
+- une table où le code de Node insère, sans ligne insérée : modifier une ligne de la graine ne suffit pas ;
+- une colonne chiffrée ou en JSON que Node n'a jamais remplie. Exceptions, avec leur raison : `NOT_INSERTED` et `NOT_WRITTEN` (`cross-read/tables.ts`) ; une exception devenue inutile échoue aussi ;
+- une heure, de n'importe quelle colonne, qui n'est à la microseconde ni un instant que Node a envoyé pendant l'étape (`record-instants.ts` les note), ni celle de la graine, ni l'heure réelle.
+
+Les autres colonnes que Node n'a jamais remplies sont affichées, sans faire échouer.
+
+Limites : une heure posée par PostgreSQL (`CURRENT_TIMESTAMP`) n'est vérifiée qu'à 20 minutes près ; une heure fausse qui tombe sur un autre instant envoyé dans la même étape, même dans un `WHERE`, passe ; les heures rangées dans un JSON ne sont pas vérifiées ; Node n'écrit que des millisecondes.
+
+En CI, `test/written-tables.test.ts` relit le code : une table écrite par Node et absente de `cross-read/tables.ts` fait échouer. `test/coverage.test.ts` prouve le compte des manques.

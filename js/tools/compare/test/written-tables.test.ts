@@ -32,6 +32,12 @@ describe("writesIn", () => {
     expect(writesIn(text)).toEqual({ named: [], variables: [] })
   })
 
+  test("les insertions seules, sur demande", () => {
+    const text =
+      'db().insertInto("users"); db().updateTable("schools"); sql`UPDATE classrooms SET name = 1`; sql`INSERT INTO answers (id) VALUES (1)`'
+    expect(writesIn(text, { insertsOnly: true }).named.sort()).toEqual(["answers", "users"])
+  })
+
   test("une table dite par une variable est rendue à part", () =>
     expect(writesIn("db().insertInto(table)")).toEqual({ named: [], variables: ["table"] }))
 })

@@ -29,6 +29,9 @@ const TECHNICAL = /^(solid_|health_samples$)/
 export const purgedBlobs = (job: string): number[] =>
   [...job.matchAll(/gid:\/\/[^/"]+\/ActiveStorage::Blob\/(\d+)/g)].map(([, id]) => Number(id))
 
+/** `inserted` : le nombre de lignes neuves ; `columns` : les colonnes remplies, au moins une fois. */
+export type Written = { ids: string[]; inserted: number; columns: string[] }
+
 /** Une copie de la base de référence et de ses fichiers, à soi. Après chaque requête, on lit les tables touchées, puis on les remet. */
 export class Copy {
   readonly name: string
@@ -36,6 +39,7 @@ export class Copy {
   beforeRestore: ((tables: readonly string[]) => Promise<readonly string[]>) | null = null
   readonly #client: pg.Client
   #references: References | null = null
+  readonly #defaults = new Map<string, string>()
 
   private constructor(name: string, client: pg.Client) {
     this.name = name
@@ -114,12 +118,46 @@ export class Copy {
     return changed
   }
 
-  /** Les lignes ajoutées ou modifiées dans une table, par leur identifiant. */
-  async writtenIds(table: string): Promise<string[]> {
-    const rows = await this.query<{ id: string }>(
-      `SELECT line->>'id' AS id FROM (SELECT to_jsonb(a) AS line FROM public."${table}" a EXCEPT SELECT to_jsonb(b) FROM seed."${table}" b) written`,
+  /** Les lignes ajoutées ou modifiées dans une table, et les colonnes que ces écritures ont vraiment remplies. */
+  async written(table: string): Promise<Written> {
+    const defaults = await this.#constantDefaults(table)
+    // Une colonne laissée vide ou à sa valeur par défaut n'est pas écrite ; d'une ligne de la graine, seules comptent celles qui changent.
+    const rows = await this.query<{ id: string; inserted: boolean; columns: string[] }>(
+      `SELECT line->>'id' AS id, seed IS NULL AS inserted, ARRAY(
+         SELECT key FROM jsonb_each(line) WHERE value <> 'null'
+            AND value IS DISTINCT FROM CASE WHEN seed IS NULL THEN defaults->key ELSE seed->key END) AS columns
+         FROM (SELECT to_jsonb(a) AS line, (SELECT to_jsonb(b) FROM seed."${table}" b WHERE b.id = a.id) AS seed FROM public."${table}" a) both_sides,
+              (SELECT to_jsonb(d) AS defaults FROM (SELECT ${defaults}) d) d
+        WHERE line IS DISTINCT FROM seed`,
     )
-    return rows.map(({ id }) => id)
+    return {
+      ids: rows.map(({ id }) => id),
+      inserted: rows.filter((row) => row.inserted).length,
+      columns: [...new Set(rows.flatMap(({ columns }) => columns))],
+    }
+  }
+
+  /** Toutes les colonnes de ces tables : « table.colonne ». */
+  async columns(tables: readonly string[]): Promise<string[]> {
+    const rows = await this.query<{ name: string }>(
+      `SELECT table_name || '.' || column_name AS name FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name IN ('${tables.join("', '")}') ORDER BY table_name, ordinal_position`,
+    )
+    return rows.map(({ name }) => name)
+  }
+
+  /** Les valeurs par défaut constantes d'une table, en SQL ; une séquence ou l'heure n'en est pas une. */
+  async #constantDefaults(table: string): Promise<string> {
+    const known = this.#defaults.get(table)
+    if (known) return known
+    const rows = await this.query<{ name: string; value: string }>(
+      `SELECT column_name AS name, column_default AS value FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = '${table}' AND column_default IS NOT NULL
+          AND column_default !~* 'nextval|now\\(|current_|gen_random'`,
+    )
+    const defaults = rows.map(({ name, value }) => `${value} AS "${name}"`).join(", ") || "NULL AS nothing"
+    this.#defaults.set(table, defaults)
+    return defaults
   }
 
   /** Sort de la file de Node (pg-boss) les tâches posées, dans l'ordre. */

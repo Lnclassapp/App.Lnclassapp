@@ -26,18 +26,23 @@ const BY_VARIABLE: Readonly<Record<string, readonly string[]>> = {
 }
 
 const COMMENT = /\/\*[\s\S]*?\*\/|(?<!:)\/\/.*/g
-const KYSELY = /\.(?:insertInto|updateTable|mergeInto|replaceInto)\(\s*([^)]+?)\s*\)/g
+const KYSELY = /\.(insertInto|updateTable|mergeInto|replaceInto)\(\s*([^)]+?)\s*\)/g
 /** « UPDATE » seul suit aussi ON CONFLICT DO et FOR : ce n'est pas une table. */
 const SQL =
-  /(?:\bINSERT\s+INTO|\bMERGE\s+INTO|(?<!\bDO\s+)(?<!\bFOR\s+)(?<!\bNO\s+KEY\s+)\bUPDATE)\s+(?:ONLY\s+)?(\$\{sql\.table\([^)]+\)\}|\$\{[^}]+\}|"?[a-z_]+"?)/g
+  /(\bINSERT\s+INTO|\bMERGE\s+INTO|(?<!\bDO\s+)(?<!\bFOR\s+)(?<!\bNO\s+KEY\s+)\bUPDATE)\s+(?:ONLY\s+)?(\$\{sql\.table\([^)]+\)\}|\$\{[^}]+\}|"?[a-z_]+"?)/g
 
 /** Les tables qu'un texte écrit : `named`, dites en toutes lettres ; `variables`, à chercher dans BY_VARIABLE. */
-export function writesIn(text: string): { named: string[]; variables: string[] } {
+export function writesIn(text: string, { insertsOnly = false } = {}): { named: string[]; variables: string[] } {
   const source = text.replace(COMMENT, "")
-  const kysely = [...source.matchAll(KYSELY)].map(([, target = ""]) => /^"(\w+)(?: as \w+)?"$/.exec(target)?.[1] ?? { variable: target })
-  const raw = [...source.matchAll(SQL)].map(([, target = ""]) =>
-    target.startsWith("$") ? { variable: /^\$\{(?:sql\.table\()?(.+?)\)?\}$/.exec(target)?.[1] ?? target } : target.replaceAll('"', ""),
-  )
+  const kept = ([, verb = ""]: RegExpExecArray): boolean => !insertsOnly || !/^update/i.test(verb)
+  const kysely = [...source.matchAll(KYSELY)]
+    .filter(kept)
+    .map(([, , target = ""]) => /^"(\w+)(?: as \w+)?"$/.exec(target)?.[1] ?? { variable: target })
+  const raw = [...source.matchAll(SQL)]
+    .filter(kept)
+    .map(([, , target = ""]) =>
+      target.startsWith("$") ? { variable: /^\$\{(?:sql\.table\()?(.+?)\)?\}$/.exec(target)?.[1] ?? target } : target.replaceAll('"', ""),
+    )
   const all = [...kysely, ...raw]
   return {
     named: all.filter((target) => typeof target === "string"),
@@ -45,11 +50,11 @@ export function writesIn(text: string): { named: string[]; variables: string[] }
   }
 }
 
-/** Toutes les tables que les adaptateurs de l'app insèrent ou modifient ; lève sur une écriture que BY_VARIABLE ne connaît pas. */
-export function writtenTables(infrastructure: string): string[] {
+/** Toutes les tables que les adaptateurs de l'app insèrent ou modifient (`insertsOnly` : insèrent seulement) ; lève sur une écriture que BY_VARIABLE ne connaît pas. */
+export function writtenTables(infrastructure: string, options: { insertsOnly?: boolean } = {}): string[] {
   const tables = new Set<string>()
   for (const file of readdirSync(infrastructure, { recursive: true, encoding: "utf8" }).filter((name) => name.endsWith(".ts"))) {
-    const { named, variables } = writesIn(readFileSync(join(infrastructure, file), "utf8"))
+    const { named, variables } = writesIn(readFileSync(join(infrastructure, file), "utf8"), options)
     for (const name of named) tables.add(name)
     for (const variable of variables) {
       const known = BY_VARIABLE[`${file} ${variable}`]

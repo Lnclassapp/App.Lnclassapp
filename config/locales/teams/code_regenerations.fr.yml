@@ -72,10 +72,10 @@ fr:
           school_codes: "Une régénération des codes est déjà en cours : voici son avancement."
           classroom_links: "Une régénération des liens des classes est déjà en cours : voici son avancement."
     imports:
-      # Motifs propres aux rapports de régénération (ImportError forbidden, not_enqueued).
+      # Motifs propres aux rapports : forbidden (régénération), not_enqueued (tout traitement mis en file : import, classes, régénération).
       error_codes:
         forbidden: "Le droit de lancer cette régénération a été retiré à son auteur (ou son compte a été anonymisé) : rien n'a été changé après ce retrait."
-        not_enqueued: "La régénération n'a pas pu être mise en file : rien n'a été changé."
+        not_enqueued: "Le traitement n'a pas pu être mis en file : rien n'a été changé."
       show:
         # Seconde ligne du sous-titre d'un rapport de régénération (UDR-0105) : la sélection, jamais un code.
         selection:

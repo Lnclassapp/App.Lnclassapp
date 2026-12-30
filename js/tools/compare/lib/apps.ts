@@ -106,7 +106,10 @@ export const nodeEnvironment = (database: string): NodeJS.ProcessEnv => ({
   // Comme le Rails de référence, sans ouvrier : une tâche est mise en file, jamais jouée.
   JOBS_ENABLED: "true",
   JOB_CONCURRENCY: "0",
-  NODE_OPTIONS: `--import=${join(HERE, "lib/frozen-clock.ts")}`,
+  // LNCLASS_INSTANTS : cross-read.ts seul le pose.
+  NODE_OPTIONS: ["lib/frozen-clock.ts", ...(process.env.LNCLASS_INSTANTS ? ["cross-read/record-instants.ts"] : [])]
+    .map((file) => `--import=${join(HERE, file)}`)
+    .join(" "),
 })
 
 /** L'app Node de cette exécution, sur sa copie de la base et des fichiers. LNCLASS_NODE_COMMAND remplace la commande de lancement. */

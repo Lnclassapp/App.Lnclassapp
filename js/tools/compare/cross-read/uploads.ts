@@ -1,6 +1,12 @@
 import { readFileSync } from "node:fs"
 import { basename, join } from "node:path"
-import { courseTree, thalesLesson } from "../../../packages/domain/test/catalog/lesson-documents.ts"
+import {
+  courseTree,
+  exercise,
+  numericQuestion,
+  thalesLesson,
+  twoBlankNumericQuestion,
+} from "../../../packages/domain/test/catalog/lesson-documents.ts"
 import { cookieHeader, send } from "../lib/request.ts"
 import { cookiesOf, type Role } from "../lib/roles.ts"
 import { REPO } from "../lib/settings.ts"
@@ -23,6 +29,29 @@ const SCHOOLS = {
   schools: [{ name: "Lycée de la Relecture", schoolsigle: "LDR", schoolstatus: "active", schooltype: "public" }],
 }
 
+/** Des sujets en blocs (jsonb), et des questions numériques avec leur tolérance : dans les exercices, car un entraînement reste dans la fiche. */
+const STATEMENT_BLOCKS = [
+  { type: "paragraph", text: "Lis le tableau, puis réponds à l'aide de $x = 2$." },
+  { type: "box", label: "À retenir", tone: "remember", paragraphs: ["Deux droites parallèles « ne se coupent pas »."] },
+  {
+    type: "table",
+    caption: "Relevé",
+    headers: ["Jour", "Hauteur"],
+    rows: [
+      ["Lundi", "12"],
+      ["Mardi", "15"],
+    ],
+  },
+]
+const blocksLesson = thalesLesson({
+  name: "Thalès, blocs et nombres",
+  exercises: [1, 2, 3, 4].map((number) => {
+    const problem = exercise(`Problème ${number}`)
+    const questions = [numericQuestion(), twoBlankNumericQuestion(), ...problem.questions.slice(2)]
+    return { ...problem, statement_blocks: STATEMENT_BLOCKS, questions }
+  }),
+})
+
 export const UPLOADS: readonly Upload[] = [
   {
     name: "leçon à sujets importée",
@@ -30,6 +59,13 @@ export const UPLOADS: readonly Upload[] = [
     path: "/teams/imports",
     fields: { kind: "course_tree" },
     files: { "files[]": { name: "sujets.json", content: courseTree([thalesLesson({ name: "Thalès, relecture" })]) } },
+  },
+  {
+    name: "leçon à sujets en blocs importée",
+    role: "team_content",
+    path: "/teams/imports",
+    fields: { kind: "course_tree" },
+    files: { "files[]": { name: "blocs.json", content: courseTree([blocksLesson]) } },
   },
   {
     name: "écoles importées",
