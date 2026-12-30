@@ -20,6 +20,7 @@ type TeacherRow = { teacher_id: string; first_name: string; last_name: string; c
 
 /** Les limites du contrat, en unités UTF-16 ; la base, elle, compte des caractères. */
 const MAX = { drena: 80, school: 150, classroom: 40, teacher: 140, material: 40, label: 60 } as const
+const MAX_SCHOOLS = 20
 /** Un caractère de contrôle, un texte vide ou trop long ferait refuser le fait. */
 const clean = (text: string, max: number): string =>
   text
@@ -196,7 +197,9 @@ export class HqFactsQuery implements HqFactsReadPort {
       put(`teacher:${row.teacher_id}`, {
         kind: "teacher_saved",
         teacher: teacherOf(row),
-        schools: (schools.get(row.user_id) ?? []).map(schoolOf),
+        // HQ refuse une date à venir : l'horloge de la base peut avancer un peu sur la nôtre.
+        joined_at: row.created_at < at ? row.created_at : at,
+        schools: (schools.get(row.user_id) ?? []).slice(0, MAX_SCHOOLS).map(schoolOf),
       })
     for (const { public_id } of erased) put(`erased:${public_id}`, { kind: "teacher_erased", teacher: { id: public_id } })
     put("holidays", { kind: "holidays_set", holidays: holidays.map((row) => ({ ...row, label: clean(row.label, MAX.label) })) })
@@ -227,7 +230,7 @@ export class HqFactsQuery implements HqFactsReadPort {
   #teachers() {
     return db()
       .selectFrom("users")
-      .select([...TEACHER, "users.id as user_id"])
+      .select([...TEACHER, "users.id as user_id", "users.created_at"])
       .where("users.role", "=", "teacher")
       .where("users.anonymized_at", "is", null)
       .orderBy("users.id")

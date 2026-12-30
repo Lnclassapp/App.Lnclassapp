@@ -26,8 +26,13 @@ export type HqFactContent =
     }
   | { readonly kind: "assignment_created"; readonly classroom: HqClassroom; readonly teacher: HqTeacher; readonly material: string }
   | { readonly kind: "exercise_completed"; readonly classroom: HqClassroom; readonly material: string }
-  /** Tout enseignant inscrit, même sans classe ; ses établissements, le principal d'abord, ou aucun. */
-  | { readonly kind: "teacher_saved"; readonly teacher: HqTeacher; readonly schools: readonly HqSchool[] }
+  /** Tout enseignant inscrit, même sans classe ; ses établissements, le principal d'abord, 20 au plus, ou aucun. */
+  | {
+      readonly kind: "teacher_saved"
+      readonly teacher: HqTeacher
+      readonly joined_at: Date
+      readonly schools: readonly HqSchool[]
+    }
   | { readonly kind: "teacher_erased"; readonly teacher: { readonly id: string } }
   | {
       readonly kind: "holidays_set"

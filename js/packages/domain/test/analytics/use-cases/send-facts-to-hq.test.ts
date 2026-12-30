@@ -173,7 +173,7 @@ describe("l'état des classes", () => {
 
   it("dit un enseignant une fois, et se tait quand il disparaît : son effacement a son propre fait", async () => {
     const teacher = { id: "t1", name: "Awa Exemple", contact: null }
-    state.set("teacher:t1", { id: "f1", at: now, kind: "teacher_saved", teacher, schools: [] })
+    state.set("teacher:t1", { id: "f1", at: now, kind: "teacher_saved", teacher, joined_at: now, schools: [] })
     const sender = build()
     expect(await sender.call()).toMatchObject({ changes: 1 })
     minuteLater()

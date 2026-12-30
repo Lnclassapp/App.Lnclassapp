@@ -16,7 +16,13 @@ async function world() {
   const drena = await create("drenas", { name: "Abidjan 1" })
   const school = await create("schools", { drena_id: drena.id, name: "Lycée Exemple" })
   const classroom = await create("classrooms", { school_id: school.id, name: "3e 2" })
-  const teacher = await create("users", { role: "teacher", first_name: "Awa", last_name: "Exemple", contact: "0100000001" })
+  const teacher = await create("users", {
+    role: "teacher",
+    first_name: "Awa",
+    last_name: "Exemple",
+    contact: "0100000001",
+    created_at: time("08:00"),
+  })
   await create("teacher_classrooms", { teacher_id: teacher.id, classroom_id: classroom.id })
   const student = await create("users", { role: "student", first_name: "Élève", last_name: "Secret", contact: "0700000099" })
   await create("classroom_students", {
@@ -192,40 +198,48 @@ it(
   inRollback(async () => {
     const { drena, school, teacher } = await world()
     const teachers = { role: "teacher", last_name: "Exemple" }
-    const newcomer = await create("users", { ...teachers, first_name: "Koffi", contact: "0100000002" })
-    const attached = await create("users", { ...teachers, first_name: "Mariam", contact: "0100000003" })
+    const newcomer = await create("users", { ...teachers, first_name: "Koffi", contact: "0100000002", created_at: time("08:30") })
+    const attached = await create("users", { ...teachers, first_name: "Mariam", contact: "0100000003", created_at: time("12:01") })
     const other = await create("schools", { drena_id: drena.id, name: "Collège Exemple" })
     for (const [school_id, primary, clock] of [
       [school.id, false, "08:00"],
       [other.id, true, "09:00"],
     ] as const)
       await create("teacher_schools", { teacher_id: attached.id, school_id, primary, created_at: time(clock) })
+    const everywhere = await create("users", teachers)
+    for (let count = 0; count < 21; count += 1) {
+      const { id } = await create("schools", { drena_id: drena.id })
+      await create("teacher_schools", { teacher_id: everywhere.id, school_id: id })
+    }
     const erased = await create("users", { role: "teacher", contact: null, anonymized_at: time("08:00") })
     await create("teacher_schools", { teacher_id: erased.id, school_id: school.id })
     for (const role of ["team", "school_admin"]) await create("users", { role })
 
     const state = await query.state({ at: AT })
-    expect(ofKind(state, "teacher_saved")).toHaveLength(3)
+    expect(ofKind(state, "teacher_saved")).toHaveLength(4)
+    expect(state.get(`teacher:${everywhere.public_id}`)).toMatchObject({ schools: Array(20).fill({}) })
     const place = { drena: { id: drena.public_id, name: "Abidjan 1" } }
     const expected = [
-      [teacher, "Awa Exemple", "0100000001", []],
-      [newcomer, "Koffi Exemple", "0100000002", []],
+      [teacher, "Awa Exemple", "0100000001", teacher.created_at, []],
+      [newcomer, "Koffi Exemple", "0100000002", time("08:30"), []],
       [
         attached,
         "Mariam Exemple",
         "0100000003",
+        AT, // l'horloge de la base avance : jamais une date à venir
         [
           { id: other.public_id, name: "Collège Exemple", ...place },
           { id: school.public_id, name: "Lycée Exemple", ...place },
         ],
       ],
     ] as const
-    for (const [{ public_id }, name, contact, schools] of expected)
+    for (const [{ public_id }, name, contact, joined_at, schools] of expected)
       expect(state.get(`teacher:${public_id}`)).toEqual({
         id: expect.any(String),
         at: AT,
         kind: "teacher_saved",
         teacher: { id: public_id, name, contact },
+        joined_at,
         schools,
       })
     expect(ofKind(state, "teacher_erased")).toMatchObject([{ teacher: { id: erased.public_id } }])
