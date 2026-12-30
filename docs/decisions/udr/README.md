@@ -215,6 +215,7 @@ Le format de référence est [`TEMPLATE.md`](./TEMPLATE.md). Les décisions d'**
 | [0204](./0204-onglet-utilisateurs-du-cockpit.md) | Onglet Utilisateurs du Cockpit | Accepté | 2026-12-10 | [0157](../adr/0157-temps-passe-et-suivi-des-entretiens.md) | l'équipe ne sait pas qui appeler pour ses entretiens ni comment chacun utilise l'application |
 | [0205](./0205-bronze-a-la-moitie.md) | Bronze à partir de la moitié des questions répondues | Accepté | 2026-12-24 | — | Sous 10/20, une copie gagne toujours le Bronze si au moins la moitié des questions ont une réponse, jamais sinon : elle se lit « À refaire ». |
 | [0206](./0206-rien-d-annonce-sans-ecran.md) | Aucune entrée sans écran | Accepté | 2026-12-24 | — | Un menu ne montre jamais une entrée qui n'a pas d'écran ouvert à la personne. |
+| [0207](./0207-note-d-abord-medaille-en-recompense.md) | La note d'abord, la médaille en récompense | Accepté | 2026-12-29 | — | Un exercice fait donne d'abord une note sur 20, puis la médaille gagnée ; sans médaille gagnée, « À refaire », sans note. |
 <!-- index:end -->
 
 ---

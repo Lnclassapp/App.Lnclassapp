@@ -1,0 +1,26 @@
+{
+  "name": "@lnclass/trial-api",
+  "private": true,
+  "type": "module",
+  "exports": "./src/app.ts",
+  "scripts": {
+    "types": "tsc -p .",
+    "test": "vitest run",
+    "start": "node src/server.ts",
+    "db:reset": "node src/reset.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "2.2.0",
+    "@lnclass/grader": "workspace:*",
+    "@lnclass/trial-contract": "workspace:*",
+    "@node-rs/bcrypt": "2.0.0",
+    "hono": "5.0.5",
+    "katex": "0.19.2",
+    "kysely": "0.29.10",
+    "pg": "8.23.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/pg": "8.23.1"
+  }
+}

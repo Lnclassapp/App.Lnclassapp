@@ -1,0 +1,18 @@
+{
+  "name": "@lnclass/compare",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "types": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@lnclass/rails-compat": "workspace:*",
+    "parse5": "8.0.0",
+    "pg": "8.23.1",
+    "playwright": "1.63.0"
+  },
+  "devDependencies": {
+    "@types/pg": "8.23.1"
+  }
+}

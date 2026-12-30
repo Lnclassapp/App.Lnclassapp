@@ -1,0 +1,36 @@
+{
+  "name": "@lnclass/trial-app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "types": "tsc -p . && tsc -p src/worker",
+    "test": "vitest run",
+    "dev": "vite dev --port 4210",
+    "build": "vite build && node scripts/pwa.ts",
+    "build:site": "TARGET=site vite build",
+    "e2e": "node e2e/run.ts",
+    "captures": "node e2e/captures.ts",
+    "weight": "node e2e/weight.ts"
+  },
+  "dependencies": {
+    "@lnclass/grader": "workspace:*",
+    "@lnclass/trial-contract": "workspace:*",
+    "@lnclass/trial-queue": "workspace:*",
+    "@tanstack/react-router": "1.172.1",
+    "@tanstack/react-start": "1.170.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "fake-indexeddb": "6.2.9",
+    "katex": "0.19.2",
+    "playwright": "1.63.0",
+    "postcss": "8.5.6",
+    "tailwindcss": "4.3.5",
+    "vite": "8.4.6"
+  }
+}

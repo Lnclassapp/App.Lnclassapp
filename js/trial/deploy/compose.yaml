@@ -1,0 +1,162 @@
+# Essai TypeScript (phase 0) : projet Docker « lnclass-essai », séparé de la production. Mode d'emploi : README.md.
+# Un seul lien avec la production : le réseau « lnclass_web », où son Caddy cherche déjà « staging-app:8080 »,
+# un nom libre depuis la fin de Staging (ADR-0158). La production ne change pas.
+# Pas d'image à publier : « construction » télécharge l'archive publique du commit exact et la construit dans un volume.
+# Une image ghcr demanderait un workflow autorisé à écrire des paquets, et un réglage de plus à tenir.
+name: lnclass-essai
+
+# La production passe devant : 1024 parts de processeur pour elle, 64 ici.
+x-prudent: &prudent
+  read_only: true
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  cpu_shares: 64
+  pids_limit: 128
+  logging:
+    driver: json-file
+    options: { max-size: 5m, max-file: "2" }
+
+services:
+  # Tire une fois le mot de passe de la base et le secret de l'app : personne ne les tape, ils ne quittent pas le serveur.
+  secrets:
+    <<: *prudent
+    image: alpine:3.22
+    restart: "no"
+    network_mode: none
+    mem_limit: 32m
+    command:
+      - sh
+      - -euc
+      - |
+        for name in db_password app_secret; do
+          [ -s "/secrets/$$name" ] || tr -dc A-Za-z0-9 </dev/urandom | head -c 40 > "/secrets/$$name"
+          chmod 444 "/secrets/$$name"
+        done
+    volumes:
+      - secrets:/secrets
+
+  construction:
+    <<: *prudent
+    image: node:26-slim
+    user: node
+    restart: "no"
+    networks: [sortie]
+    mem_limit: 1g
+    cpus: 1.0
+    environment:
+      REVISION: ${REVISION:?REVISION manquant}
+      ARCHIVE_URL: https://codeload.github.com/Lnclassapp/App.Lnclassapp-26-dec-2026/tar.gz/${REVISION}
+      CI: "true"
+      TMPDIR: /home/node
+      XDG_CACHE_HOME: /home/node/cache
+      npm_config_cache: /home/node/cache/npm
+    working_dir: /home/node
+    command:
+      - sh
+      - -euc
+      - |
+        trap '[ "$$?" = 0 ] || echo "CONSTRUCTION ECHEC $$REVISION"' EXIT
+        echo "$$REVISION" | grep -Eqx '[0-9a-f]{40}' || { echo "REVISION : le SHA complet d'un commit est attendu"; exit 1; }
+        [ ! -d "$$REVISION" ] || { echo "CONSTRUCTION OK (déjà là) $$REVISION"; exit 0; }
+        work="$$(mktemp -d)"
+        node -e 'fetch(process.env.ARCHIVE_URL).then(async (r) => { if (!r.ok) throw new Error("archive : " + r.status); require("fs").writeFileSync(process.argv[1], Buffer.from(await r.arrayBuffer())) })' "$$work/source.tgz"
+        mkdir "$$work/source"
+        tar xzf "$$work/source.tgz" -C "$$work/source" --strip-components=1
+        cd "$$work/source/js"
+        npm install --silent --no-audit --no-fund --ignore-scripts --prefix /home/node/cache/pnpm "$$(node -p 'require("./package.json").packageManager')"
+        PATH="/home/node/cache/pnpm/node_modules/.bin:$$PATH"
+        pnpm install --frozen-lockfile --ignore-scripts --store-dir /home/node/cache/store --filter "@lnclass/trial-api..." --filter "@lnclass/trial-app..."
+        # Sept lettres : le SHA entier élargit l'écran « Mesures » au-delà du téléphone.
+        APP_VERSION="$$(echo "$$REVISION" | cut -c1-7)" pnpm --filter @lnclass/trial-app build
+        # Le dossier ne prend son nom qu'une fois complet : une construction coupée n'est jamais servie.
+        mv "$$work/source" "/home/node/$$REVISION"
+        echo "CONSTRUCTION OK $$REVISION"
+    # Dans l'image, ce dossier appartient à « node » : le volume neuf en hérite, sans passer par root.
+    volumes:
+      - code:/home/node
+
+  db:
+    <<: *prudent
+    image: postgres:18
+    user: postgres
+    restart: unless-stopped
+    depends_on:
+      secrets:
+        condition: service_completed_successfully
+    networks: [interne]
+    environment:
+      POSTGRES_USER: essai
+      POSTGRES_DB: lnclass_trial
+      POSTGRES_PASSWORD_FILE: /secrets/db_password
+    command: [postgres, -c, shared_buffers=64MB, -c, max_connections=20]
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - secrets:/secrets:ro
+    tmpfs: ["/tmp", "/var/run/postgresql:uid=999,gid=999"]
+    mem_limit: 256m
+    cpus: 0.5
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, essai, -d, lnclass_trial]
+      interval: 10s
+      retries: 6
+
+  essai:
+    <<: *prudent
+    image: node:26-slim
+    user: node
+    init: true
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      construction:
+        condition: service_completed_successfully
+    networks:
+      interne: {}
+      web:
+        aliases: ["${WEB_ALIAS:-staging-app}"]
+    environment:
+      NODE_ENV: production
+      NODE_OPTIONS: --max-old-space-size=160
+      TRIAL_API_PORT: "8080"
+      # Le Caddy de la production écrit X-Forwarded-For : l'adresse du visiteur, lue chez Cloudflare.
+      TRUST_PROXY: "1"
+      STATIC_DIR: trial/app/dist-app/client
+      # Les contacts et codes des deux élèves fictifs : « contact:code,contact:code ». Ceux du dépôt sont refusés ici.
+      TRIAL_PINS: ${TRIAL_PINS:?TRIAL_PINS manquant}
+    working_dir: /home/node/${REVISION}/js
+    command:
+      - sh
+      - -euc
+      - |
+        export TRIAL_SECRET="$$(cat /secrets/app_secret)"
+        export DATABASE_URL="postgres://essai:$$(cat /secrets/db_password)@db:5432/lnclass_trial"
+        node trial/api/src/reset.ts --if-empty
+        # Les mesures reçues, relues dans le journal : redémarrer « essai » les affiche à nouveau.
+        node trial/api/src/reports.ts
+        exec node trial/api/src/server.ts
+    volumes:
+      - code:/home/node:ro
+      - secrets:/secrets:ro
+    tmpfs: ["/tmp:size=16m"]
+    mem_limit: 256m
+    cpus: 0.5
+    healthcheck:
+      test: [CMD, node, -e, 'fetch("http://127.0.0.1:8080/up").then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))']
+      interval: 15s
+      start_period: 60s
+      retries: 4
+
+networks:
+  # Sans sortie vers Internet : la base ne parle qu'à l'app.
+  interne:
+    internal: true
+  sortie:
+  web:
+    external: true
+    name: lnclass_web
+
+volumes:
+  secrets:
+  pgdata:
+  code:

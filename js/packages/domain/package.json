@@ -1,0 +1,12 @@
+{
+  "name": "@lnclass/domain",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "types": "tsc -p .",
+    "test": "vitest run"
+  }
+}

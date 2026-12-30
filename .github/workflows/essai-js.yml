@@ -1,0 +1,155 @@
+# L'essai TypeScript (js/, chantier migration-typescript) : sa propre preuve, à part de pr.yml, qui ne voit que Rails.
+# Aucun secret : la base est celle de la machine GitHub, le compte est fictif.
+name: Essai JS
+
+on:
+  pull_request:
+    types: [ opened, synchronize, reopened, ready_for_review ]
+    branches: [ Develop ]
+    # js/ et ce que js/ lit chez Rails : la charte, les polices, les icônes, les figures, le correcteur, les cas de test et le schéma.
+    paths:
+      - "js/**"
+      - "app/assets/fonts/**"
+      - "app/assets/images/**"
+      - "app/assets/stylesheets/**"
+      - "app/javascript/lib/**"
+      - "app/javascript/offline/grader.js"
+      - "config/application.rb"
+      - "db/schema.rb"
+      - "public/*.png"
+      - "test/fixtures/files/**"
+      - "vendor/heroicons/**"
+      - ".github/workflows/essai-js.yml"
+
+concurrency:
+  group: essai-js-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Un dossier par machine : à la file, les tests frôlent 5 minutes.
+  js:
+    name: js (${{ matrix.part }}${{ matrix.shard && format(' {0}', matrix.shard) }})
+    if: ${{ !github.event.pull_request.draft && vars.CI_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [ trial, packages, tools ]
+        # Les tests de l'application, en deux moitiés : toutes deux sont jouées.
+        include:
+          - { part: apps, shard: 1/2 }
+          - { part: apps, shard: 2/2 }
+    defaults:
+      run:
+        working-directory: js
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: js/.node-version
+      - name: PostgreSQL of the image
+        run: |
+          sudo systemctl start postgresql
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -c "CREATE ROLE trial LOGIN CREATEDB PASSWORD 'trial'"
+          pg_isready -h 127.0.0.1
+      # Node 26 n'apporte plus corepack.
+      - name: pnpm
+        run: npm install --global "$(node -p 'require("./package.json").packageManager')"
+      - run: pnpm install --frozen-lockfile
+      # D'abord les deux sorties, app et site : elles écrivent les routes et les styles que les types et les tests lisent.
+      - name: Both builds
+        if: matrix.part == 'trial'
+        run: |
+          pnpm --filter "./trial/*" --if-present run build
+          pnpm --filter @lnclass/trial-app run build:site
+      - run: pnpm exec biome check ${{ matrix.part }}
+      - run: pnpm --filter "./${{ matrix.part }}/*" --if-present run types
+      # 20 s par test : hacher un mot de passe est lent exprès, et la machine est partagée.
+      - run: pnpm --filter "./${{ matrix.part }}/*" --if-present run test --testTimeout=20000 ${{ matrix.shard && format('--shard={0}', matrix.shard) }}
+      - name: Deploy folder
+        if: matrix.part == 'trial'
+        run: |
+          pnpm exec tsc -p trial/deploy
+          sh trial/deploy/check.sh
+
+  # La base de l'essai en ligne : à part, car elle est préparée plusieurs fois, une à la fois (plus d'une minute).
+  prepare:
+    name: prepare
+    if: ${{ !github.event.pull_request.draft && vars.CI_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: js/apps/lnclass
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: js/.node-version
+      - name: PostgreSQL of the image
+        run: |
+          sudo systemctl start postgresql
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -c "CREATE ROLE trial LOGIN CREATEDB PASSWORD 'trial'"
+          pg_isready -h 127.0.0.1
+      - name: pnpm
+        run: npm install --global "$(node -p 'require("../../package.json").packageManager')"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec tsc -p deploy/prepare --noEmit
+      - run: pnpm exec vitest run --config deploy/prepare/vitest.config.ts
+
+  # L'app construite, dans un vrai Chromium.
+  pwa:
+    name: pwa
+    if: ${{ !github.event.pull_request.draft && vars.CI_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: js
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: js/.node-version
+      - name: PostgreSQL of the image
+        run: |
+          sudo systemctl start postgresql
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -c "CREATE ROLE trial LOGIN CREATEDB PASSWORD 'trial'"
+          pg_isready -h 127.0.0.1
+      - name: pnpm
+        run: npm install --global "$(node -p 'require("./package.json").packageManager')"
+      - run: pnpm install --frozen-lockfile
+      # Playwright n'ouvre que le Chromium de sa propre version.
+      - name: Version of Playwright
+        id: playwright
+        run: echo "version=$(pnpm --filter @lnclass/trial-app exec playwright --version | tr -dc '0-9.')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - name: Chromium
+        run: |
+          pnpm --filter @lnclass/trial-app exec playwright install --no-shell chromium
+          cd trial/app
+          echo "CHROMIUM=$(node -p 'require("playwright").chromium.executablePath()')" >> "$GITHUB_ENV"
+      - run: pnpm --filter @lnclass/trial-app run build
+      # Les pannes (réseau muet, app tuée, nouvelle version) : contre un faux serveur, qui sait les provoquer.
+      - run: pnpm --filter @lnclass/trial-app run e2e
+      # Le parcours du porteur : la vraie API sert la vraie app, avec sa base.
+      - name: Real API with the app
+        env:
+          STATIC_DIR: trial/app/dist-app/client
+          TRIAL_INSECURE: "1"
+          TRIAL_SECRET: ci-seulement-ne-protege-rien-du-tout
+        run: |
+          node trial/api/src/reset.ts
+          node trial/api/src/server.ts > "$RUNNER_TEMP/api.log" 2>&1 &
+          curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-connrefused http://localhost:4100/up
+          node trial/deploy/smoke.ts http://localhost:4100
+      - name: Log of the API
+        if: failure()
+        run: tail -n 100 "$RUNNER_TEMP/api.log" || echo "l'API n'a pas démarré"
