@@ -86,8 +86,6 @@ jobs:
           HOSTINGER_API_TOKEN: ${{ secrets.HOSTINGER_API_TOKEN }}
           GH_DEPLOY_TOKEN: ${{ secrets.GH_DEPLOY_TOKEN }}
           LNCLASS_RAILS_MASTER_KEY: ${{ secrets.LNCLASS_RAILS_MASTER_KEY }}
-          LNCLASS_R2_ACCESS_KEY_ID: ${{ secrets.LNCLASS_R2_ACCESS_KEY_ID }}
-          LNCLASS_R2_SECRET_ACCESS_KEY: ${{ secrets.LNCLASS_R2_SECRET_ACCESS_KEY }}
           LNCLASS_CLAUDE_AGENTAI_SECRET: ${{ secrets.LNCLASS_CLAUDE_AGENTAI_SECRET }}
           REVISION: ${{ steps.cible.outputs.revision }}
           ENVIRONNEMENT: ${{ steps.cible.outputs.environnement }}
@@ -119,8 +117,6 @@ jobs:
           HOSTINGER_API_TOKEN: ${{ secrets.HOSTINGER_API_TOKEN }}
           GH_DEPLOY_TOKEN: ${{ secrets.GH_DEPLOY_TOKEN }}
           LNCLASS_RAILS_MASTER_KEY: ${{ secrets.LNCLASS_RAILS_MASTER_KEY }}
-          LNCLASS_R2_ACCESS_KEY_ID: ${{ secrets.LNCLASS_R2_ACCESS_KEY_ID }}
-          LNCLASS_R2_SECRET_ACCESS_KEY: ${{ secrets.LNCLASS_R2_SECRET_ACCESS_KEY }}
           LNCLASS_CLAUDE_AGENTAI_SECRET: ${{ secrets.LNCLASS_CLAUDE_AGENTAI_SECRET }}
           REVISION: ${{ steps.cible.outputs.revision }}
           ENVIRONNEMENT: ${{ steps.cible.outputs.environnement }}

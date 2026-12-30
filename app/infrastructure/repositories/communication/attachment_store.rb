@@ -35,6 +35,10 @@ module Repositories
         served = window(range, file.byte_size) if range
         data = served ? file.blob.download_chunk(served) : file.download
         StoredFile.new(content_type: file.content_type, data:, byte_size: file.byte_size, range: served)
+      rescue ActiveStorage::FileNotFoundError
+        # La ligne du blob existe, pas son fichier (ancien bucket éteint, ADR-0140) : comme une annonce sans ce fichier.
+        Rails.logger.warn("[Communication::AttachmentStore] fichier absent message_id=#{message_id} kind=#{kind}")
+        nil
       end
 
       private

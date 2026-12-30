@@ -4,10 +4,9 @@
 #        python3 -I script/hostinger/deployer.py construction deploy/hostinger/construction.yaml <sha>
 #        --dry-run on any of them: prints the variable names, sends nothing.
 # Where the variables come from, first found wins:
-#   1. the session's environment, for the secrets: LNCLASS_RAILS_MASTER_KEY, LNCLASS_R2_ACCESS_KEY_ID,
-#      LNCLASS_R2_SECRET_ACCESS_KEY, LNCLASS_CLAUDE_AGENTAI_SECRET, GH_DEPLOY_TOKEN (variables of the Claude Code
-#      environment, set by the owner, or secrets of the GitHub Environments, .github/workflows/deploiement.yml),
-#      plus HOSTINGER_API_TOKEN (the Hostinger API token, sent as a Bearer header when set);
+#   1. the session's environment, for the secrets: LNCLASS_RAILS_MASTER_KEY, LNCLASS_CLAUDE_AGENTAI_SECRET,
+#      GH_DEPLOY_TOKEN (variables of the Claude Code environment, set by the owner, or secrets of the GitHub
+#      Environments, .github/workflows/deploiement.yml), plus HOSTINGER_API_TOKEN (the Hostinger API token, sent as a Bearer header when set);
 #   2. the .env the project already has on the VPS (read back through the Hostinger API): a redeploy keeps it.
 #      A project that is not on the VPS yet is refused: its .env is created by hand, never guessed.
 # <sha>: a full commit of origin/main (production) or origin/Develop. The one-off construction project
@@ -17,7 +16,6 @@ import json, os, re, subprocess, sys, time, urllib.request, urllib.error
 VM = 2172236
 API = f"https://developers.hostinger.com/api/vps/v1/virtual-machines/{VM}"
 TEST_HOST = "srv2172236.hstgr.cloud"
-R2_ENDPOINT = "https://52eb657a0814d7799bf3eb3e735109ad.r2.cloudflarestorage.com"
 
 ENVIRONMENTS = {
     "production": {"project": "lnclass", "branch": "main"},
@@ -27,7 +25,6 @@ ENVIRONMENTS = {
 # Secrets the owner keeps in the Claude Code environment (2026-11-17) and in the GitHub Environments.
 SESSION_SECRETS = {"RAILS_MASTER_KEY": "LNCLASS_RAILS_MASTER_KEY", "MASTER_KEY": "LNCLASS_RAILS_MASTER_KEY",
                    "CLAUDE_AGENTAI_SECRET": "LNCLASS_CLAUDE_AGENTAI_SECRET"}
-R2_SECRETS = {"BUCKET_ACCESS_KEY_ID": "LNCLASS_R2_ACCESS_KEY_ID", "BUCKET_SECRET_ACCESS_KEY": "LNCLASS_R2_SECRET_ACCESS_KEY"}
 
 
 def hostinger(path, payload=None, method="GET", missing_ok=False):
@@ -140,9 +137,9 @@ def construction(compose_path, sha):
 def deploy_production(compose_path, sha):
     revision = checked_revision(sha, "main")
     env = existing_env("lnclass")
-    overlay_session_secrets(env, {**SESSION_SECRETS, **R2_SECRETS})
-    env.update({"BUCKET_ENDPOINT": R2_ENDPOINT, "BUCKET_NAME": "lnclass-production", "BUCKET_REGION": "auto",
-                "APP_REVISION": revision})
+    overlay_session_secrets(env, SESSION_SECRETS)
+    # BUCKET_* (the old bucket, ADR-0140) stay as they are in the .env on the VPS.
+    env["APP_REVISION"] = revision
     env["APP_REPLICAS"] = os.environ.get("APP_REPLICAS") or env.get("APP_REPLICAS") or "1"
     env["SITE_ADDRESSES"] = os.environ.get("SITE_ADDRESSES") or env.get("SITE_ADDRESSES") or "lnclass.com, www.lnclass.com"
     sites = [h.strip() for h in env["SITE_ADDRESSES"].split(",") if h.strip()]

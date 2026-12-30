@@ -80,6 +80,18 @@ module Repositories
         end
       end
 
+      test "a file missing from the storage reads as nil, whole or by range, and the log says so" do
+        attach_audio
+        blob(:audio).service.delete(blob(:audio).key)
+
+        logs = capture_log do
+          assert_nil @store.read(message_id: @message.id, kind: :audio)
+          assert_nil @store.read(message_id: @message.id, kind: :audio, range: 0..9)
+        end
+
+        assert_equal 2, logs.scan("fichier absent message_id=#{@message.id} kind=audio").size
+      end
+
       test "a new file replaces the old one, whose file is erased" do
         attach_audio
         old = blob(:audio)

@@ -136,6 +136,18 @@ module Communication
       assert_not_served direction
     end
 
+    test "a file missing from the storage: 404, whole or by range" do
+      blob = Orm::Message.find(@message.id).audio.blob
+      blob.service.delete(blob.key)
+      sign_in_as @awa
+
+      get file_path("audio")
+      assert_response :not_found
+
+      get file_path("audio"), headers: { "Range" => "bytes=0-9" }
+      assert_response :not_found
+    end
+
     test "a message without this file, or an unknown message: 404" do
       without = create_message(author: @kouassi, audience: "classrooms", classrooms: [ @troisieme_b ])
       sign_in_as @awa

@@ -47,6 +47,15 @@ class Identity::AccountPhotosControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a photo missing from the storage: not found" do
+    blob = Orm::User.find(@student.id).photo.blob
+    blob.service.delete(blob.key)
+    sign_in_as create_team_member
+
+    photo_of(@student)
+    assert_response :not_found
+  end
+
   test "an account without a photo, or unknown: not found" do
     sign_in_as create_team_member
 

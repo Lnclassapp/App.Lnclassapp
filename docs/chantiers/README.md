@@ -149,7 +149,7 @@ Tableau **généré** depuis l'en-tête de la `fiche.md` de chaque dossier (`mem
 | [`feuille-pleine-largeur`](feuille-pleine-largeur/memo.md) | livré | feature | 2026-11-04 | La feuille remplit l'écran du téléphone |
 | [`fiche-listes-formules`](fiche-listes-formules/memo.md) | prouvé | bugfix | 2026-11-24 | Fiche : formules dans les listes de l'entraînement |
 | [`fiche-revision-coupe-50-mots`](fiche-revision-coupe-50-mots/memo.md) | livré | feature | 2026-10-31 | La fiche de révision coupée à 50 mots |
-| [`fichiers-sur-le-vps`](fichiers-sur-le-vps/fiche.md) | en cours | bugfix | 2026-12-30 | Fichiers et sauvegardes sur le serveur Hostinger |
+| [`fichiers-sur-le-vps`](fichiers-sur-le-vps/fiche.md) | livré | bugfix | 2026-12-30 | Fichiers et sauvegardes sur le serveur Hostinger |
 | [`finitions-generation-menu`](finitions-generation-menu/memo.md) | livré | bugfix | 2026-09-28 | Finitions de la génération des classes et du menu ⋮ au téléphone |
 | [`finitions-ux`](finitions-ux/memo.md) | livré | feature | 2026-09-29 | Finitions UX |
 | [`flux-allege`](flux-allege/memo.md) | livré | refactoring | 2026-11-06 | Un flux allégé : petites branches, retouches, messages, mesure mensuelle |
