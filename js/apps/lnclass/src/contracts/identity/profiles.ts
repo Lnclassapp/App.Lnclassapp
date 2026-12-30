@@ -17,8 +17,16 @@ export type StudentProfileModel = OwnAccount & {
   schoolName: string | null
   push: PushRowModel | null
 }
+/** Les rappels de l'enseignant ; « none » : jamais activés. null sans clé d'envoi ou dans la coque Android. */
+export type TeacherPushModel = { vapidKey: string; state: "none" | "on" | "off" }
+
 /** ambassadorOf : le nombre de collègues parrainés, seulement à partir du seuil. */
-export type TeacherProfileModel = OwnAccount & { role: "teacher"; materialNames: string[]; ambassadorOf: number | null }
+export type TeacherProfileModel = OwnAccount & {
+  role: "teacher"
+  materialNames: string[]
+  ambassadorOf: number | null
+  push: TeacherPushModel | null
+}
 export type SchoolAdminProfileModel = OwnAccount & { role: "school_admin"; schoolName: string | null }
 export type TeamProfileModel = OwnAccount & { role: "team"; teamRole: string | null }
 export type ProfileModel = StudentProfileModel | TeacherProfileModel | SchoolAdminProfileModel | TeamProfileModel

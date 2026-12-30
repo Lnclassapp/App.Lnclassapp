@@ -2,7 +2,7 @@
 export default {
   teams: {
     push_settings: {
-      show: { title: "Notifications", subtitle: "Ce qui part vers les élèves, motif par motif." },
+      show: { title: "Notifications", subtitle: "Ce qui part vers les élèves et les enseignants, motif par motif." },
       banner: {
         switch_off: "L'envoi est coupé sur cet environnement : rien ne part, même coché.",
         not_configured: "L'envoi n'est pas configuré sur cet environnement : rien ne part.",
@@ -17,7 +17,11 @@ export default {
         state_on: "Automatique depuis le %{date}, par %{name}",
         state_off: "Décoché : rien ne part.",
         admin_only: "Seul un admin peut changer ce réglage.",
-        hints: { event: "Part dès l'événement, à toute heure.", reminder: "Part entre 6 h et 21 h." },
+        hints: {
+          event: "Part dès l'événement, à toute heure.",
+          reminder: "Part entre 6 h et 21 h.",
+          teacher: "Part à 10 h, 14 h et 19 h, les jours de cours.",
+        },
       },
       motives: {
         quiz_prep: "Interro demain",
@@ -27,6 +31,7 @@ export default {
         unfinished: "Exercice commencé",
         result: "Résultat ou médaille",
         inactive: "Élève inactif (3, 7, 14 jours)",
+        teacher_assignment: "Enseignant : exercice à donner",
       },
       history: {
         title: "Historique",

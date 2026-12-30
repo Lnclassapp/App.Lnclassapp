@@ -16,14 +16,15 @@ const NOON = utc(2026, 11, 18, 12, 30)
 const SUBSCRIPTION = new PushSubscription({ id: 10, userId: 1, endpoint: "https://push.test/1", p256dh: "p", auth: "a" })
 
 type Row = Parameters<PushDeliveryRepositoryPort["record"]>[0] & { id: number }
-type Options = { answer?: PushAnswer; url?: string; isFindBroken?: boolean; eventLog?: FakeEventLog }
+type Options = { candidate?: PushCandidate; answer?: PushAnswer; url?: string; isFindBroken?: boolean; eventLog?: FakeEventLog }
 
-async function pass({ answer = "delivered", url = "/", isFindBroken = false, eventLog = new FakeEventLog() }: Options = {}) {
+async function pass(options: Options = {}) {
+  const { answer = "delivered", url = "/", isFindBroken = false, eventLog = new FakeEventLog() } = options
   const messages: PushMessage[] = []
   const rows: Row[] = []
   const reporter = new FakeReporter()
   const variables = { kind: "medal", material: "SVT" }
-  const candidate = new PushCandidate({ userId: 1, motive: "result", objectKey: "result:abc", url, variables })
+  const { candidate = new PushCandidate({ userId: 1, motive: "result", objectKey: "result:abc", url, variables }) } = options
   const useCase = new DeliverPushNotifications({
     candidates: { for: async () => [candidate] },
     subscriptions: partial<PushSubscriptionRepositoryPort>({
@@ -68,6 +69,19 @@ async function pass({ answer = "delivered", url = "/", isFindBroken = false, eve
     reports: reporter.reports,
   }
 }
+
+test("un rappel livré à l'enseignant s'écrit avec son rôle", async () => {
+  const candidate = new PushCandidate({
+    userId: 1,
+    motive: "teacher_assignment",
+    objectKey: "t:1",
+    url: "/teachers",
+    variables: { count: 2 },
+  })
+  expect((await pass({ candidate })).events).toMatchObject([
+    { name: "push_sent", role: "teacher", properties: { motive: "teacher_assignment" } },
+  ])
+})
 
 test("un envoi livré écrit push_sent : élève, motif, clé push:<id d'envoi>", async () => {
   const { events } = await pass()

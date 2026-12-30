@@ -136,7 +136,8 @@ describe("agir sur ses notifications", () => {
   const student = actor("student", { userId: 5 })
   test.each<[string, Actor | null, typeof user | null, string]>([
     ["un élève sur lui-même", student, user, "ok"],
-    ["un enseignant", actor("teacher", { userId: 5 }), user, "forbidden"],
+    ["un enseignant sur lui-même", actor("teacher", { userId: 5 }), user, "ok"],
+    ["un enseignant sur un autre compte", actor("teacher", { userId: 5 }), { ...user, id: 6 }, "forbidden"],
     ["une direction", actor("school_admin", { userId: 5 }), user, "forbidden"],
     ["l'équipe", actor("team", { userId: 5 }), user, "forbidden"],
     ["un visiteur", null, user, "forbidden"],

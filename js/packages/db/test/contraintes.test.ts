@@ -135,10 +135,11 @@ const ENUMERATIONS: Record<string, string> = {
   "messages.theme": "ciel lagune menthe citron mangue corail hibiscus lavande indigo nuit",
   "private_study_room_invitations.role": "student teacher",
   "push_approvals.motive": "quiz_prep assignment_due assignment_new unfinished result inactive",
-  "push_deliveries.motive": "inactive assignment_due assignment_new quiz_prep announcement result unfinished",
+  "push_deliveries.motive": "inactive assignment_due assignment_new quiz_prep announcement result unfinished teacher_assignment",
   "push_deliveries.status": "delivered gone retry failed disabled not_configured",
-  "push_motive_setting_changes.motive": "quiz_prep assignment_due assignment_new announcement unfinished result inactive",
-  "push_motive_settings.motive": "quiz_prep assignment_due assignment_new announcement unfinished result inactive",
+  "push_motive_setting_changes.motive":
+    "quiz_prep assignment_due assignment_new announcement unfinished result inactive teacher_assignment",
+  "push_motive_settings.motive": "quiz_prep assignment_due assignment_new announcement unfinished result inactive teacher_assignment",
   "question_images.content_type": "image/jpeg image/png image/webp",
   "questions.question_type":
     "true_false single_choice multiple_correct_2 multiple_correct_3 fill_blank numeric ordering matching select written notebook",

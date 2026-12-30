@@ -16,6 +16,11 @@ const TRACK =
 
 type ModeProps = { mode: PushModeModel; canManage: boolean; onReply: (reply: Partial<PushMotiveSettingReply>) => void }
 
+const hintOf = (motive: PushModeModel["motive"]) => {
+  if (PushMotive.audienceOf(motive) === "teacher") return "teacher"
+  return PushMotive.isEvent(motive) ? "event" : "reminder"
+}
+
 /** `teams/push_settings/_mode` : un motif, son exemple et sa case, envoyée dès qu'elle change ; fermée hors admin. */
 export function PushMode({ mode, canManage, onReply }: ModeProps) {
   const { motive, automatic } = mode
@@ -40,7 +45,7 @@ export function PushMode({ mode, canManage, onReply }: ModeProps) {
         <p className="text-sm text-mute">{mode.example}</p>
         <p id={`${id}_state`} className="text-xs text-mute">
           {[
-            t(PushMotive.isEvent(motive) ? ".hints.event" : ".hints.reminder"),
+            t(`.hints.${hintOf(motive)}`),
             automatic && mode.at !== null ? t(".state_on", { date: l(mode.at, "%-d %b"), name: mode.byName }) : t(".state_off"),
             !canManage && t(".admin_only"),
           ]

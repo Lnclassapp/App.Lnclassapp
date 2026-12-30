@@ -9,7 +9,7 @@ import { present } from "./present.ts"
 
 type Dependencies = { settings: PushMotiveSettingRepositoryPort; policy: ManagePushSettingsPolicy; clock: Clock }
 
-/** Un admin de l'équipe coche ou décoche la case d'un des sept motifs. */
+/** Un admin de l'équipe coche ou décoche la case d'un des motifs. */
 export class UpdatePushMotiveSetting {
   readonly #deps: Dependencies
 

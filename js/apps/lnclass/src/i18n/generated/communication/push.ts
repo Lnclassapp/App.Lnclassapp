@@ -28,6 +28,12 @@ export default {
           medal: { body: "Bravo ! Une nouvelle médaille en %{material}." },
         },
         unfinished: { body: "Tu as commencé un exercice de %{material}. Termine-le !" },
+        teacher_assignment: {
+          body: {
+            one: "%{count} classe a cours aujourd'hui et attend votre exercice.",
+            other: "%{count} classes ont cours aujourd'hui et attendent votre exercice.",
+          },
+        },
       },
     },
   },

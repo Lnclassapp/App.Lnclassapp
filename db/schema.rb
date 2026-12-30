@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_130100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -1046,7 +1046,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_130100) do
     t.index ["sent_at"], name: "index_push_deliveries_on_sent_at"
     t.index ["user_id", "motive", "object_key"], name: "index_push_deliveries_on_user_motive_object", unique: true
     t.index ["user_id", "sent_at"], name: "index_push_deliveries_on_user_id_and_sent_at"
-    t.check_constraint "motive::text = ANY (ARRAY['inactive'::character varying, 'assignment_due'::character varying, 'assignment_new'::character varying, 'quiz_prep'::character varying, 'announcement'::character varying, 'result'::character varying, 'unfinished'::character varying]::text[])", name: "push_deliveries_motive_check"
+    t.check_constraint "motive::text = ANY (ARRAY['inactive'::character varying, 'assignment_due'::character varying, 'assignment_new'::character varying, 'quiz_prep'::character varying, 'announcement'::character varying, 'result'::character varying, 'unfinished'::character varying, 'teacher_assignment'::character varying]::text[])", name: "push_deliveries_motive_check"
     t.check_constraint "status::text = ANY (ARRAY['delivered'::character varying, 'gone'::character varying, 'retry'::character varying, 'failed'::character varying, 'disabled'::character varying, 'not_configured'::character varying]::text[])", name: "push_deliveries_status_check"
   end
 
@@ -1057,7 +1057,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_130100) do
     t.datetime "changed_at", null: false
     t.index ["changed_at"], name: "index_push_motive_setting_changes_on_changed_at"
     t.index ["changed_by_id"], name: "index_push_motive_setting_changes_on_changed_by_id"
-    t.check_constraint "motive::text = ANY (ARRAY['quiz_prep'::character varying, 'assignment_due'::character varying, 'assignment_new'::character varying, 'announcement'::character varying, 'unfinished'::character varying, 'result'::character varying, 'inactive'::character varying]::text[])", name: "push_motive_setting_changes_motive_check"
+    t.check_constraint "motive::text = ANY (ARRAY['quiz_prep'::character varying, 'assignment_due'::character varying, 'assignment_new'::character varying, 'announcement'::character varying, 'unfinished'::character varying, 'result'::character varying, 'inactive'::character varying, 'teacher_assignment'::character varying]::text[])", name: "push_motive_setting_changes_motive_check"
   end
 
   create_table "push_motive_settings", force: :cascade do |t|
@@ -1067,7 +1067,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_130100) do
     t.datetime "updated_at", null: false
     t.index ["motive"], name: "index_push_motive_settings_on_motive", unique: true
     t.index ["updated_by_id"], name: "index_push_motive_settings_on_updated_by_id"
-    t.check_constraint "motive::text = ANY (ARRAY['quiz_prep'::character varying, 'assignment_due'::character varying, 'assignment_new'::character varying, 'announcement'::character varying, 'unfinished'::character varying, 'result'::character varying, 'inactive'::character varying]::text[])", name: "push_motive_settings_motive_check"
+    t.check_constraint "motive::text = ANY (ARRAY['quiz_prep'::character varying, 'assignment_due'::character varying, 'assignment_new'::character varying, 'announcement'::character varying, 'unfinished'::character varying, 'result'::character varying, 'inactive'::character varying, 'teacher_assignment'::character varying]::text[])", name: "push_motive_settings_motive_check"
   end
 
   create_table "push_preferences", force: :cascade do |t|

@@ -39,8 +39,13 @@ test("l'abonnement est rattaché à l'acteur et à la session courante", async (
   expect(registered).toEqual([{ userId: 5, sessionId: 9, endpoint: ENDPOINT, p256dh: "BPkey", auth: "authkey" }])
 })
 
-test("un enseignant est refusé, rien n'est gardé", async () => {
-  expect(codeOf(await register({ actor: actor("teacher", 6) }))).toBe("forbidden")
+test("l'abonnement d'un enseignant va à son compte", async () => {
+  expect(codeOf(await register({ actor: actor("teacher", 6) }))).toBe("ok")
+  expect(registered).toMatchObject([{ userId: 6, sessionId: 9 }])
+})
+
+test("l'équipe est refusée, rien n'est gardé", async () => {
+  expect(codeOf(await register({ actor: actor("team", 6) }))).toBe("forbidden")
   expect(registered).toEqual([])
 })
 

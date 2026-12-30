@@ -58,8 +58,18 @@ test("EV-1 : « Couper » écrit push_opted_out pour l'élève, sans motif, une 
   ])
 })
 
+test("l'enseignant coupe et réactive ses rappels ; la coupure s'écrit avec son rôle", async () => {
+  expect([await turnOff(TEACHER), await turnOn(TEACHER)]).toEqual(["ok", "ok"])
+  expect(calls).toEqual([
+    ["turnOff", 6, NOW],
+    ["sessions", 9],
+    ["turnOn", 6],
+  ])
+  expect(eventLog.events).toMatchObject([{ name: "push_opted_out", userId: 6, role: "teacher" }])
+})
+
 test("EV-2 : un refus, « Réactiver » et « Plus tard » n'écrivent aucun événement ; un journal en échec n'arrête pas la coupure", async () => {
-  await turnOff(TEACHER)
+  await turnOff(actor("team", 8))
   await turnOn(STUDENT)
   await postpone(STUDENT)
   expect(eventLog.events).toEqual([])
@@ -86,7 +96,6 @@ test("« Plus tard » masque l'invitation sept jours", async () => {
 })
 
 test.each<[string, Actor | null]>([
-  ["un enseignant", TEACHER],
   ["une direction", actor("school_admin", 7)],
   ["l'équipe", actor("team", 8)],
   ["un visiteur", null],

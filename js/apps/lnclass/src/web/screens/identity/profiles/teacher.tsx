@@ -8,10 +8,11 @@ import { ThemeSwitch } from "#web/components/theme-switch.tsx"
 import { MAX_TEACHER_SCHOOLS } from "#web/lib/navigation.ts"
 import { useShell } from "#web/lib/shell-context.tsx"
 import { TeacherInformation, useModalRow } from "./teacher-information.tsx"
+import { TeacherPush } from "./teacher-push.tsx"
 
 const t = scope(profiles, "identity.profiles.teacher")
 
-/** « Mon profil » de l'enseignant : informations, établissements, sécurité et apparence. */
+/** « Mon profil » de l'enseignant : informations, établissements, rappels, sécurité et apparence. */
 export function TeacherProfile({ profile }: { profile: TeacherProfileModel }) {
   const { teacherSchools: schools } = useShell()
   const opens = useModalRow()
@@ -49,6 +50,7 @@ export function TeacherProfile({ profile }: { profile: TeacherProfileModel }) {
             value={t(".usage", { count: schools.length, limit: MAX_TEACHER_SCHOOLS })}
           />
         </Group>
+        {profile.push && <TeacherPush {...profile.push} />}
         <Group id="profile_security" title={t(".security")} total={1}>
           <Row title={t(".pin")} value={t(".change_pin")} {...opens("/profile/pin/edit")} />
         </Group>

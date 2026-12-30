@@ -4,8 +4,8 @@ import { systemClock } from "@lnclass/domain/shared/clock"
 
 export type PushProfileState = "hidden" | "off" | "on"
 
-const isSubscribed = async (studentId: number): Promise<boolean> =>
-  (await db().selectFrom("push_subscriptions").where("user_id", "=", studentId).select("id").limit(1).executeTakeFirst()) !== undefined
+const isSubscribed = async (userId: number): Promise<boolean> =>
+  (await db().selectFrom("push_subscriptions").where("user_id", "=", userId).select("id").limit(1).executeTakeFirst()) !== undefined
 
 /** La carte d'invitation aux notifications (sous un résultat réussi) et l'état de la ligne « Notifications » du profil (ADR-0146 §4.4). */
 export class PushInvitationQuery {
@@ -22,15 +22,15 @@ export class PushInvitationQuery {
   }
 
   /** « hidden » : jamais touché « Oui » (ni abonnement, ni coupé), ou coque Android. Le navigateur précise l'appareil. */
-  async profileState({ studentId, shell = false }: { studentId: number; shell?: boolean }): Promise<PushProfileState> {
+  async profileState({ userId, shell = false }: { userId: number; shell?: boolean }): Promise<PushProfileState> {
     if (shell) return "hidden"
     const turnedOff = await db()
       .selectFrom("push_preferences")
-      .where("user_id", "=", studentId)
+      .where("user_id", "=", userId)
       .where("turned_off_at", "is not", null)
       .select("id")
       .executeTakeFirst()
     if (turnedOff) return "off"
-    return (await isSubscribed(studentId)) ? "on" : "hidden"
+    return (await isSubscribed(userId)) ? "on" : "hidden"
   }
 }
