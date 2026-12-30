@@ -19,7 +19,7 @@ concurrency:
 jobs:
   reexamen:
     name: reexamen
-    if: github.repository == 'Lnclassapp/App.Lnclassapp-26-dec-2026'
+    if: github.repository == 'Lnclassapp/App.Lnclassapp'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
