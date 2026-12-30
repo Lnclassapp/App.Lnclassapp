@@ -1,8 +1,9 @@
-export type HqClassroom = {
+export type HqSchool = {
   readonly id: string
   readonly name: string
-  readonly school: { readonly id: string; readonly name: string; readonly drena: { readonly id: string; readonly name: string } }
+  readonly drena: { readonly id: string; readonly name: string }
 }
+export type HqClassroom = { readonly id: string; readonly name: string; readonly school: HqSchool }
 export type HqTeacher = { readonly id: string; readonly name: string; readonly contact: string | null }
 
 /**
@@ -25,6 +26,8 @@ export type HqFactContent =
     }
   | { readonly kind: "assignment_created"; readonly classroom: HqClassroom; readonly teacher: HqTeacher; readonly material: string }
   | { readonly kind: "exercise_completed"; readonly classroom: HqClassroom; readonly material: string }
+  /** Tout enseignant inscrit, même sans classe ; ses établissements, le principal d'abord, ou aucun. */
+  | { readonly kind: "teacher_saved"; readonly teacher: HqTeacher; readonly schools: readonly HqSchool[] }
   | { readonly kind: "teacher_erased"; readonly teacher: { readonly id: string } }
   | {
       readonly kind: "holidays_set"

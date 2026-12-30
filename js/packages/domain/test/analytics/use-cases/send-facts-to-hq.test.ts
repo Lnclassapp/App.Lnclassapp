@@ -171,6 +171,18 @@ describe("l'état des classes", () => {
     expect(await sender.call()).toMatchObject({ changes: 0 })
   })
 
+  it("dit un enseignant une fois, et se tait quand il disparaît : son effacement a son propre fait", async () => {
+    const teacher = { id: "t1", name: "Awa Exemple", contact: null }
+    state.set("teacher:t1", { id: "f1", at: now, kind: "teacher_saved", teacher, schools: [] })
+    const sender = build()
+    expect(await sender.call()).toMatchObject({ changes: 1 })
+    minuteLater()
+    expect(await sender.call()).toMatchObject({ changes: 0 })
+    minuteLater()
+    state.clear()
+    expect(await sender.call()).toMatchObject({ changes: 0 })
+  })
+
   it("repart si l'envoi a été coupé, ou si HQ a perdu sa mémoire", async () => {
     state.set("c1", saved(40))
     const sender = build()

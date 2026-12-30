@@ -3,6 +3,7 @@ import type { User } from "@lnclass/domain/identity/entities/user"
 import type { RegistrationRepositoryPort } from "@lnclass/domain/identity/ports/registration-repository-port"
 import { newPublicId } from "@lnclass/domain/shared/public-id"
 import { failure, type Result, success } from "@lnclass/domain/shared/result"
+import { requestHqPass } from "#server/infrastructure/analytics/gateways/hq-pass.ts"
 import { acceptInvitation } from "./invitation-repository.ts"
 import { digestPin } from "./pin-digest.ts"
 import { toUser, USER_COLUMNS } from "./user-repository.ts"
@@ -64,6 +65,7 @@ const register = async (
           .returning(USER_COLUMNS)
           .executeTakeFirstOrThrow()
         await complete?.(created.id, now)
+        if (role === "teacher") requestHqPass("full")
         return created
       },
       { requiresNew: true },

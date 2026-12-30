@@ -3,6 +3,7 @@ import { JoinRequest } from "@lnclass/domain/school/entities/join-request"
 import type { JoinRequestRepositoryPort, JoinRequestVia } from "@lnclass/domain/school/ports/join-request-repository-port"
 import { newPublicId } from "@lnclass/domain/shared/public-id"
 import { failure, type Result, success } from "@lnclass/domain/shared/result"
+import { requestHqPass } from "#server/infrastructure/analytics/gateways/hq-pass.ts"
 
 const PENDING = "pending"
 
@@ -66,6 +67,7 @@ export class JoinRequestRepository implements JoinRequestRepositoryPort {
             .where("id", "=", input.id)
             .executeTakeFirstOrThrow()
           await db().insertInto("teacher_schools").values({ teacher_id, school_id, primary: true, created_at: input.at }).execute()
+          requestHqPass("full")
           return true
         },
         { requiresNew: true },

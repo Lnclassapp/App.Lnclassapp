@@ -1,6 +1,6 @@
 import { createHmac, randomUUID } from "node:crypto"
 import { db } from "@lnclass/db"
-import type { HqClassroom, HqFact, HqFactContent, HqTeacher } from "@lnclass/domain/analytics/entities/hq-fact"
+import type { HqClassroom, HqFact, HqFactContent, HqSchool, HqTeacher } from "@lnclass/domain/analytics/entities/hq-fact"
 import type { HqFactsReadPort } from "@lnclass/domain/analytics/ports/hq-facts-read-port"
 import { SessionDays } from "@lnclass/domain/classroom/entities/session-days"
 import { toCalendarDate } from "@lnclass/domain/shared/calendar-date"
@@ -11,22 +11,10 @@ const DAY = 24 * HOUR
 /** Au-delà, HQ a déjà appris l'archivage ou la suppression, ou n'a jamais connu l'objet. */
 const REMEMBERED = 60 * DAY
 
-type PlaceRow = {
-  classroom_id: string
-  classroom: string
-  school_id: string
-  school: string
-  drena_id: string
-  drena: string
-}
-const PLACE = [
-  "classrooms.public_id as classroom_id",
-  "classrooms.name as classroom",
-  "schools.public_id as school_id",
-  "schools.name as school",
-  "drenas.public_id as drena_id",
-  "drenas.name as drena",
-] as const
+type SchoolRow = { school_id: string; school: string; drena_id: string; drena: string }
+const SCHOOL = ["schools.public_id as school_id", "schools.name as school", "drenas.public_id as drena_id", "drenas.name as drena"] as const
+type PlaceRow = SchoolRow & { classroom_id: string; classroom: string }
+const PLACE = ["classrooms.public_id as classroom_id", "classrooms.name as classroom", ...SCHOOL] as const
 const TEACHER = ["users.public_id as teacher_id", "users.first_name", "users.last_name", "users.contact"] as const
 type TeacherRow = { teacher_id: string; first_name: string; last_name: string; contact: string | null }
 
@@ -41,10 +29,15 @@ const clean = (text: string, max: number): string =>
     .toWellFormed()
     .trim() || "?"
 
+const schoolOf = (row: SchoolRow): HqSchool => ({
+  id: row.school_id,
+  name: clean(row.school, MAX.school),
+  drena: { id: row.drena_id, name: clean(row.drena, MAX.drena) },
+})
 const placeOf = (row: PlaceRow): HqClassroom => ({
   id: row.classroom_id,
   name: clean(row.classroom, MAX.classroom),
-  school: { id: row.school_id, name: clean(row.school, MAX.school), drena: { id: row.drena_id, name: clean(row.drena, MAX.drena) } },
+  school: schoolOf(row),
 })
 const teacherOf = (row: TeacherRow): HqTeacher => ({
   id: row.teacher_id,
@@ -143,8 +136,10 @@ export class HqFactsQuery implements HqFactsReadPort {
 
   async state({ at }: { at: Date }): Promise<Map<string, HqFact>> {
     const remembered = new Date(at.getTime() - REMEMBERED)
-    const [classrooms, teachings, days, erased, holidays] = await Promise.all([
+    const [classrooms, teachers, attachments, teachings, days, erased, holidays] = await Promise.all([
       this.#classrooms(remembered),
+      this.#teachers(),
+      this.#attachments(),
       this.#teachings(),
       db()
         .selectFrom("classroom_session_days")
@@ -156,7 +151,8 @@ export class HqFactsQuery implements HqFactsReadPort {
         .selectFrom("users")
         .select("public_id")
         .where("role", "=", "teacher")
-        .where("anonymized_at", ">", remembered)
+        // Sans limite de temps : si l'envoi reste coupé longtemps, HQ doit quand même oublier le nom et le numéro.
+        .where("anonymized_at", "is not", null)
         .orderBy("id")
         .execute(),
       db()
@@ -170,6 +166,7 @@ export class HqFactsQuery implements HqFactsReadPort {
     const state = new Map<string, HqFact>()
     const put = (key: string, content: HqFactContent, since = at) => state.set(key, { id: randomUUID(), at: since, ...content })
     const byClassroom = Map.groupBy(teachings, (row) => row.classroom_id)
+    const schools = Map.groupBy(attachments, (row) => row.teacher_id)
     const weekdays = Map.groupBy(days, (row) => `${row.teacher_id}:${row.classroom_id}`)
 
     for (const row of classrooms) {
@@ -195,6 +192,12 @@ export class HqFactsQuery implements HqFactsReadPort {
         )
       }
     }
+    for (const row of teachers)
+      put(`teacher:${row.teacher_id}`, {
+        kind: "teacher_saved",
+        teacher: teacherOf(row),
+        schools: (schools.get(row.user_id) ?? []).map(schoolOf),
+      })
     for (const { public_id } of erased) put(`erased:${public_id}`, { kind: "teacher_erased", teacher: { id: public_id } })
     put("holidays", { kind: "holidays_set", holidays: holidays.map((row) => ({ ...row, label: clean(row.label, MAX.label) })) })
     return state
@@ -218,6 +221,28 @@ export class HqFactsQuery implements HqFactsReadPort {
       )
       .where((eb) => eb.or([eb("classrooms.status", "=", "active"), eb("classrooms.archived_at", ">", remembered)]))
       .orderBy("classrooms.id")
+      .execute()
+  }
+
+  #teachers() {
+    return db()
+      .selectFrom("users")
+      .select([...TEACHER, "users.id as user_id"])
+      .where("users.role", "=", "teacher")
+      .where("users.anonymized_at", "is", null)
+      .orderBy("users.id")
+      .execute()
+  }
+
+  #attachments() {
+    return db()
+      .selectFrom("teacher_schools")
+      .innerJoin("schools", "schools.id", "teacher_schools.school_id")
+      .innerJoin("drenas", "drenas.id", "schools.drena_id")
+      .select([...SCHOOL, "teacher_schools.teacher_id"])
+      .orderBy("teacher_schools.primary", "desc")
+      .orderBy("teacher_schools.created_at")
+      .orderBy("teacher_schools.id")
       .execute()
   }
 

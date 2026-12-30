@@ -1,6 +1,8 @@
+import { db } from "@lnclass/db"
 import { create, inRollback } from "@lnclass/db/testing"
 import { Assignable } from "@lnclass/domain/classroom/entities/assignable"
 import { Classroom } from "@lnclass/domain/classroom/entities/classroom"
+import { User } from "@lnclass/domain/identity/entities/user"
 import { Drena } from "@lnclass/domain/school/entities/drena"
 import { School } from "@lnclass/domain/school/entities/school"
 import { SchoolHoliday } from "@lnclass/domain/school/entities/school-holiday"
@@ -14,8 +16,10 @@ import { ClassroomRepository } from "#server/infrastructure/classroom/repositori
 import { MembershipRepository } from "#server/infrastructure/classroom/repositories/membership-repository.ts"
 import { SessionDaysRepository } from "#server/infrastructure/classroom/repositories/session-days-repository.ts"
 import { TeachingRepository } from "#server/infrastructure/classroom/repositories/teaching-repository.ts"
+import { RegistrationRepository } from "#server/infrastructure/identity/repositories/registration-repository.ts"
 import { UserRepository } from "#server/infrastructure/identity/repositories/user-repository.ts"
 import { DrenaRepository } from "#server/infrastructure/school/repositories/drena-repository.ts"
+import { JoinRequestRepository } from "#server/infrastructure/school/repositories/join-request-repository.ts"
 import { SchoolHolidayRepository } from "#server/infrastructure/school/repositories/school-holiday-repository.ts"
 import { SchoolRepository } from "#server/infrastructure/school/repositories/school-repository.ts"
 import { setQueue } from "#server/jobs/runner.ts"
@@ -224,5 +228,56 @@ it(
     expect(await passes(() => repository.updatePin({ userId, pin: "4827" }))).toEqual([])
     expect(await passes(() => repository.anonymize({ userId, firstName: "Compte", lastName: "supprimé", at }))).toEqual(["full"])
     expect(await passes(rename((await createStudent()).id))).toEqual([])
+  }),
+)
+
+it(
+  "l'inscription d'un enseignant, pas celle d'un élève",
+  inRollback(async () => {
+    const repository = new RegistrationRepository()
+    const register = (role: "teacher" | "student", contact: string) => () => {
+      const account = { user: new User({ lastName: "Koné", firstName: "Awa", gender: "female", contact, role }), pin: "2468" }
+      return role === "teacher" ? repository.createTeacher({ ...account, joinedVia: "standard" }) : repository.createStudent(account)
+    }
+    expect(await passes(register("teacher", "0100000001"))).toEqual(["full"])
+    expect(await passes(register("teacher", "0100000001")), "numéro déjà pris").toEqual([])
+    expect(await passes(register("student", "0100000002"))).toEqual([])
+  }),
+)
+
+it(
+  "les établissements d'un enseignant",
+  inRollback(async () => {
+    const repository = new SchoolRepository()
+    const { id: teacherId } = await createTeacher()
+    const [first, second] = [await create("schools"), await create("schools")]
+    const attach = () => repository.attachTeacher({ teacherId, schoolId: first.id, primary: true, at })
+    expect(await passes(attach)).toEqual(["full"])
+    expect(await passes(attach), "déjà rattaché").toEqual([])
+    const attachSecond = (cap: number) => () => repository.attachTeacherWithinCap({ teacherId, schoolId: second.id, cap, at: later(1) })
+    expect(await passes(attachSecond(1)), "plafond atteint").toEqual([])
+    expect(await passes(attachSecond(2))).toEqual(["full"])
+    const detach = () => repository.detachTeacher({ teacherId, schoolId: first.id })
+    expect(await passes(detach)).toEqual(["full"])
+    expect(await passes(detach), "déjà détaché").toEqual([])
+    const promote = () => repository.promotePrimary({ teacherId })
+    expect(await passes(promote)).toEqual(["full"])
+    expect(await passes(promote), "déjà principal").toEqual([])
+  }),
+)
+
+it(
+  "une demande de rattachement, quand elle est acceptée",
+  inRollback(async () => {
+    const repository = new JoinRequestRepository()
+    const [teacher, school, team] = [await createTeacher(), await create("schools"), await create("users", { role: "team" })]
+    expect(
+      await passes(() => repository.create({ teacherId: teacher.id, schoolId: school.id, at, maxPending: 5 })),
+      "seulement demandée",
+    ).toEqual([])
+    const { id } = await db().selectFrom("school_join_requests").select("id").where("teacher_id", "=", teacher.id).executeTakeFirstOrThrow()
+    const approve = () => repository.approve({ id, decidedById: team.id, via: "team", at })
+    expect(await passes(approve)).toEqual(["full"])
+    expect(await passes(approve), "déjà acceptée").toEqual([])
   }),
 )

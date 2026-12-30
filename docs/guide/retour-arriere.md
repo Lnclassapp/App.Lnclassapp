@@ -120,7 +120,7 @@ Le retour à Rails n'a été joué que dans la [répétition](../../js/trial/reh
 
 ## 9. Ouvrir ou couper l'envoi des faits vers HQ
 
-Node envoie à HQ (`lnclasshq.com`, l'application interne de l'équipe) les exercices donnés et terminés, les classes et les jours de séance. **Coupé par défaut**, et en production seulement : ni develop, ni les répétitions.
+Node envoie à HQ (`lnclasshq.com`, l'application interne de l'équipe) les exercices donnés et terminés, les enseignants inscrits, les classes et les jours de séance. **Coupé par défaut**, et en production seulement : ni develop, ni les répétitions.
 
 - **Ouvrir** : *Actions › Déploiement › Run workflow*, branche `main`, SHA déjà en ligne, `hq` = `ouvert`. Le site est coupé le temps d'un déploiement. Refusé, sans rien envoyer, si Rails sert ou si la version en ligne ne sait pas lire le secret.
 - **Couper** : la même chose avec `hq` = `coupé`. Les faits du temps coupé ne sont pas perdus : ils se calculent depuis la base.

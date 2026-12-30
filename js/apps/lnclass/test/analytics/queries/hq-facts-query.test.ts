@@ -169,7 +169,7 @@ it(
     const recent = await create("classrooms", { ...old, archived_at: new Date("2026-12-01T00:00:00Z") })
     await create("school_holidays", { starts_on: "2026-12-20", ends_on: "2027-01-04", label: "Congés de Noël" })
     await create("school_holidays", { starts_on: "2026-07-01", ends_on: "2026-09-10", label: "Grandes vacances" })
-    const erased = await create("users", { role: "teacher", contact: null, anonymized_at: new Date("2026-12-05T00:00:00Z") })
+    const erased = await create("users", { role: "teacher", contact: null, anonymized_at: new Date("2026-09-01T00:00:00Z") }) // jamais oublié
 
     const state = await query.state({ at: AT })
     expect(state.get(`classroom:${made.classroom.public_id}`)).toMatchObject({ at: AT, active: true, students: 1, teachers: [{}, {}] })
@@ -183,6 +183,51 @@ it(
     expect(ofKind(state, "holidays_set")).toMatchObject([
       { holidays: [{ starts_on: "2026-12-20", ends_on: "2027-01-04", label: "Congés de Noël" }] },
     ])
+    expect(ofKind(state, "teacher_erased")).toMatchObject([{ teacher: { id: erased.public_id } }])
+  }),
+)
+
+it(
+  "donne tout enseignant inscrit, même sans classe, avec ses établissements",
+  inRollback(async () => {
+    const { drena, school, teacher } = await world()
+    const teachers = { role: "teacher", last_name: "Exemple" }
+    const newcomer = await create("users", { ...teachers, first_name: "Koffi", contact: "0100000002" })
+    const attached = await create("users", { ...teachers, first_name: "Mariam", contact: "0100000003" })
+    const other = await create("schools", { drena_id: drena.id, name: "Collège Exemple" })
+    for (const [school_id, primary, clock] of [
+      [school.id, false, "08:00"],
+      [other.id, true, "09:00"],
+    ] as const)
+      await create("teacher_schools", { teacher_id: attached.id, school_id, primary, created_at: time(clock) })
+    const erased = await create("users", { role: "teacher", contact: null, anonymized_at: time("08:00") })
+    await create("teacher_schools", { teacher_id: erased.id, school_id: school.id })
+    for (const role of ["team", "school_admin"]) await create("users", { role })
+
+    const state = await query.state({ at: AT })
+    expect(ofKind(state, "teacher_saved")).toHaveLength(3)
+    const place = { drena: { id: drena.public_id, name: "Abidjan 1" } }
+    const expected = [
+      [teacher, "Awa Exemple", "0100000001", []],
+      [newcomer, "Koffi Exemple", "0100000002", []],
+      [
+        attached,
+        "Mariam Exemple",
+        "0100000003",
+        [
+          { id: other.public_id, name: "Collège Exemple", ...place },
+          { id: school.public_id, name: "Lycée Exemple", ...place },
+        ],
+      ],
+    ] as const
+    for (const [{ public_id }, name, contact, schools] of expected)
+      expect(state.get(`teacher:${public_id}`)).toEqual({
+        id: expect.any(String),
+        at: AT,
+        kind: "teacher_saved",
+        teacher: { id: public_id, name, contact },
+        schools,
+      })
     expect(ofKind(state, "teacher_erased")).toMatchObject([{ teacher: { id: erased.public_id } }])
   }),
 )
