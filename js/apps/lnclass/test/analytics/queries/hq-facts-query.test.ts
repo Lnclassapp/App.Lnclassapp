@@ -54,6 +54,17 @@ const finish = (
     completed_at,
     ...more,
   })
+async function slicesOf(from: HqFactsQuery): Promise<Map<string, HqFact>[]> {
+  const slices: Map<string, HqFact>[] = []
+  for await (const slice of from.state({ at: AT })) slices.push(slice)
+  return slices
+}
+/** Les tranches réunies : une clé ne vient que dans une seule. */
+async function stateOf(from: HqFactsQuery): Promise<Map<string, HqFact>> {
+  const entries = (await slicesOf(from)).flatMap((slice) => [...slice])
+  expect(new Set(entries.map(([key]) => key)).size).toBe(entries.length)
+  return new Map(entries)
+}
 const ofKind = (state: Map<string, HqFact>, kind: HqFact["kind"]) => [...state.values()].filter((fact) => fact.kind === kind)
 
 it(
@@ -90,7 +101,7 @@ it(
       },
     ])
     expect(await query.events(WINDOW)).toEqual(facts)
-    const text = JSON.stringify([facts, [...(await query.state({ at: AT }))]])
+    const text = JSON.stringify([facts, [...(await stateOf(query))]])
     for (const hidden of ["Secret", "0700000099", made.student.public_id, session.public_id, assignment.public_id])
       expect(text).not.toContain(hidden)
   }),
@@ -144,7 +155,7 @@ it(
   "ramène un nom vide ou trop long dans les limites du contrat",
   inRollback(async () => {
     await create("school_holidays", { starts_on: "2026-12-20", ends_on: "2026-12-21", label: "🎄".repeat(60) })
-    const [holidays] = ofKind(await query.state({ at: AT }), "holidays_set")
+    const [holidays] = ofKind(await stateOf(query), "holidays_set")
     expect(holidays).toMatchObject({ holidays: [{ label: "🎄".repeat(30) }] })
   }),
 )
@@ -171,7 +182,7 @@ it(
     await create("school_holidays", { starts_on: "2026-07-01", ends_on: "2026-09-10", label: "Grandes vacances" })
     const erased = await create("users", { role: "teacher", contact: null, anonymized_at: new Date("2026-12-05T00:00:00Z") })
 
-    const state = await query.state({ at: AT })
+    const state = await stateOf(query)
     expect(state.get(`classroom:${made.classroom.public_id}`)).toMatchObject({ at: AT, active: true, students: 1, teachers: [{}, {}] })
     expect(state.get(`classroom:${inClosed.public_id}`)).toMatchObject({ active: false })
     expect(state.get(`classroom:${recent.public_id}`)).toMatchObject({ active: false })
@@ -184,5 +195,20 @@ it(
       { holidays: [{ starts_on: "2026-12-20", ends_on: "2027-01-04", label: "Congés de Noël" }] },
     ])
     expect(ofKind(state, "teacher_erased")).toMatchObject([{ teacher: { id: erased.public_id } }])
+  }),
+)
+
+it(
+  "lit l'état par tranches de classes, sans rien changer à ce qu'il dit",
+  inRollback(async () => {
+    const made = await world()
+    for (const name of ["3e 3", "3e 4"]) {
+      const classroom = await create("classrooms", { school_id: made.school.id, name })
+      await create("teacher_classrooms", { teacher_id: made.teacher.id, classroom_id: classroom.id })
+    }
+    const sliced = new HqFactsQuery({ idKey: Buffer.from("clé de test"), slice: 1 })
+    expect((await slicesOf(sliced)).map(({ size }) => size)).toEqual([2, 2, 2, 1])
+    const content = (state: Map<string, HqFact>) => [...state].map(([key, fact]) => [key, { ...fact, id: null }])
+    expect(content(await stateOf(sliced))).toEqual(content(await stateOf(query)))
   }),
 )
