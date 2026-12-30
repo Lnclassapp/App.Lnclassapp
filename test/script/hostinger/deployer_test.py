@@ -294,6 +294,74 @@ class ServeProductionTest(unittest.TestCase):
         vps.file = "nouveau"
         self.assertServed(vps, "node", vps.deploy("rails"))
 
+    # Node perdu au premier envoi, puis une coupure : Caddy vise encore Node, même si l'envoi demandait Rails.
+    def test_a_return_to_rails_cut_after_losing_node_still_gives_the_route_to_rails(self):
+        for revision in ("neuve", "suivante"):
+            count = iter(range(99))
+            vps = Vps({**SERVED, "APP_REVISION": "neuve"},
+                      fails=lambda s: next(count) == 1 or (s["COMPOSE_PROFILES"] == "node" and s["NODE_REPLICAS"] == "1" and s["compose"] == "nouveau"))
+            vps.file = "nouveau"
+            message = vps.deploy("rails", revision=revision)
+            self.assertIn("ÉCHEC", message)
+            self.assertServed(vps, "rails", message)
+            self.assertIsNone(vps.containers["node"])
+
+    def test_the_new_rails_serves_when_neither_the_previous_one_nor_node_does(self):
+        for before in (SERVED, RAILS_OFF):
+            vps = Vps({**before, "APP_REVISION": "neuve"}, sick=["rails:neuve", "node:neuve"],
+                      fails=lambda s: s["NODE_REVISION"] == "suivante" and s["COMPOSE_PROFILES"] == "node" and s["NODE_REPLICAS"] == "1")
+            self.assertServed(vps, "rails", vps.deploy(revision="suivante"))
+            self.assertState(vps, RAILS, APP_REVISION="suivante", RAILS_REPLICAS="")
+
+    # Rails de nouveau arrêté n'a plus de tâches ; Node les avait rendues : personne ne les a, et c'est dit.
+    def test_scheduled_tasks_without_an_owner_are_said(self):
+        def lost(state):
+            if state["RAILS_JOBS"] == "on" and state["RAILS_REPLICAS"] != "0":
+                vps.containers["node"], vps.jobs["node"] = None, False
+                return True
+        vps = Vps({**RAILS_OFF, "APP_REVISION": "neuve"}, fails=lost)
+        message = vps.deploy("rails")
+        self.assertIn("Node sert, sans tâches programmées, relancer avec SERVED_BY=node", message)
+        self.assertState(vps, NODE, RAILS_REPLICAS="0", RAILS_JOBS="off", NODE_JOBS="0")
+        self.assertFalse(vps.both)
+
+        # Le dernier envoi du retour : l'adresse est à Rails, Node est parti, les tâches n'ont pas suivi.
+        vps = Vps(SERVED, fails=lambda state: state["RAILS_JOBS"] == "on")
+        self.assertIn("sans tâches programmées, relancer avec SERVED_BY=rails", vps.deploy("rails"))
+        self.assertEqual([side for side, busy in vps.jobs.items() if busy], [])
+
+    def test_a_first_switch_with_a_wrong_key_puts_the_previous_keys_back(self):
+        wrong = lambda s: s["COMPOSE_PROFILES"] == "node" and s["NODE_REPLICAS"] == "1" and s.get("NODE_PRIMARY_KEY") == "fausse"
+        for before in (KEYS, {}):
+            for revision in ("ancienne", "neuve"):
+                vps = Vps(before, fails=wrong)
+                vps.file, rails = "nouveau", vps.containers["rails"]
+                keys = {"LNCLASS_" + name: "x" for name in KEYS}
+                message = vps.deploy("node", revision=revision, **{**keys, **self.WRONG})
+                self.assertRegex(message, "ÉCHEC.*clés précédentes de Node remises")
+                self.assertEqual({name: vps.env.get(name) for name in KEYS}, {name: before.get(name) for name in KEYS})
+                self.assertEqual((vps.sent[-1]["COMPOSE_PROFILES"], vps.compose), ("", "services: {}"))
+                self.assertEqual((vps.containers["rails"], vps.jobs["rails"]), (rails, True))
+                self.assertRegex(vps.deploy(revision="corrigee"), "servie par rails")
+                self.assertState(vps, RAILS)
+
+    # L'envoi en échec avait déjà remplacé Rails : la remise des clés ne le ramène pas à la version d'avant.
+    def test_putting_the_keys_back_keeps_the_rails_that_runs(self):
+        def wrong(state):
+            if state["COMPOSE_PROFILES"] == "node":
+                vps.containers["rails"] = ("lnclass-app-1", "lnclass-app:" + state["APP_REVISION"])
+                return True
+        vps = Vps(KEYS, fails=wrong)
+        vps.deploy("node", **self.WRONG)
+        self.assertState(vps, KEYS, APP_REVISION="neuve", SERVED_BY="rails")
+
+    def test_keys_that_could_not_be_put_back_are_said(self):
+        vps = Vps(KEYS, fails=lambda _state: True)
+        message = vps.deploy("node", **self.WRONG)
+        self.assertRegex(message, "^Hostinger: action en ÉCHEC.*clés précédentes de Node n'ont pas été remises")
+        self.assertNotIn("fausse", message)
+        self.assertEqual({s["SERVED_BY"] for s in vps.sent}, {"rails"})
+
     def test_rails_stops_last_and_stays_stopped(self):
         vps = Vps(SERVED)
         self.assertIn("Rails arrêté", vps.deploy(rails="0"))
