@@ -122,7 +122,7 @@ Les écarts vus par le comparateur sont aussi dans `tools/compare/accepted.json`
 - **Une tâche de plus que Rails : `analytics/send_facts_to_hq`.** Elle envoie à l'application interne de l'équipe les exercices donnés et terminés, les classes, les jours de séance et les congés.
   - L'envoi part un peu plus d'une minute après l'action, les actions proches ensemble. Un passage de contrôle, toutes les 10 minutes, rattrape ce qui manque.
   - Le nom et le numéro des enseignants passent ; d'un élève, rien : un nombre par classe, et des copies finies sans auteur.
-  - Éteinte tant que `HQ_URL` et `HQ_FACTS_SECRET` sont absents. Elle n'écrit rien dans la base.
+  - Éteinte tant que `HQ_URL` est absente. En production, le secret se lit dans le fichier que HQ garde sur le serveur (`HQ_FACTS_SECRET_FILE`) ; s'il est illisible, l'application démarre, l'envoi reste éteint et le journal porte `hq_off`. Elle n'écrit rien dans la base.
 - **Une tâche de fond en échec n'est jamais rejouée toute seule, comme dans Rails.** Seule une tâche coupée par l'arrêt du serveur repart, une fois, au démarrage suivant.
   - `job_failed` et `job_interrupted` portent l'identifiant de la tâche dans le journal ; `job_expired` signale une tâche trop longue.
 - **Données du site de test, jamais celles de la production ni de la base comparée.**

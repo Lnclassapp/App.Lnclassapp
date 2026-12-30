@@ -37,8 +37,12 @@ NODE_SECRETS = ("NODE_SECRET_KEY_BASE", "NODE_PRIMARY_KEY", "NODE_DETERMINISTIC_
 SESSION_SECRETS_NODE = {name: "LNCLASS_" + name for name in NODE_SECRETS}
 # The images construction.yaml builds that an older revision does not have.
 DOCKERFILES = {"lnclass-node": "js/apps/lnclass/Dockerfile"}
+# Sending facts to HQ, the team's application on the same VPS: its address, and the volume where it keeps their secret.
+HQ_OPEN = {"HQ_URL": "https://lnclasshq.com", "HQ_VOLUME": "lnclass-hq_passage", "HQ_EXTERNAL": "true"}
+# A Node without this file does not start with HQ_URL alone.
+HQ_READER = "js/apps/lnclass/src/server/hq-config.ts"
 # What a running Node was started with.
-NODE_OWN = (*NODE_SECRETS, "NODE_REVISION", "NODE_JOBS")
+NODE_OWN = (*NODE_SECRETS, *HQ_OPEN, "NODE_REVISION", "NODE_JOBS")
 
 SERVING = {
     "rails": {"SERVED_BY": "rails", "RAILS_JOBS": "on", "NODE_JOBS": "0", "NODE_REPLICAS": "0", "COMPOSE_PROFILES": ""},
@@ -202,6 +206,7 @@ def serve_production(compose_path, env, sites, before, content):
     # Going back to Rails keeps the keys of the Node that serves until then.
     if target == "node":
         overlay_session_secrets(env, SESSION_SECRETS_NODE)
+    set_hq(env, target, before)
     production = Production(compose_path, env, sites, before, content)
     stop_rails = rails_to_stop(production, target)
     print(f"production à servir par {target}" + (", Rails arrêté" if stop_rails else ""))
@@ -214,13 +219,41 @@ def serve_production(compose_path, env, sites, before, content):
         # Nothing sent, or nobody meant to serve: nothing to put back.
         if not production.sent or production.maintenance or "--dry-run" in sys.argv:
             raise
-        sys.exit(production.with_jobs(recover(production, target, before, content, failure)))
+        ended = production.with_jobs(recover(production, target, before, content, failure))
+        still_open = os.environ.get("HQ") == "0" and production.applied.get("HQ_URL")
+        sys.exit(f"{ended} — envoi vers HQ toujours ouvert, relancer avec hq = coupé" if still_open else ended)
     if target == "node" and production.rails_stopped and not stop_rails:
         production.need("rails", production.revision, "Node sert toujours, Rails n'a pas redémarré")
     # Node is gone: this Rails is alone, its last restart is waited for.
     if target == "rails" and before.get("SERVED_BY") == "node":
         production.need("rails", production.revision, "il a l'adresse, Node est arrêté, personne ne sert")
     print(f"production servie par {target} en {production.elapsed()} s")
+
+
+# Off until asked for (HQ=1), then kept by the deployments that follow, until HQ=0 or a return to Rails: stopping Node
+# must not depend on a volume of HQ. Off, the names leave the .env: Node must not be started again for an empty value.
+def set_hq(env, target, before):
+    wanted = os.environ.get("HQ") or ""
+    if wanted not in ("", "0", "1"):
+        sys.exit(f"HQ={wanted} : 0 (coupé) ou 1 (ouvert) attendu")
+    refused = "envoi vers HQ refusé, rien envoyé — "
+    if wanted == "1" and target != "node":
+        sys.exit(refused + "c'est Node qui envoie, et Rails servirait")
+    # Kept only from a Node that serves: a first switch that failed leaves its settings in the .env.
+    kept = target == before.get("SERVED_BY") == "node" and bool(env.get("HQ_URL"))
+    is_open = wanted == "1" or (not wanted and kept)
+    # to_node first sends the new settings with the Node that serves now.
+    revisions = (env["APP_REVISION"], before.get("NODE_REVISION") if target == "node" else None)
+    if is_open and not all(in_revision(revision, HQ_READER) for revision in revisions if revision):
+        if wanted:
+            sys.exit(refused + "la version à déployer et celle qui sert doivent savoir lire le secret : déployer d'abord")
+        print("::notice::envoi vers HQ coupé : cette version ne sait pas lire le secret")
+        is_open = False
+    for name, value in HQ_OPEN.items():
+        env.pop(name, None)
+        if is_open:
+            env[name] = value
+    print("envoi vers HQ demandé : " + ("ouvert" if is_open else "coupé"))
 
 
 LOGS = "(script/hostinger/journaux.py lnclass)"
@@ -430,9 +463,10 @@ def recover(production, target, before, content, failure):
 # The keys and the revision that Node last started with: those of a failed send may be the reason of the failure.
 def with_node_applied(production, env):
     applied = production.applied
-    keys = {name: applied[name] for name in NODE_SECRETS if name in applied}
+    given = (*NODE_SECRETS, *HQ_OPEN)
+    keys = {name: applied[name] for name in given if name in applied}
     revision = applied.get("NODE_REVISION") or env.get("NODE_REVISION")
-    return {**{name: value for name, value in env.items() if name not in NODE_SECRETS}, **keys,
+    return {**{name: value for name, value in env.items() if name not in given}, **keys,
             **({"NODE_REVISION": revision} if revision else {})}
 
 
@@ -534,7 +568,8 @@ def leave_node(production, previous):
     production.push(**SERVING["rails"], APP_REVISION=production.revision)
 
 
-# Rails does not run: nothing leaves Node before Rails is healthy; then the scheduled tasks, the route last.
+# Rails does not run: nothing leaves Node before Rails is healthy (if it was sending to HQ, the first send restarts it
+# without: set_hq); then the scheduled tasks, the route last.
 def start_rails(production):
     production.push_even_without_node(APP_REVISION=production.revision)
     production.need("rails", production.revision, "Node garde l'adresse")

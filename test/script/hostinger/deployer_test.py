@@ -42,6 +42,8 @@ BLANK = re.findall(r'(\w+): ""', BLANK)
 # retire Node s'il change sa version, ses clés, ses tâches ou sa section : « up » l'enlève avant de jouer avant-node.
 class Vps:
     has_node = True
+    # Les versions qui ne savent pas lire le secret de HQ.
+    without_hq = ()
 
     def __init__(self, env, sick=(), fails=lambda _state: False):
         self.env = {"APP_REVISION": "ancienne", "APP_REPLICAS": "1", **RAILS, **env}
@@ -53,7 +55,7 @@ class Vps:
         self.up(self.env)
 
     def node_of(self, state):
-        return [self.compose, *(state.get(name) for name in ("NODE_REVISION", "NODE_JOBS", *deployer.NODE_SECRETS))]
+        return [self.compose, *(state.get(name) for name in deployer.NODE_OWN)]
 
     def up(self, state):
         rails = state["APP_REPLICAS"] != "0" and state.get("RAILS_REPLICAS") != "0"
@@ -96,7 +98,7 @@ class Vps:
              mock.patch.object(deployer, "checked_revision", lambda sha, _branch: sha), \
              mock.patch.object(deployer, "check_and_send", self.receive), \
              mock.patch.object(deployer.sys, "argv", ["deployer.py"] + ["--dry-run"] * dry), \
-             mock.patch.object(deployer, "in_revision", lambda *_: self.has_node), \
+             mock.patch.object(deployer, "in_revision", self.in_revision), \
              mock.patch.object(deployer, "wait_until", lambda ready, _timeout: ready()), \
              mock.patch.object(deployer, "hostinger", self.hostinger), contextlib.redirect_stdout(io.StringIO()) as output:
             try:
@@ -104,6 +106,9 @@ class Vps:
             except SystemExit as refusal:
                 return str(refusal)
         return output.getvalue()
+
+    def in_revision(self, sha, path):
+        return sha not in self.without_hq if path == deployer.HQ_READER else self.has_node
 
     def route(self):
         return [s["SERVED_BY"] for s in self.applied]
@@ -163,6 +168,62 @@ class ServeProductionTest(unittest.TestCase):
             vps = Vps(RAILS_OFF)
             self.assertIn("attendu", vps.deploy(*asked))
             self.assertEqual(vps.sent, [])
+        self.assertIn("attendu", vps.deploy(HQ="ouvert"))
+        self.assertEqual(vps.sent, [])
+
+    def test_hq_opens_only_when_asked_then_stays_open_until_it_is_cut(self):
+        vps = Vps(RAILS_OFF)
+        for asked, revision, expected in (("", "neuve", {}), ("1", "neuve", deployer.HQ_OPEN),
+                                          ("", "suivante", deployer.HQ_OPEN), ("0", "suivante", {}), ("", "neuve", {})):
+            self.assertIn("servie par node", vps.deploy(revision=revision, HQ=asked))
+            self.assertState(vps, RAILS_OFF, NODE_REVISION=revision)
+            self.assertEqual({name: value for name, value in vps.env.items() if name.startswith("HQ_")}, expected)
+        self.assertNotIn("FACTS_SECRET", " ".join(vps.env))
+
+    def test_hq_is_refused_with_nothing_sent_unless_the_node_that_sends_can_read_the_secret(self):
+        for state, target, without, end in ((RAILS_OFF, "", ("neuve",), "déployer d'abord"), (RAILS_OFF, "", ("suivante",), "déployer d'abord"),
+                                            (RAILS_OFF, "rails", (), "Rails servirait"), (KEYS, "", (), "Rails servirait")):
+            vps = Vps(state)
+            vps.without_hq = without
+            self.assertIn(end, vps.deploy(target, revision="suivante", HQ="1"))
+            self.assertEqual(vps.sent, [])
+
+    # Un ancien Node ne démarre pas avec HQ_URL sans secret.
+    def test_going_back_to_a_revision_that_cannot_read_the_secret_cuts_hq(self):
+        vps = Vps({**RAILS_OFF, **deployer.HQ_OPEN})
+        vps.without_hq = ("vieille",)
+        self.assertIn("::notice::envoi vers HQ coupé", vps.deploy(revision="vieille"))
+        self.assertTrue(all(not state.get("HQ_URL") for state in vps.sent))
+        self.assertEqual(vps.containers["node"][1], "lnclass-node:vieille")
+
+    # Le volume de HQ absent : Docker refuse l'envoi, et la production revient à ce qu'elle avait.
+    def test_a_failed_opening_leaves_production_as_it_was(self):
+        vps = Vps(RAILS_OFF, fails=lambda state: state.get("HQ_VOLUME") == "lnclass-hq_passage")
+        self.assertIn("ÉCHEC", vps.deploy(HQ="1"))
+        self.assertFalse(vps.env.get("HQ_URL"))
+        self.assertEqual(vps.containers["node"][1], "lnclass-node:neuve")
+
+    # Rails servait : l'échec laisse les réglages dans le .env, et la bascule suivante ne les a pas demandés.
+    def test_an_opening_that_failed_from_rails_does_not_open_hq_later(self):
+        vps = Vps(KEYS, fails=lambda state: state.get("HQ_VOLUME") == "lnclass-hq_passage")
+        self.assertIn("ÉCHEC", vps.deploy("node", HQ="1"))
+        vps.fails = lambda state: False
+        self.assertIn("servie par node", vps.deploy("node"))
+        self.assertFalse(vps.env.get("HQ_URL"))
+
+    def test_a_cut_that_failed_says_that_hq_is_still_open(self):
+        vps = Vps({**RAILS_OFF, **deployer.HQ_OPEN}, fails=lambda state: not state.get("HQ_URL"))
+        self.assertRegex(vps.deploy(HQ="0"), "ÉCHEC.*envoi vers HQ toujours ouvert")
+        self.assertEqual(vps.env.get("HQ_URL"), "https://lnclasshq.com")
+
+    # Le volume disparu une fois l'envoi ouvert : rendre l'adresse à Rails n'en dépend pas, et HQ=0 suffit à Node.
+    def test_a_vanished_volume_holds_back_neither_rails_nor_node_without_hq(self):
+        def gone(state):
+            return state["COMPOSE_PROFILES"] == "node" and state.get("HQ_VOLUME") == "lnclass-hq_passage"
+        for target, asked, end in (("rails", "", "servie par rails"), ("node", "0", "servie par node")):
+            vps = Vps({**SERVED, **deployer.HQ_OPEN}, fails=gone)
+            self.assertIn(end, vps.deploy(target, HQ=asked))
+            self.assertFalse(vps.env.get("HQ_URL"))
 
     # Après une première bascule en échec, le .env garde le profil de Node : Rails se déploie quand même.
     def test_a_failed_first_switch_does_not_hold_back_the_deployments_of_rails(self):

@@ -49,6 +49,17 @@ it("sans ses réglages, n'envoie rien", async () => {
   expect(hq).not.toHaveBeenCalled()
 })
 
+it("l'envoi demandé mais éteint se dit à chaque passage", async () => {
+  const lines: string[] = []
+  captureLogs((line) => lines.push(line))
+  configure({ ...config(), hq: null, hqRefusal: "fichier du secret illisible" })
+  await job.perform({})
+  expect(hq).not.toHaveBeenCalled()
+  expect(lines.map((line) => JSON.parse(line))).toEqual([
+    expect.objectContaining({ level: "error", reason: "fichier du secret illisible" }),
+  ])
+})
+
 it(
   "transmet la sorte de passage : « événements » laisse les classes au passage complet",
   inRollback(async () => {

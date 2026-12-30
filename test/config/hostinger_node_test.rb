@@ -27,7 +27,7 @@ class HostingerNodeTest < ActiveSupport::TestCase
 
     assert_not node.key?("env_file") || role.key?("env_file") || role.key?("environment")
     assert_no_match(/MASTER_KEY|db_password|secrets:\/secrets/, node.to_s)
-    assert_equal [ "node_secrets:/node-secrets:ro", "storage:/storage", "rails_assets:/rails-assets:ro" ], node["volumes"]
+    assert_equal [ "node_secrets:/node-secrets:ro", "storage:/storage", "rails_assets:/rails-assets:ro", "hq:/hq:ro" ], node["volumes"]
     assert_match %r{postgresql://lnclass_js:}, DOCKERFILE
     assert_no_match(/^(ARG|ENV) .*(KEY|SECRET|TOKEN|PASSWORD)/, DOCKERFILE)
   end
@@ -60,8 +60,16 @@ class HostingerNodeTest < ActiveSupport::TestCase
   test "a switch restarts Rails for RAILS_JOBS only" do
     blank = SERVICES.dig("app", "environment").select { |_, value| value == "" }.keys
 
-    assert_equal %w[CADDYFILE COMPOSE_PROFILES NODE_DETERMINISTIC_KEY NODE_JOBS NODE_KEY_DERIVATION_SALT NODE_PRIMARY_KEY
+    assert_equal %w[CADDYFILE COMPOSE_PROFILES HQ_EXTERNAL HQ_URL HQ_VOLUME NODE_DETERMINISTIC_KEY NODE_JOBS NODE_KEY_DERIVATION_SALT NODE_PRIMARY_KEY
                     NODE_REPLICAS NODE_REVISION NODE_SECRET_KEY_BASE RAILS_REPLICAS SERVED_BY], blank.sort
+  end
+
+  # Nothing of HQ is needed to start, neither its volume nor its secret, until the deployer opens the sending.
+  test "the secret of HQ is read from its own volume, by Node only and only once asked for" do
+    assert_equal({ "name" => "${HQ_VOLUME:-lnclass_hq}", "external" => "${HQ_EXTERNAL:-false}" }, COMPOSE.dig("volumes", "hq"))
+    assert_equal "/hq/HQ_FACTS_SECRET", SERVICES.dig("node", "environment", "HQ_FACTS_SECRET_FILE")
+    assert_equal %w[node], SERVICES.select { |_, service| service["volumes"].to_a.any? { |v| v.start_with?("hq:") } }.keys
+    assert_empty SERVICES.values.flat_map { |service| service["environment"].to_h.keys }.grep("HQ_FACTS_SECRET")
   end
 
   # Without a value: the one of the .env, that avant_node.rb compares with the keys of Rails.
@@ -74,7 +82,8 @@ class HostingerNodeTest < ActiveSupport::TestCase
   # A name missing here is a setting that Rails follows and Node silently ignores.
   test "every variable that config.ts reads is passed, or has a reason not to be" do
     # Another storage or environment, the image's own values (Dockerfile), and the switches that no production sets.
-    absent = %w[ACTIVE_STORAGE_SERVICE DATABASE_URL JOBS_ENABLED NODE_ENV PORT PR_ACCESS_PASSWORD PR_BASE_ENVIRONMENT STORAGE_ROOT]
+    # HQ_FACTS_SECRET: read from its file, never from the .env.
+    absent = %w[ACTIVE_STORAGE_SERVICE DATABASE_URL HQ_FACTS_SECRET JOBS_ENABLED NODE_ENV PORT PR_ACCESS_PASSWORD PR_BASE_ENVIRONMENT STORAGE_ROOT]
     config = Rails.root.join("js/apps/lnclass/src/server/config.ts").read
     read = config.scan(/(?:"|\benv\.)([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*)\b/).flatten.uniq
     # F, FALSE and OFF are values.

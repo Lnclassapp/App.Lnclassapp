@@ -27,6 +27,12 @@ on:
         type: choice
         options: [ inchangé, allumé, arrêté ]
         default: inchangé
+      hq:
+        description: "Envoi des faits vers HQ (branche main seulement, Node sert) — docs/guide/retour-arriere.md §9"
+        required: false
+        type: choice
+        options: [ inchangé, ouvert, coupé ]
+        default: inchangé
 
 permissions: {}
 
@@ -106,6 +112,7 @@ jobs:
           # Empty: the production keeps the side it has.
           SERVED_BY: ${{ inputs.sert != 'inchangé' && inputs.sert || '' }}
           RAILS_REPLICAS: ${{ inputs.rails == 'arrêté' && '0' || inputs.rails == 'allumé' && '1' || '' }}
+          HQ: ${{ inputs.hq == 'coupé' && '0' || inputs.hq == 'ouvert' && '1' || '' }}
           REVISION: ${{ steps.cible.outputs.revision }}
           ENVIRONNEMENT: ${{ steps.cible.outputs.environnement }}
         run: |
@@ -151,6 +158,7 @@ jobs:
           # Empty: the production keeps the side it has.
           SERVED_BY: ${{ inputs.sert != 'inchangé' && inputs.sert || '' }}
           RAILS_REPLICAS: ${{ inputs.rails == 'arrêté' && '0' || inputs.rails == 'allumé' && '1' || '' }}
+          HQ: ${{ inputs.hq == 'coupé' && '0' || inputs.hq == 'ouvert' && '1' || '' }}
           REVISION: ${{ steps.cible.outputs.revision }}
           ENVIRONNEMENT: ${{ steps.cible.outputs.environnement }}
         run: |

@@ -117,3 +117,14 @@ Mesuré en production le 2026-12-30, avec une sonde sur `/up` :
 | Arrêt de Rails ([run 52827349891](https://github.com/Lnclassapp/App.Lnclassapp/actions/runs/52827349891)) | deux fois 35 secondes environ |
 
 Le retour à Rails n'a été joué que dans la [répétition](../../js/trial/rehearsal/README.md), sur une copie de la base (20 contrôles sur 20), jamais en production. Compter plusieurs minutes de coupure, et le faire à une heure creuse.
+
+## 9. Ouvrir ou couper l'envoi des faits vers HQ
+
+Node envoie à HQ (`lnclasshq.com`, l'application interne de l'équipe) les exercices donnés et terminés, les classes et les jours de séance. **Coupé par défaut**, et en production seulement : ni develop, ni les répétitions.
+
+- **Ouvrir** : *Actions › Déploiement › Run workflow*, branche `main`, SHA déjà en ligne, `hq` = `ouvert`. Le site est coupé le temps d'un déploiement. Refusé, sans rien envoyer, si Rails sert ou si la version en ligne ne sait pas lire le secret.
+- **Couper** : la même chose avec `hq` = `coupé`. Les faits du temps coupé ne sont pas perdus : ils se calculent depuis la base.
+- **Ensuite**, chaque déploiement garde le réglage (`inchangé`). Un retour à Rails le coupe : après être repassé à Node, il faut le rouvrir.
+- **Le secret** reste dans le volume `lnclass-hq_passage` de HQ, que Node lit en lecture seule. Il n'est ni dans le `.env`, ni dans GitHub.
+- **Le volume de HQ a disparu** : Node continue de tourner, mais aucun nouveau déploiement ne démarre. Déployer avec `hq` = `coupé`, puis rouvrir une fois HQ revenu.
+- **Vérifier** : `script/hostinger/journaux.py lnclass` ; `hq_facts` compte les faits envoyés, `hq_off` dit pourquoi rien ne part. Node lit le secret à son démarrage : après un `hq_off`, ou si HQ change son secret, déployer avec `hq` = `coupé`, puis `ouvert`.

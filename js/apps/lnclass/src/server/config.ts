@@ -1,5 +1,6 @@
 import { join } from "node:path"
 import { type KeyGenerator, keyGenerator } from "@lnclass/rails-compat"
+import { type Hq, type HqSetting, hqOf } from "#server/hq-config.ts"
 
 export type Environment = "production" | "development" | "test"
 export type BucketConfig = {
@@ -34,7 +35,9 @@ export type Config = {
   push: { publicKey: string | null; privateKey: string | null; subject: string | null; deliveryEnabled: boolean }
   languageModels: { apiKey: string | null; modelText: string; modelAudio: string }
   /** L'application interne de l'équipe ; null : aucun fait ne part. */
-  hq: { url: string; secret: string } | null
+  hq: Hq | null
+  /** Pourquoi l'envoi demandé reste éteint ; null : rien à signaler. */
+  hqRefusal: string | null
   pilotFlags: { schoolSpaceEnabled: boolean; teacherAnnouncementsEnabled: boolean }
   support: { whatsapp: string; phone: string; hours: string; whatsappReply: string }
   android: { apps: { student: AndroidApp; teacher: AndroidApp }; certFingerprints: readonly string[] }
@@ -103,6 +106,7 @@ export function readConfig(env: Env): Config {
     return value ?? ""
   }
   const canonicalHost = text(env, "CANONICAL_HOST") ?? "lnclass.com"
+  const { hq, refusal: hqRefusal } = hqSettingOf(env, local)
   const config: Config = {
     environment,
     local,
@@ -132,7 +136,8 @@ export function readConfig(env: Env): Config {
       modelText: text(env, "OPENROUTER_MODEL_TEXT") ?? "deepseek/deepseek-chat",
       modelAudio: text(env, "OPENROUTER_MODEL_AUDIO") ?? "google/gemini-2.5-flash",
     },
-    hq: hqOf(env, local),
+    hq,
+    hqRefusal,
     pilotFlags: {
       schoolSpaceEnabled: flag(env, "SCHOOL_SPACE_ENABLED"),
       teacherAnnouncementsEnabled: flag(env, "TEACHER_ANNOUNCEMENTS_ENABLED"),
@@ -178,14 +183,10 @@ function isPrEnvironment(env: Env): boolean {
   return base !== null && name !== null && name !== base
 }
 
-/** Les deux réglages ou aucun. Des noms et des numéros passent : https, sauf en local. Un environnement de PR n'envoie rien. */
-function hqOf(env: Env, local: boolean): Config["hq"] {
-  const [url, secret] = [text(env, "HQ_URL"), text(env, "HQ_FACTS_SECRET")]
-  if ((url === null && secret === null) || isPrEnvironment(env)) return null
-  if (url === null || secret === null) throw new Error("HQ_URL et HQ_FACTS_SECRET vont ensemble")
-  if (!URL.canParse(url) || (new URL(url).protocol !== "https:" && !local)) throw new Error("HQ_URL : adresse https attendue")
-  if (secret.length < 32) throw new Error("HQ_FACTS_SECRET : 32 caractères au moins")
-  return { url, secret }
+/** Un environnement de PR n'envoie rien. */
+function hqSettingOf(env: Env, local: boolean): HqSetting {
+  if (isPrEnvironment(env)) return { hq: null, refusal: null }
+  return hqOf({ url: text(env, "HQ_URL"), secret: text(env, "HQ_FACTS_SECRET"), secretFile: text(env, "HQ_FACTS_SECRET_FILE") }, local)
 }
 
 /** config/storage_service.rb : le bucket (« railway ») en production, un dossier (« local ») ailleurs. */
