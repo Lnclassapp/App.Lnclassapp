@@ -1,0 +1,129 @@
+# Projet « lnclass-copie » : chaque semaine, une copie chiffrée de la base part dans la boîte Gmail du porteur (ADR-0140).
+# Le porteur colle ce fichier dans Hostinger et y saisit les trois variables ; rien ne part tant qu'il en manque une.
+# BACKUP_KEY : 32 caractères ou plus (lettres, chiffres, « . », « _ », « - »), gardée ailleurs que dans cette boîte.
+# MAIL_USER : l'adresse Gmail. MAIL_PASSWORD : un mot de passe d'application Google (16 lettres).
+# La clé n'entre que là où il n'y a pas de réseau ; le mot de passe, que là où il n'y a que des fichiers déjà chiffrés.
+# Moins de 8 192 caractères, limite de Hostinger. Tests : js/tools/protections/test/copie.test.ts.
+
+x-service: &service
+  init: true
+  restart: unless-stopped
+  user: "999:999"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  cpu_shares: 64
+  pids_limit: 64
+  logging: {driver: json-file, options: {max-size: "1m", max-file: "2"}}
+
+services:
+  chiffrement:
+    <<: *service
+    image: postgres:18
+    network_mode: none
+    environment:
+      TZ: Europe/Paris
+      BACKUP_KEY: "${BACKUP_KEY:-}"
+    # L'image donne ce dossier à l'utilisateur 999 : le volume neuf en hérite.
+    volumes: ["backups:/backups:ro", "copies:/var/run/postgresql"]
+    working_dir: /var/run/postgresql
+    # L'image déclare un volume à cet endroit : sans cette ligne, le projet en posséderait un.
+    tmpfs: ["/tmp:size=16m", "/var/lib/postgresql:size=1m"]
+    mem_limit: 192m
+    memswap_limit: 192m
+    # En panne quand aucune copie n'est partie en entier depuis 8 jours.
+    healthcheck:
+      test: ["CMD-SHELL", "find envoye -mmin -11520 | grep -q ."]
+      interval: 5m
+      start_period: 1h
+      retries: 1
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        umask 077
+        journal() { echo "$$(date '+%F %T') $$*"; }
+        recent() { [ -n "$$(find "$$1" -mmin "-$$2" 2>/dev/null)" ]; }
+        cle() {
+          printf %s "$$BACKUP_KEY" | gpg --homedir /tmp/gpg -q --batch --pinentry-mode loopback \
+            --no-symkey-cache --passphrase-fd 0 "$$@" 2>/dev/null
+        }
+        chiffrer() {
+          recent envoye 10080 && return
+          recent pret/.debut 1440 && return
+          case "$$BACKUP_KEY" in *[!A-Za-z0-9._-]*) journal "clé refusée : caractère interdit"; return;; esac
+          [ "$${#BACKUP_KEY}" -ge 32 ] || { journal "clé absente ou de moins de 32 caractères"; return; }
+          base=$$(ls -d /backups/lnclass-????????-??????/base.dump 2>/dev/null | tail -n 1)
+          [ -n "$$base" ] || { journal "aucune sauvegarde de nuit"; return; }
+          recent "$$base" 2880 || { journal "sauvegarde de nuit de plus de 2 jours"; return; }
+          pg_restore --list "$$base" >/dev/null 2>&1 || { journal "sauvegarde de nuit illisible"; return; }
+          [ "$$(stat -c %s "$$base")" -le 170000000 ] || { journal "base trop lourde pour des e-mails"; return; }
+          jour=$${base##*/lnclass-}; jour=$${jour%%-*}
+          rm -rf prepare && mkdir prepare && mkdir -p -m 700 /tmp/gpg &&
+            cle -o prepare/entier --cipher-algo AES256 --s2k-digest-algo SHA512 --s2k-count 65011712 \
+              --compress-algo none -c "$$base" &&
+            cle -d prepare/entier | cmp -s - "$$base" &&
+            split -b 17m -a 2 --numeric-suffixes=1 prepare/entier prepare/partie- &&
+            rm prepare/entier || { rm -rf prepare; journal "chiffrement en échec"; return; }
+          total=$$(printf %02d "$$(ls prepare | wc -l)")
+          for partie in prepare/partie-*; do
+            mv "$$partie" "prepare/lnclass-$$jour.dump.gpg.partie-$${partie##*-}-sur-$$total" || return
+          done
+          touch prepare/.debut && rm -rf pret && mv prepare pret && journal "copie du $$jour prête, parties : $$total"
+        }
+        while :; do
+          ( flock 9; chiffrer ) 9>verrou
+          sleep 3600
+        done
+
+  courrier:
+    <<: *service
+    image: curlimages/curl:8.24.0
+    depends_on: [chiffrement]
+    environment:
+      MAIL_USER: "${MAIL_USER:-}"
+      MAIL_PASSWORD: "${MAIL_PASSWORD:-}"
+    volumes: ["copies:/copies"]
+    working_dir: /copies
+    mem_limit: 96m
+    memswap_limit: 96m
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        umask 077
+        journal() { echo "$$(date '+%F %T') $$*"; }
+        passe=$$(printf %s "$$MAIL_PASSWORD" | tr -d ' ')
+        # L'adresse et le mot de passe passent par l'entrée de curl, jamais par ses arguments ni par le journal.
+        envoyer() {
+          jour=$${1#*lnclass-}; jour=$${jour%%.*}; rang=$${1##*partie-}
+          texte="Copie chiffrée de la base de Lnclass du $$jour, partie $$rang. Gardez les 8 dernières copies et supprimez les plus anciennes. Pour restaurer : docs/guide/retour-arriere.md, section 10."
+          printf '%s\n' "user = \"$$MAIL_USER:$$passe\"" "mail-from = \"<$$MAIL_USER>\"" "mail-rcpt = \"<$$MAIL_USER>\"" \
+            "header = \"From: <$$MAIL_USER>\"" "header = \"To: <$$MAIL_USER>\"" |
+            curl -q -sS -K - --ssl-reqd --connect-timeout 30 --max-time 1800 --url smtps://smtp.gmail.com:465 \
+              -H "Subject: =?UTF-8?Q?Copie_de_s=C3=A9curit=C3=A9_de_Lnclass,_$${jour}_($$rang)?=" -H "Date: $$(date -R)" \
+              -F "=$$texte;type=text/plain; charset=utf-8;encoder=quoted-printable" \
+              -F "=@$$1;type=application/octet-stream;encoder=base64" >/dev/null 2>&1
+        }
+        poster() {
+          case "$$MAIL_USER" in
+            *[!A-Za-z0-9._%+@-]*|*@*@*) journal "adresse refusée"; return;;
+            ?*@?*.?*) ;;
+            *) journal "adresse absente ou incomplète"; return;;
+          esac
+          case "$$passe" in *[!a-z]*) journal "mot de passe d'application refusé : 16 lettres attendues"; return;; esac
+          [ "$${#passe}" -eq 16 ] || { journal "mot de passe d'application absent ou incomplet"; return; }
+          for partie in pret/lnclass-*; do
+            [ -f "$$partie" ] || continue
+            envoyer "$$partie" || { journal "envoi en échec (curl $$?), nouvel essai dans une heure"; return; }
+            rm "$$partie"
+            journal "$${partie#pret/} envoyée"
+          done
+          # Dans cet ordre : « envoye » n'annonce jamais une copie incomplète.
+          [ -f pret/.debut ] && rm -rf pret && touch envoye && journal "copie envoyée en entier"
+        }
+        while :; do
+          if [ -d pret ]; then ( flock 9; poster ) 9>verrou; sleep 3600; else sleep 60; fi
+        done
+
+volumes:
+  backups: {external: true, name: lnclass_backups}
+  copies: {}

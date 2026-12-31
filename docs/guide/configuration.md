@@ -60,6 +60,24 @@ Suspendue tant que `PROMOTION_SUSPENDUE` vaut `true`. Mise en service, dans l'or
 6. **Répéter à blanc**, une fois cette version du workflow sur `main` : *Actions › Promotion › Run workflow*, depuis `main`, case « Répétition » cochée. Suite complète et fumée jouent, `main` ne bouge pas, même suspendue. La répétition n'utilise pas la clé de l'App : c'est la première vraie livraison qui l'éprouve.
 7. **Retirer `PROMOTION_SUSPENDUE`** (*Settings › Secrets and variables › Actions › Variables*). La remettre à `true` arrête tout.
 
+### Copie hors du serveur — `copie.yml`
+
+Chaque semaine, une copie chiffrée de la base part vers une boîte Gmail (ADR-0140, amendement du 2026-12-31). Rien ne part tant que le porteur n'a pas fait ces étapes lui-même. **Aucune de ces valeurs ne passe par une conversation, GitHub ou un fichier du dépôt.**
+
+1. **Choisir la boîte.** Une boîte Gmail réservée aux copies est conseillée : le mot de passe de l'étape 2 ouvre la boîte entière. Y activer la validation en deux étapes.
+2. **Créer un mot de passe d'application** : <https://myaccount.google.com/apppasswords>. Google donne 16 lettres. Il se révoque au même endroit.
+3. **Créer la clé** : 32 caractères ou plus, au hasard (lettres, chiffres, « . », « _ », « - »), par exemple avec un gestionnaire de mots de passe. **La garder ailleurs que dans cette boîte : sans elle, aucune copie ne s'ouvre.**
+4. **Installer** : panneau Hostinger › VPS › *Docker Manager*, nouveau projet nommé `lnclass-copie`, coller [`deploy/hostinger/copie.yaml`](../../deploy/hostinger/copie.yaml), saisir `BACKUP_KEY`, `MAIL_USER` et `MAIL_PASSWORD`. Le premier envoi part dans l'heure ; le journal du projet dit pourquoi si rien n'arrive.
+5. **Essayer une restauration** de la copie reçue ([retour arrière, §10](retour-arriere.md#10-restaurer-depuis-une-copie-reçue-par-e-mail)). Avant cet essai, la copie ne compte pas.
+6. **Allumer la surveillance** : variable de dépôt `COPIE_ACTIVE` = `true`. Chaque matin, *Copie hors du serveur* vérifie la dernière copie ; un retard ouvre l'issue « Copie en retard ». À refermer à la main une fois réglé.
+
+Ensuite :
+
+- **Garder les 8 dernières copies et supprimer les plus anciennes**, corbeille comprise : une donnée d'élève effacée de Lnclass y reste sinon, et la boîte est limitée à 15 Go.
+- **Changer la clé** : chaque copie s'ouvre avec la clé de son époque. Garder l'ancienne tant que ses copies existent.
+- **Mettre à jour** `copie.yaml` : le recoller dans le projet. Aucun déploiement n'y touche.
+- **Arrêter** : mettre `COPIE_ACTIVE` à `false`, arrêter le projet, révoquer le mot de passe d'application.
+
 ---
 
 ## 2. Variables d'environnement de production

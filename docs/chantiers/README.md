@@ -127,6 +127,7 @@ Tableau **généré** depuis l'en-tête de la `fiche.md` de chaque dossier (`mem
 | [`contenus-develop-staging`](contenus-develop-staging/memo.md) | livré | feature | 2026-10-31 | Les leçons arrivent seules sur Develop et Staging |
 | [`contrat-de-session`](contrat-de-session/memo.md) | livré | refactoring | 2026-11-05 | Contrat de session |
 | [`controleurs-stimulus-bornes`](controleurs-stimulus-bornes/memo.md) | en cours | bugfix | 2026-11-15 | Contrôleurs Stimulus bornés |
+| [`copie-hors-serveur`](copie-hors-serveur/fiche.md) | en cours | feature | 2026-12-31 | Copie chiffrée de la base hors du serveur |
 | [`copie-refusee-page-bloquee`](copie-refusee-page-bloquee/memo.md) | livré | bugfix | 2026-10-29 | Copie refusée : la page ne répond plus |
 | [`correction-comme-en-classe`](correction-comme-en-classe/memo.md) | livré | feature | 2026-10-28 | Corriger une copie comme en classe |
 | [`corrections-production`](corrections-production/) | pas de fiche | — | — | — |

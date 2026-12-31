@@ -48,6 +48,12 @@ L'ADR-0139 mettait l'application dans un conteneur Cloudflare et la base sur Pla
   - Fichiers en base écartés : ils gonfleraient chaque `pg_dump` et la mémoire de Postgres.
   - Le service `railway` reste déclaré : d'anciens fichiers le citent en base. Tant que R2 est éteint, un tel fichier est traité comme absent (404) et peut être supprimé ou remplacé (`RetiredS3Service`). Il redeviendra lisible si R2 est activé. Un fichier supprimé pendant ce temps (photo d'un compte effacé comprise) reste sur l'ancien bucket, avec une ligne au journal : si R2 est rallumé, on récupère seulement les fichiers encore cités en base, puis on vide tout le bucket. Le déploiement ne lit plus les secrets `LNCLASS_R2_*` ; le `.env` du serveur garde les anciennes valeurs `BUCKET_*`.
   - À rouvrir quand le projet grandit : une copie quotidienne hors du serveur.
+- **Amendement du 2026-12-31 (décision du porteur) :** une copie chiffrée de la base part chaque semaine vers la boîte Gmail du porteur ([chantier](../../chantiers/copie-hors-serveur/fiche.md)).
+  - Projet Docker à part, `lnclass-copie` (`deploy/hostinger/copie.yaml`), que le porteur installe lui-même dans le panneau. Il lit le volume `lnclass_backups` en lecture seule et ne touche ni à l'application, ni à la base.
+  - Deux services séparés : `chiffrement` a la clé et la base, sans aucun réseau ; `courrier` a le réseau et le mot de passe d'envoi, mais ne voit que des fichiers déjà chiffrés (GnuPG, AES-256).
+  - La clé, l'adresse et le mot de passe d'application vivent dans les variables de ce projet, chez Hostinger. Qui ouvre le panneau ou tient le jeton Hostinger peut les lire : une boîte réservée aux copies est conseillée. La clé est aussi gardée par le porteur, ailleurs que dans cette boîte.
+  - Écartés : R2 (toujours pas activé), une copie quotidienne (place dans la boîte), les sons et images (trop lourds).
+  - À rouvrir quand la base compressée approche 170 Mo : la copie refuse alors de partir et le signale.
 
 ## 5. Conséquences
 

@@ -1,0 +1,65 @@
+# Every day, checks that the weekly encrypted copy of the database still leaves by e-mail (deploy/hostinger/copie.yaml).
+# Reads Hostinger, sends nothing there. The log is public: it says « up to date », « late » or « absent », nothing else.
+# Off until the owner sets the repository variable COPIE_ACTIVE to true, once the first copy has been received.
+# js/tools/protections/test/copie.test.ts holds the rules.
+name: Copie hors du serveur
+
+on:
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: copie
+  cancel-in-progress: false
+
+jobs:
+  copie:
+    name: copie
+    if: github.repository == 'Lnclassapp/App.Lnclassapp' && github.ref == 'refs/heads/main' && vars.COPIE_ACTIVE == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: production
+    permissions:
+      contents: read
+    env:
+      HOSTINGER_API_TOKEN: ${{ secrets.HOSTINGER_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Jeton présent
+        run: |
+          if [ -z "$HOSTINGER_API_TOKEN" ]; then
+            echo "::error::HOSTINGER_API_TOKEN manque à l'Environment production."
+            exit 1
+          fi
+
+      - name: Dernière copie
+        run: python3 -I script/hostinger/copie.py
+
+  # A failed check must be seen: one open issue, commented every day until the copy leaves again.
+  alerte:
+    name: alerte
+    needs: copie
+    if: ${{ failure() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Prévenir
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          body="La copie hebdomadaire de la base n'est pas confirmée. Que faire : docs/guide/configuration.md, « Copie hors du serveur ». Détail : $RUN"
+          issue=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&labels=copie-en-retard&per_page=1" --jq '.[0].number // empty')
+          if [ -n "$issue" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/issues/$issue/comments" -f body="$body" --jq .html_url
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues" -f title="Copie en retard" -f body="$body" -f 'labels[]=copie-en-retard' --jq .html_url
+          fi

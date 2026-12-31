@@ -139,7 +139,7 @@ services:
     volumes: ["caddy_data:/data", "caddy_config:/config"]
 
   # At 03:15 (Paris), the base and the files, on this server, kept 7 days (owner's decision, 2026-12-30).
-  # Losing the server itself is covered by Hostinger's weekly backup only.
+  # Losing the server itself: Hostinger's weekly backup, and, once installed, a weekly encrypted e-mail (copie.yaml, base only).
   backup:
     image: postgres:18
     init: true

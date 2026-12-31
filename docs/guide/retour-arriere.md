@@ -52,7 +52,7 @@ La garde `test/guards/migration_rules_test.rb` empêche le cas le plus dangereux
 Si la suppression est déjà jouée et que l'ancien code est indispensable :
 
 1. **Corriger en avant**, c'est-à-dire livrer un correctif sur le code actuel. C'est la voie par défaut.
-2. **Restaurer la base** depuis une sauvegarde de nuit du VPS (ADR-0140, 7 jours gardés). Toutes les écritures faites depuis la sauvegarde sont perdues. Dans le terminal du serveur, en remplaçant `<dossier>` :
+2. **Restaurer la base** depuis une sauvegarde de nuit du VPS (ADR-0140, 7 jours gardés) ; si le serveur est perdu, depuis une copie reçue par e-mail (§10). Toutes les écritures faites depuis la sauvegarde sont perdues. Dans le terminal du serveur, en remplaçant `<dossier>` :
 
    ```bash
    docker exec lnclass-backup-1 ls /backups
@@ -130,3 +130,44 @@ Node envoie à HQ (`lnclasshq.com`, l'application interne de l'équipe) les exer
 - **Le secret** reste dans le volume `lnclass-hq_passage` de HQ, que Node lit en lecture seule. Il n'est ni dans le `.env`, ni dans GitHub.
 - **Le volume de HQ a disparu** : Node continue de tourner, mais aucun nouveau déploiement ne démarre. Déployer avec `hq` = `coupé`, puis rouvrir une fois HQ revenu.
 - **Vérifier** : `script/hostinger/journaux.py lnclass` ; `hq_facts` compte les faits envoyés, `hq_off` dit pourquoi rien ne part. Node lit le secret à son démarrage : après un `hq_off`, si HQ change son secret, ou après une restauration de la base de HQ, déployer avec `hq` = `coupé`, puis `ouvert`.
+
+## 10. Restaurer depuis une copie reçue par e-mail
+
+Pour un serveur perdu, ou pour l'essai demandé à l'installation ([configuration](configuration.md#copie-hors-du-serveur--copieyml)). La copie contient la base seule, sans sons ni images. Tout ce qui a été écrit depuis la copie est perdu, jusqu'à 7 jours.
+
+1. **Réunir les parties.** Dans la boîte, chercher « Copie de sécurité de Lnclass ». Télécharger **toutes** les parties d'une même date (`partie-01-sur-03`, `partie-02-sur-03`…) dans un dossier vide.
+2. **Déchiffrer.** Sur un ordinateur avec Docker, dans ce dossier. La clé est demandée à l'écran, elle ne reste pas dans l'historique :
+
+   ```bash
+   docker run --rm -it -v "$PWD:/copie" -w /copie postgres:18 sh -c 'cat *.partie-* > tout.gpg && gpg --pinentry-mode loopback -o base.dump -d tout.gpg && pg_restore --list base.dump | tail -n 3'
+   ```
+
+   Une erreur de déchiffrement veut dire une partie manquante ou une autre clé.
+
+3. **Essayer dans une base jetable**, sans rien toucher en production :
+
+   ```bash
+   docker run -d --name essai-copie -e POSTGRES_PASSWORD=essai -v "$PWD:/copie:ro" postgres:18
+   ```
+
+   ```bash
+   docker exec essai-copie sh -c 'until pg_isready -q -h 127.0.0.1; do sleep 1; done; createdb -U postgres essai && pg_restore -U postgres -d essai --no-owner --no-privileges --exit-on-error /copie/base.dump && psql -U postgres -d essai -c "select count(*) from users"'
+   ```
+
+   ```bash
+   docker rm -f -v essai-copie
+   ```
+
+4. **Restaurer pour de vrai**, seulement si le serveur est perdu et qu'aucune sauvegarde de nuit ne reste. Sur un serveur neuf, créer d'abord le rôle `lnclass_js` (§8). Copier `base.dump` sur le serveur, arrêter l'application (§4), puis :
+
+   ```bash
+   docker cp base.dump lnclass-backup-1:/tmp/base.dump
+   ```
+
+   ```bash
+   docker exec lnclass-backup-1 sh -c 'PGPASSWORD=$(cat /secrets/db_password) pg_restore -h db -U lnclass -d lnclass_production --clean --if-exists --single-transaction /tmp/base.dump'
+   ```
+
+   Relancer ensuite *Déploiement* avec le SHA en ligne : les migrations manquantes sont rejouées.
+
+5. **Effacer** `base.dump`, `tout.gpg` et les parties, de l'ordinateur et du serveur : `base.dump` contient les données des élèves en clair.
