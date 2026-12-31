@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Type de cycle** | feature |
-| **Statut** | cadrage |
+| **Statut** | en cours |
 | **Ouvert le** | 2026-12-30 |
 | **Poids** | normal |
 
@@ -51,6 +51,6 @@ Trop de rappels font couper les notifications : trois par jour au plus pour l'en
 
 | Lot | Ce que voit l'utilisateur | Dépend de | Commit |
 |---|---|---|---|
-| **A** | Les sept notifications de l'élève, vérifiées en production sur un vrai téléphone | — | — |
-| **B** | Les rappels de 10 h, 14 h et 19 h de l'enseignant, et son réglage | A | — |
+| **A** | Les sept notifications de l'élève, vérifiées en production sur un vrai téléphone | — | relu dans le code et les tests ; reste l'essai du porteur sur un vrai téléphone |
+| **B** | Les rappels de 10 h, 14 h et 19 h de l'enseignant, et son réglage | A | livré par la PR de `claude/rappels-enseignants-lot-b` |
 | **C** | « Revois l'idée d'hier » pour l'élève | `revision-avec-kora`, lot B | — |

@@ -59,7 +59,7 @@ test(
 )
 
 test(
-  "la base accepte les sept motifs, rendus par ordre alphabétique, et refuse un motif inconnu",
+  "la base accepte tous les motifs, rendus par ordre alphabétique, et refuse un motif inconnu",
   inRollback(async () => {
     const { update } = await setup()
     await expect(update({ motive: "promo" })).rejects.toThrow(/check constraint/)

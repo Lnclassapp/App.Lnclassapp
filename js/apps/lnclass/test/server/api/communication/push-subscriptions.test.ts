@@ -26,11 +26,15 @@ const subscriptions = () =>
   db().selectFrom("push_subscriptions").select(["id", "user_id", "session_id", "endpoint"]).orderBy("id").execute()
 
 it(
-  "réservé à l'élève ; un refus n'enregistre rien",
+  "réservé à l'élève et à l'enseignant ; un refus n'enregistre rien",
   inRollback(async () => {
-    await expectRights(`POST ${PATH}`, { visitor: 401, student: 201, teacher: 403, school_admin: 403, team: 403 }, { body: body() })
-    for (const role of ["teacher", "school_admin", "team"] as const) await (await signInAs(role)).post(PATH, body())
+    await expectRights(`POST ${PATH}`, { visitor: 401, student: 201, teacher: 201, school_admin: 403, team: 403 }, { body: body() })
+    await db().deleteFrom("push_subscriptions").execute()
+    for (const role of ["school_admin", "team"] as const) await (await signInAs(role)).post(PATH, body())
     expect(await subscriptions()).toEqual([])
+    const teacher = await signInAs("teacher")
+    await teacher.post(PATH, body())
+    expect(await subscriptions()).toMatchObject([{ user_id: teacher.user.id, endpoint: ENDPOINT }])
   }),
 )
 

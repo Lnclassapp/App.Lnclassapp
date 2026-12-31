@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { act } from "react"
 import { beforeEach, expect, it, vi } from "vitest"
+import * as navigation from "#web/lib/navigation-hooks.ts"
 import { type PushSubscriptionOptions, usePushSubscription } from "#web/screens/push/push-subscription.ts"
 import { mount, one } from "../communication/support.tsx"
 import { quiet, settle } from "../offline/support.ts"
@@ -10,7 +11,9 @@ type Phone = {
   /** La réponse à la boîte de permission ; sans elle, la permission du départ. */
   answer?: NotificationPermission
   mode?: PushSubscriptionOptions["mode"]
-  state?: "on" | "off"
+  state?: "none" | "on" | "off"
+  /** Faux : un navigateur sans notifications (iPhone hors de l'écran d'accueil). */
+  supported?: boolean
   subscribed?: boolean
   subscribeFails?: boolean
   /** Le statut des réponses du serveur. */
@@ -21,11 +24,14 @@ let sent: Sent[]
 let warned: unknown[][]
 let subscribe: ReturnType<typeof vi.fn>
 let requested: number
+let refreshed: ReturnType<typeof vi.fn<() => Promise<void>>>
 
 beforeEach(() => {
   vi.restoreAllMocks()
   sent = []
   requested = 0
+  refreshed = vi.fn(async () => {})
+  vi.spyOn(navigation, "useRefresh").mockReturnValue(refreshed)
   warned = quiet("warn")
 })
 
@@ -44,12 +50,15 @@ const Probe = (options: PushSubscriptionOptions) => {
   )
 }
 const subscription = { toJSON: () => ({ endpoint: "https://fcm.googleapis.com/x", keys: { p256dh: "p", auth: "a" } }) }
-async function build({ permission, answer = permission, mode = "card", state = "on", subscribed, subscribeFails, status = 201 }: Phone) {
+async function build(phone: Phone) {
+  const { permission, answer = permission, mode = "card", state = "on", supported = true } = phone
+  const { subscribed, subscribeFails, status = 201 } = phone
   const requestPermission = async () => {
     requested += 1
     return answer
   }
-  vi.stubGlobal("PushManager", class {})
+  if (supported) vi.stubGlobal("PushManager", class {})
+  else Reflect.deleteProperty(window, "PushManager")
   vi.stubGlobal("Notification", { permission, requestPermission })
   subscribe = vi.fn(async () => {
     if (subscribeFails) throw new Error("boom")
@@ -131,6 +140,28 @@ it.each<[string, Phone, object, Sent[]]>([
 it("ligne du profil : un échec de l'accord avec le navigateur est écrit et dit", async () => {
   const phone = await build({ permission: "granted", mode: "row", subscribeFails: true })
   expect([warned.length, phone.read().message]).toEqual([1, "error"])
+})
+
+it("ligne jamais activée (enseignant) : rien n'est demandé au chargement ; le clic abonne, puis la page est relue", async () => {
+  const phone = await build({ permission: "default", answer: "granted", mode: "row", state: "none" })
+  expect(phone.read()).toMatchObject({ outcome: "idle", acceptHidden: false })
+  expect([sent, requested]).toEqual([[], 0])
+  await phone.accept()
+  expect(phone.read()).toMatchObject({ outcome: "activated", acceptHidden: true })
+  expect(sent).toEqual([SUBSCRIBED])
+  expect(refreshed).toHaveBeenCalledOnce()
+})
+
+it("ligne jamais activée, navigateur sans notifications : elle le dit, sans bouton", async () => {
+  const phone = await build({ permission: "default", mode: "row", state: "none", supported: false })
+  expect(phone.read()).toMatchObject({ outcome: "unsupported", acceptHidden: true })
+})
+
+it("réactiver relit la page, pour que la ligne propose « Couper » ; la carte sous un résultat, non", async () => {
+  await (await build({ permission: "granted", mode: "row", state: "off" })).reactivate()
+  expect(refreshed).toHaveBeenCalledOnce()
+  await (await build({ permission: "granted", mode: "card" })).accept()
+  expect(refreshed).toHaveBeenCalledOnce()
 })
 
 it("réactiver : la préférence d'abord, puis l'abonnement ; un refus du serveur est écrit et dit", async () => {

@@ -1,0 +1,23 @@
+# Écarts de texte avec Rails : fusionnés par-dessus config/locales par `pnpm i18n`.
+fr:
+  identity:
+    profiles:
+      # Les rappels de l'enseignant, au « vous » ; la ligne de l'élève (push_row) dit la même chose au « tu ».
+      teacher_push:
+        title: "Notifications"
+        label: "Rappels d'exercice"
+        help: "À 10 h, 14 h et 19 h, si une classe a cours aujourd'hui sans exercice de votre part."
+        none: "Pas encore activés"
+        "on": "Activés"
+        "off": "Coupés"
+        activated: "Activés"
+        other_device: "Activés sur un autre appareil"
+        blocked: "Bloqués par votre navigateur"
+        blocked_detail: "Autorisez-les dans les réglages du navigateur."
+        unsupported: "Ce navigateur ne reçoit pas de rappels"
+        unsupported_detail: "Sur iPhone, ajoutez d'abord Lnclass à l'écran d'accueil, puis ouvrez-le depuis son icône."
+        turn_on: "Activer"
+        turn_off: "Couper"
+        activate_here: "Activer ici"
+        loading: "Un instant…"
+        error: "Les rappels n'ont pas pu être activés. Réessayez plus tard."

@@ -56,12 +56,37 @@ it(
 )
 
 it(
+  "la ligne « Rappels » de l'enseignant se montre avant un premier « Oui », et reste absente dans la coque Android ou sans clé",
+  inRollback(async () => {
+    const teacher = await signInAs("teacher")
+    const push = async (agent = "Chrome") =>
+      ((await teacher.get("/api/profile", { headers: { "User-Agent": agent } })).json as { push: unknown }).push
+    expect(await push()).toEqual({ vapidKey: KEY, state: "none" })
+    expect(await push("Hotwire Native Android; LnclassStudentAndroid/1.0")).toBeNull()
+    await create("push_subscriptions", { user_id: teacher.user.id })
+    expect(await push()).toEqual({ vapidKey: KEY, state: "on" })
+    await create("push_preferences", { user_id: teacher.user.id, turned_off_at: new Date() })
+    expect(await push()).toEqual({ vapidKey: KEY, state: "off" })
+    configure({ ...config(), push: { ...config().push, publicKey: null } })
+    expect(await push()).toBeNull()
+    configure({ ...config(), push: { ...config().push, publicKey: KEY } })
+  }),
+)
+
+it(
   "l'enseignant lit ses matières ; la carte « Ambassadeur » vient au troisième collègue, pas au deuxième",
   inRollback(async () => {
     const teacher = await signInAs("teacher", { ...account, first_name: "Yao", last_name: "Kouassi" })
     const [teacher_id, school_id] = [teacher.user.id, teacher.schoolId ?? 0]
     const read = async () => (await teacher.get("/api/profile")).json
-    const model = { role: "teacher", displayName: "Yao Kouassi", ...shown, materialNames: [], ambassadorOf: null }
+    const model = {
+      role: "teacher",
+      displayName: "Yao Kouassi",
+      ...shown,
+      materialNames: [],
+      ambassadorOf: null,
+      push: { vapidKey: KEY, state: "none" },
+    }
     expect(await read()).toEqual(model)
 
     const { id: material_id } = await create("materials", { name: "SVT" })

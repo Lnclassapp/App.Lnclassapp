@@ -32,7 +32,7 @@ afterEach(() => {
 })
 
 const open = (deliveryEnabled: boolean) => configure({ ...config(), push: { ...config().push, deliveryEnabled } })
-const tick = async (motive: "inactive" | "assignment_due") =>
+const tick = async (motive: "inactive" | "assignment_due" | "teacher_assignment") =>
   create("push_motive_settings", { motive, automatic: true, updated_by_id: (await teamMember()).id, updated_at: NOW })
 const sent = () => gateway.mock.calls.map(([{ message }]) => message.body)
 const statuses = async () => pick(await db().selectFrom("push_deliveries").select("status").execute(), "status")
@@ -105,6 +105,34 @@ it(
     open(true)
     expect(await deliverPushNotifications.perform({})).toEqual({ delivered: 1 })
     expect(sent()).toEqual([t("communication.push.messages.assignment_due.body", { material: "Géographie" })])
+  }),
+)
+
+it(
+  "le rappel de l'enseignant : trois par jour au plus, un seul si le passage se rejoue dans l'heure ; rien une fois l'exercice donné",
+  inRollback(async () => {
+    const room = await classroom(null, { school_year: "2026-2027" })
+    const pupil = await create("users", { role: "student" })
+    await create("classroom_students", { classroom_id: room.id, student_id: pupil.id, primary: true })
+    const yao = await teacher({ classrooms: [room] })
+    await create("push_subscriptions", { user_id: yao.id })
+    await create("classroom_session_days", { teacher_id: yao.id, classroom_id: room.id, weekday: 3 })
+    await tick("teacher_assignment")
+    open(true)
+    const passAt = async (time: string) => {
+      vi.setSystemTime(new Date(`2026-11-18T${time}:00Z`))
+      return deliverPushNotifications.perform({})
+    }
+    for (const time of ["09:45", "10:00", "10:15", "11:00", "14:00", "14:30"]) await passAt(time)
+    const body = t("communication.push.messages.teacher_assignment.body", { count: 1 })
+    expect(sent()).toEqual([body, body])
+    expect(gateway.mock.calls[0]?.[0].message.url).toMatch(/^\/courses\?level=.*&push=teacher_assignment%3A2026-11-18%3A10$/)
+
+    const course = await courseIn("Maths", room.level_id)
+    const today = { classroomId: room.id, courseId: course.id, assigned_by_id: yao.id, assigned_at: new Date("2026-11-18T16:00:00Z") }
+    await sendSheet(1, today)
+    expect(await passAt("19:00")).toEqual({})
+    expect(sent()).toHaveLength(2)
   }),
 )
 

@@ -14,16 +14,32 @@ const preferences = () => db().selectFrom("push_preferences").selectAll().execut
 const subscriptionIds = async () => (await db().selectFrom("push_subscriptions").select("id").execute()).map(({ id }) => id)
 
 it(
-  "réservé à l'élève, pour chaque geste ; un refus n'écrit rien",
+  "réservé à l'élève et à l'enseignant, pour chaque geste ; un refus n'écrit rien",
   inRollback(async () => {
-    const adults = { visitor: 401, teacher: 403, school_admin: 403, team: 403 }
+    const others = { visitor: 401, school_admin: 403, team: 403 }
     for (const intent of PUSH_INTENTS) {
-      await expectRights(`PATCH ${PATH}`, { ...adults, student: 200 }, { body: { intent } })
-      await expectRights(`PUT ${PATH}`, { ...adults, student: 200 }, { body: { intent } })
+      await expectRights(`PATCH ${PATH}`, { ...others, student: 200, teacher: 200 }, { body: { intent } })
+      await expectRights(`PUT ${PATH}`, { ...others, student: 200, teacher: 200 }, { body: { intent } })
     }
-    const teacher = await signInAs("teacher")
-    await teacher.patch(PATH, { intent: "turn_off" })
-    expect([await preferences(), await events("push_opted_out")]).toEqual([[], []])
+    const before = [await preferences(), await events("push_opted_out")]
+    const admin = await signInAs("school_admin")
+    await admin.patch(PATH, { intent: "turn_off" })
+    expect([await preferences(), await events("push_opted_out")]).toEqual(before)
+  }),
+)
+
+it(
+  "l'enseignant coupe puis réactive ses seuls rappels ; l'événement porte son rôle",
+  inRollback(async () => {
+    const [teacher, colleague] = [await signInAs("teacher"), await signInAs("teacher")]
+    await create("push_subscriptions", { user_id: colleague.user.id })
+    expect((await teacher.patch(PATH, { intent: "turn_off", user_id: colleague.user.id })).json).toEqual({ state: "off" })
+    expect(await preferences()).toMatchObject([{ user_id: teacher.user.id, turned_off_at: expect.any(Date) }])
+    expect(await subscriptionIds()).toHaveLength(1)
+    const written = await db().selectFrom("analytics_events").select(["name", "user_id", "role"]).execute()
+    expect(written).toEqual([{ name: "push_opted_out", user_id: teacher.user.id, role: "teacher" }])
+    expect((await teacher.patch(PATH, { intent: "turn_on" })).json).toEqual({ state: "on" })
+    expect(await preferences()).toMatchObject([{ user_id: teacher.user.id, turned_off_at: null }])
   }),
 )
 

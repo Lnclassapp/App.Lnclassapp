@@ -17,7 +17,7 @@ import { UserRepository } from "#server/infrastructure/identity/repositories/use
 const SHOWN = { turn_off: "off", turn_on: "on", postpone: null } as const satisfies Record<PushIntent, PushPreferenceReply["state"]>
 
 export default (router: Router): void => {
-  router.on(["PATCH", "PUT"], "/api/push_preference", roles("student"), async (c) => {
+  router.on(["PATCH", "PUT"], "/api/push_preference", roles("student", "teacher"), async (c) => {
     const { intent } = await readJson(c, PushPreferenceBody)
     const known = PUSH_INTENTS.find((candidate) => candidate === intent)
     if (!known) return c.body(null, 422)

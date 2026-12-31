@@ -47,7 +47,7 @@ type Dependencies = {
   translate: Translate
 }
 
-/** Le nombre d'élèves traités par statut noté. */
+/** Le nombre de comptes traités par statut noté. */
 export type PushTally = Readonly<Partial<Record<PushDeliveryStatus, number>>>
 
 const overall = (statuses: readonly PushDeliveryStatus[]): PushDeliveryStatus | null =>
@@ -264,7 +264,7 @@ export class DeliverPushNotifications {
         event: new Event({
           name: "push_sent",
           userId,
-          role: "student",
+          role: PushMotive.audienceOf(motive),
           occurredAt: now,
           properties: { motive },
           dedupKey: `push:${sent.id}`,

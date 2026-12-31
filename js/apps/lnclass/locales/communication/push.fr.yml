@@ -3,6 +3,11 @@ fr:
   communication:
     push:
       messages:
+        # À l'enseignant, au « vous ».
+        teacher_assignment:
+          body:
+            one: "%{count} classe a cours aujourd'hui et attend votre exercice."
+            other: "%{count} classes ont cours aujourd'hui et attendent votre exercice."
         assignment_new:
           # Plusieurs envois d'exercices en une seule notification, ou plusieurs matières.
           grouped:

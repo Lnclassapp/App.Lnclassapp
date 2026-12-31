@@ -21,7 +21,7 @@ export type PushSettingsPage = { modes: PushMode[]; history: PushHistoryEntry[];
 
 const WINDOW = 14 * 86_400_000
 /** UDR « notifications de l'équipe » §3.3 : une matière et un nombre d'exemple. */
-const SAMPLE_COUNTS: Partial<Record<PushMotiveKey, number>> = { quiz_prep: 2, assignment_new: 3 }
+const SAMPLE_COUNTS: Partial<Record<PushMotiveKey, number>> = { quiz_prep: 2, assignment_new: 3, teacher_assignment: 2 }
 
 type Name = { first_name: string; last_name: string }
 /** « Awa K. », comme les autres écrans de l'équipe. */

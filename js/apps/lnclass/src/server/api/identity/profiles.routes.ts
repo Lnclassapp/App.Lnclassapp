@@ -1,6 +1,6 @@
 import type { Actor } from "@lnclass/domain/identity/entities/actor"
 import { Ambassador } from "@lnclass/domain/identity/entities/ambassador"
-import type { ProfileModel, PushRowModel } from "#contracts/identity/profiles.ts"
+import type { ProfileModel, PushRowModel, TeacherPushModel } from "#contracts/identity/profiles.ts"
 import { config } from "#server/config.ts"
 import { lnclassApp, userAgent } from "#server/http/client.ts"
 import type { Router } from "#server/http/env.ts"
@@ -10,11 +10,18 @@ import { ReferralQuery } from "#server/infrastructure/identity/queries/referral-
 import { accountPhotoUrl } from "./account-photo-url.ts"
 import { ownProfile } from "./own-profile.ts"
 
-async function pushRow(studentId: number, agent: string): Promise<PushRowModel | null> {
+async function pushRow(userId: number, agent: string): Promise<PushRowModel | null> {
   const vapidKey = config().push.publicKey
   if (vapidKey === null) return null
-  const state = await new PushInvitationQuery().profileState({ studentId, shell: lnclassApp(agent) !== null })
+  const state = await new PushInvitationQuery().profileState({ userId, shell: lnclassApp(agent) !== null })
   return state === "hidden" ? null : { vapidKey, state }
+}
+
+/** L'enseignant n'a pas de carte d'invitation : sa ligne se montre avant un premier « Oui ». */
+async function teacherPush(userId: number, agent: string): Promise<TeacherPushModel | null> {
+  const vapidKey = config().push.publicKey
+  if (vapidKey === null || lnclassApp(agent) !== null) return null
+  return (await pushRow(userId, agent)) ?? { vapidKey, state: "none" }
 }
 
 async function ambassadorOf({ userId, schoolId }: Actor): Promise<number | null> {
@@ -35,6 +42,7 @@ async function profileOf(actor: Actor, agent: string): Promise<ProfileModel> {
         role: "teacher",
         materialNames: profile.materials.map(({ name }) => name),
         ambassadorOf: await ambassadorOf(actor),
+        push: await teacherPush(actor.userId, agent),
       }
     case "school_admin":
       return { ...account, role: "school_admin", schoolName }
