@@ -44,7 +44,7 @@ const checkbox = (root: ParentNode, motive: string) =>
   one<HTMLInputElement>(root, `#push_motive_${motive} input[type=checkbox][role=switch]`)
 const stateOf = (root: ParentNode, motive: string) => one(root, `#push_motive_${motive}_state`).textContent
 
-it("les sept motifs, chacun avec sa case ouverte, son exemple et son aide", async () => {
+it("les huit motifs, chacun avec sa case ouverte, son exemple et son aide", async () => {
   const root = await render(page(), TEAM)
   expect(texts(root, "h1")).toEqual(["Notifications"])
   expect([...root.querySelectorAll("#push_settings_modes li")].map(({ id }) => id)).toEqual(
@@ -52,10 +52,12 @@ it("les sept motifs, chacun avec sa case ouverte, son exemple et son aide", asyn
   )
   for (const motive of PushMotive.PRIORITY) {
     expect(checkbox(root, motive).disabled, motive).toBe(false)
-    const hint = PushMotive.isEvent(motive) ? "Part dès l'événement, à toute heure." : "Part entre 6 h et 21 h."
+    const reminder = motive === "teacher_assignment" ? "Part à 10 h, 14 h et 19 h, les jours de cours." : "Part entre 6 h et 21 h."
+    const hint = PushMotive.isEvent(motive) ? "Part dès l'événement, à toute heure." : reminder
     expect(stateOf(root, motive)).toBe(`${hint} Décoché : rien ne part.`)
   }
   expect(one(root, "#push_motive_assignment_new").textContent).toContain("Exercice assigné")
+  expect(one(root, "#push_motive_teacher_assignment").textContent).toContain("Enseignant : exercice à donner")
   expect(one(root, "#push_motive_assignment_new").textContent).toContain("t'a donné 3 exercices")
 })
 

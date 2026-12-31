@@ -8,7 +8,7 @@ import { PushInvitationQuery } from "#server/infrastructure/communication/querie
 import { PushSettingsQuery } from "#server/infrastructure/communication/queries/push-settings-query.ts"
 import { PushUsageQuery } from "#server/infrastructure/communication/queries/push-usage-query.ts"
 import { ago, NOW, preference, subscribe, subscriber } from "./push-candidates/support.ts"
-import { at, DAY, database, HOUR, illustration, MINUTE, queriesOf, student, teamMember } from "./support.ts"
+import { at, DAY, database, HOUR, illustration, MINUTE, queriesOf, student, teacher, teamMember } from "./support.ts"
 
 database()
 const invitation = new PushInvitationQuery()
@@ -47,16 +47,16 @@ test(
   "ligne du profil : cachée tant que rien n'a été accepté, activée, puis coupée ; cachée dans la coque",
   inRollback(async () => {
     const { id: studentId } = await student()
-    expect(await invitation.profileState({ studentId })).toBe("hidden")
+    expect(await invitation.profileState({ userId: studentId })).toBe("hidden")
     await subscribe(studentId)
-    expect(await invitation.profileState({ studentId })).toBe("on")
-    expect(await invitation.profileState({ studentId, shell: true })).toBe("hidden")
+    expect(await invitation.profileState({ userId: studentId })).toBe("on")
+    expect(await invitation.profileState({ userId: studentId, shell: true })).toBe("hidden")
     await preference(studentId, { turned_off_at: NOW })
-    expect(await invitation.profileState({ studentId })).toBe("off")
+    expect(await invitation.profileState({ userId: studentId })).toBe("off")
 
     const postponed = await student()
     await preference(postponed.id, { invitation_postponed_until: ago(-DAY) })
-    expect(await invitation.profileState({ studentId: postponed.id })).toBe("hidden")
+    expect(await invitation.profileState({ userId: postponed.id })).toBe("hidden")
   }),
 )
 
@@ -71,6 +71,10 @@ test(
     const [awa, ali] = [await subscriber(), await subscriber()]
     await subscribe(awa.id)
     await preference(awa.id, { turned_off_at: ago(DAY) })
+    // Un enseignant abonné, qui a coupé : il ne gonfle pas le compte des élèves.
+    const yao = await teacher()
+    await subscribe(yao.id)
+    await preference(yao.id, { turned_off_at: ago(DAY) })
     await preference(ali.id)
     const deliveries: [motive: string, status: string, sentAt?: Date][] = [
       ["inactive", "delivered"],

@@ -3181,7 +3181,13 @@
           "copy": { "body": "Ta copie de %{material} est corrigée." },
           "medal": { "body": "Bravo ! Une nouvelle médaille en %{material}." }
         },
-        "unfinished": { "body": "Tu as commencé un exercice de %{material}. Termine-le !" }
+        "unfinished": { "body": "Tu as commencé un exercice de %{material}. Termine-le !" },
+        "teacher_assignment": {
+          "body": {
+            "one": "%{count} classe a cours aujourd'hui et attend votre exercice.",
+            "other": "%{count} classes ont cours aujourd'hui et attendent votre exercice."
+          }
+        }
       }
     },
     "push_subscriptions": {
@@ -3808,6 +3814,25 @@
         "activate_here": "Activer ici",
         "loading": "Un instant…",
         "error": "Ça n'a pas marché. Réessaie plus tard."
+      },
+      "teacher_push": {
+        "title": "Notifications",
+        "label": "Rappels d'exercice",
+        "help": "À 10 h, 14 h et 19 h, si une classe a cours aujourd'hui sans exercice de votre part.",
+        "none": "Pas encore activés",
+        "on": "Activés",
+        "off": "Coupés",
+        "activated": "Activés",
+        "other_device": "Activés sur un autre appareil",
+        "blocked": "Bloqués par votre navigateur",
+        "blocked_detail": "Autorisez-les dans les réglages du navigateur.",
+        "unsupported": "Ce navigateur ne reçoit pas de rappels",
+        "unsupported_detail": "Sur iPhone, ajoutez d'abord Lnclass à l'écran d'accueil, puis ouvrez-le depuis son icône.",
+        "turn_on": "Activer",
+        "turn_off": "Couper",
+        "activate_here": "Activer ici",
+        "loading": "Un instant…",
+        "error": "Les rappels n'ont pas pu être activés. Réessayez plus tard."
       }
     },
     "profile_photos": {
@@ -7674,7 +7699,7 @@
       }
     },
     "push_settings": {
-      "show": { "title": "Notifications", "subtitle": "Ce qui part vers les élèves, motif par motif." },
+      "show": { "title": "Notifications", "subtitle": "Ce qui part vers les élèves et les enseignants, motif par motif." },
       "banner": {
         "switch_off": "L'envoi est coupé sur cet environnement : rien ne part, même coché.",
         "not_configured": "L'envoi n'est pas configuré sur cet environnement : rien ne part.",
@@ -7689,7 +7714,11 @@
         "state_on": "Automatique depuis le %{date}, par %{name}",
         "state_off": "Décoché : rien ne part.",
         "admin_only": "Seul un admin peut changer ce réglage.",
-        "hints": { "event": "Part dès l'événement, à toute heure.", "reminder": "Part entre 6 h et 21 h." }
+        "hints": {
+          "event": "Part dès l'événement, à toute heure.",
+          "reminder": "Part entre 6 h et 21 h.",
+          "teacher": "Part à 10 h, 14 h et 19 h, les jours de cours."
+        }
       },
       "motives": {
         "quiz_prep": "Interro demain",
@@ -7698,7 +7727,8 @@
         "announcement": "Annonce de l'équipe",
         "unfinished": "Exercice commencé",
         "result": "Résultat ou médaille",
-        "inactive": "Élève inactif (3, 7, 14 jours)"
+        "inactive": "Élève inactif (3, 7, 14 jours)",
+        "teacher_assignment": "Enseignant : exercice à donner"
       },
       "history": {
         "title": "Historique",

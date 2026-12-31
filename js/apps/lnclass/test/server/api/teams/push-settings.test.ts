@@ -40,11 +40,14 @@ check("la page est à toute l'équipe, à personne d'autre", async () => {
     expect((await read(await signInAs("team", { team_role }))).canManage, team_role).toBe(team_role === "admin")
 })
 
-check("les sept motifs, dans l'ordre de priorité, avec leur exemple ; rien de coché au départ, historique vide", async () => {
+check("les huit motifs, dans l'ordre de priorité, avec leur exemple ; rien de coché au départ, historique vide", async () => {
   const { modes, history } = await read(await signInAs("team"))
   expect(modes.map(({ motive }) => motive)).toEqual([...PushMotive.PRIORITY])
   expect(modes.every(({ automatic }) => !automatic)).toBe(true)
   expect(modes.find(({ motive }) => motive === "assignment_new")?.example).toContain("t'a donné 3 exercices")
+  expect(modes.find(({ motive }) => motive === "teacher_assignment")?.example).toBe(
+    "2 classes ont cours aujourd'hui et attendent votre exercice.",
+  )
   expect(history).toEqual([])
 })
 

@@ -136,9 +136,9 @@ test(
 )
 
 test(
-  "PushCandidates : sept sources, vides sans donnée ; il concatène ses sources et leur passe userIds",
+  "PushCandidates : huit sources, vides sans donnée ; il concatène ses sources et leur passe userIds",
   inRollback(async () => {
-    expect(PushCandidates.SOURCES).toHaveLength(7)
+    expect(PushCandidates.SOURCES).toHaveLength(8)
     expect(await new PushCandidates().for({ now: NOW })).toEqual([])
 
     const source = (...ids: number[]): PushCandidatesPort => ({

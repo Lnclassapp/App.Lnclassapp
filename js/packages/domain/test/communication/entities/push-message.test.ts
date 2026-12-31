@@ -18,6 +18,8 @@ const TEXTS: Record<string, string> = {
   "messages.result.copy.body": "Ta copie de %{material} est corrigée.",
   "messages.result.medal.body": "Bravo ! Une nouvelle médaille en %{material}.",
   "messages.unfinished.body": "Tu as commencé un exercice de %{material}. Termine-le !",
+  "messages.teacher_assignment.body":
+    "%{count} classe a cours aujourd'hui et attend votre exercice.|%{count} classes ont cours aujourd'hui et attendent votre exercice.",
 }
 const translate: Translate = (key, variables = {}) => {
   const [one, other] = TEXTS[key.replace("communication.push.", "")]?.split("|") ?? []
@@ -38,9 +40,10 @@ const CASES: [string, PushVariables][] = [
   ["announcement", {}],
   ["result", { material: "Maths", kind: "copy" }],
   ["unfinished", { material: "Maths" }],
+  ["teacher_assignment", { count: 2 }],
 ]
 
-test("les sept motifs ont leur gabarit", () => {
+test("les huit motifs ont leur gabarit", () => {
   expect(CASES.map(([motive]) => motive).sort()).toEqual([...PushMotive.ALL].sort())
 })
 
@@ -59,12 +62,21 @@ test.each<[string, PushVariables, string]>([
   ["quiz_prep", { material: "Maths", count: 1 }, "Prépare ton interro de Maths de demain : 1 exercice."],
   ["result", { material: "Maths", kind: "copy" }, "Ta copie de Maths est corrigée."],
   ["result", { material: "Maths", kind: "medal" }, "Bravo ! Une nouvelle médaille en Maths."],
+  ["teacher_assignment", { count: 1 }, "1 classe a cours aujourd'hui et attend votre exercice."],
+  ["teacher_assignment", { count: 3 }, "3 classes ont cours aujourd'hui et attendent votre exercice."],
 ])("les textes de PRD §3.1 : %s %o", (motive, variables, body) => {
   expect(messageFor(motive, variables).body).toBe(body)
 })
 
-test.each(CASES)("%s : aucune donnée de l'élève n'entre dans le texte, même si on la lui passe", (motive, variables) => {
-  const extras = { name: "Awa Koné", contact: "0100000001", score: 17, level: "Platine-Z9", title: "Fermeture exceptionnelle" }
+test.each(CASES)("%s : aucune donnée personnelle n'entre dans le texte, même si on la lui passe", (motive, variables) => {
+  const extras = {
+    name: "Awa Koné",
+    contact: "0100000001",
+    score: 17,
+    level: "Platine-Z9",
+    title: "Fermeture exceptionnelle",
+    classroom: "3e B",
+  }
   const { body } = messageFor(motive, { ...variables, ...extras })
   for (const value of Object.values(extras)) expect(body).not.toContain(String(value))
 })

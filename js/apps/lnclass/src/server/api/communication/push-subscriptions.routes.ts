@@ -15,9 +15,9 @@ const isKeys = (value: unknown): value is Record<string, unknown> => typeof valu
 export default (router: Router): void => {
   router.post(
     "/api/push_subscriptions",
-    roles("student"),
+    roles("student", "teacher"),
     fromRailsScripts(),
-    // Un navigateur s'abonne une fois : 10 enregistrements par minute et par élève suffisent.
+    // Un navigateur s'abonne une fois : 10 enregistrements par minute et par compte suffisent.
     rateLimit({ to: 10, withinMs: MINUTE_MS, scope: "communication/push_subscriptions", by: perAccount }),
     async (c) => {
       const { endpoint, keys } = await readJson(c, PushSubscriptionBody)

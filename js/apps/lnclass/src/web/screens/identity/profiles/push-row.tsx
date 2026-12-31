@@ -13,7 +13,8 @@ const SWITCH = "min-h-tap shrink-0 px-2 text-sm font-medium text-brand-strong"
 /** « Notifications » : l'état du serveur, que le navigateur précise (« autre appareil », « bloquées »). */
 export function PushRow({ vapidKey, state }: PushRowModel) {
   const push = usePushSubscription({ mode: "row", state, vapidKey })
-  const value = push.outcome === "idle" ? (state === "off" ? t(".cut") : t(".activated")) : t(`.${push.outcome}`)
+  const value =
+    push.outcome === "idle" || push.outcome === "unsupported" ? (state === "off" ? t(".cut") : t(".activated")) : t(`.${push.outcome}`)
   return (
     <li id="profile_notifications_row">
       <div className="flex min-h-tap items-center gap-3 py-3">

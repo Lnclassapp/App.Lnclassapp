@@ -3,6 +3,7 @@ import { systemClock } from "@lnclass/domain/shared/clock"
 import { notificationCount } from "./notification-count.ts"
 
 /**
+ * students, subscriptions, turnedOff : les élèves seuls, pas les enseignants abonnés.
  * sent : envois partis (delivered) ; failed : failed et gone ; un statut provisoire (retry, disabled, not_configured) ne compte pas.
  * byMotive : { motif => envois partis }, motifs sans envoi absents.
  */
@@ -22,10 +23,17 @@ export class PushUsageQuery {
   async call({ now = systemClock.now() }: { now?: Date } = {}): Promise<PushUsage> {
     const { students, subscriptions } = await db()
       .selectFrom("push_subscriptions")
-      .select((eb) => [eb.fn.count<number>("user_id").distinct().as("students"), eb.fn.countAll<number>().as("subscriptions")])
+      .innerJoin("users", "users.id", "push_subscriptions.user_id")
+      .where("users.role", "=", "student")
+      .select((eb) => [
+        eb.fn.count<number>("push_subscriptions.user_id").distinct().as("students"),
+        eb.fn.countAll<number>().as("subscriptions"),
+      ])
       .executeTakeFirstOrThrow()
     const { turnedOff } = await db()
       .selectFrom("push_preferences")
+      .innerJoin("users", "users.id", "push_preferences.user_id")
+      .where("users.role", "=", "student")
       .where("turned_off_at", "is not", null)
       .select((eb) => eb.fn.countAll<number>().as("turnedOff"))
       .executeTakeFirstOrThrow()

@@ -1272,7 +1272,7 @@ CREATE TABLE public.push_deliveries (
     object_key character varying NOT NULL,
     sent_at timestamp(6) without time zone NOT NULL,
     status character varying NOT NULL,
-    CONSTRAINT push_deliveries_motive_check CHECK (((motive)::text = ANY (ARRAY[('inactive'::character varying)::text, ('assignment_due'::character varying)::text, ('assignment_new'::character varying)::text, ('quiz_prep'::character varying)::text, ('announcement'::character varying)::text, ('result'::character varying)::text, ('unfinished'::character varying)::text]))),
+    CONSTRAINT push_deliveries_motive_check CHECK (((motive)::text = ANY (ARRAY[('inactive'::character varying)::text, ('assignment_due'::character varying)::text, ('assignment_new'::character varying)::text, ('quiz_prep'::character varying)::text, ('announcement'::character varying)::text, ('result'::character varying)::text, ('unfinished'::character varying)::text, ('teacher_assignment'::character varying)::text]))),
     CONSTRAINT push_deliveries_status_check CHECK (((status)::text = ANY (ARRAY[('delivered'::character varying)::text, ('gone'::character varying)::text, ('retry'::character varying)::text, ('failed'::character varying)::text, ('disabled'::character varying)::text, ('not_configured'::character varying)::text])))
 );
 CREATE SEQUENCE public.push_deliveries_id_seq
@@ -1288,7 +1288,7 @@ CREATE TABLE public.push_motive_setting_changes (
     automatic boolean NOT NULL,
     changed_by_id bigint NOT NULL,
     changed_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT push_motive_setting_changes_motive_check CHECK (((motive)::text = ANY (ARRAY[('quiz_prep'::character varying)::text, ('assignment_due'::character varying)::text, ('assignment_new'::character varying)::text, ('announcement'::character varying)::text, ('unfinished'::character varying)::text, ('result'::character varying)::text, ('inactive'::character varying)::text])))
+    CONSTRAINT push_motive_setting_changes_motive_check CHECK (((motive)::text = ANY (ARRAY[('quiz_prep'::character varying)::text, ('assignment_due'::character varying)::text, ('assignment_new'::character varying)::text, ('announcement'::character varying)::text, ('unfinished'::character varying)::text, ('result'::character varying)::text, ('inactive'::character varying)::text, ('teacher_assignment'::character varying)::text])))
 );
 CREATE SEQUENCE public.push_motive_setting_changes_id_seq
     START WITH 1
@@ -1303,7 +1303,7 @@ CREATE TABLE public.push_motive_settings (
     automatic boolean DEFAULT false NOT NULL,
     updated_by_id bigint NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT push_motive_settings_motive_check CHECK (((motive)::text = ANY (ARRAY[('quiz_prep'::character varying)::text, ('assignment_due'::character varying)::text, ('assignment_new'::character varying)::text, ('announcement'::character varying)::text, ('unfinished'::character varying)::text, ('result'::character varying)::text, ('inactive'::character varying)::text])))
+    CONSTRAINT push_motive_settings_motive_check CHECK (((motive)::text = ANY (ARRAY[('quiz_prep'::character varying)::text, ('assignment_due'::character varying)::text, ('assignment_new'::character varying)::text, ('announcement'::character varying)::text, ('unfinished'::character varying)::text, ('result'::character varying)::text, ('inactive'::character varying)::text, ('teacher_assignment'::character varying)::text])))
 );
 CREATE SEQUENCE public.push_motive_settings_id_seq
     START WITH 1

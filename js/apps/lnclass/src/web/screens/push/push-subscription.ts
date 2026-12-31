@@ -1,18 +1,19 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react"
 import type { PushIntent } from "#contracts/communication/push-preferences.ts"
 import { callApi } from "#web/lib/api.ts"
+import { useRefresh } from "#web/lib/navigation-hooks.ts"
 
 export const PUSH_SUBSCRIPTIONS_PATH = "/push_subscriptions"
 export const PUSH_PREFERENCE_PATH = "/push_preference"
 
 /** Ce que dit le navigateur ; « idle » : rien de plus que l'état donné par le serveur. */
-export type PushOutcome = "idle" | "activated" | "other_device" | "blocked"
+export type PushOutcome = "idle" | "activated" | "other_device" | "blocked" | "unsupported"
 
 export type PushSubscriptionOptions = {
   /** `card` : la carte sous un résultat ; `row` : la ligne « Notifications » du profil. */
   mode: "card" | "row"
-  /** Ligne du profil : l'état du serveur. Le changer relance l'accord avec le navigateur. */
-  state?: "on" | "off" | undefined
+  /** Ligne du profil : l'état du serveur (« none » : l'enseignant ne les a jamais activées). Le changer relance l'accord avec le navigateur. */
+  state?: "none" | "on" | "off" | undefined
   vapidKey: string
 }
 
@@ -40,6 +41,7 @@ type State = Pick<PushSubscriptionControls, "visible" | "outcome" | "status" | "
 /** `push-subscription` : la boîte de permission n'apparaît qu'au clic, jamais au chargement. */
 export function usePushSubscription({ mode, state = "off", vapidKey }: PushSubscriptionOptions): PushSubscriptionControls {
   const [current, setCurrent] = useState<State>(START)
+  const refresh = useRefresh()
   const change = useCallback((next: Partial<State>) => setCurrent((before) => ({ ...before, ...next })), [])
 
   const fail = useCallback(
@@ -62,7 +64,7 @@ export function usePushSubscription({ mode, state = "off", vapidKey }: PushSubsc
           (error: unknown) => active && fail(error),
         )
       }
-    }
+    } else if (state === "none") change({ outcome: "unsupported" })
     return () => {
       active = false
     }
@@ -78,12 +80,14 @@ export function usePushSubscription({ mode, state = "off", vapidKey }: PushSubsc
 
       await subscribe(vapidKey)
       change({ outcome: "activated", status: null })
+      // La ligne montrait « Coupées » ou « Pas encore activés » : relue, elle propose enfin « Couper ».
+      if (mode === "row" && state !== "on") await refresh()
     } catch (error) {
       fail(error)
     } finally {
       change({ busy: false })
     }
-  }, [vapidKey, change, fail])
+  }, [mode, state, vapidKey, change, fail, refresh])
 
   const reactivate = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
@@ -102,7 +106,8 @@ export function usePushSubscription({ mode, state = "off", vapidKey }: PushSubsc
     [accept, fail],
   )
 
-  const acceptHidden = mode === "card" ? current.outcome === "blocked" : current.outcome !== "other_device"
+  const isOffered = state === "none" ? current.outcome === "idle" : current.outcome === "other_device"
+  const acceptHidden = mode === "card" ? current.outcome === "blocked" : !isOffered
   return { ...current, acceptHidden, accept, reactivate }
 }
 

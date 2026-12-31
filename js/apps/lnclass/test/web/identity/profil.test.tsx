@@ -51,7 +51,13 @@ const student: StudentProfileModel = {
   schoolName: "Lycée Classique d'Abidjan",
   push: null,
 }
-const teacher: TeacherProfileModel = { ...account, role: "teacher", materialNames: ["SVT", "Mathématiques"], ambassadorOf: null }
+const teacher: TeacherProfileModel = {
+  ...account,
+  role: "teacher",
+  materialNames: ["SVT", "Mathématiques"],
+  ambassadorOf: null,
+  push: null,
+}
 const profile = (model: ProfileModel) => render(model.role, <Profile {...model} />)
 
 it("élève : six lignes, trois à toucher ; Classe et Établissement au téléphone ; ni code, ni mode sombre, ni « vous »", () => {
@@ -99,6 +105,20 @@ it("enseignant : cinq lignes, ses établissements, le badge « Ambassadeur » qu
   expect(html).not.toContain('id="profile_ambassador"')
   expect(words(from(profile({ ...teacher, ambassadorOf: 3 }), "profile_ambassador", "</p>"))).toMatch(/Ambassadeur.*3/)
   expect(rows(from(profile({ ...teacher, materialNames: [] }), "teacher_profile_information", "</section>"))[3]).toMatch(/—$/)
+})
+
+it("enseignant : « Rappels d'exercice » selon l'état, au « vous » ; absent sans clé d'envoi", () => {
+  expect(profile(teacher)).not.toContain('id="teacher_profile_push"')
+  const row = (state: "none" | "on" | "off") => {
+    const card = from(profile({ ...teacher, push: { vapidKey: "cle", state } }), "teacher_profile_push", "</section>")
+    expect(words(card)).toContain("Rappels d'exercice À 10 h, 14 h et 19 h, si une classe a cours aujourd'hui sans exercice de votre part.")
+    // Un bouton caché n'est pas un geste proposé.
+    const buttons = [...card.matchAll(/<button([^>]*)>(.*?)<\/button>/gs)].filter(([, attributes = ""]) => !/ hidden/.test(attributes))
+    return [words(card).match(/Pas encore activés|Activés|Coupés/)?.[0], buttons.map(([, , label = ""]) => words(label))]
+  }
+  expect(row("none")).toEqual(["Pas encore activés", ["Activer"]])
+  expect(row("on")).toEqual(["Activés", ["Couper"]])
+  expect(row("off")).toEqual(["Coupés", ["Activer"]])
 })
 
 it("direction et équipe : la même page, au « vous »", () => {
