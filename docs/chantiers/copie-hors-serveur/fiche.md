@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Type de cycle** | feature |
-| **Statut** | en cours |
+| **Statut** | en pause — le porteur arrête la copie par e-mail pour le moment (2026-12-31) ; rien n'est fusionné ni déployé, l'envoi réel vers Gmail n'a jamais été essayé |
 | **Ouvert le** | 2026-12-31 |
 | **Poids** | risqué |
 

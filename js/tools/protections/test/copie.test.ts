@@ -73,7 +73,9 @@ describe("la copie, jouée pour de vrai", { timeout: 60_000 }, () => {
 
   const nightly = (name: string, body: string | Buffer) => write(`backups/${name}/base.dump`, body)
   const ready = (count: number, seconds = 0) => {
-    for (let rank = 1; rank <= count; rank++) write(`copies/pret/lnclass-20261230.dump.gpg.partie-0${rank}-sur-0${count}`, `partie ${rank}`)
+    for (let rank = 1; rank <= count; rank++) {
+      write(`copies/pret/lnclass-20261230-1767066300.dump.gpg.partie-0${rank}-sur-0${count}`, `partie ${rank}`)
+    }
     write("copies/pret/.debut", "")
     age("copies/pret/.debut", seconds)
   }
@@ -102,8 +104,9 @@ for one; do case "$one" in =@*) one=\${one#=@}; cp "\${one%%;*}" "$to/";; esac; 
     nightly("lnclass-20261229-031500", "PGDMP veille")
     nightly("lnclass-20261230-031500", base)
 
-    expect(encrypt()).toContain("copie du 20261230 prête, parties : 03")
-    expect(parts()).toEqual(["01", "02", "03"].map((rank) => `lnclass-20261230.dump.gpg.partie-${rank}-sur-03`))
+    expect(encrypt()).toMatch(/copie du 20261230-\d{10} prête, parties : 03/)
+    const [number] = parts()[0]?.match(/20261230-\d{10}/) ?? []
+    expect(parts()).toEqual(["01", "02", "03"].map((rank) => `lnclass-${number}.dump.gpg.partie-${rank}-sur-03`))
     expect(list("copies/prepare")).toEqual([])
     expect(healthy()).toBe(false)
 
@@ -147,7 +150,7 @@ for one; do case "$one" in =@*) one=\${one#=@}; cp "\${one%%;*}" "$to/";; esac; 
     expect(args).toMatch(/^--ssl-reqd$/m)
     expect(args).toMatch(/^smtps:\/\/smtp\.gmail\.com:465$/m)
     expect(args).not.toMatch(/^(-k|--insecure)$/m)
-    expect(args).toMatch(/^Subject: .*20261230_\(01-sur-01\)\?=$/m)
+    expect(args).toMatch(/^Subject: .*20261230-1767066300_\(01-sur-01\)\?=$/m)
   })
 
   it("reprend un envoi interrompu avec les seules parties qui restent", () => {
@@ -178,7 +181,63 @@ for one; do case "$one" in =@*) one=\${one#=@}; cp "\${one%%;*}" "$to/";; esac; 
     expect(parts()).toHaveLength(3)
     age("copies/pret/.debut", DAY + HOUR)
     expect(encrypt()).toContain("parties : 01")
-    expect(parts()).toEqual(["lnclass-20261230.dump.gpg.partie-01-sur-01"])
+    // Un autre numéro que l'envoi interrompu, dont des parties sont peut-être déjà dans la boîte.
+    expect(parts()).toHaveLength(1)
+    expect(parts()[0]).toMatch(/^lnclass-20261230-(?!1767066300)\d{10}\.dump\.gpg\.partie-01-sur-01$/)
+  })
+
+  it("est en panne après 8 jours sans copie complète", () => {
+    write("copies/envoye", "")
+    age("copies/envoye", 8 * DAY - HOUR)
+    expect(healthy()).toBe(true)
+    age("copies/envoye", 8 * DAY + HOUR)
+    expect(healthy()).toBe(false)
+  })
+
+  it("ne met jamais la clé dans les arguments de gpg", () => {
+    const real = spawnSync("sh", ["-c", "command -v gpg"], { encoding: "utf8" }).stdout.trim()
+    command("gpg", `printf '%s\\n' "$@" >> "${path("arguments")}"; exec ${real} "$@"`)
+    expect(encrypt()).toContain("prête")
+    const args = readFileSync(path("arguments"), "utf8")
+    expect(args).toMatch(/^--passphrase-fd$/m)
+    expect(args).not.toContain(KEY)
+  })
+
+  describe("la commande de restauration du guide", () => {
+    const guide = /postgres:18 sh -c '(cat \*\.partie-\*.*)'$/m.exec(read("docs/guide/retour-arriere.md"))?.[1] ?? "exit 3"
+    const decrypt = () => {
+      const script = guide
+        .replaceAll("/tmp/", `${path("tmp")}/`)
+        .replace("&& gpg ", `&& gpg --homedir ${path("tmp/gpg")} --batch --passphrase ${KEY} `)
+      return spawnSync("sh", ["-c", script], {
+        cwd: path("copies/pret"),
+        env: { ...process.env, PATH: `${path("path")}:${process.env.PATH}` },
+        encoding: "utf8",
+      }).stdout
+    }
+    // Ce que n'importe qui peut fabriquer sans la clé : un fichier que gpg ouvre, mais jamais chiffré.
+    const forged = () =>
+      spawnSync("gpg", ["--homedir", path("tmp/gpg"), "--batch", "--store", "-o", "-"], { input: "PGDMP piège" }).stdout
+
+    beforeEach(() => {
+      encrypt()
+    })
+
+    it("rend la base d'une vraie copie", () => {
+      expect(decrypt()).toBe("Copie lisible.\n")
+      expect(readFileSync(path("copies/pret/base.dump"), "utf8")).toBe("PGDMP base")
+    })
+
+    it.each([
+      ["seul", (_: Buffer) => forged()],
+      ["placé avant une vraie copie", (genuine: Buffer) => Buffer.concat([forged(), genuine])],
+      ["placé après une vraie copie", (genuine: Buffer) => Buffer.concat([genuine, forged()])],
+    ])("refuse un fichier jamais chiffré, %s", (_, content) => {
+      const name = `copies/pret/${parts()[0]}`
+      write(name, content(readFileSync(path(name))))
+      expect(decrypt()).toContain("REFUSÉ")
+      expect(existsSync(path("copies/pret/base.dump"))).toBe(false)
+    })
   })
 
   it.each([
@@ -271,7 +330,9 @@ describe("la surveillance quotidienne", () => {
 
   test("un échec ouvre l'alerte, sans les secrets de la production", () => {
     expect(Object.keys(watching.jobs)).toEqual(["copie", "alerte"])
-    expect(alert).toMatchObject({ needs: "copie", if: "${{ failure() }}", permissions: { issues: "write" } })
+    expect(alert).toMatchObject({ needs: "copie", permissions: { issues: "write" } })
+    // Annulée ou trop longue, la vérification n'a rien prouvé non plus.
+    expect(alert.if).toBe("${{ always() && needs.copie.result != 'success' && needs.copie.result != 'skipped' }}")
     expect(alert.environment).toBeUndefined()
     expect(JSON.stringify(alert)).not.toContain("secrets.")
     expect(step(alert, "Prévenir").run).toContain("labels=copie-en-retard")

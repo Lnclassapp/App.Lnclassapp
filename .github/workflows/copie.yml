@@ -41,11 +41,11 @@ jobs:
       - name: Dernière copie
         run: python3 -I script/hostinger/copie.py
 
-  # A failed check must be seen: one open issue, commented every day until the copy leaves again.
+  # A failed, cancelled or timed-out check must be seen: one open issue, commented every day until the copy leaves again.
   alerte:
     name: alerte
     needs: copie
-    if: ${{ failure() }}
+    if: ${{ always() && needs.copie.result != 'success' && needs.copie.result != 'skipped' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

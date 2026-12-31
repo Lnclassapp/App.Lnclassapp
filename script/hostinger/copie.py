@@ -26,7 +26,9 @@ def main():
     if not found:
         sys.exit(f"Le projet {PROJECT} est absent : aucune copie ne part.")
     # « healthy » says that a complete copy left within 8 days; « starting » proves nothing yet.
-    if service(found, "chiffrement").get("health") != "healthy":
+    # A stopped container may keep its last health: its state counts too.
+    encryption = service(found, "chiffrement")
+    if encryption.get("health") != "healthy" or encryption.get("state") != "running":
         sys.exit("Aucune copie complète envoyée depuis 8 jours : lire les journaux du projet dans Hostinger.")
     if service(found, "courrier").get("state") != "running":
         sys.exit("Le service d'envoi est arrêté : la prochaine copie ne partira pas.")

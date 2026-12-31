@@ -57,7 +57,8 @@ services:
           recent "$$base" 2880 || { journal "sauvegarde de nuit de plus de 2 jours"; return; }
           pg_restore --list "$$base" >/dev/null 2>&1 || { journal "sauvegarde de nuit illisible"; return; }
           [ "$$(stat -c %s "$$base")" -le 170000000 ] || { journal "base trop lourde pour des e-mails"; return; }
-          jour=$${base##*/lnclass-}; jour=$${jour%%-*}
+          # La date de la base, puis un numéro propre à ce chiffrement : deux copies ne se mélangent pas.
+          jour=$${base##*/lnclass-}; jour=$${jour%%-*}-$$(date +%s)
           rm -rf prepare && mkdir prepare && mkdir -p -m 700 /tmp/gpg &&
             cle -o prepare/entier --cipher-algo AES256 --s2k-digest-algo SHA512 --s2k-count 65011712 \
               --compress-algo none -c "$$base" &&
@@ -77,7 +78,8 @@ services:
 
   courrier:
     <<: *service
-    image: curlimages/curl:8.24.0
+    # Image officielle qui contient curl, flock et les certificats ; rien n'y sert de Node.
+    image: node:26.9.0-trixie
     depends_on: [chiffrement]
     environment:
       MAIL_USER: "${MAIL_USER:-}"

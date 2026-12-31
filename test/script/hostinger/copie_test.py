@@ -48,6 +48,10 @@ class CopieTest(unittest.TestCase):
                 code, _ = self.run_with([container("chiffrement", health), container("courrier")])
                 self.assertIn("Aucune copie complète envoyée depuis 8 jours", code)
 
+    def test_a_stopped_encryption_service_is_late(self):
+        code, _ = self.run_with([container("chiffrement", "healthy", state="exited"), container("courrier")])
+        self.assertIn("Aucune copie complète envoyée depuis 8 jours", code)
+
     def test_a_missing_encryption_service_is_late(self):
         code, _ = self.run_with([container("courrier")])
         self.assertIn("Aucune copie complète envoyée depuis 8 jours", code)

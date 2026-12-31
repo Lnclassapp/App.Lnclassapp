@@ -135,14 +135,14 @@ Node envoie à HQ (`lnclasshq.com`, l'application interne de l'équipe) les exer
 
 Pour un serveur perdu, ou pour l'essai demandé à l'installation ([configuration](configuration.md#copie-hors-du-serveur--copieyml)). La copie contient la base seule, sans sons ni images. Tout ce qui a été écrit depuis la copie est perdu, jusqu'à 7 jours.
 
-1. **Réunir les parties.** Dans la boîte, chercher « Copie de sécurité de Lnclass ». Télécharger **toutes** les parties d'une même date (`partie-01-sur-03`, `partie-02-sur-03`…) dans un dossier vide.
+1. **Réunir les parties.** Dans la boîte, chercher « Copie de sécurité de Lnclass ». Télécharger **toutes** les parties qui portent la même date et le même numéro (`lnclass-20261230-1767066300….partie-01-sur-03`, `…partie-02-sur-03`…), chacune une seule fois, dans un dossier vide.
 2. **Déchiffrer.** Sur un ordinateur avec Docker, dans ce dossier. La clé est demandée à l'écran, elle ne reste pas dans l'historique :
 
    ```bash
-   docker run --rm -it -v "$PWD:/copie" -w /copie postgres:18 sh -c 'cat *.partie-* > tout.gpg && gpg --pinentry-mode loopback -o base.dump -d tout.gpg && pg_restore --list base.dump | tail -n 3'
+   docker run --rm -it --network none -v "$PWD:/copie" -w /copie postgres:18 sh -c 'cat *.partie-* > tout.gpg && gpg --pinentry-mode loopback --status-file /tmp/etat -o base.dump -d tout.gpg && grep -q "^.GNUPG:. DECRYPTION_OKAY" /tmp/etat && pg_restore --list base.dump >/dev/null && echo "Copie lisible." || { rm -f base.dump; echo "REFUSÉ : ne pas restaurer."; }'
    ```
 
-   Une erreur de déchiffrement veut dire une partie manquante ou une autre clé.
+   « REFUSÉ » veut dire une partie manquante ou en double, une autre clé, ou un fichier qui ne vient pas de Lnclass. **Si la clé n'est pas demandée, s'arrêter** : le fichier n'a jamais été chiffré.
 
 3. **Essayer dans une base jetable**, sans rien toucher en production :
 
@@ -166,6 +166,10 @@ Pour un serveur perdu, ou pour l'essai demandé à l'installation ([configuratio
 
    ```bash
    docker exec lnclass-backup-1 sh -c 'PGPASSWORD=$(cat /secrets/db_password) pg_restore -h db -U lnclass -d lnclass_production --clean --if-exists --single-transaction /tmp/base.dump'
+   ```
+
+   ```bash
+   docker exec lnclass-backup-1 rm /tmp/base.dump
    ```
 
    Relancer ensuite *Déploiement* avec le SHA en ligne : les migrations manquantes sont rejouées.

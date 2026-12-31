@@ -69,7 +69,7 @@ Chaque semaine, une copie chiffrée de la base part vers une boîte Gmail (ADR-0
 3. **Créer la clé** : 32 caractères ou plus, au hasard (lettres, chiffres, « . », « _ », « - »), par exemple avec un gestionnaire de mots de passe. **La garder ailleurs que dans cette boîte : sans elle, aucune copie ne s'ouvre.**
 4. **Installer** : panneau Hostinger › VPS › *Docker Manager*, nouveau projet nommé `lnclass-copie`, coller [`deploy/hostinger/copie.yaml`](../../deploy/hostinger/copie.yaml), saisir `BACKUP_KEY`, `MAIL_USER` et `MAIL_PASSWORD`. Le premier envoi part dans l'heure ; le journal du projet dit pourquoi si rien n'arrive.
 5. **Essayer une restauration** de la copie reçue ([retour arrière, §10](retour-arriere.md#10-restaurer-depuis-une-copie-reçue-par-e-mail)). Avant cet essai, la copie ne compte pas.
-6. **Allumer la surveillance** : variable de dépôt `COPIE_ACTIVE` = `true`. Chaque matin, *Copie hors du serveur* vérifie la dernière copie ; un retard ouvre l'issue « Copie en retard ». À refermer à la main une fois réglé.
+6. **Allumer la surveillance** : variable de dépôt `COPIE_ACTIVE` = `true`. Chaque matin, *Copie hors du serveur* vérifie la dernière copie ; un retard ouvre l'issue « Copie en retard ». À refermer à la main une fois réglé. « Envoyée » veut dire acceptée par Gmail : vérifier l'arrivée dans la boîte en triant les anciennes.
 
 Ensuite :
 
