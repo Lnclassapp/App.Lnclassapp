@@ -72,3 +72,11 @@ Le porteur a décidé, le 2026-11-14, de supprimer l'étape et de la remplacer p
 - `grep -rn "faire valider par un enseignant" docs/contenus/prompt-redaction*.md` ne rend rien.
 - Le journal de tout chantier de leçons a ses décisions du validateur (Confirmé / Corrigé / Retiré-reformulé), sans section « à faire valider ».
 - Les tests de contenu (`test/integration/contenus/`, `test/integration/catalog/*_lessons_test.rb`) ne sont pas assouplis.
+
+## 8. Amendement du 2027-01-02 : la source est validée avant la leçon, et les enseignants avant l'assignation
+
+Décision du porteur, 2027-01-02. Une leçon ne part plus d'un manuel mais de **notre source**, un cours de référence écrit par Lnclass. La chaîne (documents → source → validation → leçon) est décrite par le `CONTEXT.md` du dépôt de contenus, un dossier par étape.
+
+1. **Le validateur intervient d'abord sur la source**, avec des règles par matière et par classe (`etapes/03-validation/references/` du dépôt de contenus). Sur une leçon qui a une source validée, il ne tranche plus que les points soulevés par le relecteur.
+2. **Classe par classe** : obligatoire là où le fichier de règles de la classe existe (Mathématiques Tle D d'abord), facultatif ailleurs. La CI du dépôt de contenus le contrôle.
+3. **Les enseignants valident la leçon sur Lnclass avant de l'assigner.** Avant la PR, rien ne change : aucun point ne leur est renvoyé. L'application n'a aujourd'hui aucune étape de validation : un exercice publié s'assigne tout de suite (`UseCases::Classroom::AssignResource`). La bâtir demande son propre chantier et les trois réponses de l'[ADR-0053](0053-validation-collaborative-requalifiee.md) §4.

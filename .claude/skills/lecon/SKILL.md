@@ -1,6 +1,6 @@
 ---
 name: lecon
-description: Rédige une leçon Lnclass au format lnclass.course-tree v3, de bout en bout — rédacteur, relecteur indépendant, validateur pédagogique, puis valider.rb — et ouvre la PR de contenus. Utilise-la quand l'utilisateur tape /lecon, demande d'écrire, refaire ou corriger une leçon, une fiche de révision ou les exercices d'une leçon.
+description: Rédige une leçon Lnclass au format lnclass.course-tree v3, de bout en bout — source validée, rédacteur, relecteur indépendant, validateur pédagogique, puis valider.rb — et ouvre la PR de contenus. Utilise-la quand l'utilisateur tape /lecon, demande d'écrire, refaire ou corriger une leçon, une fiche de révision ou les exercices d'une leçon.
 ---
 
 # Rédiger une leçon
@@ -19,24 +19,34 @@ Argument : `<niveau> <matière> <intitulé exact de la progression>` (ex. `3ème
 
 Branche : `contenus/<slug-de-la-leçon>` depuis `main` du dépôt de contenus. Une branche vit moins d'un jour.
 
+## 0 bis. La source d'abord
+
+Lis `CONTEXT.md` du dépôt de contenus : la chaîne documents → notre source → validation → leçon, une étape par dossier de `etapes/`, et l'étape où commencer selon la demande. Chaque étape a son contrat (`CONTEXT.md`) ; charge seulement ce qu'il nomme.
+
+- **Classe ouverte** (`etapes/03-validation/references/<matière>-<niveau-série>.md` existe) : pas de leçon sans source validée. S'il n'y en a pas, joue les étapes 01 à 03 : un rédacteur (`model: sonnet`) écrit la source, puis l'agent `validateur-pedagogique` la valide.
+- **Autre classe** : la source est facultative, la suite ne change pas.
+
+Les documents de départ (manuels) ne vont jamais dans le dépôt de contenus, qui est public.
+
 ## 1. Rédacteur
 
-Sous-agent (`model: sonnet`), avec `prompt-redaction.md` en entier et le bloc **ENTRÉE** rempli. Pour plusieurs leçons d'un même niveau et d'une même matière : `prompt-redaction-lot.md`. Il produit **un seul fichier** JSON v3, nommé comme ses voisins (`NN-intitule-en-kebab.json`).
+Sous-agent (`model: sonnet`), avec `prompt-redaction.md` en entier, la source validée s'il y en a une, et le bloc **ENTRÉE** rempli. Pour plusieurs leçons d'un même niveau et d'une même matière : `prompt-redaction-lot.md`. Il produit **un seul fichier** JSON v3, nommé comme ses voisins (`NN-intitule-en-kebab.json`).
 
 Puis, toi : `ruby <app>/script/contenus/valider.rb <fichier>`. Un ✗ → le rédacteur corrige, on relance. On ne passe pas à 2 avec une erreur.
 
 ## 2. Relecteur indépendant
 
-Un **autre** sous-agent que le rédacteur (contexte neuf, `model: opus`), qui ne réécrit pas : il refait chaque calcul, vérifie que chaque correction suit la méthode en étapes avec les mêmes mots, que l'exemple corrigé applique l'étape *n* à l'étape *n*, qu'aucune question ne dépend d'un élément absent. Il rend la liste des défauts avec leur chemin JSON (`courses[0].notions[1].exercise[0].questions[3]`). Le rédacteur corrige ; `valider.rb` est relancé. Un seul tour ; ce qui reste va au bilan.
+Un **autre** sous-agent que le rédacteur (contexte neuf, `model: opus`), qui ne réécrit pas : il refait chaque calcul, vérifie que chaque correction suit la méthode en étapes avec les mêmes mots, que l'exemple corrigé applique l'étape *n* à l'étape *n*, qu'aucune question ne dépend d'un élément absent, que la leçon dit la même chose que sa source, et que rien n'est commun avec les documents de départ. Il rend la liste des défauts avec leur chemin JSON (`courses[0].notions[1].exercise[0].questions[3]`). Le rédacteur corrige ; `valider.rb` est relancé. Un seul tour ; ce qui reste va au bilan.
 
 ## 3. Validateur pédagogique
 
-L'agent `validateur-pedagogique` (`.claude/agents/validateur-pedagogique.md`) : conformité au programme ivoirien (DPFC), niveau de langue, exactitude des faits. S'il n'existe pas encore dans le dépôt, saute l'étape, écris-le au bilan et dans la PR (« validation pédagogique : agent absent, à refaire »). Ses défauts bloquants sont corrigés, puis `valider.rb` est relancé.
+L'agent `validateur-pedagogique` (`.claude/agents/validateur-pedagogique.md`) : conformité au programme ivoirien (DPFC), niveau de langue, exactitude des faits. S'il n'existe pas encore dans le dépôt, saute l'étape, écris-le au bilan et dans la PR (« validation pédagogique : agent absent, à refaire »). Si la leçon a une source validée, il ne reçoit que les points soulevés par le relecteur. Ses défauts bloquants sont corrigés, puis `valider.rb` est relancé.
 
 ## 4. Contrôle final et aperçu
 
 ```bash
 ruby script/contenus/valider.rb <fichier>          # depuis l'application : ✓ obligatoire
+ruby script/verifier_sources.rb <fichier>          # depuis le dépôt de contenus : ✓ obligatoire
 ```
 
 L'aperçu se fait sur la PR de montée de version (rendu de la CI à 390 px et sur ordinateur) ; `bin/apercu-lecon` ne lit que le dossier téléchargé.
